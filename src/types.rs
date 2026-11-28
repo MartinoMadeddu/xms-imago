@@ -2904,6 +2904,9 @@ pub struct InspectorTable {
     /// an edge, a list attribute's), each shown in one cell as `[0, 3, 2, 1]`,
     /// with the length in characters of their widest cell.
     pub arrays: Vec<(String, usize)>,
+    /// Columns of whole numbers (an int or bool attribute's): shown as `3`,
+    /// not `3.0000`.
+    pub ints: Vec<String>,
 }
 
 /// An array as one cell shows it: whole numbers as they are (`[0, 3, 2, 1]`),

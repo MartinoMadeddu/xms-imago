@@ -4455,6 +4455,51 @@ fn mocap_blank(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
 #[cfg(test)]
 mod tests {
 
+    /// New IDs painted and their prototypes added: instances of them.
+    #[test]
+    fn new_ids_get_their_prototypes() {
+        use crate::core::geo::Context;
+        let mut g = crate::node_graph::NodeGraphState::default();
+        let mut store = crate::ice::IceGraphStore::default();
+        super::paint_meadow(&mut g, &mut store);
+        for n in &mut g.nodes {
+            if let crate::types::NodeType::Paint { data, .. } = &mut n.node_type {
+                let p = data.prims.values_mut().next().unwrap();
+                let v = std::sync::Arc::make_mut(p.values.get_mut("biome").unwrap());
+                for (i, x) in v.iter_mut().enumerate() {
+                    *x = (i % 5 + 1) as f32;
+                }
+                let d = std::sync::Arc::make_mut(p.values.get_mut("density").unwrap());
+                d.iter_mut().for_each(|x| *x = 1.0);
+                data.rehash();
+            }
+        }
+        let meadow = g.nodes.iter().find_map(|n| match &n.node_type {
+            crate::types::NodeType::Ice { id, name, .. } if name == "Meadow" => Some(*id),
+            _ => None,
+        });
+        if let Some(sub) = store.get_mut(meadow.unwrap()) {
+            for n in &mut sub.nodes {
+                if let IceGraphNodeType::GetReference { paths, .. } = &mut n.node_type {
+                    paths.push("/library/grass".into());
+                    paths.push("/library/fern".into());
+                }
+            }
+        }
+        let eval = |sid, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
+            store.get(sid).map(|s| s.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+        };
+        let (_, _, scene) = g.evaluate_scene(&eval).unwrap();
+        let crate::types::EvalResult::Named(prims) = scene else { panic!() };
+        let inst = prims.iter().find(|p| p.instancing.is_some()).expect("an instancer");
+        let ig = inst.geo.as_ref().unwrap();
+        let idx = ig.attr(Context::Point, "protoIndex").unwrap().column.ints().unwrap().to_vec();
+        let mut count = [0usize; 6];
+        idx.iter().for_each(|i| count[(*i as usize).min(5)] += 1);
+        assert_eq!(inst.instancing.as_ref().map(|r| r.len()), Some(5));
+        assert!(count[3] > 500 && count[4] > 500, "IDs 4 and 5: {count:?}");
+    }
+
     /// The mountain: hills, and both the pine and the stone scattered on it.
     #[test]
     fn the_mountain_has_pines_and_stones() {

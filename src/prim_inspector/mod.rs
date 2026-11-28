@@ -25,6 +25,8 @@ pub struct Part {
     /// Its primvars that are a list per element (ICE's lists stored with Set
     /// Data), shown `[a, b, c]` in one cell.
     pub lists: Vec<String>,
+    /// Its attributes of whole numbers (int or bool).
+    pub ints: Vec<String>,
 }
 
 impl From<MeshData> for Part {
@@ -35,6 +37,7 @@ impl From<MeshData> for Part {
             path: String::new(),
             transform: glam::Mat4::IDENTITY.to_cols_array().map(|x| x as f64),
             lists: vec![],
+            ints: vec![],
         }
     }
 }
@@ -64,12 +67,13 @@ pub fn scene_parts(scene: EvalResult, paths: &[String]) -> Vec<Part> {
                     [one] if placed => *one,
                     _ => glam::Mat4::IDENTITY,
                 };
-                let (mesh, lists) = part(p, placed);
+                let (mesh, lists, ints) = part(p, placed);
                 Part {
                     mesh,
                     path: p.path.clone(),
                     transform: at.to_cols_array().map(|x| x as f64),
                     lists,
+                    ints,
                 }
             })
             .collect(),
@@ -253,11 +257,23 @@ pub fn copies(p: &Prim, scene: &[Prim]) -> usize {
 /// Object values it inherits from the prims above it (Set Attribute on a group)
 /// among its Object attributes.
 /// Its list attributes' names too.
-fn part(p: &Prim, placed: bool) -> (MeshData, Vec<String>) {
+fn part(p: &Prim, placed: bool) -> (MeshData, Vec<String>, Vec<String>) {
     // What each element carries, from the geometry itself: the mesh view a
     // stage loads does not hold it (made here, when a tab asks for it).
     let with_attrs;
     let mut lists = vec![];
+    let ints: Vec<String> = p
+        .geo
+        .iter()
+        .flat_map(|g| {
+            Context::ALL.into_iter().flat_map(move |ctx| {
+                g.attrs(ctx)
+                    .filter(|(_, a)| matches!(a.column, crate::core::geo::Column::Int(_) | crate::core::geo::Column::Bool(_)))
+                    .map(|(n, _)| n.to_string())
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect();
     let p = match &p.geo {
         // The same points: the geometry is the one the mesh views.
         Some(g) if g.point_count() == p.mesh.point_count() => {
@@ -298,7 +314,7 @@ fn part(p: &Prim, placed: bool) -> (MeshData, Vec<String>) {
             });
         }
     }
-    (m, lists)
+    (m, lists, ints)
 }
 
 /// Each element's list, of a list attribute: its values one after another (a

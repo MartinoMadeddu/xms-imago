@@ -1849,7 +1849,9 @@ impl IceGraph {
             }
         };
         // Get Reference's rows, as Primitive Locations name prims: the paths
-        // on its input each row names, row by row, each once.
+        // on its input each row names, row by row, each once within its row.
+        // A path named again by a later row is kept again: the Instancer's
+        // Proto Indices count rows, so row 4 naming grass is prototype 3.
         for node in &mut graph.nodes {
             if let Op::GetReference {
                 input,
@@ -1862,8 +1864,9 @@ impl IceGraph {
                     .unwrap_or_default();
                 let mut named: Vec<String> = vec![];
                 for row in crate::core::locations::rows(rows) {
+                    let start = named.len();
                     for p in there.iter().filter(|p| crate::core::locations::names(row, p)) {
-                        if !named.contains(p) {
+                        if !named[start..].contains(p) {
                             named.push(p.clone());
                         }
                     }

@@ -448,6 +448,7 @@ pub fn clip_table(clip: &AnimData, tab: &PrimInspectorTab, frame: usize) -> Insp
                     ),
                 ],
                 arrays: vec![],
+                ints: vec!["from".into(), "to".into()],
             }
         }
         _ => {
@@ -475,6 +476,7 @@ pub fn clip_table(clip: &AnimData, tab: &PrimInspectorTab, frame: usize) -> Insp
                     ),
                 ],
                 arrays: vec![],
+                ints: vec!["parent".into()],
             }
         }
     }
@@ -538,11 +540,13 @@ pub fn parts_table(parts: &[Part], tab: &PrimInspectorTab) -> InspectorTable {
         .filter(|c| listed(&c.0))
         .map(|c| (c.0.clone(), c.1.iter().map(|v| array_text(v).len()).max().unwrap_or(2)))
         .collect();
+    let ints = parts.iter().flat_map(|m| m.ints.iter().cloned()).collect();
     InspectorTable {
         rows,
         texts,
         cols,
         arrays,
+        ints,
     }
 }
 
@@ -1119,9 +1123,10 @@ fn draw_spreadsheet(
                     );
                     continue;
                 }
+                let int = table.ints.iter().any(|n| n == cd.source);
                 let val_str = row
                     .and_then(|r| r.get(cd.component))
-                    .map(|v| format!("{:.4}", v))
+                    .map(|v| if int { format!("{}", *v as i64) } else { format!("{:.4}", v) })
                     .unwrap_or_else(|| "-".into());
 
                 painter.text(

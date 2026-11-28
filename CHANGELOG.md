@@ -17,6 +17,11 @@ version's heading when you tag it.
 
 ### Fixed
 
+- ICE Get Reference: a path named by two rows is kept for each (the
+  Instancer's Proto Indices count rows), so IDs painted for prototypes added
+  as new rows get them. Before, the repeat was dropped and those IDs fell
+  on the last prototype.
+- The Primitive Inspector shows int and bool attributes as whole numbers.
 - Paint: an ID channel's names can be typed at the end (a trailing comma
   is kept while typing); a name added at the end is the next ID, and an ID
   with no name shows its number and colour.
