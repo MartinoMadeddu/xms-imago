@@ -273,6 +273,11 @@ impl Viewer {
         // A stroke: begun over a prim, dabs along the way, kept when let go.
         if pressed && free {
             if let Some((at, i)) = hit {
+                // Random: a new pick for this stroke.
+                let mut next = paint::brush();
+                next.seed = next.seed.wrapping_add(1);
+                paint::set_brush(next);
+                b.seed = next.seed;
                 let values = self.values_of(input, id, i, &channel);
                 self.paint.stroke = Some(Stroke {
                     node: id,

@@ -24,7 +24,7 @@ pub fn id_colour(id: i32) -> egui::Color32 {
 }
 
 /// The brush's ops, in the order of their square buttons.
-pub const TOOLS: [Op; 6] = [Op::Add, Op::Subtract, Op::Set, Op::Smooth, Op::Flood, Op::Erase];
+pub const TOOLS: [Op; 7] = [Op::Add, Op::Subtract, Op::Set, Op::Smooth, Op::Random, Op::Flood, Op::Erase];
 
 pub fn icon(op: Op) -> &'static str {
     use crate::icons as i;
@@ -34,6 +34,7 @@ pub fn icon(op: Op) -> &'static str {
         Op::Set => i::EQUALS,
         Op::Smooth => i::WAVE_SINE,
         Op::Erase => i::ERASER,
+        Op::Random => i::DICE_FIVE,
         Op::Flood => i::PAINT_BUCKET,
     }
 }
@@ -45,6 +46,7 @@ pub fn hint(op: Op) -> &'static str {
         Op::Set => "Set: the values under the brush towards the Value (an ID: to its ID)",
         Op::Smooth => "Smooth: the values towards the average around them (floats only). Shift while painting smooths too",
         Op::Erase => "Erase: back to the channel's default",
+        Op::Random => "Random: a float towards a random value between Min and Max; an ID one of the channel's IDs at random. Each point its own, kept for the stroke",
         Op::Flood => "Flood: click a prim to set all of it to the Value (an ID: its ID), within the slope limit",
     }
 }
@@ -250,6 +252,10 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
                             b.value = id as f32;
                         });
                     });
+                }
+                _ if b.op == Op::Random => {
+                    f.slider("Min", Some("The lowest value Random paints"), &mut b.low, 0.0..=1.0, "");
+                    f.slider("Max", Some("The highest value Random paints"), &mut b.high, 0.0..=1.0, "");
                 }
                 _ => {
                     f.slider("Value", Some("The value Set paints and Flood fills with"), &mut b.value, 0.0..=1.0, "");

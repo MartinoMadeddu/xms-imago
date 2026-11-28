@@ -309,6 +309,9 @@ pub enum Op {
     Smooth,
     /// Back to the channel's default.
     Erase,
+    /// A float: towards a random value between the brush's low and high; an
+    /// ID: one of the channel's IDs, at random. Each point its own.
+    Random,
     /// The whole prim clicked set to the brush's value (an ID: its ID), as
     /// far as the slope limit allows: a click, not a stroke.
     Flood,
@@ -329,6 +332,12 @@ pub struct Brush {
     pub mirror: bool,
     /// Only where the surface is no steeper than this, in degrees (90: off).
     pub max_slope: f32,
+    /// Random's range, on a float channel.
+    pub low: f32,
+    pub high: f32,
+    /// Random's seed: a new one each stroke, the same for every dab of it,
+    /// so a point keeps its pick while the brush passes over it again.
+    pub seed: u32,
 }
 
 impl Default for Brush {
@@ -340,6 +349,9 @@ impl Default for Brush {
             value: 1.0,
             mirror: false,
             max_slope: 90.0,
+            low: 0.0,
+            high: 1.0,
+            seed: 0,
         }
     }
 }
@@ -352,6 +364,9 @@ pub static BRUSH: std::sync::Mutex<Brush> = std::sync::Mutex::new(Brush {
     value: 1.0,
     mirror: false,
     max_slope: 90.0,
+    low: 0.0,
+    high: 1.0,
+    seed: 0,
 });
 
 /// Whether the Viewer's left button is the brush's (B, or picking a brush
@@ -445,6 +460,15 @@ pub fn falloff(d: f32, r: f32) -> f32 {
 /// One dab of the brush at `hit` (in the world) on `values` (one per point
 /// of `s`), and at its mirror across the prim's own X when the brush says.
 /// The points it changed, for the caller to show.
+/// A number from 0 to 1 for point `i` and `seed`, the same each time.
+fn random(i: usize, seed: u32) -> f32 {
+    let mut x = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ ((seed as u64) << 32 | 0x5bd1_e995);
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    x ^= x >> 33;
+    (x >> 40) as f32 / (1u64 << 24) as f32
+}
+
 pub fn dab(values: &mut [f32], s: &Surface, hit: Vec3, b: &Brush, channel: &Channel) -> usize {
     let mut centres = vec![hit];
     if b.mirror {
@@ -482,6 +506,14 @@ pub fn dab(values: &mut [f32], s: &Surface, hit: Vec3, b: &Brush, channel: &Chan
                 (ChannelKind::Float, Op::Subtract) => (*v - w).max(0.0),
                 (ChannelKind::Float, Op::Set) => *v + (b.value - *v) * w,
                 (ChannelKind::Float, Op::Erase) => *v + (channel.default - *v) * w,
+                (ChannelKind::Float, Op::Random) => {
+                    let r = b.low + (b.high - b.low) * random(i, b.seed);
+                    *v + (r - *v) * w
+                }
+                (ChannelKind::Id, Op::Random) if w >= 0.5 * b.strength.max(1e-6) => {
+                    let n = channel.labels.len().max(1);
+                    1.0 + ((random(i, b.seed) * n as f32) as usize).min(n - 1) as f32
+                }
                 (ChannelKind::Float, Op::Smooth) => {
                     // The average of the points within a third of the radius.
                     let r = b.radius / 3.0;

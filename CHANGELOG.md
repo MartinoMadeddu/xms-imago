@@ -28,6 +28,9 @@ version's heading when you tag it.
 
 ### Added
 
+- Paint: a Random brush. On a float channel it paints towards random values
+  between Min and Max (0 to 1); on an ID channel it picks one of the
+  channel's IDs at random. Each point keeps its pick for the stroke.
 - Example **Instancing: trees on a mountain**: a mountain made in ISL, and
   the forest's pine and stone scattered on it in ICE by the tree line.
 
