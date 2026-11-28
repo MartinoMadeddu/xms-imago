@@ -16,7 +16,7 @@ hover for the path) and the layout padlock.
 
 | Menu | Holds |
 |---|---|
-| File | New, Open, Open Recent, Save, Save As, Variables, Settings, Import (Graph, FBX, USD, MaterialX), Quit, and the [Templates](templates.md) |
+| File | New, Open, Open Recent, Save, Save As, Variables, Settings, Import (Graph, FBX, USD, MaterialX), Quit, and the [Examples](examples.md) |
 | Edit | Undo, Redo, Copy, Paste, Delete, Select All, for the root scene graph |
 | Window | The panes, Dock floating panes, Reset layout, Layout, Save and Load layout, Theme |
 | Help | Documentation: these pages, in your browser |
@@ -161,7 +161,7 @@ still resize. A hidden Viewer is not drawn.
 A graph is an **`.xms`** file, plain JSON, every ICE and MaterialX graph in it.
 Older `.json` graphs open too.
 
-- **Open or pick a template** over a graph with nodes asks whether to **Add**
+- **Open or pick an example** over a graph with nodes asks whether to **Add**
   it beside them or **Open as new**.
 - Anything that replaces the graph asks first when it has unsaved changes:
   Save, Don't save or Cancel.
@@ -178,7 +178,7 @@ Older `.json` graphs open too.
   in the middle and can be moved. **Show hidden** lists the files and folders
   whose names start with a dot, hidden otherwise; kept until Imago closes.
 
-![Picking a template over a graph with nodes](xms_add_or_open.png)
+![Picking an example over a graph with nodes](xms_add_or_open.png)
 
 ### Variables
 

@@ -538,7 +538,7 @@ location as a reference to the file's (`prepend references =
 it, and the stage's axes and unit, are not in a reference), and what was done
 below as `over`s.
 
-The templates **Variant set: cube or sphere** and **Variant set: teapot or
+The examples **Variant set: cube or sphere** and **Variant set: teapot or
 vehicle** (Martino ▸ USD stages) make `/asset`'s set from a cube and a sphere,
 and from the teapot and the car kit's vehicle.
 

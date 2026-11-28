@@ -66,7 +66,7 @@ In the "Mocap tools" section of the same sub-menu.
 | Prune Joints | Removes joints whose names match a pattern, with everything below them |
 | Floor | Moves the clip so its lowest point sits at a height |
 
-![The Mocap tools template, with the Joint tab of the Primitive
+![The Mocap tools example, with the Joint tab of the Primitive
 Inspector](xms_mocap_tools.png)
 
 ![Retarget onto the test skeleton](xms_retarget.png)
@@ -85,7 +85,7 @@ calf, foot and toe. They read it from the joint names and the hierarchy. A
 by hand, from a list of the joints coming in; Auto goes back to the names. What
 it sets travels with the clip to every node after it.
 
-![Characterize on the Body Collide template: an Unreal 5 / MetaHuman skeleton,
+![Characterize on the Body Collide example: an Unreal 5 / MetaHuman skeleton,
 20 of 20 parts, twist joints beside the limbs](xms_characterize.png)
 
 A prefix every bone shares is left out first: in a take written as
@@ -180,7 +180,7 @@ motion onto a skeleton the engine already has: the file then holds the skeleton
 and its animation only. New Write nodes start with it off; graphs saved before
 the switch existed keep writing the mesh.
 
-How this is checked: the take of the Body Collide template, written as it ships
+How this is checked: the take of the Body Collide example, written as it ships
 and written after the shipped solve, is compared with the source FBX read
 without any conversion. Names, parents, kinds, axes and unit match on all 342
 joints. Written straight from the FBX, the largest difference in a local
@@ -197,7 +197,7 @@ also be written half a degree out. Both are fixed.
 
 Write FBX writes the current file or every file of the folder, in the
 background. Body Collide nodes upstream are solved first, for each file, when
-they have no result for it. The Templates menu has "Mocap split", which builds
+they have no result for it. The Examples menu has "Mocap split", which builds
 the whole graph for splitting a two-character take into animation files and
 skinned T-pose files.
 
@@ -277,7 +277,7 @@ itself is unchanged.
 
 ### A folder of raw takes, retargeted, skinned and collided
 
-The "Mocap folder: retarget, skin, collide, write" template is the whole
+The "Mocap folder: retarget, skin, collide, write" example is the whole
 pipeline. Load FBX Folder reads the takes; Split Characters gives each actor;
 per actor, a Transform to place the actor (Place1, Place2, at zero), Retarget
 onto the character's Rest output (its bind pose and skin), Reach for the feet
@@ -286,7 +286,7 @@ and Write FBX with Mesh ticked to `{dir}/retargeted/{file}_{char}.fbx`. **All
 files** on a Write FBX node solves and writes every take of the folder. The set
 is a stand-in (`examples/fbx/studio.fbx`): point it at your own.
 
-On the "Retarget onto a character" template, the example take's first actor (69
+On the "Retarget onto a character" example, the example take's first actor (69
 joints, `Skeleton 001_…`) on the 342-joint character of
 `examples/ragdoll/split/into_the_car_.fbx`: Reach takes the feet from at most
 2.2 cm off their goals to 0.3 cm, and no knee bends the wrong way.

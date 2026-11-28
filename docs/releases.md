@@ -76,7 +76,7 @@ page's Latest is always a release.
 Each archive holds the program (`xms-0.2.0`, or `xms-0.2.0.exe`; Cargo builds it as
 `xms-imago`), the README, this documentation, the `examples` folder and the
 `compounds` folder (the compound definitions Imago ships, from
-`assets/compounds`). Keep both next to the program: the templates that load
+`assets/compounds`). Keep both next to the program: the examples that load
 files look for `examples` there, and the library finds the shipped compounds
 there (see [compounds](compounds.md)).
 

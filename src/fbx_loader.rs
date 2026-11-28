@@ -1282,8 +1282,8 @@ Connections:  {
     #[test]
     fn the_example_take_retargets_onto_the_character_in_its_bind_pose() {
         let (Some(take), Some(who)) = (
-            crate::examples::existing(crate::examples::TAKE_FBX),
-            crate::examples::existing(crate::examples::CHARACTER_FBX),
+            crate::example_files::existing(crate::example_files::TAKE_FBX),
+            crate::example_files::existing(crate::example_files::CHARACTER_FBX),
         ) else {
             return;
         };

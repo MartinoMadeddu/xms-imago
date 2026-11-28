@@ -280,7 +280,7 @@ pub fn start(state: &BatchState, graph: &NodeGraphState, targets: Vec<NodeId>, a
 mod tests {
     use super::*;
     use crate::fbx_loader::load_fbx;
-    use crate::graph_io::mocap_split_template;
+    use crate::graph_io::mocap_split_example;
     use crate::types::{NodeType, SplitPick};
     use glam::Vec3;
 
@@ -320,7 +320,7 @@ mod tests {
         }
 
         let mut g = NodeGraphState::default();
-        mocap_split_template(&mut g);
+        mocap_split_example(&mut g);
         for n in &mut g.nodes {
             if let NodeType::LoadFbxDir { dir: d, .. } = &mut n.node_type {
                 *d = dir.to_string_lossy().to_string();
@@ -454,7 +454,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(std::path::Path::new(&dir).join("split"));
 
         let mut g = NodeGraphState::default();
-        mocap_split_template(&mut g);
+        mocap_split_example(&mut g);
         for n in &mut g.nodes {
             if let NodeType::LoadFbxDir { dir: d, .. } = &mut n.node_type {
                 *d = dir.clone();

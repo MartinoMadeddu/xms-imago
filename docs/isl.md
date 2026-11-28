@@ -358,7 +358,7 @@ matrix frame(point tri[], float w[])
 
 The add menu has more (Snippet: roughen, relax, stick, and the deformers':
 capture and deform, root bind, carry and carry points, guide bind and guide
-deform). Templates > Martino > ICE has five scenes of ISnippets: roughen and
+deform). Examples > ICE has five scenes of ISnippets: roughen and
 relax, stick to a surface, and the three binding deformers as snippets.
 
 ## Not in ISL yet

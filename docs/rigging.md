@@ -11,7 +11,7 @@ components), as operators of the scene graph.
 joint's weights (thigh_l), and the range of motion's squat with the baked
 weights](xms_rig_human.png)
 
-The template **Rig: full human** (File > Templates > Simon > Rigging) does it
+The example **Rig: full human** (File > Examples > Rigging) does it
 all on the example character's mesh (`ragdoll/split/into_the_car_.fbx`, a
 MetaHuman body without its head; its own skeleton is not used):
 
@@ -30,7 +30,7 @@ HardBind, DeltaMush or BakeWeights to see the weights painted on the mesh.
 
 Machines, animals and chains are rigged the same way, from their own
 components: a car, a tractor, an aeroplane, a helicopter, a tank, gears and a
-piston, a robot arm, a quadruped, a tentacle (see [Templates](#templates)). A
+piston, a robot arm, a quadruped, a tentacle (see [Examples](#examples)). A
 machine's pieces are bound whole to a joint each (Rigid Bind) and moved whole
 (Rigid Skin), keeping their materials:
 
@@ -106,7 +106,7 @@ far it was moved from where the fit put it, in centimetres; **Back to the fit**
 clears the moves. Locators are moved there, by their numbers; they cannot be
 dragged in the Viewer yet.
 
-The **Full Human** compound in the template is the eight guides (spine, neck,
+The **Full Human** compound in the example is the eight guides (spine, neck,
 both arms, both hands, both legs) packed with Make Compound: double-click it to
 see them.
 
@@ -267,7 +267,7 @@ in and out, wrists, a fist, the hand open, bending forward and back, leaning,
 twisting, looking around, a squat, sitting, lunges, a knee up, legs apart and
 crossed, on tiptoe. Every angle is a fraction of the joint's limits, so the
 poses follow the limits when they change. With the defaults (8 frames from key
-to key) a whole human is 2,097 frames; the template sets the scene's range to
+to key) a whole human is 2,097 frames; the example sets the scene's range to
 them. When a bone with twist joints twists, each twist joint turns back by the
 part of the twist that does not reach it, so the skin turns more toward the
 bone's end. Its Parameters list each part and its frames.
@@ -285,7 +285,7 @@ weight at least zero and summing to one, is solved exactly (every subset of the
 candidates tried), and the four heaviest kept. Its Parameters say how far the
 baked skin is from the mushed one, and how far the hard skin was.
 
-What was measured on the template, on a 2-core cloud machine: hard bind of
+What was measured on the example, on a 2-core cloud machine: hard bind of
 32,334 points to 77 joints, 54 ms; the range of motion, 10 ms; the bake over 120
 frames, 1.6 s. The baked skin is a mean 0.04 mm from the mushed skin over those
 frames, at most 3.7 cm (in the spine_01 region, where the thighs swing); the
@@ -318,12 +318,12 @@ weighs most to), or, with a joint picked in **Show**, that joint's weights from
 dark blue (none) through red to yellow (all). The choice is the Viewer's: it
 cooks nothing again.
 
-## Templates
+## Examples
 
-All under File > Templates > Simon > Rigging; each opens playing nothing: press
+All under File > Examples > Rigging; each opens playing nothing: press
 Space. Each sets the scene's range to its range of motion.
 
-| Template | Rig | Seen on |
+| Example | Rig | Seen on |
 |---|---|---|
 | Rig: full human | spine, neck, arms, hands, legs (Full Human compound), baked weights | the example character |
 | Rig: human leg | spine and left leg, baked weights | the example character |
@@ -348,14 +348,14 @@ same way, the second gear turns exactly the other way, and every tread link
 stays on its loop, checked every seventh frame, as the hull carries it. Rigid Bind and Rigid
 Skin are tested on two pieces (one by a row, one by its nearest bone) moved
 whole by their placement, their meshes shared; Rig Proxy gives one shape per
-deforming joint, bound to it. Every template's operators were cooked and the
+deforming joint, bound to it. Every example's operators were cooked and the
 viewed ones looked at in the Viewer, the pictures above. The machines' motions
 are what their joints allow, not driven: a gear's ratio and a tread's run are
 the range of motion's, and a control rig would drive them the same way.
 
 ## Not done yet
 
-- Components and templates still to make: a bird's wing, a spider's or an
+- Components and examples still to make: a bird's wing, a spider's or an
   insect's legs (chains already serve), a bicycle (gears driving a wheel), a
   crane or an excavator (hinges and pistons, the piston aimed as the arm moves),
   doors that open (a gull-wing door on the DeLorean needs the door as its own

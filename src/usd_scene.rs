@@ -1986,8 +1986,8 @@ def Xform "world" {
 
     #[test]
     fn the_example_files_load() {
-        for (file, meshes) in [(crate::examples::SHAPES_USD, 3), (crate::examples::TABLE_USD, 5)] {
-            let path = crate::examples::path(file);
+        for (file, meshes) in [(crate::example_files::SHAPES_USD, 3), (crate::example_files::TABLE_USD, 5)] {
+            let path = crate::example_files::path(file);
             if !std::path::Path::new(&path).exists() {
                 continue;
             }

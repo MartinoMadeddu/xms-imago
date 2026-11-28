@@ -973,3 +973,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 28/11/2026: Viewer: Q/W/E/R always pick the selection tools; Paint: B turns the brush back on, B + left drag sizes it. (Martino)
 - 28/11/2026: Release 0.5.2. (Martino)
 - 28/11/2026: Side bars titled Operators and Selection Tool; Mesh Colors credits (Cem Yuksel et al., papers linked) in README and docs/paint.md; README: Paint key point, screenshots one large and two side by side. (Martino)
+- 28/11/2026: Templates renamed Examples (templates.rs → examples.rs, the example files module → example_files.rs, docs/examples.md, regression baseline examples.json); grouped by type with a shown flag, 27 shown and 49 kept out of the menu; new example Instancing: trees on a mountain (stage/pine_and_stone.usda); README: xms_edit_session large. (Martino)

@@ -8,6 +8,18 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+
+- Templates are now **Examples** (File > Examples), in the code too, by
+  type (Modelling, USD, ICE, Paint, Shading, Animation, Rigging,
+  Rendering) rather than by author: 27 in the menu. The other 49 are kept
+  out of it, still built and tested, to bring back if needed.
+
+### Added
+
+- Example **Instancing: trees on a mountain**: a mountain made in ISL, and
+  the forest's pine and stone scattered on it in ICE by the tree line.
+
 ### Interface
 
 - The side bars have titles along their tops: Operators on the left,
@@ -17,8 +29,8 @@ version's heading when you tag it.
 
 - Credits for Mesh Colors: Cem Yuksel, John Keyser and Donald H. House,
   with links to the papers, in the README and docs/paint.md.
-- The README: Paint among the key points; the front screenshot large, the
-  other two side by side under it.
+- The README: Paint among the key points; the Edit Session screenshot
+  large, the other two side by side under it.
 
 ## [0.5.2] - 2026-11-28
 

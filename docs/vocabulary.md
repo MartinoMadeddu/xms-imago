@@ -39,7 +39,7 @@ have **parameters**.
 | The frames an operator's output spans | its **time range** | Local Animations, clips and keys in and above it, put together: a Merge's is the widest. |
 | Inputs lined up in time | **Merge Animation**, its **Align**: Frame to frame, First frame, Last frame, Middle, Stretch to the longest, Shrink to the shortest | Against input A for first, last and middle. |
 | The frames of a graph that is not a clip | the **scene range** (first frame, last frame, rate) | Saved with the graph; keys are set on its frames. |
-| An operator's output drawn grey beside the scene | **ghost** (a **ghosted** operator) | "Template" is a ready-made graph in the File menu: one word for one thing. |
+| An operator's output drawn grey beside the scene | **ghost** (a **ghosted** operator) | Not "template": an **example** is a ready-made graph in the File menu (File > Examples): one word for one thing. |
 | An operator making a material | **Material** (the operator), its output a **material** | It puts out a material, not a scene; named by the operator. The quick form: one UsdPreviewSurface. |
 | An operator making a material from a graph of shading nodes | **MaterialX** (the operator), its graph a **MaterialX graph** | Its nodes are MaterialX's, by MaterialX's names (`add`, `image`, `standard_surface`). A node's **definition** is MaterialX's `nodedef` (`ND_add_color3`): one node has one per set of types, chosen by what is connected. |
 | The operator binding materials | **Material Binding** | USD's word (`material:binding`). Its rows are Primitive Locations, each with a Material column, on its **Bindings** tab. A row bound by **Location** names a material of the scene by its path. |

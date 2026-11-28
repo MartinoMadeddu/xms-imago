@@ -1,16 +1,16 @@
-//! The regression suite: every template loaded, cooked and measured, the
+//! The regression suite: every example loaded, cooked and measured, the
 //! numbers compared with the baseline checked in at
-//! `tests/regression/templates.json`.
+//! `tests/regression/examples.json`.
 //!
-//! A template is a working graph on real files, so the suite covers the
+//! An example is a working graph on real files, so the suite covers the
 //! loaders, the operators and the examples at once. What is measured is what a
-//! template puts out at its view flag: how many primitives, points, triangles,
+//! example puts out at its view flag: how many primitives, points, triangles,
 //! copies, materials, cameras; for a clip, its frames, joints, rate and skin;
 //! which example files were missing; and how long the cook took (recorded, not
-//! compared). A template whose files are fetched on demand
-//! (`examples::SOURCES`) is skipped when they are not there, so the suite
+//! compared). An example whose files are fetched on demand
+//! (`example_files::SOURCES`) is skipped when they are not there, so the suite
 //! passes offline and in full once `download_example_files` has run. A number
-//! that moves fails the test, with the template, the field and both values in
+//! that moves fails the test, with the example, the field and both values in
 //! the message, so the change is either a regression to fix or a new baseline
 //! to write:
 //!
@@ -28,7 +28,7 @@ use crate::ice::IceGraphStore;
 use crate::node_graph::NodeGraphState;
 use crate::types::{EvalResult, IceGraphId};
 
-/// What one template puts out.
+/// What one example puts out.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Snapshot {
     pub nodes: usize,
@@ -46,7 +46,7 @@ pub struct Snapshot {
     pub cameras: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip: Option<ClipSnapshot>,
-    /// Example files the template names that were not found.
+    /// Example files the example names that were not found.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub missing: Vec<String>,
     /// Cook time in milliseconds: recorded for the report, never compared.
@@ -71,8 +71,8 @@ pub struct ClipSnapshot {
     pub hips_end: [f32; 3],
 }
 
-/// Build and measure one template.
-pub fn snapshot(t: &crate::templates::Template) -> Snapshot {
+/// Build and measure one example.
+pub fn snapshot(t: &crate::examples::Example) -> Snapshot {
     let (mut g, mut store) = (NodeGraphState::default(), IceGraphStore::default());
     (t.build)(&mut g, &mut store);
     measure(&g, &store)
@@ -177,7 +177,7 @@ fn round_mm(v: f32) -> f32 {
 /// is the same on every machine.
 fn relative_to_examples(p: &str) -> String {
     let p = p.replace('\\', "/");
-    match crate::examples::dir() {
+    match crate::example_files::dir() {
         Some(d) => {
             let d = d.to_string_lossy().replace('\\', "/");
             p.strip_prefix(&format!("{d}/")).map(|r| r.to_string()).unwrap_or(p)
@@ -186,7 +186,7 @@ fn relative_to_examples(p: &str) -> String {
     }
 }
 
-/// Where the baseline lives: `tests/regression/templates.json` at the root of
+/// Where the baseline lives: `tests/regression/examples.json` at the root of
 /// the source tree (XMS_REGRESS_BASELINE overrides it).
 pub fn baseline_path() -> std::path::PathBuf {
     if let Some(p) = std::env::var_os("XMS_REGRESS_BASELINE") {
@@ -195,7 +195,7 @@ pub fn baseline_path() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("regression")
-        .join("templates.json")
+        .join("examples.json")
 }
 
 /// The fields of two snapshots that differ, as "field: was X, now Y".
@@ -240,9 +240,9 @@ pub fn differences(was: &Snapshot, now: &Snapshot) -> Vec<String> {
     out
 }
 
-/// Snapshots of every template, by name.
+/// Snapshots of every example, by name.
 pub fn all() -> BTreeMap<String, Snapshot> {
-    crate::templates::TEMPLATES
+    crate::examples::EXAMPLES
         .iter()
         .map(|t| (t.name.to_string(), snapshot(t)))
         .collect()
@@ -252,11 +252,11 @@ pub fn all() -> BTreeMap<String, Snapshot> {
 mod tests {
     use super::*;
 
-    /// Every template, cooked and compared with the baseline. Set
+    /// Every example, cooked and compared with the baseline. Set
     /// XMS_REGRESS_UPDATE=1 to write the baseline from what the program does
     /// now. The report of the run goes to XMS_REGRESS_REPORT when set.
     #[test]
-    fn regression_every_template_against_the_baseline() {
+    fn regression_every_example_against_the_baseline() {
         let now = all();
         let path = baseline_path();
         if std::env::var_os("XMS_REGRESS_UPDATE").is_some() {
@@ -276,10 +276,10 @@ mod tests {
         let mut lines: Vec<String> = vec![];
         let mut failed = 0;
         for (name, s) in &now {
-            // A template whose files are fetched on demand, run without
+            // An example whose files are fetched on demand, run without
             // them, is skipped, not failed: the baseline holds the numbers
             // with the files there.
-            if !s.missing.is_empty() && s.missing.iter().all(|m| crate::examples::downloadable(m).is_some()) {
+            if !s.missing.is_empty() && s.missing.iter().all(|m| crate::example_files::downloadable(m).is_some()) {
                 lines.push(format!(
                     "SKIPPED  {name}: not downloaded: {} (cargo test --release download_example_files -- --ignored)",
                     s.missing.join(", ")
@@ -287,11 +287,11 @@ mod tests {
                 continue;
             }
             match was.get(name) {
-                // The baseline was written without this template's downloads
+                // The baseline was written without this example's downloads
                 // and this machine has them: nothing to compare with yet.
                 Some(w)
                     if !w.missing.is_empty()
-                        && w.missing.iter().all(|m| crate::examples::downloadable(m).is_some())
+                        && w.missing.iter().all(|m| crate::example_files::downloadable(m).is_some())
                         && s.missing.is_empty() =>
                 {
                     lines.push(format!("SKIPPED  {name}: the baseline was written without its downloads ({}); write it again with them to compare", w.missing.join(", ")));
@@ -315,7 +315,7 @@ mod tests {
             }
         }
         for name in was.keys().filter(|n| !now.contains_key(*n)) {
-            lines.push(format!("GONE     {name}: in the baseline, no such template now"));
+            lines.push(format!("GONE     {name}: in the baseline, no such example now"));
             failed += 1;
         }
         let report = lines.join("\n");
@@ -323,7 +323,7 @@ mod tests {
         if let Some(p) = std::env::var_os("XMS_REGRESS_REPORT") {
             let _ = std::fs::write(p, format!("{report}\n"));
         }
-        assert!(failed == 0, "{failed} template(s) differ from the baseline:\n{}\nIf the change is intended, run with XMS_REGRESS_UPDATE=1 and commit tests/regression/templates.json.",
+        assert!(failed == 0, "{failed} example(s) differ from the baseline:\n{}\nIf the change is intended, run with XMS_REGRESS_UPDATE=1 and commit tests/regression/examples.json.",
             lines.iter().filter(|l| !l.starts_with("ok")).cloned().collect::<Vec<_>>().join("\n"));
     }
 

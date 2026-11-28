@@ -143,7 +143,7 @@ export ARNOLD_PATH=/path/to/Arnold-7.x-sdk
 ./target/release/arnold-prototype /path/to/scene.usda --light /lights/key
 ```
 
-The layer is one Write USD wrote (the DeLorean render template's, for one).
+The layer is one Write USD wrote (the DeLorean render example's, for one).
 Its images are written where its Render Products say, relative paths from
 the folder it is run in, the frame's tokens (`$F4`) put in and the folder
 made. It prints the nodes Arnold made and their names, the

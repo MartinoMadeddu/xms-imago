@@ -182,20 +182,20 @@ such a file:
 - Build the node it describes, with its inputs and outputs in that order and
   named as given (or say why another shape is better, and ask), tests and docs
   as for any node.
-- Turn the graph into a template with the placeholder replaced by the new node,
+- Turn the graph into an example with the placeholder replaced by the new node,
   where that shows how it works.
 
 ### Conventions
 
 - **Tests with every feature.** New behaviour comes with tests; `cargo test`
   passes before a change is handed over.
-- **The templates are the regression suite.** `cargo test --release regression`
-  builds every template, cooks it at its view flag and compares the result with
-  `tests/regression/templates.json` (`src/regress.rs`). A change to a loader, an
-  operator or an example file that moves a number fails it, naming the template,
+- **The examples are the regression suite.** `cargo test --release regression`
+  builds every example, cooks it at its view flag and compares the result with
+  `tests/regression/examples.json` (`src/regress.rs`). A change to a loader, an
+  operator or an example file that moves a number fails it, naming the example,
   the field and both values. When the move is intended, write the baseline again
   with `XMS_REGRESS_UPDATE=1 cargo test --release regression` and commit the
-  file; a new template needs the baseline written too. Run it with the
+  file; a new example needs the baseline written too. Run it with the
   downloadable example files present
   (`cargo test --release download_example_files -- --ignored` fetches them), as
   the GitHub workflow does, or the `missing` field differs.

@@ -5,7 +5,7 @@ rotate and scale, a sphere's radius, a camera's focal length, a UV Transform's
 offset. The operator then cooks, at each frame, with the value its curve gives
 there. Moving the playhead moves the scene.
 
-![The bouncing ball template: the Curve Editor beside the node graph, the Keys
+![The bouncing ball example: the Curve Editor beside the node graph, the Keys
 group under the parameters, the keys of Bounce on the timeline](xms_keys.png)
 
 ## Setting keys
@@ -141,7 +141,7 @@ scene's and its keys where they fall, and says the local frame; the Curve Editor
 shows its curves on local frames. Its parameters show the operator it keys and
 its range.
 
-![The Local Animation template: Rise selected, its keys on local frames, its
+![The Local Animation example: Rise selected, its keys on local frames, its
 range 1 to 24 on the timeline](xms_local_animation.png)
 
 ## Time ranges
@@ -179,7 +179,7 @@ Keys and the scene's range are saved with the graph, copied and pasted with
 their operators, and every change to them is a step of the history ("Bounce:
 keys", "Scene range 1 to 96 at 24 fps").
 
-## Templates
+## Examples
 
 Animation & Mocap ▸ Local Animation and Merge Animation: Rise keys a cube's
 Transform on frames 1 to 24, Roll a ball's on 49 to 60. AsTheyAre, a Merge,

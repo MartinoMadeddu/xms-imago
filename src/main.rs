@@ -8,7 +8,7 @@ mod docs;
 mod downloads;
 mod edits;
 mod eframe_app;
-mod examples;
+mod example_files;
 mod examples_stage;
 mod fbx_loader;
 mod fbx_writer;
@@ -42,7 +42,7 @@ mod scene_explorer;
 mod selection_bar;
 mod settings;
 mod strands;
-mod templates;
+mod examples;
 mod theme;
 mod timeline;
 mod timings;
@@ -553,7 +553,7 @@ pub(crate) fn draw_ui(
                 browser.open(BrowseTarget::OpenGraph, BrowseMode::File, "Open graph", GRAPH_FILES, "");
             }
             FileCommand::OpenRecent(p) => save_first.load(Source::File(p)),
-            FileCommand::Template(i) => save_first.load(Source::Template(i)),
+            FileCommand::Example(i) => save_first.load(Source::Example(i)),
             FileCommand::ClearRecent => recent.clear(),
             FileCommand::Save => {
                 save_or_ask(
@@ -2400,8 +2400,8 @@ enum FileCommand {
     New,
     Open,
     OpenRecent(std::path::PathBuf),
-    /// A template, by its index in `templates::TEMPLATES`.
-    Template(usize),
+    /// A template, by its index in `examples::EXAMPLES`.
+    Example(usize),
     ClearRecent,
     Save,
     SaveAs,
@@ -2536,8 +2536,8 @@ fn file_menu(ui: &mut egui::Ui, recent: &recent::Recent, file: &GraphFile) -> Op
             c = Some(FileCommand::Quit);
         }
         ui.separator();
-        if let Some(i) = templates_menu(ui) {
-            c = Some(FileCommand::Template(i));
+        if let Some(i) = examples_menu(ui) {
+            c = Some(FileCommand::Example(i));
         }
     });
     c
@@ -2609,27 +2609,23 @@ fn edit_menu(
     });
 }
 
-/// Ready-made graphs, at the bottom of the File menu, by whose work they show,
-/// then by area. Picking one asks whether to add it to the graph or open it as
-/// new (`SaveFirst::load`). Returns the template picked.
-fn templates_menu(ui: &mut egui::Ui) -> Option<usize> {
+/// Ready-made graphs, at the bottom of the File menu, by type. Picking one
+/// asks whether to add it to the graph or open it as new (`SaveFirst::load`).
+/// Returns the example picked.
+fn examples_menu(ui: &mut egui::Ui) -> Option<usize> {
     let mut picked = None;
-    crate::menus::menu(ui, "Templates", |ui| {
-        for (by, groups) in templates::MENU {
-            crate::menus::menu(ui, by, |ui| {
-                for group in groups.iter().copied() {
-                    crate::menus::menu(ui, group, |ui| {
-                        for (index, t) in templates::TEMPLATES
-                            .iter()
-                            .enumerate()
-                            .filter(|(_, t)| t.by == by && t.group == group)
-                        {
-                            if ui.button(t.name).on_hover_text(t.hint).clicked() {
-                                picked = Some(index);
-                                ui.close();
-                            }
-                        }
-                    });
+    crate::menus::menu(ui, "Examples", |ui| {
+        for group in examples::GROUPS {
+            crate::menus::menu(ui, group, |ui| {
+                for (index, t) in examples::EXAMPLES
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, t)| t.shown && t.group == group)
+                {
+                    if ui.button(t.name).on_hover_text(t.hint).clicked() {
+                        picked = Some(index);
+                        ui.close();
+                    }
                 }
             });
         }
@@ -2916,12 +2912,12 @@ fn add_graph_file(
 }
 
 /// Add a template to the graph open, beside its nodes.
-fn add_template(graph: &mut NodeGraphState, subnets: &mut IceGraphStore, t: &templates::Template) -> String {
+fn add_example(graph: &mut NodeGraphState, subnets: &mut IceGraphStore, t: &examples::Example) -> String {
     // Made apart, then added: the added nodes get copies of its ICE graphs.
     let (mut other, mut other_subnets) = (NodeGraphState::default(), IceGraphStore::default());
     let message = t.load(&mut other, &mut other_subnets);
     let n = graph_io::add_graph(graph, subnets, &other, &other_subnets);
-    history::note(format!("Add template: {}", t.name));
+    history::note(format!("Add example: {}", t.name));
     format!("Added {n} nodes: {}. {message}", t.name)
         .trim_end_matches(". ")
         .to_string()
@@ -3017,15 +3013,15 @@ fn save_or_ask(
 #[derive(Clone, Debug, PartialEq)]
 enum Source {
     File(std::path::PathBuf),
-    /// Index in `templates::TEMPLATES`.
-    Template(usize),
+    /// Index in `examples::EXAMPLES`.
+    Example(usize),
 }
 
 impl Source {
     fn name(&self) -> String {
         match self {
             Source::File(p) => file_name(p),
-            Source::Template(i) => format!("the template {}", templates::TEMPLATES[*i].name),
+            Source::Example(i) => format!("the example {}", examples::EXAMPLES[*i].name),
         }
     }
 
@@ -3033,7 +3029,7 @@ impl Source {
     fn open(self) -> After {
         match self {
             Source::File(p) => After::Open(p),
-            Source::Template(i) => After::Template(i),
+            Source::Example(i) => After::Example(i),
         }
     }
 }
@@ -3045,8 +3041,8 @@ enum After {
     /// An empty graph.
     New,
     Open(std::path::PathBuf),
-    /// Index in `templates::TEMPLATES`.
-    Template(usize),
+    /// Index in `examples::EXAMPLES`.
+    Example(usize),
 }
 
 impl After {
@@ -3059,9 +3055,9 @@ impl After {
             After::Quit => format!("Save {changes} before closing?"),
             After::New => format!("Save {changes} before starting a new graph?"),
             After::Open(p) => format!("Save {changes} before opening {}?", file_name(p)),
-            After::Template(i) => format!(
-                "Save {changes} before loading the template {}?",
-                templates::TEMPLATES[*i].name
+            After::Example(i) => format!(
+                "Save {changes} before loading the example {}?",
+                examples::EXAMPLES[*i].name
             ),
         }
     }
@@ -3149,12 +3145,12 @@ fn carry_out(
             layout::ask_for_default();
         }
         After::Open(path) => open_graph(graph, subnets, &path, file, history, recent),
-        After::Template(i) => {
-            let t = &templates::TEMPLATES[i];
+        After::Example(i) => {
+            let t = &examples::EXAMPLES[i];
             file.message = t.load(graph, subnets);
             // A template is not a file: saving asks where.
             file.path = None;
-            history::note(format!("Template: {}", t.name));
+            history::note(format!("Example: {}", t.name));
         }
     }
     nav.current_subnet = None;
@@ -3291,7 +3287,7 @@ fn save_first_step(
                 *save_first = SaveFirst::default();
                 graph_file.message = match source {
                     Source::File(p) => add_graph_file(&mut *graph, &mut *subnets, &p, &mut *recent),
-                    Source::Template(i) => add_template(&mut *graph, &mut *subnets, &templates::TEMPLATES[i]),
+                    Source::Example(i) => add_example(&mut *graph, &mut *subnets, &examples::EXAMPLES[i]),
                 };
             }
             Some(1) => {
@@ -3882,7 +3878,7 @@ mod tests {
         let mut h = history::History::default();
         h.update(&mut g, false);
         let mut ask = SaveFirst::default();
-        let template = After::Template(0);
+        let template = After::Example(0);
         assert!(!ask.ask(&h, &template), "nothing to lose: no question");
         assert!(ask.after.is_none());
 
@@ -3897,8 +3893,8 @@ mod tests {
         assert_eq!(
             template.question(&file),
             format!(
-                "Save the changes to scene.json before loading the template {}?",
-                templates::TEMPLATES[0].name
+                "Save the changes to scene.json before loading the example {}?",
+                examples::EXAMPLES[0].name
             )
         );
         assert_eq!(
@@ -3910,14 +3906,14 @@ mod tests {
             "Save this graph before closing?"
         );
 
-        assert_eq!(Source::Template(0).open(), After::Template(0));
+        assert_eq!(Source::Example(0).open(), After::Example(0));
         assert_eq!(Source::File("/tmp/a.json".into()).name(), "a.json");
         let mut picked = SaveFirst::default();
-        picked.load(Source::Template(0));
+        picked.load(Source::Example(0));
         assert_eq!(
             picked.choosing,
-            Some(Source::Template(0)),
-            "picking a template asks add or open first"
+            Some(Source::Example(0)),
+            "picking an example asks add or open first"
         );
 
         // Don't save: the template replaces the graph.

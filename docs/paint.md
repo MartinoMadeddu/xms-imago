@@ -147,10 +147,10 @@ values never changed to fit 0 to 1.
 ## The environment workflow
 
 No Scatter operator, by choice: scattering and instancing are an ICE
-graph, as in the ICE instancing templates. A ground dressed with a meadow
+graph, as in the ICE instancing examples. A ground dressed with a meadow
 reads: terrain, Paint, an ICE graph (the prototypes from a library on its
-second input), its material. The template **Paint: a meadow scattered in
-ICE** (File > Templates > Martino > Paint) is this:
+second input), its material. The example **Paint: a meadow scattered in
+ICE** (File > Examples > Paint) is this:
 
 - **Terrain:** a Grid made into hills by an ISL Snippet (noise).
 - **Paint:** **density** (Float) along a winding valley; **biome** (ID: 1
@@ -178,7 +178,7 @@ ICE** (File > Templates > Martino > Paint) is this:
    `.mcol` named by its content, written atomically when the graph is
    saved; the channels as point attributes (primvars in USD). Not yet:
    masking by another channel.
-2. **ICE reading it:** shown by the meadow template. Left: stable instance
+2. **ICE reading it:** shown by the meadow example. Left: stable instance
    IDs, and compounds that make the meadow graph shorter to build.
 3. **Layering** over an upstream attribute, with the blend modes, and the
    Surface Masks compounds.

@@ -503,7 +503,7 @@ mod tests {
     /// by the next bounce (cycle with offset).
     #[test]
     fn the_bouncing_ball_bounces() {
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
             .find(|t| t.name == "Keys: a bouncing ball")
             .unwrap();

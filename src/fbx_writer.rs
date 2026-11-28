@@ -1569,7 +1569,7 @@ mod tests {
         std::env::set_var("XMS_CACHE_DIR", std::env::temp_dir().join("xms_ragdoll_none"));
         let mut g = crate::node_graph::NodeGraphState::default();
         let mut subnets = crate::ice::IceGraphStore::default();
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
             .find(|t| t.name.starts_with("Body Collide"))
             .unwrap();

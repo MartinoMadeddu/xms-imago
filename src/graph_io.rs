@@ -1134,7 +1134,7 @@ pub(crate) fn clear(graph: &mut NodeGraphState) {
 
 /// Graph that splits a two-character mocap take for Unreal: per character, one
 /// FBX with the animation and one skinned T-pose FBX.
-pub fn mocap_split_template(graph: &mut NodeGraphState) {
+pub fn mocap_split_example(graph: &mut NodeGraphState) {
     clear(graph);
     let p = |x: f32, y: f32| egui::pos2(x, y);
 
@@ -1250,7 +1250,7 @@ mod tests {
     #[test]
     fn graph_survives_save_and_load() {
         let mut g = NodeGraphState::default();
-        mocap_split_template(&mut g);
+        mocap_split_example(&mut g);
         let cube = g.add_node("Cube".into(), NodeType::cube(2.0), egui::pos2(1.0, 2.0));
         let xf = g.add_node(
             "Xf".into(),
@@ -1587,9 +1587,9 @@ mod tests {
     /// instancing template's graph is the same, every wire included.
     #[test]
     fn a_saved_graph_keeps_its_ice_graphs() {
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
-            .find(|t| t.name == "ICE: instancing")
+            .find(|t| t.name == "Instancing")
             .unwrap();
         let (mut g, mut store) = (NodeGraphState::default(), IceGraphStore::default());
         t.load(&mut g, &mut store);
@@ -1745,7 +1745,7 @@ mod tests {
     fn a_graph_added_sits_beside_and_brings_its_view_to_an_empty_graph() {
         let mut subnets = IceGraphStore::default();
         let mut other = NodeGraphState::default();
-        mocap_split_template(&mut other);
+        mocap_split_example(&mut other);
         let cube = other.add_node("Cube".into(), NodeType::cube(1.0), egui::pos2(0.0, 0.0));
         other.set_view_flag(cube);
         let added = other.nodes.len();
@@ -1831,7 +1831,7 @@ mod tests {
     #[test]
     fn bad_json_leaves_graph_alone() {
         let mut g = NodeGraphState::default();
-        mocap_split_template(&mut g);
+        mocap_split_example(&mut g);
         let before = to_json(&g, &IceGraphStore::default());
         assert!(from_json(&mut g, &mut IceGraphStore::default(), "{ not json").is_err());
         assert!(from_json(&mut g, &mut IceGraphStore::default(), r#"{"version":1}"#).is_err());

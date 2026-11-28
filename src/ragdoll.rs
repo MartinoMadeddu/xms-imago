@@ -891,7 +891,7 @@ pub fn solved(key: u64) -> Option<Arc<Solved>> {
     }
     // Results that ship with the examples are looked for after one's own.
     let shipped =
-        || crate::examples::dir().map(|d| d.join(crate::examples::RAGDOLL_SOLVED).join(format!("{key:016x}.rag")));
+        || crate::example_files::dir().map(|d| d.join(crate::example_files::RAGDOLL_SOLVED).join(format!("{key:016x}.rag")));
     let Some(read) = file_of(key)
         .and_then(|p| read_solved(&p))
         .or_else(|| shipped().and_then(|p| read_solved(&p)))
@@ -1423,7 +1423,7 @@ mod shipped {
         std::env::set_var("XMS_CACHE_DIR", &dir);
         let mut g = crate::node_graph::NodeGraphState::default();
         let mut subnets = crate::ice::IceGraphStore::default();
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
             .find(|t| t.name.starts_with("Body Collide"))
             .unwrap();
@@ -1450,7 +1450,7 @@ mod shipped {
             "{} frames in {:.0} s: {:?}",
             solved.frames, solved.seconds, solved.report
         );
-        let to = crate::examples::dir().unwrap().join(crate::examples::RAGDOLL_SOLVED);
+        let to = crate::example_files::dir().unwrap().join(crate::example_files::RAGDOLL_SOLVED);
         // Other templates ship their results here too: the one this replaced
         // is listed, to be removed by hand.
         for e in std::fs::read_dir(&to).unwrap().flatten() {
@@ -1512,7 +1512,7 @@ mod shipped {
         std::env::set_var("XMS_CACHE_DIR", std::env::temp_dir().join("xms_ragdoll_none"));
         let mut g = crate::node_graph::NodeGraphState::default();
         let mut subnets = crate::ice::IceGraphStore::default();
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
             .find(|t| t.name.starts_with("Body Collide"))
             .unwrap();
@@ -1566,7 +1566,7 @@ mod shipped {
         std::env::set_var("XMS_CACHE_DIR", std::env::temp_dir().join("xms_ragdoll_none"));
         let mut g = crate::node_graph::NodeGraphState::default();
         let mut subnets = crate::ice::IceGraphStore::default();
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
             .find(|t| t.name.starts_with("Body Collide"))
             .unwrap();

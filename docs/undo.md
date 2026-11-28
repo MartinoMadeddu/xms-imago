@@ -33,7 +33,7 @@ Typing in a field makes one step when the field is left.
 
 Every step is named from what changed: "Add Cube", "Connect Cube to SeaMine",
 "SeaMine: #6 Bevel height 0.12 to 0.29", "SeaMine: add Extrude", "SeaMine:
-restore 5 operations", "Bypass Cube", "Move 3 nodes". Loading a template or
+restore 5 operations", "Bypass Cube", "Move 3 nodes". Loading an example or
 opening a graph is a step too, named after it, so it can be undone.
 
 Picking components for Edit Poly is not a step of its own. The pick goes into

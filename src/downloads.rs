@@ -1,7 +1,7 @@
 //! Example files fetched when a graph asks for one that is not there.
 //!
 //! A template or a saved graph may name a file under `examples/` that does not
-//! ship with the program (see `examples::SOURCES`): too big for the repository,
+//! ship with the program (see `example_files::SOURCES`): too big for the repository,
 //! or published under a licence that asks for a credit beside it. When such a
 //! graph is opened, a dialog says what the file is, where it comes from and
 //! under which licence, and offers to download it into the examples folder, to
@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::examples::{self, Source};
+use crate::example_files::{self, Source};
 use crate::node_graph::NodeGraphState;
 use crate::types::NodeType;
 
@@ -88,7 +88,7 @@ pub fn frame(ctx: &egui::Context, downloads: &mut Downloads, graph: &NodeGraphSt
                 downloads.message = Some(format!(
                     "Downloaded {n} example file{} into {}",
                     if n == 1 { "" } else { "s" },
-                    examples::dir().unwrap_or_else(|| "examples".into()).display()
+                    example_files::dir().unwrap_or_else(|| "examples".into()).display()
                 ));
             }
             Some(Err(e)) => {
@@ -133,7 +133,7 @@ pub fn frame(ctx: &egui::Context, downloads: &mut Downloads, graph: &NodeGraphSt
     // Nothing offered yet: look at what the graph names.
     if downloads.offer.is_empty() {
         let paths = file_paths(graph);
-        downloads.offer = examples::missing_downloads(&paths)
+        downloads.offer = example_files::missing_downloads(&paths)
             .into_iter()
             .filter(|(_, f)| !downloads.declined.contains(f.0))
             .collect();
@@ -173,7 +173,7 @@ pub fn frame(ctx: &egui::Context, downloads: &mut Downloads, graph: &NodeGraphSt
                 });
             }
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(format!("Downloading puts them under {}.", examples::dir().unwrap_or_else(|| "examples".into()).display())).small().weak());
+            ui.label(egui::RichText::new(format!("Downloading puts them under {}.", example_files::dir().unwrap_or_else(|| "examples".into()).display())).small().weak());
             ui.horizontal(|ui| {
                 if ui.button(format!("Download ({})", megabytes(total))).clicked() { choice = Some(0); }
                 if ui.button("Not now").clicked() { choice = Some(1); }
@@ -201,7 +201,7 @@ pub fn frame(ctx: &egui::Context, downloads: &mut Downloads, graph: &NodeGraphSt
                         worker.done.store(k, Ordering::Relaxed);
                         worker.got.store(0, Ordering::Relaxed);
                         worker.total.store(f.2, Ordering::Relaxed);
-                        examples::download(f, &|got, total| {
+                        example_files::download(f, &|got, total| {
                             worker.got.store(got, Ordering::Relaxed);
                             worker.total.store(total, Ordering::Relaxed);
                         })
@@ -235,7 +235,7 @@ mod tests {
     /// nothing about, is not.
     #[test]
     fn missing_files_the_program_can_fetch_are_offered() {
-        let base = examples::dir().unwrap_or_else(|| "examples".into());
+        let base = example_files::dir().unwrap_or_else(|| "examples".into());
         let mut g = NodeGraphState::default();
         let missing = base.join("mocap/novasci/NodYes1.fbx");
         let _ = std::fs::remove_file(&missing);
@@ -263,12 +263,12 @@ mod tests {
             },
             egui::pos2(0.0, 160.0),
         );
-        let offered = examples::missing_downloads(&file_paths(&g));
+        let offered = example_files::missing_downloads(&file_paths(&g));
         let names: Vec<&str> = offered.iter().map(|(_, f)| f.0).collect();
         assert_eq!(names, ["mocap/novasci/NodYes1.fbx"]);
         assert_eq!(offered[0].0.licence, "CC0 1.0 (public domain)");
         // Every entry of the table has a licence, an author and a page.
-        for s in examples::SOURCES {
+        for s in example_files::SOURCES {
             assert!(
                 !s.licence.is_empty() && !s.by.is_empty() && s.page.starts_with("https://"),
                 "{}",

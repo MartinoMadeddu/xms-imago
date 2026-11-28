@@ -49,18 +49,18 @@ one-sided or tidy.
 5. Or let Write FBX solve it: writing (the current file or All files of a
    folder) first solves every Body Collide node upstream that has no result for
    what reaches it, one file after another, and says so in its log. The "Mocap
-   folder: retarget, skin, collide, write" template runs a whole folder of raw
+   folder: retarget, skin, collide, write" example runs a whole folder of raw
    takes this way.
 
 The node solves nothing by itself. Until Solve has run for exactly the clip,
 collider and settings it has, the clip passes through as it came, and the panel
 says so. Change a setting and the panel says "not solved" again.
 
-## The template
+## The example
 
 **Body Collide: into the car** is the take this was built on: an actor who walks
 through a car and sits in it. The take, the car and the solved result ship with
-the program, in `examples/ragdoll`, and the template opens solved, with no wait.
+the program, in `examples/ragdoll`, and the example opens solved, with no wait.
 Change a setting and it has to be solved again.
 
 Both are FBX, read by Load FBX: the take is `split/into_the_car_.fbx`, frames
@@ -88,7 +88,7 @@ one after another:
 | ledge | 1500-1799 | A ledge where the seated leg comes to rest: the leg lies on top of it |
 
 Bypass the node to see the capture go through the boxes. The solved result ships
-with the examples, so the template opens solved. Move a box, and Solve again.
+with the examples, so the example opens solved. Move a box, and Solve again.
 
 ![Capture and Body Collide, case by case](xms_body_collide_course.png)
 

@@ -4,7 +4,7 @@
   inspector, the file browser (sequences, UDIM), wires and selection in every
   graph, data type colours, Export Movie (the Viewer as an MP4)
 - [Undo](undo.md): what is undone, steps, branches, the History pane
-- [Templates and example files](templates.md): ready-made graphs for every area
+- [Examples and example files](examples.md): ready-made graphs for every area
   of the program
 - [Edit Poly](edit-poly.md): polygon modelling in one node
 - [UV](uv.md): unwrapping, island editing, the UV Editor pane

@@ -1,10 +1,11 @@
-//! The rigging templates: a human and its parts on the example character, the
+//! The rigging examples: a human and its parts on the example character, the
 //! DeLorean and the mini car kit's tractor on their own models, and machines,
 //! a quadruped and a tentacle on shapes Rig Proxy makes for them.
 
 use glam::Vec3;
 
-use super::{examples, finish, missing_examples, p};
+use super::{finish, missing_examples, p};
+use crate::example_files;
 use crate::core::rig::guides::{reference, GuideEdit};
 use crate::core::rig::node::{guide, part_of};
 use crate::core::rig::presets::{self, Preset};
@@ -14,7 +15,7 @@ use crate::ice::IceGraphStore;
 use crate::node_graph::NodeGraphState;
 use crate::types::{NodeId, NodeType};
 
-/// A Rig Guide set up for a template.
+/// A Rig Guide set up for an example.
 pub(super) struct Part {
     name: String,
     t: NodeType,
@@ -210,7 +211,7 @@ fn human(
     let who = g.add_node(
         "Character".into(),
         NodeType::LoadFbx {
-            path: examples::path(examples::CHARACTER_FBX),
+            path: example_files::path(example_files::CHARACTER_FBX),
             take: 0,
         },
         p(40.0, 20.0),
@@ -334,7 +335,7 @@ fn vehicle(
     name: &str,
 ) {
     crate::graph_io::clear(g);
-    let model = g.add_node("Model".into(), NodeType::load_usd(examples::path(file)), p(40.0, 20.0));
+    let model = g.add_node("Model".into(), NodeType::load_usd(example_files::path(file)), p(40.0, 20.0));
     let (last, ids) = guides(g, Some((model, 0)), &parts);
     let (build, rom) = skeleton_and_motion(g, last);
     let bind = g.add_node("RigidBind".into(), NodeType::RigidBind { rows }, p(40.0, 720.0));
@@ -384,7 +385,7 @@ pub(super) fn rig_car(g: &mut NodeGraphState, subnets: &mut IceGraphStore) -> St
         // Everything else is the body.
         row(".", "body_C0"),
     ];
-    vehicle(g, subnets, examples::DELOREAN_USD, parts, rows, "Car");
+    vehicle(g, subnets, example_files::DELOREAN_USD, parts, rows, "Car");
     format!("Rig: car. The DeLorean given a body and four wheels, each fitted to the model's own primitives (the body to its paint, each wheel to its wheel): the fronts steer, all four have suspension. RigidBind gives each of the model's 43 primitives to a joint (the callipers steer but do not spin); RigidSkin moves them, materials and all, through the range of motion: each wheel's suspension, steering, a drive forward and back, and driving while steering. Press Space; Textured shows the paint. {}{}", super::BOXES, missing_examples())
 }
 

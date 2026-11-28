@@ -2,7 +2,7 @@
 //! reference each other, a sublayer, a variant set, curves and points, a point
 //! instancer, native instances and purposes.
 //!
-//! Generated, like the other USD examples, by `examples::write_all`:
+//! Generated, like the other USD examples, by `example_files::write_all`:
 //!
 //!     cargo test write_example_files -- --ignored
 //!
@@ -18,6 +18,7 @@ pub const STRANDS: &str = "stage/strands.usda";
 pub const FOREST: &str = "stage/forest.usda";
 pub const TABLES: &str = "stage/tables.usda";
 pub const LAMPS: &str = "stage/lamps.usda";
+pub const PINE_AND_STONE: &str = "stage/pine_and_stone.usda";
 
 /// Every stage example: file name and text.
 pub fn all() -> Vec<(&'static str, String)> {
@@ -28,6 +29,7 @@ pub fn all() -> Vec<(&'static str, String)> {
         (FOREST, forest()),
         (TABLES, tables()),
         (LAMPS, lamps()),
+        (PINE_AND_STONE, pine_and_stone()),
     ]
 }
 
@@ -408,6 +410,23 @@ pub fn forest() -> String {
     s
 }
 
+/// The forest's pine and stone on their own, under /library, for an ICE
+/// graph to instance.
+pub fn pine_and_stone() -> String {
+    let mut s = header("library", "");
+    s += "def Scope \"library\"\n{\n";
+    s += "    def Xform \"pine\"\n    {\n";
+    s += &mesh("Trunk", &cylinder(0.08, 0.0, 0.5, 8), 8, "");
+    let mut crown = cone(0.55, 0.4, 0.9, 10);
+    crown.add(cone(0.42, 0.9, 0.8, 10));
+    crown.add(cone(0.28, 1.4, 0.7, 10));
+    s += &mesh("Crown", &crown, 8, "");
+    s += "    }\n\n    def Xform \"stone\"\n    {\n";
+    s += &mesh("Rock", &stone(0.35, 0.6, 6, 10), 8, "");
+    s += "    }\n}\n";
+    s
+}
+
 // Native instances: a hall of tables
 
 /// Tables per side of the hall.
@@ -527,7 +546,7 @@ mod tests {
         use crate::types::{Placement, Purpose};
         let dir = std::env::temp_dir().join("xms_stage_examples");
         let _ = std::fs::remove_dir_all(&dir);
-        crate::examples::write_all(&dir).unwrap();
+        crate::example_files::write_all(&dir).unwrap();
         let read = |name: &str| crate::usd_stage::read(&dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
         let names = |sc: &crate::usd_scene::UsdScene| sc.meshes.iter().map(|m| m.path.clone()).collect::<Vec<_>>();
 

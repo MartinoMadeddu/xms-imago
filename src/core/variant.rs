@@ -749,7 +749,7 @@ def Xform \"car\" (
     /// The "Variant set: cube or sphere" template's scene: the ground, and
     /// /asset's shape set with the cube shown.
     fn made() -> Vec<Prim> {
-        let t = crate::templates::TEMPLATES
+        let t = crate::examples::EXAMPLES
             .iter()
             .find(|t| t.name == "Variant set: cube or sphere")
             .unwrap();

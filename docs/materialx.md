@@ -4,7 +4,7 @@ Imago's shading graphs are MaterialX graphs: the **MaterialX** operator holds a
 graph of MaterialX nodes, by their MaterialX names, inputs and types, and puts
 out a material, as the Material operator does. Material Binding takes either.
 The Material operator stays as it is: one UsdPreviewSurface with fixed inputs,
-for quick work. The template "MaterialX: three shaders" shows three.
+for quick work. The example "MaterialX: three shaders" shows three.
 
 ## The node library
 

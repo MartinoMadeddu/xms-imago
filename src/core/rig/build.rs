@@ -889,7 +889,7 @@ pub(crate) mod tests {
     #[test]
     fn autofit_finds_the_example_characters_joints() {
         use crate::types::{EvalResult, NodeType};
-        let path = crate::examples::path(crate::examples::CHARACTER_FBX);
+        let path = crate::example_files::path(crate::example_files::CHARACTER_FBX);
         if !std::path::Path::new(&path).is_file() {
             println!("SKIPPED: {path} not found");
             return;

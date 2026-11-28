@@ -1384,7 +1384,7 @@ mod tests {
         use crate::types::{EvalResult, Prim};
         let dir = std::env::temp_dir().join("xms_inspector_strands");
         let _ = std::fs::remove_dir_all(&dir);
-        crate::examples::write_all(&dir).unwrap();
+        crate::example_files::write_all(&dir).unwrap();
         let scene = crate::usd_stage::read(&dir.join(crate::examples_stage::STRANDS)).unwrap();
         let prims: Vec<Prim> = scene
             .meshes

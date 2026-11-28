@@ -1,42 +1,16 @@
 {
-  "Bind rigid hair deform by skin": {
-    "nodes": 7,
-    "viewed": "Result",
+  "A meadow scattered in ICE": {
+    "nodes": 8,
+    "viewed": "Meadow",
     "output": 0,
     "kind": "prims",
-    "prims": 2,
-    "copies": 2,
-    "points": 2886,
-    "triangles": 5768,
+    "prims": 5,
+    "copies": 6002,
+    "points": 253622,
+    "triangles": 427364,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 4
-  },
-  "Bind simple hair deform by guides": {
-    "nodes": 7,
-    "viewed": "Result",
-    "output": 0,
-    "kind": "prims",
-    "prims": 2,
-    "copies": 2,
-    "points": 0,
-    "triangles": 0,
-    "materials": 0,
-    "cameras": 0,
-    "cook_ms": 13
-  },
-  "Bind simple point deformer": {
-    "nodes": 6,
-    "viewed": "Result",
-    "output": 0,
-    "kind": "prims",
-    "prims": 2,
-    "copies": 2,
-    "points": 268886,
-    "triangles": 533768,
-    "materials": 0,
-    "cameras": 0,
-    "cook_ms": 103
+    "cook_ms": 57
   },
   "Body Collide: into the car": {
     "nodes": 4,
@@ -188,7 +162,7 @@
     "cameras": 0,
     "cook_ms": 2
   },
-  "DeLorean: lit and rendered with Karma": {
+  "DeLorean: lit and rendered": {
     "nodes": 10,
     "viewed": "RenderSettings",
     "output": 0,
@@ -329,6 +303,58 @@
     },
     "cook_ms": 65
   },
+  "Hair deformed by guides": {
+    "nodes": 7,
+    "viewed": "Result",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 13
+  },
+  "Hair deformed by guides (snippets)": {
+    "nodes": 7,
+    "viewed": "Result",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 7
+  },
+  "Hair deformed by skin": {
+    "nodes": 7,
+    "viewed": "Result",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 2886,
+    "triangles": 5768,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 4
+  },
+  "Hair deformed by skin (snippets)": {
+    "nodes": 7,
+    "viewed": "Result",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 2886,
+    "triangles": 5768,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 5
+  },
   "Human Limits": {
     "nodes": 3,
     "viewed": "HumanLimits",
@@ -366,7 +392,7 @@
     "cameras": 0,
     "cook_ms": 5
   },
-  "ICE: instancing": {
+  "Instancing": {
     "nodes": 7,
     "viewed": "Instancing",
     "output": 0,
@@ -379,18 +405,18 @@
     "cameras": 0,
     "cook_ms": 125
   },
-  "ICE: shrink-wrap": {
-    "nodes": 5,
-    "viewed": "ShrinkWrap",
+  "Instancing: trees on a mountain": {
+    "nodes": 4,
+    "viewed": "Forest",
     "output": 0,
     "kind": "prims",
-    "prims": 1,
-    "copies": 1,
-    "points": 386,
-    "triangles": 768,
+    "prims": 5,
+    "copies": 9406,
+    "points": 272709,
+    "triangles": 471928,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 28
   },
   "Keys: a bouncing ball": {
     "nodes": 4,
@@ -643,18 +669,31 @@
     "cameras": 0,
     "cook_ms": 12
   },
-  "Paint: a meadow scattered in ICE": {
-    "nodes": 8,
-    "viewed": "Meadow",
+  "Point deformer": {
+    "nodes": 6,
+    "viewed": "Result",
     "output": 0,
     "kind": "prims",
-    "prims": 5,
-    "copies": 6002,
-    "points": 253622,
-    "triangles": 427364,
+    "prims": 2,
+    "copies": 2,
+    "points": 268886,
+    "triangles": 533768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 57
+    "cook_ms": 103
+  },
+  "Point deformer (snippets)": {
+    "nodes": 6,
+    "viewed": "Result",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 268886,
+    "triangles": 533768,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 61
   },
   "Point instancer: a forest": {
     "nodes": 2,
@@ -956,44 +995,18 @@
     "cameras": 0,
     "cook_ms": 0
   },
-  "Snippets: bind rigid hair deform by skin": {
-    "nodes": 7,
-    "viewed": "Result",
+  "Shrink-wrap": {
+    "nodes": 5,
+    "viewed": "ShrinkWrap",
     "output": 0,
     "kind": "prims",
-    "prims": 2,
-    "copies": 2,
-    "points": 2886,
-    "triangles": 5768,
+    "prims": 1,
+    "copies": 1,
+    "points": 386,
+    "triangles": 768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 5
-  },
-  "Snippets: bind simple hair deform by guides": {
-    "nodes": 7,
-    "viewed": "Result",
-    "output": 0,
-    "kind": "prims",
-    "prims": 2,
-    "copies": 2,
-    "points": 0,
-    "triangles": 0,
-    "materials": 0,
-    "cameras": 0,
-    "cook_ms": 7
-  },
-  "Snippets: bind simple point deformer": {
-    "nodes": 6,
-    "viewed": "Result",
-    "output": 0,
-    "kind": "prims",
-    "prims": 2,
-    "copies": 2,
-    "points": 268886,
-    "triangles": 533768,
-    "materials": 0,
-    "cameras": 0,
-    "cook_ms": 61
+    "cook_ms": 1
   },
   "Snippets: roughen and relax": {
     "nodes": 3,
@@ -1044,19 +1057,6 @@
       ]
     },
     "cook_ms": 0
-  },
-  "UDIM tiles": {
-    "nodes": 20,
-    "viewed": "Unwrap",
-    "output": 0,
-    "kind": "mesh",
-    "prims": 1,
-    "copies": 1,
-    "points": 634,
-    "triangles": 1108,
-    "materials": 0,
-    "cameras": 0,
-    "cook_ms": 3
   },
   "USD import": {
     "nodes": 4,
@@ -1136,7 +1136,20 @@
     "cameras": 0,
     "cook_ms": 3
   },
-  "Unwrap the sea mine": {
+  "UV: UDIM tiles": {
+    "nodes": 20,
+    "viewed": "Unwrap",
+    "output": 0,
+    "kind": "mesh",
+    "prims": 1,
+    "copies": 1,
+    "points": 634,
+    "triangles": 1108,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 3
+  },
+  "UV: unwrap the sea mine": {
     "nodes": 3,
     "viewed": "Unwrap",
     "output": 0,
@@ -1162,7 +1175,7 @@
     "cameras": 0,
     "cook_ms": 1
   },
-  "Variant set: teapot or vehicle": {
+  "Variants: teapot or vehicle": {
     "nodes": 3,
     "viewed": "Variant",
     "output": 0,

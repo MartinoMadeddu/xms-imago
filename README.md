@@ -11,14 +11,14 @@ OSs, non destructive procedural workflow with USD scene at its core with
 advanced crossdata manipulation access via the Integrated Creation Engine (ICE)
 and fast mocap processing tools.
 
-<p><img src="docs/xms_front.png" width="100%" alt="XMS | Imago with a shot
-of Spring in two Viewers: Arnold rendering live through the shot's camera on
-the left, Hidden Line Removal on the right, the Operators bar down the left
-and the Selection Tool bar down the right, the Node Graph below"></p>
+<p><img src="docs/xms_edit_session.png" width="100%" alt="A shot of Spring
+shaded, a rock moved in the Viewer: the move is a step of the Edit Session at
+the end of the Node Graph, its Parameters open over the graph"></p>
 
-<p><img src="docs/xms_edit_session.png" width="49%" alt="The same shot shaded,
-a rock moved in the Viewer: the move is a step of the Edit Session at the end
-of the Node Graph, its Parameters open over the graph">
+<p><img src="docs/xms_front.png" width="49%" alt="The same shot in two
+Viewers: Arnold rendering live through the shot's camera on the left, Hidden
+Line Removal on the right, the Operators bar down the left and the Selection
+Tool bar down the right, the Node Graph below">
 <img src="docs/xms_3split_layout.png" width="49%" alt="The same shot in the
 three-split layout: the forest seen through the shot's camera in the Viewer,
 its stage in the Scene Explorer, and Render Commons' Parameters on the

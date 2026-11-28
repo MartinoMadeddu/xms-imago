@@ -100,7 +100,7 @@ the tree's parameters).
   (Get Data refuses it), a list per element of that length that meets other
   stored lists of the same length item by item: a capture stores once what a
   deform reads every frame, with no search (the "Cage deform by near points"
-  template). Loaded from USD, float lists come back as lists; int ones are not
+  example). Loaded from USD, float lists come back as lists; int ones are not
   read yet.
 - **Constants** (Scalar, Integer, 2D, 3D and 4D Vector, Boolean, Rotation,
   Matrix) and **Math** (Add, Subtract, Multiply, Divide, Minimum, Maximum,
@@ -144,7 +144,7 @@ the tree's parameters).
   reference inputs are what its `geometry` parameters read. **Make ICE
   Graph** puts an ICreationEngine beside it, wired as it is, holding the nodes
   the snippet runs: to see how it works, or to carry on in nodes.
-  Templates > Martino > ICE has two: roughen and relax, and stick to a
+  Examples > ICE has two: roughen and relax, and stick to a
   surface.
 - **Noise:** Perlin Noise, Simplex Noise (both about -1 to 1) and Cell Noise
   (0 to 1, one value per unit cube) of a position: OSL's own, ported, so a
@@ -251,7 +251,7 @@ the tree's parameters).
   joined by straight lines; a curve is a primitive like a face, so Get Array
   Data there (`P`, context Point) gives the curve's points as a list. Hair is
   carried by its guides this way (the "Bind simple hair deform by guides"
-  template).
+  example).
 - **Near Points** finds, for each **Origin** (a 3D vector: `P` per point,
   or one for all), the nearest points, Houdini's `nearpoints`: of the prims
   its **Geometry** names (Get Reference's paths, taken into the graph's space
@@ -277,7 +277,7 @@ the tree's parameters).
   the prims its **Geometry** names they are numbered across them in order, as
   Near Points numbers them; unwired, the graph's own. P, normals and vectors
   are taken into the graph's space; a number no element has reads as zero.
-  The "Cage deform by near points" template carries a sphere by the points of
+  The "Cage deform by near points" example carries a sphere by the points of
   a cube around it this way.
 - **Get Array Data at an Index.** Its Index wired alone (an int per element,
   or one), it reads the list the element numbered holds: a stored list's items,
@@ -537,7 +537,7 @@ millisecond.
 
 ## Try it
 
-Templates → ICE → **ICE graph: spherify**: Get Data P → Normalize → Multiply
+Examples → ICE → **ICE graph: spherify**: Get Data P → Normalize → Multiply
 (B = 1.2) → Set Data P, run by the Execution Ports. Change Multiply's B in its
 parameters.
 
