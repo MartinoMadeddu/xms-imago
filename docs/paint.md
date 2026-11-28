@@ -1,7 +1,7 @@
 # Paint
 
 **Partly built.** The Paint operator in point mode, its brush and its file
-are in Imago (0.5.2); Mesh Colors and the rest below are planned. Written 10
+are in Imago (0.5.3); Mesh Colors and the rest below are planned. Written 10
 November 2026 from Martino's brief; updated 27 November 2026: environment
 work first (density and IDs for scatters), one brush shared with
 [Groom](groom.md), and the environment workflow below.
@@ -75,9 +75,21 @@ strokes, undo, what it shows) is written once, so all of them are as fast.
 - **Hit:** a ray against the triangle BVH.
 - **Samples under it:** each sample's position in the world, made from its
   face's corners, in a k-d tree (`KdPointTree`), searched within the radius.
-- **Operations:** add, subtract, set, smooth, flood, erase.
-- **Controls:** a falloff curve, symmetry, a radius in the world or on the
-  screen, masking by the angle of the normal or by another attribute.
+- **Operations:** add, subtract, set, smooth, random, flood, erase. Random
+  paints a float towards a random value between Min and Max, or an ID at
+  random among the channel's; each point keeps its pick for the stroke.
+  Flood is a click: the prim under the brush filled.
+- **Controls:** a falloff, mirror in X, a radius in the world, masking by
+  the angle of the normal (Slope Limit). Mixing masks, weights and
+  densities is ICE's job, not the brush's.
+- **Keys:** `[` and `]` size the brush, B with a left drag too; Shift
+  smooths while painting a float; Q, W, E, R pick the selection tools (the
+  brush off), B the brush again. The brush's tools are square buttons in
+  the Parameters and down the Viewer's left.
+- **ID channels:** names typed in order, ID 1 first; a name added at the
+  end is the next ID. **Weight** (on by default) paints the float channel
+  `<name>_weight` along with the IDs: raised where an ID is painted,
+  lowered where it is erased, so painting biomes alone can place instances.
 - **Shown** in the Viewer as colours while painting, with the value under
   the cursor.
 - **Undo:** each stroke's changes, kept in memory.
@@ -108,8 +120,9 @@ One file per Paint operator, holding all its channels:
   same file, two machines never clash, and a file a farm render may be
   reading is never written over. The operator keeps the path it was given
   when it was made (`paint/<stem>.<hash>.mcol` beside the graph), so
-  renaming the operator does not lose its file. Cleaning up files no saved
-  graph names: not yet done.
+  renaming the operator does not lose its file. After a save, the files of
+  its operators' stems that the graph no longer names are deleted (another
+  graph's stems are left alone).
 - **Written** to a temporary file then renamed (never half written), when
   the graph is saved, not with every stroke: strokes go into memory.
 - **The topology hash** is of the faces' counts and indices, not the
@@ -176,8 +189,8 @@ ICE** (File > Examples > Paint) is this:
    channel; add, subtract, set, smooth, flood and erase; falloff, mirror in
    X, masking by slope; the heat map and ID palette in the Viewer; the
    `.mcol` named by its content, written atomically when the graph is
-   saved; the channels as point attributes (primvars in USD). Not yet:
-   masking by another channel.
+   saved, earlier ones deleted; the channels as point attributes (primvars
+   in USD); random; ID channels' companion weights.
 2. **ICE reading it:** shown by the meadow example. Left: stable instance
    IDs, and compounds that make the meadow graph shorter to build.
 3. **Layering** over an upstream attribute, with the blend modes, and the

@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+
+- Paint: saving deletes the operator's earlier `.mcol` files, those the
+  graph no longer names.
+- docs/paint.md: Random, ID weights, the keys, the file clean-up.
+
 ## [0.5.3] - 2026-11-28
 
 ### Changed

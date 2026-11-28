@@ -547,7 +547,18 @@ pub fn save(graph: &NodeGraphState, subnets: &IceGraphStore, path: &Path) -> Res
         }
     }
     let json = json_listing(graph, subnets, crate::viewer::attributes::settings().list);
-    std::fs::write(path, json).map_err(|e| e.to_string())
+    std::fs::write(path, json).map_err(|e| e.to_string())?;
+    // Saved: the files its Paint operators named before are not needed.
+    let kept: Vec<&crate::core::paint::PaintData> = graph
+        .nodes
+        .iter()
+        .filter_map(|n| match &n.node_type {
+            crate::types::NodeType::Paint { data, .. } => Some(data),
+            _ => None,
+        })
+        .collect();
+    crate::core::paint::clean_files(&kept, dir);
+    Ok(())
 }
 
 /// What Paint operators painted, read from beside the graph file in `dir`.

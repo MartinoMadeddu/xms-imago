@@ -981,3 +981,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 28/11/2026: hold_menu: press-hold-release picks in dropdowns and menus (raw input rewritten in raw_input_hook; ComboBox show_ui_hold and menus::menu register openers); new Paint operators start with density only. (Martino)
 - 28/11/2026: Viewer: Hidden Line Removal renamed Hidden Lines. (Martino)
 - 28/11/2026: Release 0.5.3. (Martino)
+- 28/11/2026: Paint: clean_files deletes superseded .mcol files of the graph's stems after a save; docs/paint.md updated. (Martino)

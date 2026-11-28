@@ -698,6 +698,23 @@ pub fn write_file(data: &PaintData, dir: &std::path::Path) -> Result<(), String>
     std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
+/// The files in `dir/paint` of these operators' stems that none of them
+/// names now: earlier paint, left by earlier saves. Only these stems': a
+/// file another graph's operator names is left alone.
+pub fn clean_files(kept: &[&PaintData], dir: &std::path::Path) {
+    let names: Vec<String> = kept.iter().filter_map(|d| d.file_name()).collect();
+    let Ok(files) = std::fs::read_dir(dir.join("paint")) else {
+        return;
+    };
+    for f in files.flatten() {
+        let name = format!("paint/{}", f.file_name().to_string_lossy());
+        let ours = kept.iter().any(|d| name.starts_with(&format!("paint/{}.", d.stem)));
+        if ours && name.ends_with(".mcol") && !names.contains(&name) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+}
+
 /// Its values read from beside the graph (`dir`), by its stem and hash.
 pub fn read_file(data: &mut PaintData, dir: &std::path::Path) {
     if data.hash == 0 {
