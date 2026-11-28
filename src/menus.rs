@@ -36,7 +36,25 @@ pub fn menu<'a, R>(
         SubMenuButton::new(atoms).ui(ui, add_contents)
     } else {
         let config = MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
-        MenuButton::new(atoms).config(config).ui(ui, add_contents)
+        let group = egui::Id::new(("menu_siblings", ui.id()));
+        let (response, inner) = MenuButton::new(atoms).config(config).ui(ui, add_contents);
+        // As a menu bar: while one of its menus is open, moving onto another
+        // opens that one, no click needed.
+        let ctx = ui.ctx().clone();
+        let me = egui::Popup::default_response_id(&response);
+        let mut siblings: Vec<egui::Id> = ctx.data(|d| d.get_temp(group)).unwrap_or_default();
+        if !siblings.contains(&me) {
+            siblings.push(me);
+            ctx.data_mut(|d| d.insert_temp(group, siblings.clone()));
+        }
+        if response.hovered() && !egui::Popup::is_id_open(&ctx, me) {
+            if let Some(open) = siblings.iter().find(|s| **s != me && egui::Popup::is_id_open(&ctx, **s)) {
+                egui::Popup::close_id(&ctx, *open);
+                egui::Popup::open_id(&ctx, me);
+                ctx.request_repaint();
+            }
+        }
+        (response, inner)
     };
     egui::InnerResponse::new(inner.map(|i| i.inner), response)
 }

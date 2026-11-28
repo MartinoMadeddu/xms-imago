@@ -28,6 +28,11 @@ version's heading when you tag it.
 
 ### Added
 
+- Paint: an ID channel's companion weight (Weight, on by default): each
+  stroke on the IDs also paints the float channel `<name>_weight`, raised
+  where an ID is painted and lowered where it is erased, so painting biomes
+  alone can place instances. Multiply it with a density in ICE, or use it
+  alone.
 - Paint: a Random brush. On a float channel it paints towards random values
   between Min and Max (0 to 1); on an ID channel it picks one of the
   channel's IDs at random. Each point keeps its pick for the stroke.
@@ -36,6 +41,8 @@ version's heading when you tag it.
 
 ### Interface
 
+- The menu bar: with one menu open, moving onto another opens it, no click
+  needed.
 - The side bars have titles along their tops: Operators on the left,
   Selection Tool on the right.
 

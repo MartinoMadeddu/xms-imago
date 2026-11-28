@@ -977,3 +977,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 28/11/2026: Examples: street, open assets and ICE Instancing out of the menu; DeLorean lit and rendered loads Y-up and metres; Paint: ID names typed at the end, unnamed IDs show their number. (Martino)
 - 28/11/2026: ICE Get Reference keeps a path repeated by a later row (Proto Indices count rows); Primitive Inspector shows ints as whole numbers. (Martino)
 - 28/11/2026: Paint: Random brush op (float between Min and Max, ID among the channel's IDs), Brush low/high/seed, a new seed per stroke. (Martino)
+- 28/11/2026: Paint: Channel.weight (ID channels, on by default) and its <name>_weight float channel painted along by weight_brush; menus::menu opens a sibling menu on hover while one is open. (Martino)

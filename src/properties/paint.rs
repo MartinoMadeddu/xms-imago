@@ -106,6 +106,16 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
         "Channels",
         Some("A point attribute each, on every prim painted: a float from 0 to 1, or an ID (a whole number). Click one to paint it"),
         |f| {
+            // Each ID channel's companion weight, made when it is asked for.
+            let wanted: Vec<String> = channels
+                .iter()
+                .filter(|c| c.kind == ChannelKind::Id && c.weight)
+                .map(|c| c.weight_name())
+                .filter(|w| !channels.iter().any(|c| &c.name == w))
+                .collect();
+            for w in wanted {
+                channels.push(Channel::float(&w));
+            }
             let mut remove = None;
             let mut renamed: Option<(String, String)> = None;
             for (i, c) in channels.iter_mut().enumerate() {
@@ -129,8 +139,16 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
                             })
                             .show_ui(ui, |ui| {
                                 ui.selectable_value(&mut c.kind, ChannelKind::Float, "Float");
-                                ui.selectable_value(&mut c.kind, ChannelKind::Id, "ID");
+                                if ui.selectable_value(&mut c.kind, ChannelKind::Id, "ID").clicked() {
+                                    c.weight = true;
+                                }
                             });
+                        if c.kind == ChannelKind::Id {
+                            ui.checkbox(&mut c.weight, "Weight").on_hover_text(format!(
+                                "Each stroke also paints {}: raised where an ID is painted, lowered where it is erased. Multiply it with a density in ICE, or place by it alone",
+                                c.weight_name()
+                            ));
+                        }
                         if ui
                             .small_button(crate::icons::X)
                             .on_hover_text("Remove the channel (what was painted on it is kept until saved)")

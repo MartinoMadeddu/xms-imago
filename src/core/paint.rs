@@ -53,6 +53,11 @@ pub struct Channel {
     /// in the Parameters and the Viewer.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
+    /// An ID channel's companion weight: each stroke on it also paints the
+    /// float channel `<name>_weight` (raised where an ID is painted, lowered
+    /// where it is erased), for ICE to place by.
+    #[serde(default)]
+    pub weight: bool,
 }
 
 impl Channel {
@@ -62,6 +67,7 @@ impl Channel {
             kind: ChannelKind::Float,
             default: 0.0,
             labels: vec![],
+            weight: false,
         }
     }
 
@@ -71,8 +77,26 @@ impl Channel {
             kind: ChannelKind::Id,
             default: 0.0,
             labels: labels.iter().map(|s| s.to_string()).collect(),
+            weight: true,
         }
     }
+
+    /// The name of an ID channel's companion weight.
+    pub fn weight_name(&self) -> String {
+        format!("{}_weight", self.name)
+    }
+}
+
+/// The brush that paints an ID channel's companion weight: an ID painted
+/// raises it, erased lowers it, flooded fills it; Smooth leaves it.
+pub fn weight_brush(b: &Brush) -> Option<Brush> {
+    let op = match b.op {
+        Op::Add | Op::Set | Op::Random => Op::Add,
+        Op::Erase | Op::Subtract => Op::Subtract,
+        Op::Flood => Op::Flood,
+        Op::Smooth => return None,
+    };
+    Some(Brush { op, value: 1.0, ..*b })
 }
 
 /// What was painted on one prim.

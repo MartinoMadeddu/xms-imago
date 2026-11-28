@@ -4261,7 +4261,7 @@ snippet hills (
     let eval = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
         store.get(sid).map(|s| s.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
     };
-    let channels = vec![Channel::float("density"), Channel::id("biome", &["grass", "fern", "rock"])];
+    let channels = vec![Channel::float("density"), Channel::id("biome", &["grass", "fern", "rock"]), Channel::float("biome_weight")];
     let mut data = PaintData::new("meadow");
     if let Some(crate::types::EvalResult::Named(prims)) = g.eval_node_out(hills, 0, &mut Default::default(), &eval) {
         if let Some(p) = prims.first() {

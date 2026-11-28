@@ -54,10 +54,22 @@ pub struct Stroke {
     pub path: String,
     pub channel: Channel,
     pub values: Arc<Vec<f32>>,
+    /// An ID channel's companion weight, painted along: its channel, its
+    /// values.
+    pub weight: Option<(Channel, Arc<Vec<f32>>)>,
     /// Where the last dab was.
     pub last: Vec3,
     /// Changes with each dab, for the Viewer to draw again.
     pub generation: u64,
+}
+
+/// An ID channel's companion weight channel, when it has one among `channels`.
+fn companion(channels: &[Channel], c: &Channel) -> Option<Channel> {
+    if c.kind != ChannelKind::Id || !c.weight {
+        return None;
+    }
+    let name = c.weight_name();
+    channels.iter().find(|x| x.name == name && x.kind == ChannelKind::Float).cloned()
 }
 
 /// The Paint operator selected, if any: its id, channels and active channel.
@@ -191,7 +203,7 @@ impl Viewer {
         }
         if !paint::brush_on() {
             if let Some(s) = self.paint.stroke.take() {
-                self.commit(input, s.node, s.target, &s.channel, s.values, "paint");
+                self.finish(input, s);
             }
             self.paint.sizing = None;
             return false;
@@ -258,6 +270,11 @@ impl Viewer {
                     let mut values = self.values_of(input, id, i, &channel);
                     paint::flood(Arc::make_mut(&mut values).as_mut_slice(), &s, &b, &channel);
                     self.commit(input, id, i, &channel, values, "flood");
+                    if let (Some(w), Some(wb)) = (companion(&channels, &channel), paint::weight_brush(&b)) {
+                        let mut wv = self.values_of(input, id, i, &w);
+                        paint::flood(Arc::make_mut(&mut wv).as_mut_slice(), &s, &wb, &w);
+                        self.commit(input, id, i, &w, wv, "flood");
+                    }
                 }
             }
             self.paint.stroke = None;
@@ -279,7 +296,12 @@ impl Viewer {
                 paint::set_brush(next);
                 b.seed = next.seed;
                 let values = self.values_of(input, id, i, &channel);
+                let weight = companion(&channels, &channel).map(|w| {
+                    let v = self.values_of(input, id, i, &w);
+                    (w, v)
+                });
                 self.paint.stroke = Some(Stroke {
+                    weight,
                     node: id,
                     target: i,
                     path: self.paint.targets.list[i].path.clone(),
@@ -303,7 +325,7 @@ impl Viewer {
                 }
             }
         } else if let Some(s) = self.paint.stroke.take() {
-            self.commit(input, s.node, s.target, &s.channel, s.values, "paint");
+            self.finish(input, s);
         }
 
         if let Some((at, i)) = hit {
@@ -367,7 +389,18 @@ impl Viewer {
         if paint::dab(Arc::make_mut(&mut s.values).as_mut_slice(), &surface, at, b, &s.channel) > 0 {
             s.generation = s.generation.wrapping_add(1);
         }
+        if let (Some((w, v)), Some(wb)) = (s.weight.as_mut(), paint::weight_brush(b)) {
+            paint::dab(Arc::make_mut(v).as_mut_slice(), &surface, at, &wb, w);
+        }
         s.last = at;
+    }
+
+    /// A stroke let go: its values kept, its companion weight's too.
+    fn finish(&mut self, input: &mut ViewerInput, s: Stroke) {
+        self.commit(input, s.node, s.target, &s.channel, s.values, "paint");
+        if let Some((w, v)) = s.weight {
+            self.commit(input, s.node, s.target, &w, v, "paint");
+        }
     }
 
     /// Values painted on target `i` kept by the operator: a step of the
