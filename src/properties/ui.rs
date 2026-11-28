@@ -6,6 +6,8 @@
 //! everywhere: Translate, Rotate and Scale for every transform, Path for every
 //! file, In and Out for what passes through.
 
+use crate::hold_menu::HoldCombo;
+
 use crate::batch::{self, BatchState};
 use crate::core::anim::{AnimData, FrameRate, PoseEdit, RATE_PRESETS};
 use crate::core::manip::Tool;
@@ -1086,7 +1088,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                         egui::ComboBox::from_id_salt("fbx_dir_file")
                             .width(ui.available_width() - 8.0)
                             .selected_text(format!("{} of {}  {}", *index + 1, files.len(), name(*index as usize)))
-                            .show_ui(ui, |ui| {
+                            .show_ui_hold(ui, |ui| {
                                 for i in 0..files.len() { ui.selectable_value(index, i as u32, format!("{}  {}", i + 1, name(i))); }
                             });
                     });
@@ -1523,7 +1525,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                             egui::ComboBox::from_id_salt(("split_pick", n))
                                 .width(ui.available_width() - 30.0)
                                 .selected_text(text)
-                                .show_ui(ui, |ui| {
+                                .show_ui_hold(ui, |ui| {
                                     ui.weak("Characters, by position");
                                     for (i, (_, name)) in chars.iter().enumerate() {
                                         ui.selectable_value(pick, SplitPick::Character(i as u32), format!("Character {}: {name}", i + 1));
@@ -1809,7 +1811,7 @@ fn spare_rows(ui: &mut egui::Ui, node: &mut crate::node_graph::GraphNode) {
                 let shown = KINDS.iter().find(|(k, _)| *k == d.kind).map_or("", |(_, l)| *l);
                 egui::ComboBox::from_id_salt("spare_kind")
                     .selected_text(shown)
-                    .show_ui(ui, |ui| {
+                    .show_ui_hold(ui, |ui| {
                         for (k, l) in KINDS {
                             ui.selectable_value(&mut d.kind, *k, *l);
                         }
@@ -2359,7 +2361,7 @@ fn characterize(ui: &mut egui::Ui, picks: &mut crate::core::human::Picks, input:
                 .width(ui.available_width() - 8.0)
                 .selected_text(text)
                 .height(320.0)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     if ui.selectable_label(picked.is_none(), "Auto, from the names").clicked() {
                         set = Some((s, None));
                     }
@@ -3424,7 +3426,7 @@ fn bind_choice(ui: &mut egui::Ui, row: usize, col: &mut BindColumn) {
         BindTo::Path(_) => "Location".to_string(),
     };
     let mut picked = None;
-    egui::ComboBox::from_id_salt(("bind_to", row)).width(96.0).selected_text(text).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(("bind_to", row)).width(96.0).selected_text(text).show_ui_hold(ui, |ui| {
         // The materials wired into this operator, by input.
         for (k, name) in col.inputs.iter().enumerate() {
             let n = k + 1;
@@ -3448,7 +3450,7 @@ fn bind_choice(ui: &mut egui::Ui, row: usize, col: &mut BindColumn) {
     // Its purpose and strength.
     use crate::core::material::{BindOptions, BindPurpose};
     let mut o = col.options.get(row).copied().unwrap_or_default();
-    egui::ComboBox::from_id_salt(("bind_purpose", row)).width(62.0).selected_text(o.purpose.label()).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(("bind_purpose", row)).width(62.0).selected_text(o.purpose.label()).show_ui_hold(ui, |ui| {
         for p in BindPurpose::ALL {
             ui.selectable_value(&mut o.purpose, p, p.label());
         }
@@ -3846,7 +3848,7 @@ fn camera_rows(
         f.slider("Focal length", None, &mut c.focal_length, 4.0..=300.0, "");
         f.row("Filmback Presets", Some("Cameras' filmbacks (gates), width by height in millimetres"), |ui| {
             let current = crate::core::camera::filmback_name(c.horizontal_aperture, c.vertical_aperture).unwrap_or("Custom");
-            egui::ComboBox::from_id_salt("filmback_presets").width(ui.available_width() - 8.0).selected_text(current).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt("filmback_presets").width(ui.available_width() - 8.0).selected_text(current).show_ui_hold(ui, |ui| {
                 for (name, w, h) in crate::core::camera::FILMBACKS {
                     if ui.selectable_label(current == *name, format!("{name}   {w} × {h} mm")).clicked() {
                         c.horizontal_aperture = *w;
@@ -4070,7 +4072,7 @@ fn colour_space_row(f: &mut Rows, colour: &mut String, path: &str, id: egui::Id)
         colour.clone()
     };
     f.row("Colour space", None, |ui| {
-        egui::ComboBox::from_id_salt(id).selected_text(shown).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt(id).selected_text(shown).show_ui_hold(ui, |ui| {
             if ui.selectable_label(colour.is_empty(), "Automatic").clicked() { colour.clear(); }
             for space in crate::colour::Colour::get().spaces() {
                 if ui.selectable_label(*colour == space, space.as_str()).clicked() { *colour = space; }

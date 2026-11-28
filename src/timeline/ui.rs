@@ -1,3 +1,4 @@
+use crate::hold_menu::HoldCombo;
 use super::{Playback, RulerUnit, Speed, TimelineSource, TimelineState};
 use crate::core::anim::AnimData;
 use crate::node_graph::NodeGraphState;
@@ -436,7 +437,7 @@ fn transport(ui: &mut egui::Ui, pb: &mut Playback, ax: &Axis, keyed: &[f64], inf
             .selected_text(pb.speed.label(ax.fps))
             .width(130.0)
             .height(320.0)
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 ui.selectable_value(&mut pb.speed, Speed::Rate, Speed::Rate.label(ax.fps));
                 for f in Speed::FPS {
                     ui.selectable_value(&mut pb.speed, Speed::Fps(f), Speed::Fps(f).label(ax.fps));
@@ -763,7 +764,7 @@ pub(crate) fn scene_rate(ui: &mut egui::Ui, scene: &mut crate::node_graph::Scene
     egui::ComboBox::from_id_salt(id)
         .selected_text(format!("{now} fps"))
         .width(80.0)
-        .show_ui(ui, |ui| {
+        .show_ui_hold(ui, |ui| {
             for (n, d, l) in rates {
                 if ui
                     .selectable_label(scene.fps_num == n && scene.fps_den == d, format!("{l} fps"))

@@ -19,6 +19,8 @@
 //! graph as it renders; without, once at the Render Settings' samples. Stop
 //! stops it.
 
+use crate::hold_menu::HoldCombo;
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
@@ -415,7 +417,7 @@ pub fn draw(
             egui::ComboBox::from_id_salt("image_viewer_settings")
                 .width(170.0)
                 .selected_text(current)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     for s in &settings {
                         let label = if s.named {
                             format!("{}   (the scene's)", s.path)
@@ -444,7 +446,7 @@ pub fn draw(
             egui::ComboBox::from_id_salt("image_viewer_camera")
                 .width(190.0)
                 .selected_text(camera_text)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     let label = match &own {
                         Some(c) => format!("The RenderSettings' ({c})"),
                         None => "The RenderSettings'".into(),
@@ -670,7 +672,7 @@ fn settings_window(
                 ui.label("Command");
                 let line = st.line().clone();
                 let current = VIEWER_PRESETS.iter().find(|(_, l, _)| *l == line).map(|(n, _, _)| *n).unwrap_or("Custom");
-                egui::ComboBox::from_id_salt("image_viewer_command").width(100.0).selected_text(current).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt("image_viewer_command").width(100.0).selected_text(current).show_ui_hold(ui, |ui| {
                     for (name, l, about) in VIEWER_PRESETS {
                         if ui.selectable_label(current == name, name).on_hover_text(about).clicked() { *st.line() = l.to_string(); st.save_line(); }
                     }

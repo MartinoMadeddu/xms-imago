@@ -978,3 +978,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 28/11/2026: ICE Get Reference keeps a path repeated by a later row (Proto Indices count rows); Primitive Inspector shows ints as whole numbers. (Martino)
 - 28/11/2026: Paint: Random brush op (float between Min and Max, ID among the channel's IDs), Brush low/high/seed, a new seed per stroke. (Martino)
 - 28/11/2026: Paint: Channel.weight (ID channels, on by default) and its <name>_weight float channel painted along by weight_brush; menus::menu opens a sibling menu on hover while one is open. (Martino)
+- 28/11/2026: hold_menu: press-hold-release picks in dropdowns and menus (raw input rewritten in raw_input_hook; ComboBox show_ui_hold and menus::menu register openers); new Paint operators start with density only. (Martino)

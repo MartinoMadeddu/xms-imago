@@ -1,5 +1,7 @@
 //! The Paint operator's Parameters: its channels, the brush, its file.
 
+use crate::hold_menu::HoldCombo;
+
 use super::form::group;
 use crate::core::paint::{self, Channel, ChannelKind, Op, PaintData};
 
@@ -137,7 +139,7 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
                                 ChannelKind::Float => "Float",
                                 ChannelKind::Id => "ID",
                             })
-                            .show_ui(ui, |ui| {
+                            .show_ui_hold(ui, |ui| {
                                 ui.selectable_value(&mut c.kind, ChannelKind::Float, "Float");
                                 if ui.selectable_value(&mut c.kind, ChannelKind::Id, "ID").clicked() {
                                     c.weight = true;
@@ -261,7 +263,7 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
                             let name = c.labels.get(id as usize - 1).cloned().unwrap_or_default();
                             egui::ComboBox::from_id_salt("paint_id")
                                 .selected_text(format!("{id} {name}"))
-                                .show_ui(ui, |ui| {
+                                .show_ui_hold(ui, |ui| {
                                     for k in 1..=(c.labels.len().max(1) as i32 + 1) {
                                         let n = c.labels.get(k as usize - 1).cloned().unwrap_or_default();
                                         ui.selectable_value(&mut id, k, format!("{k} {n}"));

@@ -6,6 +6,8 @@
 //! key, red and hollow when the number is keyed elsewhere, grey when it is not
 //! keyed. Clicking the diamond sets a key there, or takes it away.
 
+use crate::hold_menu::HoldCombo;
+
 use crate::core::keys;
 use crate::node_graph::keying::kind_of;
 use crate::node_graph::NodeGraphState;
@@ -864,7 +866,7 @@ fn promote_window(ctx: &egui::Context, graph: &mut NodeGraphState) -> Option<Str
                 ui.label("As");
                 egui::ComboBox::from_id_salt("promote_into")
                     .selected_text(p.into.clone().unwrap_or_else(|| "A new parameter".into()))
-                    .show_ui(ui, |ui| {
+                    .show_ui_hold(ui, |ui| {
                         ui.selectable_value(&mut p.into, None, "A new parameter");
                         for name in &existing {
                             ui.selectable_value(&mut p.into, Some(name.clone()), format!("Another target of {name}"));

@@ -18,6 +18,8 @@
 //! Break and Unify, Weighted, the infinities before and after, Snap, and the
 //! frame and value of the selected keys to type in.
 
+use crate::hold_menu::HoldCombo;
+
 use std::collections::HashSet;
 
 use crate::core::keys::{self, Channel, Infinity, Key, Tangent};
@@ -1009,7 +1011,7 @@ fn toolbar(ui: &mut egui::Ui, ed: &mut CurveEditor, graph: &mut NodeGraphState, 
                 egui::ComboBox::from_id_salt(("infinity", pre))
                     .selected_text(format!("{label}: {}", now.label()))
                     .width(150.0)
-                    .show_ui(ui, |ui| {
+                    .show_ui_hold(ui, |ui| {
                         for inf in Infinity::ALL {
                             if ui.selectable_label(inf == now, inf.label()).clicked() {
                                 for c in &mut node.channels {

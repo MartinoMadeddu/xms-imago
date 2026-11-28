@@ -9,6 +9,8 @@
 //! panel. What the panel shows is the parameters and the state of the node:
 //! what came in, what goes out, what went wrong.
 
+use crate::hold_menu::HoldCombo;
+
 /// Colours of the panel. Light theme values; `theme::c` gives the dark
 /// counterpart.
 #[allow(non_snake_case)]
@@ -892,7 +894,7 @@ fn choice_shown<T: PartialEq + Clone>(ui: &mut egui::Ui, id: egui::Id, v: &mut T
         egui::ComboBox::from_id_salt(id)
             .width(ui.available_width() - 8.0)
             .selected_text(current)
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 for (t, name) in options {
                     if ui.selectable_label(*v == *t, *name).clicked() {
                         *v = t.clone();

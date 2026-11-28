@@ -2,6 +2,8 @@
 //! renderer's settings from its definition, and its AOVs), Render Variables.
 //! See `core::render`.
 
+use crate::hold_menu::HoldCombo;
+
 use crate::core::properties::{Value, ValueType};
 use crate::core::render::{
     self, Context, Definition, Extra, Param, RendererSettings, SceneSettings, VarRow, Variables, CUSTOM,
@@ -288,7 +290,7 @@ pub fn scene_settings_rows(ui: &mut egui::Ui, s: &mut SceneSettings, ctx: &Conte
                 egui::ComboBox::from_id_salt("render_resolution")
                     .width(ui.available_width() - 8.0)
                     .selected_text(current)
-                    .show_ui(ui, |ui| {
+                    .show_ui_hold(ui, |ui| {
                         for (name, r) in render::RESOLUTIONS {
                             if ui
                                 .selectable_label(current == name, format!("{name}   {} × {}", r[0], r[1]))
@@ -522,7 +524,7 @@ pub fn renderer_rows(ui: &mut egui::Ui, r: &mut RendererSettings, ctx: &Context,
     group(ui, "Renderer", Some("Whose settings: a definition file each (Karma and Arnold come with Imago; more go in the renderers folder), or Custom: settings you name"), |f| {
         f.row("Renderer", None, |ui| {
             let current = options.iter().find(|(k, _)| *k == r.renderer).map(|(_, l)| *l).unwrap_or(r.renderer.as_str()).to_string();
-            egui::ComboBox::from_id_salt(("renderer", node.0)).width(ui.available_width() - 8.0).selected_text(current).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt(("renderer", node.0)).width(ui.available_width() - 8.0).selected_text(current).show_ui_hold(ui, |ui| {
                 for (key, label) in &options {
                     if ui.selectable_label(r.renderer == *key, *label).clicked() { r.renderer = key.clone(); }
                 }
@@ -1146,7 +1148,7 @@ fn command_params(ui: &mut egui::Ui, c: &mut render::CommandSettings, node: Node
                 egui::ComboBox::from_id_salt(("command_presets", node.0))
                     .width(ui.available_width() - 8.0)
                     .selected_text("Fill in…")
-                    .show_ui(ui, |ui| {
+                    .show_ui_hold(ui, |ui| {
                         for (label, line, about) in render::COMMAND_PRESETS {
                             if ui
                                 .selectable_label(c.line == line, label)

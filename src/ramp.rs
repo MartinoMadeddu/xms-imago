@@ -11,6 +11,8 @@
 //! Rust type (`xms_ice::ramp`), mapped to what holds it: MaterialX's `ramp`
 //! node (`materialx::params`) and ICE's Ramp node (`ice::ui`).
 
+use crate::hold_menu::HoldCombo;
+
 pub use xms_ice::ramp::{Interp, Key, Ramp, RampValue};
 
 /// What a widget is told: which interpolations the target has, how few keys
@@ -331,7 +333,7 @@ fn interp_menu(ui: &mut egui::Ui, id: egui::Id, interp: &mut Interp, offered: &[
     egui::ComboBox::from_id_salt(id.with("interp"))
         .selected_text(interp.label())
         .width(80.0)
-        .show_ui(ui, |ui| {
+        .show_ui_hold(ui, |ui| {
             for i in offered {
                 if ui.selectable_label(*interp == *i, i.label()).clicked() {
                     *interp = *i;

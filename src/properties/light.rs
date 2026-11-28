@@ -1,6 +1,8 @@
 //! The Light operator's parameters: where it is, its type, and its UsdLux
 //! values, laid out from `assets/usdlux.json` (see `core::light`).
 
+use crate::hold_menu::HoldCombo;
+
 use crate::core::light::{Light, LightType, DEFAULT_LOCATION};
 use crate::core::properties::Value;
 use crate::core::render::Param;
@@ -70,7 +72,7 @@ pub fn light_rows(
                 egui::ComboBox::from_id_salt("light_type")
                     .width(ui.available_width() - 8.0)
                     .selected_text(label)
-                    .show_ui(ui, |ui| {
+                    .show_ui_hold(ui, |ui| {
                         for (p, l) in &options {
                             if ui.selectable_label(*p == now, *l).clicked() {
                                 pick = *p;

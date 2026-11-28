@@ -4,6 +4,8 @@
 //! in `colour`, its navigation in `navigation.txt`, where renderers are
 //! installed in `core::renderers`).
 
+use crate::hold_menu::HoldCombo;
+
 /// A page of the Settings window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
@@ -98,7 +100,7 @@ fn scene_page(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
         ui.label("Up axis");
         egui::ComboBox::from_id_salt("settings_up_axis")
             .selected_text(scene.up_axis.token())
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 for a in UpAxis::ALL {
                     ui.selectable_value(&mut scene.up_axis, a, a.token());
                 }
@@ -111,7 +113,7 @@ fn scene_page(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
             .map_or_else(|| format!("{} m", scene.meters_per_unit), |u| u.1.to_string());
         egui::ComboBox::from_id_salt("settings_unit")
             .selected_text(now)
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 for (m, name) in UNITS {
                     ui.selectable_value(&mut scene.meters_per_unit, m, name);
                 }
@@ -157,7 +159,7 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
         ui.label("Style");
         egui::ComboBox::from_id_salt("settings_nav_style")
             .selected_text(nav.style.label())
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 for style in crate::viewport::nav::NavStyle::ALL {
                     ui.selectable_value(&mut nav.style, style, style.label());
                 }

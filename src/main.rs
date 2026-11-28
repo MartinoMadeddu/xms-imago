@@ -17,6 +17,7 @@ mod graph_io;
 mod graph_ports;
 mod headless;
 mod history;
+mod hold_menu;
 mod ice;
 mod icons;
 /// The Image Viewer pane: renders and images.

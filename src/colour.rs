@@ -3,6 +3,8 @@
 //! config does not have is its default. The Viewer shows the Image Viewer's
 //! unless it is given its own (File > Settings > Viewer).
 
+use crate::hold_menu::HoldCombo;
+
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -176,7 +178,7 @@ pub fn menus(ui: &mut egui::Ui, pane: Pane) {
     let id = |what: &str| egui::Id::new(("colour", pane.key(), what));
     egui::ComboBox::from_id_salt(id("view"))
         .selected_text(&now.view)
-        .show_ui(ui, |ui| {
+        .show_ui_hold(ui, |ui| {
             for v in colour.views(&now.display) {
                 if ui.selectable_label(now.view == v, v.as_str()).clicked() {
                     set_view(pane, colour.on_display(&now.display, &v));
@@ -191,7 +193,7 @@ pub fn menus(ui: &mut egui::Ui, pane: Pane) {
     ui.add_enabled_ui(!raw, |ui| {
         egui::ComboBox::from_id_salt(id("display"))
             .selected_text(&now.display)
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 for d in colour.displays() {
                     // The same view, if the display has it.
                     if ui.selectable_label(now.display == d, d.as_str()).clicked() {

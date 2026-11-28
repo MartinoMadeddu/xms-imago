@@ -38,6 +38,7 @@ pub fn menu<'a, R>(
         let config = MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
         let group = egui::Id::new(("menu_siblings", ui.id()));
         let (response, inner) = MenuButton::new(atoms).config(config).ui(ui, add_contents);
+        crate::hold_menu::opener(&response, egui::Popup::default_response_id(&response));
         // As a menu bar: while one of its menus is open, moving onto another
         // opens that one, no click needed.
         let ctx = ui.ctx().clone();

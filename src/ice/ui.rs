@@ -1,3 +1,4 @@
+use crate::hold_menu::HoldCombo;
 use super::{IceGraph, IceGraphNode};
 use crate::types::{ConnectionId, IceGraphNodeType, NodeId};
 use std::collections::HashSet;
@@ -754,7 +755,7 @@ pub fn draw_subnet_node_properties(
                             egui::ComboBox::from_id_salt("ice_get_data_attrs")
                                 .width(ui.available_width() - 8.0)
                                 .selected_text("Pick an attribute...")
-                                .show_ui(ui, |ui| {
+                                .show_ui_hold(ui, |ui| {
                                     for (c, n, kind) in &super::readable(&last_input) {
                                         if ui
                                             .selectable_label(*n == *name, format!("{n}   {} {kind}", context_word(*c)))

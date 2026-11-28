@@ -60,6 +60,11 @@ impl ImagoApp {
 }
 
 impl eframe::App for ImagoApp {
+    /// Dropdowns and menus picked by press, hold and release.
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::hold_menu::hook(ctx, raw_input);
+    }
+
     /// Quit without closing the window (Cmd+Q on macOS) too.
     fn on_exit(&mut self) {
         crate::live::end();

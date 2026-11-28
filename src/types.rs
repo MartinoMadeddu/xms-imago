@@ -1081,7 +1081,7 @@ impl NodeType {
             .unwrap_or(0);
         let stem = format!("paint_{:08x}", (now ^ (now >> 32)) as u32);
         NodeType::Paint {
-            channels: vec![Channel::float("density"), Channel::id("biome", &["grass", "fern", "rock"]), Channel::float("biome_weight")],
+            channels: vec![Channel::float("density")],
             active: 0,
             data: PaintData::new(&stem),
         }

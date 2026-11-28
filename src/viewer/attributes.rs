@@ -19,6 +19,8 @@
 //! On the selected prims (Scope: Selected, the default) or every prim shown
 //! (All), and within limits: past them the Viewer says what it left out.
 
+use crate::hold_menu::HoldCombo;
+
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -836,7 +838,7 @@ pub fn menu(ui: &mut egui::Ui, names: impl FnOnce() -> Vec<String>) {
                     Ramp::Heat => "Heat",
                 })
                 .width(56.0)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     ui.selectable_value(&mut a.ramp, Ramp::Grey, "Grey");
                     ui.selectable_value(&mut a.ramp, Ramp::Heat, "Heat");
                 })

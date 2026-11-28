@@ -9,6 +9,8 @@
 //! the node can be put back to its default (↺). Advanced inputs show when asked
 //! for.
 
+use crate::hold_menu::HoldCombo;
+
 use xms_matx::{Binding, Graph, Input, Type, Value};
 
 use super::lib;
@@ -488,7 +490,7 @@ fn space_row(f: &mut crate::properties::form::Rows, id: u32, input: &str, graph:
             egui::ComboBox::from_id_salt(("matx_space", id, input))
                 .selected_text(shown.clone())
                 .width(ui.available_width() - 8.0)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     if ui.selectable_label(given.is_none(), auto.as_str()).clicked() {
                         pick = Some(None);
                     }
@@ -558,7 +560,7 @@ fn value_widget(ui: &mut egui::Ui, input: &Input, v: &mut Value, browse: &mut bo
             egui::ComboBox::from_id_salt(("matx_int", input.name.as_str()))
                 .selected_text(current)
                 .width(ui.available_width() - 8.0)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     for (k, name) in input.choices.iter().enumerate() {
                         if let Some(x) = values.get(k) {
                             if ui.selectable_label(*i == *x, name).clicked() {
@@ -638,7 +640,7 @@ fn value_widget(ui: &mut egui::Ui, input: &Input, v: &mut Value, browse: &mut bo
             egui::ComboBox::from_id_salt(("matx_str", input.name.as_str()))
                 .selected_text(s.clone())
                 .width(ui.available_width() - 8.0)
-                .show_ui(ui, |ui| {
+                .show_ui_hold(ui, |ui| {
                     for c in &input.choices {
                         if ui.selectable_label(*s == *c, c).clicked() {
                             *s = c.clone();

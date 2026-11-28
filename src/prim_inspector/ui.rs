@@ -1,3 +1,4 @@
+use crate::hold_menu::HoldCombo;
 use crate::core::anim::AnimData;
 use crate::node_graph::NodeGraphState;
 use crate::prim_inspector::Part;
@@ -215,7 +216,7 @@ pub fn draw_prim_inspector(
                         };
                         egui::ComboBox::from_id_salt("prim_inspector_show")
                             .selected_text(name(state.show))
-                            .show_ui(ui, |ui| {
+                            .show_ui_hold(ui, |ui| {
                                 for s in [Show::All, Show::Stored, Show::Intrinsics] {
                                     ui.selectable_value(&mut state.show, s, name(s));
                                 }

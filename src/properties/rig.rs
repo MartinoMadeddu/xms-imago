@@ -1,5 +1,7 @@
 //! The rig operators' Parameters.
 
+use crate::hold_menu::HoldCombo;
+
 use std::sync::Arc;
 
 use super::form::{group, Rows, Status};
@@ -65,7 +67,7 @@ fn show_row(f: &mut Rows, joints: &[String]) {
         egui::ComboBox::from_id_salt("rig_show")
             .width(ui.available_width())
             .selected_text(shown.clone().unwrap_or_else(|| "Regions".into()))
-            .show_ui(ui, |ui| {
+            .show_ui_hold(ui, |ui| {
                 ui.selectable_value(&mut shown, None, "Regions");
                 for j in joints {
                     ui.selectable_value(&mut shown, Some(j.clone()), j);
@@ -424,7 +426,7 @@ pub fn rig_rows(ui: &mut egui::Ui, t: &mut NodeType, r: &RigIn) {
                                 } else {
                                     row.joint.clone()
                                 })
-                                .show_ui(ui, |ui| {
+                                .show_ui_hold(ui, |ui| {
                                     for p in &parts {
                                         ui.selectable_value(&mut row.joint, p.clone(), format!("{p} (part)"));
                                     }
@@ -480,7 +482,7 @@ pub fn rig_rows(ui: &mut egui::Ui, t: &mut NodeType, r: &RigIn) {
                 weight_summary(f, r.out_prims.as_ref(), r.clip.as_ref());
                 show_row(f, &joints);
                 f.row("Add", Some("Edit one more joint's region"), |ui| {
-                    egui::ComboBox::from_id_salt("envelope_add").width(ui.available_width()).selected_text("Joint…").show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("envelope_add").width(ui.available_width()).selected_text("Joint…").show_ui_hold(ui, |ui| {
                         for j in &joints {
                             if !edits.iter().any(|e| &e.joint == j) && ui.selectable_label(false, j).clicked() {
                                 edits.push(rig::bind::EnvelopeEdit { joint: j.clone(), shift: 0.0, tilt: [0.0; 2], grow: 0.0 });
