@@ -868,7 +868,7 @@ impl Default for RendererSettings {
     fn default() -> Self {
         RendererSettings {
             location: "/Render/Settings".into(),
-            renderer: "karma".into(),
+            renderer: "arnold".into(),
             custom_name: String::new(),
             values: BTreeMap::new(),
             extras: BTreeMap::new(),
@@ -1569,8 +1569,7 @@ mod tests {
 
     #[test]
     fn the_definitions_imago_comes_with_read() {
-        for name in ["karma", "arnold"] {
-            let d = definition(name).unwrap_or_else(|| panic!("{name}"));
+        for (name, d) in [("karma", Arc::new(karma())), ("arnold", definition("arnold").expect("arnold"))] {
             assert!(!d.params.is_empty() && !d.aovs.is_empty(), "{name}");
             for p in &d.params {
                 assert!(p.name.contains(':'), "{name}: {} is namespaced", p.name);
@@ -1714,12 +1713,19 @@ mod tests {
         );
     }
 
+    /// Karma's definition, kept out of the built-in ones for now but kept.
+    fn karma() -> Definition {
+        serde_json::from_str(include_str!("../../assets/renderers/karma.json")).expect("karma.json reads")
+    }
+
     /// Karma's RenderVars as Houdini 20.5 writes them: the beauty a light path
     /// expression, with format, filter and multi-sampling.
     #[test]
+    #[ignore = "Karma's definition is kept out of the built-in ones for now"]
     fn karma_aovs_are_written_as_houdini_writes_them() {
         let mut r = RendererSettings::default();
-        r.tick(&definition("karma").unwrap(), "P", true);
+        r.renderer = "karma".into();
+        r.tick(&karma(), "P", true);
         let prims = named(renderer_settings(None, &r));
         let c = at(&prims, "/Render/Products/Vars/C").lines();
         for l in [
@@ -1788,8 +1794,9 @@ mod tests {
     #[test]
     fn render_variables_add_override_and_replace() {
         let scene = scene_settings(None, &SceneSettings::default());
-        let karma = RendererSettings::default();
-        let scene = renderer_settings(Some(&scene), &karma);
+        // Arnold's: its beauty, RGBA, ticked.
+        let arnold = RendererSettings::default();
+        let scene = renderer_settings(Some(&scene), &arnold);
         let row = |name: &str, source: &str, ty: &str| VarRow {
             name: name.into(),
             source_name: source.into(),
@@ -1797,7 +1804,7 @@ mod tests {
             ..Default::default()
         };
         let mut v = Variables {
-            rows: vec![row("C", "Ci", "raw"), row("spec", "C<RS>.*L", "lpe")],
+            rows: vec![row("RGBA", "Ci", "raw"), row("spec", "C<RS>.*L", "lpe")],
             ..Default::default()
         };
         v.rows[1].extras.push(Extra {
@@ -1809,13 +1816,13 @@ mod tests {
         assert_eq!(
             pr.rels["orderedVars"].targets,
             vec![
-                "/Render/Products/Vars/C".to_string(),
+                "/Render/Products/Vars/RGBA".to_string(),
                 "/Render/Products/Vars/spec".to_string()
             ],
-            "C overridden in place, spec added"
+            "RGBA overridden in place, spec added"
         );
         assert_eq!(
-            at(&prims, "/Render/Products/Vars/C").attrs["sourceName"].display(),
+            at(&prims, "/Render/Products/Vars/RGBA").attrs["sourceName"].display(),
             "Ci"
         );
         assert!(at(&prims, "/Render/Products/Vars/spec")
@@ -1836,7 +1843,7 @@ mod tests {
         let off = Variables {
             rows: vec![VarRow {
                 on: false,
-                ..row("C", "C", "raw")
+                ..row("RGBA", "C", "raw")
             }],
             ..Default::default()
         };
@@ -1844,7 +1851,7 @@ mod tests {
         assert!(at(&prims, "/Render/Products/beauty").rels["orderedVars"]
             .targets
             .is_empty());
-        assert!(prims.iter().all(|p| p.path != "/Render/Products/Vars/C"));
+        assert!(prims.iter().all(|p| p.path != "/Render/Products/Vars/RGBA"));
     }
 
     #[test]

@@ -736,6 +736,23 @@ fn math(op: Math, a: &Reg, b: Option<&Reg>, c: Option<&Reg>, out: &mut Reg) -> b
             };
             map1(a, floats(out), f);
         }
+        Math::ToInt => match a {
+            Int(a) => map1(a, ints(out), |x| x),
+            Float(a) => map1(a, ints(out), |x| x as i32),
+            Bool(a) => map1(a, ints(out), |x| x as i32),
+            _ => return false,
+        },
+        Math::ToFloat => match a {
+            Int(a) => map1(a, floats(out), |x| x as f32),
+            Float(a) => map1(a, floats(out), |x| x),
+            Bool(a) => map1(a, floats(out), |x| if x { 1.0 } else { 0.0 }),
+            _ => return false,
+        },
+        Math::ToVector => match a {
+            Int(a) => map1(a, vec3s(out), |x| glam::Vec3::splat(x as f32)),
+            Float(a) => map1(a, vec3s(out), glam::Vec3::splat),
+            _ => return false,
+        },
         Math::Perlin | Math::Simplex | Math::CellNoise => {
             let Vec3(a) = a else { return false };
             let f = match op {

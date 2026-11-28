@@ -132,7 +132,9 @@ is true where it is not 0.
 | `quat(x, y, z, w)` | a rotation, its parts |
 | `matrix(1)` | the identity (times the number) |
 | `matrix(x, y, z, origin)` | a frame: three axes and an origin, its columns |
-| `float(i)` | an int as a float |
+| `float(i)` | an int or a boolean as a float |
+| `int(f)` | a float as an int, cut towards zero (`int(2.7)` is 2, `int(-2.7)` is -2: `round`, `floor` or `ceil` first to choose); a boolean as 0 or 1 |
+| `vector(f)` | a number in all three parts |
 
 ### Parts and items
 
@@ -161,8 +163,8 @@ int near[];              // a list to be given (near_points' output)
 ```
 
 A variable lives in its block (`{ … }`) and the blocks inside it. An
-assignment converts to the variable's type: an int into a float, a number
-into a vector (all its parts).
+assignment converts to the variable's type: an int into a float, a float
+into an int (cut towards zero), a number into a vector (all its parts).
 
 ## Attributes
 
@@ -366,7 +368,7 @@ relax, stick to a surface, and the three binding deformers as snippets.
 - loops over a count per element, and `while`;
 - noise of one, two or four numbers, and vector noise;
 - `min` and `max` of a list, `range`, lists made in a snippet;
-- `int()` of a float, and a corner's own number (`index()` per corner).
+- a corner's own number (`index()` per corner).
 
 ## Credits
 

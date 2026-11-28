@@ -147,7 +147,7 @@ fn row(ui: &mut egui::Ui, graph: &mut NodeGraphState, category: &str, t: NodeTyp
                 .wrap_mode(egui::TextWrapMode::Truncate),
         )
         .on_hover_text(format!(
-            "{hint}\n\nClick: after the selected operator. Drag: onto the Node Graph, onto a wire to go into it"
+            "{hint}\n\nClick: after the selected operator. Drag: onto the Node Graph, onto a wire to go into it; or into the Viewer, after the selected operator (else the one shown)"
         ));
     if r.drag_started() {
         egui::DragAndDrop::set_payload(ui.ctx(), DraggedOperator(t.clone()));

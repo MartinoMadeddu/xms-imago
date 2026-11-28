@@ -1235,6 +1235,15 @@ impl NodeGraphState {
         id
     }
 
+    /// As `add_after_selected`, and with nothing selected after the operator
+    /// shown (the view flag's): an operator dropped in the Viewer.
+    pub fn add_after_shown(&mut self, node_type: NodeType) -> NodeId {
+        if self.selected_node.is_none() {
+            self.selected_node = self.view_flag;
+        }
+        self.add_after_selected(node_type)
+    }
+
     pub fn set_view_flag(&mut self, node_id: NodeId) {
         let outputs = self
             .nodes

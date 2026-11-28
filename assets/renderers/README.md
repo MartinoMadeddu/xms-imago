@@ -1,7 +1,9 @@
 # Your renderer definitions
 
-Imago is built with Karma's and Arnold's definitions (their settings and
-AOVs). To change one, or add a renderer, put a JSON file in **your renderers
+Imago is built with Arnold's definition (its settings and AOVs). Karma's,
+`karma.json`, is kept here but not built in for now: copy it into your
+renderers folder to use Karma's settings (husk renders through the Render
+Command either way). To change one, or add a renderer, put a JSON file in **your renderers
 folder**, not here: files in this folder are not read.
 
 - Your folder: `$XMS_RENDERERS`, else `renderers` in Imago's config folder:

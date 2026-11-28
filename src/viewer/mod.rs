@@ -221,6 +221,22 @@ impl Viewer {
     pub fn show(&mut self, ui: &mut egui::Ui, mut input: ViewerInput) {
         let rect = ui.max_rect();
         let response = ui.allocate_rect(rect, egui::Sense::click_and_drag());
+        // An operator dragged in from the Operators bar: outlined while over
+        // the Viewer; let go, it goes into the graph after the selected
+        // operator, else after the one shown, its first input wired.
+        if response.dnd_hover_payload::<crate::tools::DraggedOperator>().is_some() {
+            ui.ctx()
+                .layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new(("viewer_drop", self.slot))))
+                .rect_stroke(
+                rect.shrink(2.0),
+                0.0,
+                egui::Stroke::new(2.0, crate::theme::selection()),
+                egui::StrokeKind::Inside,
+            );
+        }
+        if let Some(dropped) = response.dnd_release_payload::<crate::tools::DraggedOperator>() {
+            input.graph.add_after_shown(dropped.0.clone());
+        }
         if ui.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| rect.contains(p))) {
             self.used();
         }

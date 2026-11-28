@@ -61,7 +61,9 @@ Timeline, History and Image Viewer.
   operators; Esc, a click away or on the category again closes it. **Drag**
   an operator onto the Node Graph: it is added where it is let go, and
   dropped on a wire (which lights), goes into it, as a node dragged there
-  with Shift does. **Click** one: it is added after the selected operator,
+  with Shift does. Drag it **into the Viewer** (outlined while over it): it
+  is added as a click adds it, after the selected operator, or with nothing
+  selected after the one shown, its first input wired. **Click** one: it is added after the selected operator,
   fed by it and feeding what it fed, the view flag passed on where it was
   (an operator with no input, a Cube, goes beside it, on its own; with
   nothing selected, in the middle of the graph). Either way it is selected.

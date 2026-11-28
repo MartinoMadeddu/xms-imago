@@ -82,7 +82,7 @@ pub const EXAMPLES: &[Example] = &[
     Example { shown: true, group: "Rigging", name: "Rig: car (DeLorean)", build: rig_car,
         hint: "The DeLorean's body and four wheels fitted to the model's own primitives: steering, suspension, a drive; each of its 43 primitives bound whole to a joint and moved with its materials" },
     Example { shown: true, group: "Rendering", name: "DeLorean: lit and rendered", build: delorean_render,
-        hint: "The DeLorean under a dome (a sky HDR) and a blue rect light, a camera, Render Commons, Karma's Render Settings and AOVs, Write USD and a husk Render Command" },
+        hint: "The DeLorean under a dome (a sky HDR) and a blue rect light, a camera, Render Commons, Arnold's Render Settings and AOVs, Write USD and a Render Command" },
     Example { shown: false, group: "USD stages", name: "Curves and points", build: strands,
         hint: "BasisCurves of every basis (linear, Bezier, Catmull-Rom, a periodic B-spline), 600 strands of grass and a spiral of points of growing width" },
     Example { shown: false, group: "USD stages", name: "Point instancer: a forest", build: forest,
@@ -977,45 +977,29 @@ fn delorean_render(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
         },
         p(420.0, 360.0),
     );
-    let mut karma = RendererSettings::default();
+    let mut arnold = RendererSettings::default();
     for (k, v) in [
-        ("karma:global:convergence_mode", Value::Token("Path Traced".into())),
-        ("karma:global:imagemode", Value::Token("Bucket".into())),
-        ("karma:global:pathtracedsamples", Value::Int(32)),
-        ("karma:global:samplesperpixel", Value::Int(3)),
-        ("karma:object:diffuselimit", Value::Float(2.0)),
-        ("karma:object:refractlimit", Value::Float(8.0)),
-        ("karma:object:varianceaa_maxsamples", Value::Int(12)),
-        ("karma:object:varianceaa_minsamples", Value::Int(3)),
+        ("arnold:global:AA_samples", Value::Int(4)),
+        ("arnold:global:GI_diffuse_depth", Value::Int(2)),
+        ("arnold:global:GI_transmission_depth", Value::Int(8)),
     ] {
-        karma.values.insert(k.into(), v);
+        arnold.values.insert(k.into(), v);
     }
-    karma.aovs.insert(
-        "karma".into(),
-        [
-            "C",
-            "combineddiffuse",
-            "combinedglossyreflection",
-            "glossytransmission",
-            "P",
-            "depth",
-            "N",
-            "Ng",
-            "UV",
-            "combinedemission",
-        ]
-        .iter()
-        .map(|s| s.to_string())
-        .collect(),
+    arnold.aovs.insert(
+        "arnold".into(),
+        ["RGBA", "diffuse", "specular", "transmission", "emission", "P", "Z", "N"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
     );
     let settings = g.add_node(
         "RenderSettings".into(),
-        NodeType::RenderSettings { renderer: karma },
+        NodeType::RenderSettings { renderer: arnold },
         p(420.0, 460.0),
     );
     let write = g.add_node(
         "WriteUSD".into(),
-        NodeType::write_usd(at("delorean_karma.usda")),
+        NodeType::write_usd(at("delorean_arnold.usda")),
         p(420.0, 560.0),
     );
     let render = g.add_node(
@@ -1041,7 +1025,7 @@ fn delorean_render(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
     g.add_connection(settings, 0, write, 0);
     g.add_connection(write, 0, render, 0);
     finish(g, settings, render);
-    format!("The DeLorean lit by a dome (the examples' sky) and a blue rect light, through Camera at 1920 by 1080. Render on the Render Command runs husk (Houdini's bin folder on the PATH; pick your own in its presets) and writes {}; the Image Viewer renders it too.{}",
+    format!("The DeLorean lit by a dome (the examples' sky) and a blue rect light, through Camera at 1920 by 1080. The Image Viewer renders it with Arnold, in Imago; the Render Command runs a command line on the written stage (kick, or husk: pick in its presets) and writes {}.{}",
         at("render/beauty.0001.exr"), missing_examples())
 }
 
@@ -4843,8 +4827,8 @@ mod tests {
             (Some(scene), Some(settings), Some(write))
         );
         assert_eq!(g.view_flag, Some(settings));
-        // What comes down to the render: the layer, from the writer; Karma's
-        // delegate, none.
+        // What comes down to the render: the layer, from the writer; Arnold's
+        // delegate, from the settings.
         let from = |name: &str| {
             g.from_above(render)
                 .into_iter()
@@ -4852,7 +4836,7 @@ mod tests {
                 .map(|a| (a.value, a.from))
         };
         assert_eq!(from("usd").map(|u| u.1), Some(write));
-        assert_eq!(from("delegate"), Some((String::new(), settings)));
+        assert_eq!(from("delegate"), Some(("HdArnoldRendererPlugin".to_string(), settings)));
         if example_files::existing(example_files::SKY_HDR).is_some() {
             let bytes = std::fs::read(example_files::path(example_files::SKY_HDR)).unwrap();
             assert!(bytes.starts_with(b"#?RADIANCE"));

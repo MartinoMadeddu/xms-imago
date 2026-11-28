@@ -87,6 +87,20 @@ An int as a float.
 float half = float(@intrinsic:ptIndex) / 2;
 ```
 
+### int
+
+```c
+int int(float f)
+```
+
+A float as an int, cut towards zero: `int(2.7)` is 2, `int(-2.7)` is -2.
+`round`, `floor` or `ceil` first to choose. A boolean is 0 or 1. ICE's
+**To Integer** node.
+
+```c
+int @biome = int(noise(@P * 0.1) * 3) + 1;   // 1, 2 or 3
+```
+
 ## Maths
 
 ### abs

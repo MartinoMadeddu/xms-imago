@@ -8,6 +8,22 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- ICE: To Integer, To Float and To Vector (a Convert category). ISL:
+  `int()` (a float cut towards zero), `float()` of a boolean, and an
+  assignment of a float to an int.
+- Operators dragged from the Operators bar into the Viewer: added after
+  the selected operator, else after the one shown, first input wired.
+
+### Changed
+
+- Karma's renderer definition is kept out of the built-in ones for now
+  (`assets/renderers/karma.json` stays; copy it into your renderers folder
+  to bring its settings back). Arnold is the default renderer. husk still
+  renders through the Render Command. The DeLorean example renders with
+  Arnold.
+
 ### Changed
 
 - Paint: saving deletes the operator's earlier `.mcol` files, those the

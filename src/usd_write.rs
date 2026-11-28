@@ -3090,7 +3090,7 @@ def Xform "shot" {{
         };
         let scene = render::scene_settings(Some(&EvalResult::Named(vec![cube, cam])), &SceneSettings::default());
         let EvalResult::Named(prims) =
-            render::renderer_settings(Some(&scene), &RendererSettings::for_renderer("karma"))
+            render::renderer_settings(Some(&scene), &RendererSettings::for_renderer("arnold"))
         else {
             panic!()
         };
@@ -3098,7 +3098,7 @@ def Xform "shot" {{
         let report = write_override(&prims, &out, &SceneRange::default()).unwrap();
         assert_eq!(
             report.added, 5,
-            "cube, camera, settings, product, the C var: {report:?}"
+            "cube, camera, settings, product, the RGBA var: {report:?}"
         );
         let text = std::fs::read_to_string(&out).unwrap();
         for line in [
@@ -3108,14 +3108,14 @@ def Xform "shot" {{
             "def Scope \"Products\"",
             "def RenderProduct \"beauty\"",
             "def Scope \"Vars\"",
-            "def RenderVar \"C\"",
+            "def RenderVar \"RGBA\"",
             "uniform int2 resolution = (1920, 1080)",
             "rel camera = </cam>",
             "rel products = </Render/Products/beauty>",
-            "rel orderedVars = </Render/Products/Vars/C>",
-            "uniform string sourceName = \"C.*[LO]\"",
-            "string driver:parameters:aov:name = \"C\"",
-            "int karma:global:bucketsize = 32",
+            "rel orderedVars = </Render/Products/Vars/RGBA>",
+            "uniform string sourceName = \"RGBA\"",
+            "string driver:parameters:aov:name = \"RGBA\"",
+            "int arnold:global:AA_samples = 3",
         ] {
             assert!(text.contains(line), "{line} missing in\n{text}");
         }
@@ -3123,7 +3123,7 @@ def Xform "shot" {{
         for (path, ty) in [
             ("/Render/Settings", "RenderSettings"),
             ("/Render/Products/beauty", "RenderProduct"),
-            ("/Render/Products/Vars/C", "RenderVar"),
+            ("/Render/Products/Vars/RGBA", "RenderVar"),
         ] {
             assert!(
                 back.tree.nodes.iter().any(|n| n.path == path && n.type_name == ty),

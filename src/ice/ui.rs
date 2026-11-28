@@ -1991,6 +1991,9 @@ fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
             Math::Perlin => "OSL's Perlin noise of a position, about -1 to 1: the same value an OSL shader's snoise(p) gives there",
             Math::Simplex => "OSL's simplex noise of a position, about -1 to 1: smoother than Perlin's, without its grid",
             Math::CellNoise => "OSL's cell noise: one value from 0 to 1 per unit cube of the position, the same all through it",
+            Math::ToInt => "A number or boolean as an integer: a float cut towards zero (2.7 is 2, -2.7 is -2); Round, Floor or Ceiling it first to choose",
+            Math::ToFloat => "An integer or boolean as a float (true is 1)",
+            Math::ToVector => "A number as a vector, the same in X, Y and Z",
             _ => "",
         };
         let category = match op {
@@ -2006,6 +2009,7 @@ fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
             | Math::Not
             | Math::Select => "Logic",
             Math::Perlin | Math::Simplex | Math::CellNoise => "Noise",
+            Math::ToInt | Math::ToFloat | Math::ToVector => "Convert",
             _ => "Math",
         };
         out.push((category, IceGraphNodeType::Math { op }, about));

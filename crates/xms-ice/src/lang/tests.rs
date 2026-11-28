@@ -397,3 +397,32 @@ fn points_bound_to_a_surface_are_carried_by_it() {
         assert!(glam::Vec3::from(*p).distance(want) < 1e-4, "{p:?} not {want:?}");
     }
 }
+
+/// Conversions: int() cuts a float towards zero, float() and vector() widen.
+#[test]
+fn conversions_between_types() {
+    let geo = cloud(4);
+    let text = r#"
+        snippet convert ()
+        {
+            int @whole = int(@heat * 0.7 - 1);
+            float @back = float(@whole) + 0.5;
+            vector @wide = vector(@heat);
+            int @known = int(2.7);
+            int @flag = int(@heat > 1);
+        }
+    "#;
+    let out = ran(text, Context::Point, &geo, &[]);
+    // heat 0, 1, 2, 3: * 0.7 - 1 is -1, -0.3, 0.4, 1.1.
+    match &out.attr(Context::Point, "whole").expect("whole").column {
+        Column::Int(v) => assert_eq!(v.to_vec(), vec![-1, 0, 0, 1]),
+        other => panic!("whole is {other:?}"),
+    }
+    assert_eq!(floats(&out, Context::Point, "back"), vec![-0.5, 0.5, 0.5, 1.5]);
+    match &out.attr(Context::Point, "wide").expect("wide").column {
+        Column::Vec3(v) => assert_eq!(v[3], [3.0, 3.0, 3.0]),
+        other => panic!("wide is {other:?}"),
+    }
+    assert_eq!(floats(&out, Context::Point, "known"), vec![2.0; 4]);
+    assert_eq!(floats(&out, Context::Point, "flag"), vec![0.0, 0.0, 1.0, 1.0]);
+}

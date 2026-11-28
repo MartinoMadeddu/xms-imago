@@ -544,6 +544,9 @@ fn math_ty(op: Math, args: &[Ty]) -> Option<Ty> {
         (Math::Pow | Math::Atan2, [Float, Float]) => Some(Float),
         (Math::Perlin | Math::Simplex | Math::CellNoise, [Vec3]) => Some(Float),
         (Math::Mod, [a, b]) if a == b && matches!(a, Int | Float) => Some(*a),
+        (Math::ToInt, [Int | Float | Bool]) => Some(Int),
+        (Math::ToFloat, [Int | Float | Bool]) => Some(Float),
+        (Math::ToVector, [Int | Float]) => Some(Vec3),
         _ => None,
     }
 }

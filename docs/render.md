@@ -82,8 +82,11 @@ samples too, for husk or kick to blur.
 
 ## Render Settings
 
-How a renderer renders it. Choose the **Renderer** from its menu: **Karma**,
-**Arnold**, any renderer with a definition file, or **Custom**.
+How a renderer renders it. Choose the **Renderer** from its menu: **Arnold**
+(the default), any renderer with a definition file, or **Custom**. Karma's
+definition is kept out for now (it does not render in the Viewer): copy
+`assets/renderers/karma.json` into your renderers folder to bring its
+settings back; husk renders through the Render Command either way.
 
 **Which RenderSettings prim:** the one the scene names (Render Commons'),
 else the first one made in Imago, else the one a loaded file names, else its
@@ -122,9 +125,9 @@ has no standard AOVs: add them with Render Variables.
 A renderer is a JSON file: its name, label and namespace, its settings and its
 standard AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)).
 
-- **Built in:** Karma's and Arnold's are compiled into Imago
-  (`assets/renderers/karma.json`, `arnold.json`): they match its version and
-  cannot go missing.
+- **Built in:** Arnold's is compiled into Imago
+  (`assets/renderers/arnold.json`): it matches its version and cannot go
+  missing. Karma's (`karma.json`) is kept beside it, not built in, for now.
 - **The project's, over them:** the `.json` files of `$JOB/renderers`
   ([File > Variables](interface.md#variables) or the environment), read again
   when `$JOB` changes: a show pins its own definitions, and the farm renders

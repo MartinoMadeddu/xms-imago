@@ -21,10 +21,11 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use super::render::{Definition, LiveRenderer, CUSTOM};
 
-const BUILT_IN: [&str; 2] = [
-    include_str!("../../assets/renderers/karma.json"),
-    include_str!("../../assets/renderers/arnold.json"),
-];
+/// Karma's definition (`assets/renderers/karma.json`) is kept out for now:
+/// it does not render in the Viewer. husk still renders a written stage
+/// through the Render Command; a copy of the file in your renderers folder
+/// brings Karma's settings back.
+const BUILT_IN: [&str; 1] = [include_str!("../../assets/renderers/arnold.json")];
 
 /// The shader files Imago ships beside its built-in definitions.
 const BUILT_IN_SHADERS: [(&str, &str); 1] = [(
@@ -774,17 +775,18 @@ mod tests {
         std::fs::write(dir.join("notes.txt"), "not a definition").unwrap();
         let l = read(None, Some(&dir));
         let names: Vec<&str> = l.defs.iter().map(|d| d.name.as_str()).collect();
-        assert_eq!(names, ["karma", "arnold", "rray"]);
-        let arnold = &l.defs[1];
+        assert_eq!(names, ["arnold", "rray"]);
+        let arnold = &l.defs[0];
         assert_eq!(arnold.label, "Mine");
         assert_eq!(arnold.source, Source::Yours(dir.join("arnold.json")));
-        assert_eq!(l.defs[0].source, Source::BuiltIn);
         assert_eq!(l.errors.len(), 1);
         assert!(l.errors[0].contains("broken.json") && l.errors[0].contains("the one before it is used"));
         // Yours lacks every setting and AOV of the built-in one.
         let (params, aovs) = lacks(arnold);
         assert!(params.contains(&"arnold:global:AA_samples".to_string()) && !aovs.is_empty());
-        assert_eq!(lacks(&l.defs[0]), (vec![], vec![]), "a built-in one lacks nothing");
+        let built = read(None, None);
+        assert_eq!(built.defs[0].source, Source::BuiltIn);
+        assert_eq!(lacks(&built.defs[0]), (vec![], vec![]), "a built-in one lacks nothing");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

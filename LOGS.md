@@ -982,3 +982,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 28/11/2026: Viewer: Hidden Line Removal renamed Hidden Lines. (Martino)
 - 28/11/2026: Release 0.5.3. (Martino)
 - 28/11/2026: Paint: clean_files deletes superseded .mcol files of the graph's stems after a save; docs/paint.md updated. (Martino)
+- 28/11/2026: ICE Math To Integer/To Float/To Vector, ISL int(); Karma definition out of the built-ins, Arnold default, DeLorean example on Arnold; operators dropped into the Viewer (add_after_shown). (Martino)

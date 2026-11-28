@@ -146,6 +146,9 @@ the tree's parameters).
   the snippet runs: to see how it works, or to carry on in nodes.
   Examples > ICE has two: roughen and relax, and stick to a
   surface.
+- **Convert:** To Integer (a float cut towards zero, as ISL's `int()`;
+  Round, Floor or Ceiling it first to choose), To Float, To Vector (a number
+  in X, Y and Z).
 - **Noise:** Perlin Noise, Simplex Noise (both about -1 to 1) and Cell Noise
   (0 to 1, one value per unit cube) of a position: OSL's own, ported, so a
   value made here is the one an OSL shader gets at the same place.

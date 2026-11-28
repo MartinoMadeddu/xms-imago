@@ -498,11 +498,17 @@ pub enum Math {
     Perlin,
     Simplex,
     CellNoise,
+    /// Conversions: a number or boolean as an int (a float cut towards zero,
+    /// as OSL's `int()`: Round, Floor or Ceil first to choose), as a float,
+    /// or a number as a vector (all three the same).
+    ToInt,
+    ToFloat,
+    ToVector,
 }
 
 impl Math {
     /// Every operation, in the order the add menu lists them.
-    pub const ALL: [Math; 49] = [
+    pub const ALL: [Math; 52] = [
         Math::Add,
         Math::Subtract,
         Math::Multiply,
@@ -552,6 +558,9 @@ impl Math {
         Math::Perlin,
         Math::Simplex,
         Math::CellNoise,
+        Math::ToInt,
+        Math::ToFloat,
+        Math::ToVector,
     ];
 
     pub fn arity(self) -> usize {
@@ -579,7 +588,10 @@ impl Math {
             | Math::Normalize
             | Math::Euler
             | Math::Invert
-            | Math::Transpose => 1,
+            | Math::Transpose
+            | Math::ToInt
+            | Math::ToFloat
+            | Math::ToVector => 1,
             _ => 2,
         }
     }

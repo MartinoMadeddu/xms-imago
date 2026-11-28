@@ -476,6 +476,15 @@ impl<'a> Lower<'a> {
                     self.math(Math::Multiply, &[&v, &one], to_one)
                 }
             },
+            // A float as an int: cut towards zero, as OSL's int().
+            (Ty::Float, Ty::Int) => match &v.known {
+                Some(Known::Float(f)) => {
+                    let mut c = self.constant(Value::Int(*f as i32));
+                    c.t = to_one;
+                    c
+                }
+                _ => self.math(Math::ToInt, &[&v], to_one),
+            },
             (Ty::Bool, Ty::Int | Ty::Float) => {
                 let (one, zero) = if to.ty == Ty::Int {
                     (Value::Int(1), Value::Int(0))
@@ -1244,7 +1253,7 @@ impl<'a> Lower<'a> {
         };
         match name {
             // Constructors.
-            "point" | "vector" | "normal" | "color" | "vector2" | "vector4" | "quat" | "float" | "matrix" => {
+            "point" | "vector" | "normal" | "color" | "vector2" | "vector4" | "quat" | "float" | "int" | "matrix" => {
                 let t = written(Type::of(name).expect("a type"), false, pos)?;
                 match (name, vals.len()) {
                     ("matrix", 1) => match num(&vals[0].known) {

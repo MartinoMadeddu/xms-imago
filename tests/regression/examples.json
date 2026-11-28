@@ -167,13 +167,13 @@
     "viewed": "RenderSettings",
     "output": 0,
     "kind": "prims",
-    "prims": 58,
-    "copies": 58,
+    "prims": 56,
+    "copies": 56,
     "points": 376537,
     "triangles": 461595,
     "materials": 30,
     "cameras": 1,
-    "cook_ms": 0
+    "cook_ms": 214
   },
   "Edit Poly: bolt": {
     "nodes": 2,
