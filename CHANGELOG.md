@@ -12,8 +12,14 @@ version's heading when you tag it.
 
 - Templates are now **Examples** (File > Examples), in the code too, by
   type (Modelling, USD, ICE, Paint, Shading, Animation, Rigging,
-  Rendering) rather than by author: 27 in the menu. The other 49 are kept
+  Rendering) rather than by author: 24 in the menu. The other 52 are kept
   out of it, still built and tested, to bring back if needed.
+
+### Fixed
+
+- Paint: an ID channel's names can be typed at the end (a trailing comma
+  is kept while typing); a name added at the end is the next ID, and an ID
+  with no name shows its number and colour.
 
 ### Added
 

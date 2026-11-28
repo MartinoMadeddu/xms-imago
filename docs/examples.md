@@ -24,16 +24,13 @@ bring back if needed (`shown` in `src/examples.rs`).
 
 | Example | Shows |
 |---|---|
-| Composition: a street | A stage composed from four files: a sublayer, references, a variant set and an override in the root layer |
 | Variants: teapot or vehicle | A variant set made from two stages: /asset's model set, the teapot or the car kit's vehicle, each a Load USD referenced below /asset. The vehicle has its own wheels set: Variant Select chooses in both |
-| Open assets: teapot and car kit | Two CC0 models from the USD Working Group's assets: the PolyHaven teapot with its materials, and the mini car kit's vehicles, merged. Files that ship with the program |
 | Edit Primitive | The Cameras scene edited after it is made: the Front camera's lens overridden to 85 mm, and the /set group moved back, its shapes with it. Each Edit Primitive's form shows its prim's values; the overridden ones are marked |
 
 ## ICE
 
 | Example | Shows |
 |---|---|
-| Instancing | Cubes, spheres and the DeLorean scattered on a grid by an ICE graph: Scatter on Surface, Get Reference twice joined by Concatenate Arrays, Random Orientation and Random Value into an Instancer |
 | Instancing: trees on a mountain | A mountain made in ISL, and pines and stones scattered on it in ICE: pines below the tree line and on gentle slopes, stones above it |
 | Shrink-wrap | A subdivided cube wrapped onto a squashed sphere by an ICE graph: Closest Point on Surface on the reference input, P read there, blended from where each point was |
 | Point deformer | 1,000 spheres over a pig's head bound to the head at rest and carried by its animation, Alembic caches from Houdini loaded as USD, in two ICE graphs as Houdini's capture and deform: Capture stores each point's place on the rest head (Polygon and Param UV) and where it is in the frame there; Deform builds that frame on the animated head and puts the point back through it |
@@ -80,6 +77,9 @@ bring back if needed (`shown` in `src/examples.rs`).
 
 ## Kept out of the menu
 
+- Instancing (ICE)
+- Open assets: teapot and car kit (USD)
+- Composition: a street (USD)
 - Curves and points (USD stages)
 - Point instancer: a forest (USD stages)
 - Native instances: a hall of tables (USD stages)

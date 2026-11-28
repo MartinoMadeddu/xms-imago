@@ -37,15 +37,15 @@ pub const EXAMPLES: &[Example] = &[
         hint: "Conformal (LSCM) unwrap of ten thousand polygons. Open the UV Editor pane to see the charts" },
     Example { shown: true, group: "Modelling", name: "UV: UDIM tiles", build: uv_udim,
         hint: "A body and two hands made of separate pieces, unwrapped over three UDIM tiles: each hand keeps its fingers on its own tile" },
-    Example { shown: true, group: "USD", name: "Composition: a street", build: street,
+    Example { shown: false, group: "USD", name: "Composition: a street", build: street,
         hint: "A stage composed from four files: a sublayer, references, a variant set and an override in the root layer" },
     Example { shown: true, group: "USD", name: "Variants: teapot or vehicle", build: variant_stages,
         hint: "A variant set made from two stages: /asset's model set, the teapot or the car kit's vehicle, each a Load USD referenced below /asset. The vehicle has its own wheels set: Variant Select chooses in both" },
-    Example { shown: true, group: "USD", name: "Open assets: teapot and car kit", build: open_assets,
+    Example { shown: false, group: "USD", name: "Open assets: teapot and car kit", build: open_assets,
         hint: "Two CC0 models from the USD Working Group's assets: the PolyHaven teapot with its materials, and the mini car kit's vehicles, merged. Files that ship with the program" },
     Example { shown: true, group: "USD", name: "Edit Primitive", build: edit_primitive,
         hint: "The Cameras scene edited after it is made: the Front camera's lens overridden to 85 mm, and the /set group moved back, its shapes with it. Each Edit Primitive's form shows its prim's values; the overridden ones are marked" },
-    Example { shown: true, group: "ICE", name: "Instancing", build: ice_instancing,
+    Example { shown: false, group: "ICE", name: "Instancing", build: ice_instancing,
         hint: "Cubes, spheres and the DeLorean scattered on a grid by an ICE graph: Scatter on Surface, Get Reference twice joined by Concatenate Arrays, Random Orientation and Random Value into an Instancer" },
     Example { shown: true, group: "ICE", name: "Instancing: trees on a mountain", build: mountain_forest,
         hint: "A mountain made in ISL, and pines and stones scattered on it in ICE: pines below the tree line and on gentle slopes, stones above it" },
@@ -904,6 +904,10 @@ fn delorean_render(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
     use crate::core::properties::Value;
     use crate::core::render::{CommandSettings, RendererSettings, SceneSettings};
     let car = load_delorean(g);
+    // Load USD's Y-up and metres toggle on.
+    if let Some(NodeType::LoadUsd { convert, .. }) = g.nodes.iter_mut().find(|n| n.id == car).map(|n| &mut n.node_type) {
+        *convert = true;
+    }
     let camera = g.add_node(
         "Camera".into(),
         NodeType::Camera {

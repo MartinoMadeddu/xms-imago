@@ -143,21 +143,35 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
                             ui.add_space(24.0);
                             for (k, l) in c.labels.iter().enumerate() {
                                 swatch(ui, k as i32 + 1);
-                                ui.label(egui::RichText::new(format!("{} {l}", k + 1)).small());
+                                let text = if l.is_empty() { format!("{}", k + 1) } else { format!("{} {l}", k + 1) };
+                                ui.label(egui::RichText::new(text).small());
                             }
                         });
                         ui.horizontal(|ui| {
                             ui.add_space(24.0);
-                            let mut text = c.labels.join(", ");
-                            if ui
-                                .add(
-                                    egui::TextEdit::singleline(&mut text)
-                                        .desired_width(200.0)
-                                        .hint_text("names of IDs 1, 2, 3…"),
-                                )
-                                .changed()
-                            {
-                                c.labels = text.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                            // The text as typed while it is being edited (a
+                            // trailing comma kept), the names from it: in
+                            // order, ID 1 first, a name added at the end the
+                            // next ID.
+                            let buffer = ui.id().with(("id_names", i));
+                            let mut text: String =
+                                ui.data(|d| d.get_temp(buffer)).unwrap_or_else(|| c.labels.join(", "));
+                            let r = ui.add(
+                                egui::TextEdit::singleline(&mut text)
+                                    .desired_width(200.0)
+                                    .hint_text("names of IDs 1, 2, 3…"),
+                            );
+                            if r.changed() {
+                                let mut names: Vec<String> = text.split(',').map(|s| s.trim().to_string()).collect();
+                                while names.last().is_some_and(|n| n.is_empty()) {
+                                    names.pop();
+                                }
+                                c.labels = names;
+                            }
+                            if r.has_focus() {
+                                ui.data_mut(|d| d.insert_temp(buffer, text));
+                            } else {
+                                ui.data_mut(|d| d.remove::<String>(buffer));
                             }
                         });
                     }
