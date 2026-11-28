@@ -42,23 +42,12 @@ One program, a few crates of its own, and open libraries under them.
   attributes (`@P += normalize(@N) * amount;`), in a Snippet node or an
   ISnippet operator, compiled into the same plans as the nodes. See
   [ISL](docs/isl.md) and its [functions](docs/isl-functions.md).
-- **Editing in the Viewer:** the Selection bar and the handles, as XSI and
-  Maya have them. A move goes where the prim's transform was set: into the
-  operator that made it (a shape, a camera, a light, each with a Transform
-  group as Solaris' LOPs), or into an Edit Session for a loaded USD stage.
-  Global or Local handles, Maya's middle-button drag, a right-click menu, and
-  as many Viewers as you like, each with its own camera, shading and render.
-  See [the Viewer](docs/interface.md#viewer) and
-  [Edit Session](docs/usd.md#edit-session).
+- **Editing in the Viewer:** the Selection bar and handles, as XSI and
+  Maya have them; a move goes back to the operator that set it.
 - **Inspection:** the Primitive Inspector lists a prim's every value, its
   local and world transforms among them, with the operator that set each.
-- **Paint:** values painted on geometry in the Viewer, a float (density) or
-  IDs (biomes), with one brush: add, subtract, set, smooth (Shift), flood
-  and erase, mirror and a slope limit. ICE reads them as attributes, so
-  scattering and instancing stay in ICE graphs. The values are saved beside
-  the graph. Mesh Colors, after [Cem
-  Yuksel](https://www.cemyuksel.com/research/meshcolors/), are next. See
-  [Paint](docs/paint.md).
+- **Paint:** attributes painted in the Viewer, read in ICE for scattering
+  and instancing. See [Paint](docs/paint.md).
 - **Edit Poly:** a whole modelling session in one node.
 - **Rigging-Mocap:** procedural rigging and dynamic/ragdoll mo-cap clean up and
   process.
