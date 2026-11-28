@@ -399,7 +399,7 @@ impl Viewer {
             use crate::viewport::display::{mode, set_mode, DisplayMode};
             for (m, text) in [
                 (DisplayMode::Wireframe, "Wireframe"),
-                (DisplayMode::HiddenLine, "Hidden Line Removal"),
+                (DisplayMode::HiddenLine, "Hidden Lines"),
                 (DisplayMode::Shaded, "Shaded"),
                 (DisplayMode::Textured, "Textured"),
             ] {

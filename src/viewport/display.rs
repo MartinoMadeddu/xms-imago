@@ -22,7 +22,7 @@ impl DisplayMode {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            DisplayMode::HiddenLine => "Hidden Line Removal",
+            DisplayMode::HiddenLine => "Hidden Lines",
             DisplayMode::Wireframe => "Wireframe",
             DisplayMode::Shaded => "Shaded",
             DisplayMode::Textured => "Textured",
@@ -157,6 +157,6 @@ mod tests {
         for m in DisplayMode::ALL {
             assert_eq!(DisplayMode::from_code(m.code()), m);
         }
-        assert_eq!(DisplayMode::HiddenLine.label(), "Hidden Line Removal");
+        assert_eq!(DisplayMode::HiddenLine.label(), "Hidden Lines");
     }
 }

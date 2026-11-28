@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-11-28
+
 ### Changed
 
 - Templates are now **Examples** (File > Examples), in the code too, by
@@ -41,6 +43,7 @@ version's heading when you tag it.
 
 ### Interface
 
+- The Viewer's Hidden Line Removal is now called Hidden Lines.
 - Dropdowns and menus open on the press: hold, move to an option and let
   go to pick it. A quick click still opens them.
 - A new Paint operator has one channel, density.
