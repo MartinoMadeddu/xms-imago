@@ -10,6 +10,11 @@ version's heading when you tag it.
 
 ### Added
 
+- Wrap (Modify): one mesh's topology fitted onto another's shape, as R3DS
+  Wrap does, its landmarks found rather than clicked: aligned as a whole,
+  warped through the landmarks, pulled onto the scan in passes. Move any
+  landmark with the Viewer's Move handle. Example: Wrap: a sphere onto a
+  head. See [docs/wrap.md](docs/wrap.md).
 - ICE: To Integer, To Float and To Vector (a Convert category). ISL:
   `int()` (a float cut towards zero), `float()` of a boolean, and an
   assignment of a float to an int.

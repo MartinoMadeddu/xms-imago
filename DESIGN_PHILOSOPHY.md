@@ -145,6 +145,9 @@ Viewer is almost always easier than typing a number for it.
 - Ask the program for what it already knows: a skeleton's parts are read from
   its names, the user only sets what could not be read. A prefix every bone
   shares (`Skeleton 001_`) says nothing and is left out.
+- Landmarks are found, not clicked: Wrap pairs points of the base and the scan
+  itself, and the user moves only those it got wrong, with the Viewer's
+  handle. (Simon)
 
 ## The same words for the same things
 

@@ -49,6 +49,9 @@ One program, a few crates of its own, and open libraries under them.
 - **Paint:** attributes painted in the Viewer, read in ICE for scattering
   and instancing. See [Paint](docs/paint.md).
 - **Edit Poly:** a whole modelling session in one node.
+- **Wrap:** one mesh's topology fitted onto another's shape, as R3DS Wrap
+  does, its landmarks found for you; move any of them in the Viewer. See
+  [Wrap](docs/wrap.md).
 - **Rigging-Mocap:** procedural rigging and dynamic/ragdoll mo-cap clean up and
   process.
 - **The Viewer and the Image Viewer:** wgpu, colour managed with OpenColorIO.

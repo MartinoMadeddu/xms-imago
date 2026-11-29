@@ -1628,6 +1628,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         (crate::icons::HAMMER, "Modify", vec![
             (NodeType::Transform { translation: Vec3::ZERO, rotation: Vec3::ZERO, scale: Vec3::ONE, pivot: Default::default(), order: Default::default() }, "Translate, rotate and scale anything: a mesh, primitives or a clip"),
             (NodeType::EditPoly { ops: vec![], pending: Default::default(), edit: None, auto_collapse: false }, "Polygon modelling in one node"),
+            (NodeType::Wrap { settings: Default::default() }, "The Base's topology fitted onto the Scan, as R3DS Wrap does, its landmarks found for you: move any of them in the Viewer"),
             (NodeType::Normals { context: crate::core::geo::Context::Point, weighting: Default::default(), cusp: 60.0 }, "Normals made from the geometry: smooth per point, hard past an angle per corner, or flat per face; along curves, what ribbons face"),
             (NodeType::Tangents { context: crate::core::geo::Context::Point, from: Default::default(), uv: String::new(), bitangents: false }, "Tangents made from the geometry: along U of the texture coordinates (or the edges) on meshes, along curves"),
             (NodeType::merge(), "Any number of inputs as one: primitives side by side, or one mesh. Wiring the last input adds another"),

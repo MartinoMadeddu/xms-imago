@@ -627,6 +627,20 @@ pub fn evaluate_node_type(
             )))
         }
 
+        // The Base fitted onto the Scan. Without a Scan, the Base as it is.
+        NodeType::Wrap { settings } => {
+            let base = inputs.first()?;
+            let scan = inputs.get(1).map(|r| r.shared_mesh()).filter(|m| !m.indices.is_empty());
+            let Some(scan) = scan else { return Some(base.clone()) };
+            Some(match output {
+                1 => {
+                    let fit = crate::core::wrap::wrap_cached(&base.work_mesh(), &scan, settings);
+                    EvalResult::Single(crate::core::wrap::landmark_mesh(&fit))
+                }
+                _ => base.map_mesh(|m| crate::core::wrap::wrap_cached(&m, &scan, settings).mesh.clone()),
+            })
+        }
+
         // UV
         NodeType::UvUnwrap {
             method,

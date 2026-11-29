@@ -1111,8 +1111,50 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
     }
     s.dots.splice(0..0, dotted);
     ghosts(&mut s, graph, &eval_subnet, input.time, cache, &mut used);
+    wrap_landmarks(&mut s, graph);
     cache.keep(&used);
     s
+}
+
+/// A Wrap node selected: its landmarks over the picture, a dot where each is
+/// on the scan (orange found, green moved, yellow and bigger the one on the
+/// handle) and a line from where its base point was once aligned.
+fn wrap_landmarks(s: &mut Scene, graph: &crate::node_graph::NodeGraphState) {
+    let Some(node) = graph
+        .selected_node
+        .and_then(|id| graph.nodes.iter().find(|n| n.id == id))
+    else {
+        return;
+    };
+    let crate::types::NodeType::Wrap { settings } = &node.node_type else {
+        return;
+    };
+    if node.bypassed {
+        return;
+    }
+    let Some(fit) = crate::core::wrap::latest(settings) else {
+        return;
+    };
+    let line = super::edit::colour(1.0, 0.75, 0.2, 0.8);
+    for l in &fit.landmarks {
+        let on = settings.selected == Some(l.vertex);
+        let c = if on {
+            super::edit::colour(1.0, 0.95, 0.1, 1.0)
+        } else if l.moved {
+            super::edit::colour(0.3, 0.9, 0.35, 1.0)
+        } else {
+            super::edit::colour(1.0, 0.55, 0.1, 1.0)
+        };
+        s.dots.extend_from_slice(&l.at.to_array());
+        s.dots.extend_from_slice(&c);
+        s.dots.push(if on { 9.0 } else { 6.0 });
+        if l.from.distance(l.at) > 1e-6 {
+            for p in [l.from, l.at] {
+                s.top.extend_from_slice(&p.to_array());
+                s.top.extend_from_slice(&line);
+            }
+        }
+    }
 }
 
 /// The attributes the Viewer's Attributes menu shows, on the prims drawn as

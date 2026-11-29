@@ -58,6 +58,7 @@ pub mod uv;
 pub mod variant;
 /// Variables in paths and command lines: `$GDIR`, `$F4`…
 pub mod vars;
+pub mod wrap;
 /// Volumes: OpenVDB files as USD `Volume`s, their grids as fields.
 pub mod volume;
 /// Image files for Load Image: sequences, reading, colour spaces.

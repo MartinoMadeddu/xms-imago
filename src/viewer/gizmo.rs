@@ -129,6 +129,24 @@ fn node_target(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore, id: 
                 frame: x.quat(),
             })
         }
+        // The landmark selected: where it is on the scan, moved by the Move
+        // tool (it has no turn or size).
+        NodeType::Wrap { settings } => {
+            let v = settings.selected?;
+            let fit = crate::core::wrap::latest(settings)?;
+            let l = fit.landmarks.iter().find(|l| l.vertex == v)?;
+            Some(Target {
+                node: id,
+                pivot: l.at,
+                base: (l.at, Quat::IDENTITY, Vec3::ONE),
+                uniform: false,
+                scales: false,
+                parents: glam::Mat4::IDENTITY,
+                places: vec![],
+                held: vec![],
+                frame: Quat::IDENTITY,
+            })
+        }
         NodeType::EditPrimitive { kind, edits } => {
             use crate::core::edit_primitive::{handles, EditKind};
             let pass = ice(subnets);
@@ -175,6 +193,7 @@ fn has_own_handles(graph: &NodeGraphState) -> bool {
         n.node_type,
         NodeType::Transform { .. } | NodeType::EditPrimitive { .. } | NodeType::EditPoly { .. }
     ) || n.node_type.holds_xform()
+        || matches!(&n.node_type, NodeType::Wrap { settings } if settings.selected.is_some())
 }
 
 /// The places of the prims selected, in the scene viewed. Nothing when the
@@ -437,6 +456,20 @@ pub fn write(graph: &mut NodeGraphState, id: NodeId, delta: Delta, (t, r, s): (V
                     }
                 }
                 Delta::Scale(_) => {}
+            }
+        }
+        // The selected landmark moved: where its base point goes.
+        NodeType::Wrap { settings } => {
+            let (Delta::Translate(_), Some(v)) = (delta, settings.selected) else {
+                return;
+            };
+            match settings.moved.iter_mut().find(|m| m.vertex == v) {
+                Some(m) if m.at == t.to_array() => {}
+                Some(m) => m.at = t.to_array(),
+                None => settings.moved.push(crate::core::wrap::Moved {
+                    vertex: v,
+                    at: t.to_array(),
+                }),
             }
         }
         // An override of the part dragged, the rest left to the prim.

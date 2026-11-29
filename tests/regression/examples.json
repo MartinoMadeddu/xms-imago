@@ -1187,5 +1187,18 @@
     "materials": 1,
     "cameras": 0,
     "cook_ms": 31
+  },
+  "Wrap: a sphere onto a head": {
+    "nodes": 3,
+    "viewed": "Wrap",
+    "output": 0,
+    "kind": "prims",
+    "prims": 1,
+    "copies": 1,
+    "points": 2401,
+    "triangles": 4608,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 357
   }
 }

@@ -17,6 +17,7 @@ bring back if needed (`shown` in `src/examples.rs`).
 |---|---|
 | Edit Poly: goblet | Edge loops, transforms and subdivision, with the early operations collapsed |
 | Edit Poly: sea mine | Eleven operations with three rounds of subdivision: about ten thousand polygons from one cube |
+| Wrap: a sphere onto a head | A sphere's topology fitted onto the pig's head, its 32 landmarks found: aligned, warped through them, pulled onto the head in passes. Select Wrap, pick a landmark and move it in the Viewer. See [Wrap](wrap.md) |
 | UV: unwrap the sea mine | Conformal (LSCM) unwrap of ten thousand polygons. Open the UV Editor pane to see the charts |
 | UV: UDIM tiles | A body and two hands made of separate pieces, unwrapped over three UDIM tiles: each hand keeps its fingers on its own tile |
 

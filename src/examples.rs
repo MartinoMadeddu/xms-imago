@@ -111,6 +111,8 @@ pub const EXAMPLES: &[Example] = &[
         hint: "Two cubes joined with Bridge, the selection made by a box rule" },
     Example { shown: false, group: "Modelling", name: "Edit Poly: bolt", build: bolt,
         hint: "Chamfer, slice, hinge, outline and vertex extrude: the second set of Edit Poly operations" },
+    Example { shown: true, group: "Modelling", name: "Wrap: a sphere onto a head", build: wrap_sphere_onto_head,
+        hint: "A sphere's topology fitted onto the pig's head, as R3DS Wrap does, its 32 landmarks found: aligned as a whole, warped through them, then pulled onto the head in passes. Select Wrap, pick a landmark in its list and move it in the Viewer" },
     Example { shown: false, group: "UV", name: "Edit UV islands", build: uv_edit,
         hint: "A box unwrapped, then islands moved, turned and scaled in a UV Edit node" },
     Example { shown: false, group: "USD", name: "USD: heavy model", build: usd_heavy,
@@ -2895,6 +2897,25 @@ fn frames(g: &mut NodeGraphState, start: i64, end: i64) {
         fps_den: 1,
         ..Default::default()
     };
+}
+
+/// Wrap: a sphere's topology fitted onto the pig's head at rest, its
+/// landmarks found.
+fn wrap_sphere_onto_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String {
+    crate::graph_io::clear(g);
+    let scan = load_abc(g, "Scan", example_files::PIG_REST_ABC, "", "/scan", 240.0);
+    let base = g.add_node("Base".into(), NodeType::sphere(0.5, 48), p(40.0, 20.0));
+    let wrap = g.add_node(
+        "Wrap".into(),
+        NodeType::Wrap {
+            settings: Default::default(),
+        },
+        p(140.0, 140.0),
+    );
+    g.add_connection(base, 0, wrap, 0);
+    g.add_connection(scan, 0, wrap, 1);
+    finish(g, wrap, wrap);
+    "Wrap: a sphere's topology (Base) fitted onto the pig's head at rest (Scan, an Alembic cache from Houdini loaded as USD), as R3DS Wrap does it, with the landmarks found rather than clicked: the sphere is aligned onto the head as a whole (centres, sizes, principal axes, then closest points), 32 landmarks are spread over it and paired with the nearest points of the head, the sphere is warped through them, then pulled onto the head in passes, smoothed less at each. The second output shows the landmarks. Select Wrap and pick one in its list: the Viewer's handle moves it, and the fit follows.".into()
 }
 
 /// `ice_binding_alembic` in two ISnippets: Capture binds each sphere point to

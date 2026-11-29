@@ -783,6 +783,12 @@ pub enum NodeType {
     RangeOfMotion {
         settings: crate::core::rig::rom::RomSettings,
     },
+    /// The Base's topology fitted onto the Scan, R3DS Wrap's way, its
+    /// landmarks found (`core::wrap`).
+    Wrap {
+        #[serde(default)]
+        settings: crate::core::wrap::WrapSettings,
+    },
     /// The geometry skinned at the playhead, smoothed, its detail kept.
     DeltaMush {
         settings: crate::core::rig::mush::MushSettings,
@@ -1371,6 +1377,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Envelope { .. } => crate::icons::CIRCLE_DASHED,
         NodeType::RangeOfMotion { .. } => crate::icons::PERSON_SIMPLE_TAI_CHI,
         NodeType::DeltaMush { .. } => crate::icons::DROP,
+        NodeType::Wrap { .. } => crate::icons::TARGET,
         NodeType::BakeWeights { .. } => crate::icons::FIRE,
         NodeType::RigidBind { .. } => crate::icons::NUT,
         NodeType::RigidSkin => crate::icons::CAR_SIMPLE,
@@ -1493,6 +1500,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Envelope { .. } => "Envelope",
         NodeType::RangeOfMotion { .. } => "Range of Motion",
         NodeType::DeltaMush { .. } => "Delta Mush",
+        NodeType::Wrap { .. } => "Wrap",
         NodeType::BakeWeights { .. } => "Bake Weights",
         NodeType::RigidBind { .. } => "Rigid Bind",
         NodeType::RigidSkin => "Rigid Skin",

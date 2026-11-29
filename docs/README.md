@@ -7,6 +7,8 @@
 - [Examples and example files](examples.md): ready-made graphs for every area
   of the program
 - [Edit Poly](edit-poly.md): polygon modelling in one node
+- [Wrap](wrap.md): one mesh's topology fitted onto another's shape, as R3DS
+  Wrap does, its landmarks found rather than clicked
 - [UV](uv.md): unwrapping, island editing, the UV Editor pane
 - [USD](usd.md): composed stages, primitives and instancing, the Scene Explorer
   and the Viewer, volumes (Load VDB), Write USD
