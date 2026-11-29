@@ -460,8 +460,7 @@ top of the system's own scaling.
 
 ## Theme
 
-Window > Theme: **Light** (the default), **Dark** and **ADHD** (dark blue,
-orange for what is selected). **Edit colours...** sets a scheme's six colours,
+Window > Theme: **Light** (the default) and **Dark**. **Edit colours...** sets a scheme's six colours,
 its text weight, **Dark fields** (typed fields dark in every theme) and **1995
 tabs**; it is saved as you edit.
 

@@ -1,4 +1,4 @@
-//! Colour schemes: Light, Dark and ADHD, each editable.
+//! Colour schemes: Light and Dark, each editable.
 //!
 //! Every panel keeps its own colour table, written once (in the tones of the
 //! original grey theme: surfaces from grey 40 to 150, text above). Each of
@@ -20,24 +20,23 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Preset {
     Light,
+    /// Schemes saved with the ADHD preset, since removed, load as Dark.
+    #[serde(alias = "Adhd")]
     Dark,
-    Adhd,
 }
 
 impl Preset {
-    pub const ALL: [Preset; 3] = [Preset::Light, Preset::Dark, Preset::Adhd];
+    pub const ALL: [Preset; 2] = [Preset::Light, Preset::Dark];
     pub fn label(self) -> &'static str {
         match self {
             Preset::Light => "Light",
             Preset::Dark => "Dark",
-            Preset::Adhd => "ADHD",
         }
     }
     pub fn hint(self) -> &'static str {
         match self {
             Preset::Light => "Light greys and black text, after Softimage XSI",
             Preset::Dark => "Neutral dark greys with strong text contrast",
-            Preset::Adhd => "Dark blue surfaces with orange for everything selected or active",
         }
     }
 }
@@ -60,7 +59,7 @@ pub struct Scheme {
     #[serde(default = "unset_text_weight")]
     pub text_weight: u8,
     /// Fields you type in (text, numbers) dark grey with light text, in the
-    /// Parameters pane. On in the Light preset, off in Dark and ADHD: choosing
+    /// Parameters pane. On in the Light preset, off in Dark: choosing
     /// a preset takes its setting. Not a colour, so Reset keeps it and it does
     /// not make a scheme "edited". `DARK_FIELD_BG` overrides it: see
     /// `dark_fields`.
@@ -76,7 +75,7 @@ pub struct Scheme {
 
 /// Text weight at which `text_gamma` is 1.3: the Light preset's.
 pub const TEXT_WEIGHT: u8 = 50;
-/// The dark presets' text weight: light text on dark surfaces, set by eye
+/// The Dark preset's text weight: light text on dark surfaces, set by eye
 /// against the Bevy shell at 1x (Martino).
 pub const DARK_TEXT_WEIGHT: u8 = 80;
 /// A scheme read from a file written before text weight existed; `settled`
@@ -108,18 +107,6 @@ impl Scheme {
                 dim: [182, 182, 182],
                 accent: [60, 110, 170],
                 outline: [96, 96, 96],
-                text_weight: DARK_TEXT_WEIGHT,
-                dark_fields: false,
-                tabs_1995: false,
-            },
-            Preset::Adhd => Scheme {
-                preset,
-                low: [6, 12, 28],
-                high: [36, 56, 96],
-                text: [246, 238, 224],
-                dim: [170, 184, 210],
-                accent: [255, 140, 40],
-                outline: [80, 108, 160],
                 text_weight: DARK_TEXT_WEIGHT,
                 dark_fields: false,
                 tabs_1995: false,
@@ -287,7 +274,15 @@ pub fn set_scheme(ctx: &egui::Context, s: Scheme) {
 pub fn init(ctx: &egui::Context) {
     let read = |name: &str| crate::file_browser::config_path(name).and_then(|f| std::fs::read_to_string(f).ok());
     let saved = read("theme.json")
-        .and_then(|t| serde_json::from_str::<Scheme>(&t).ok())
+        .and_then(|t| {
+            let s = serde_json::from_str::<Scheme>(&t).ok()?;
+            // The ADHD preset was removed: its colours give way to Dark's.
+            Some(if t.contains(r#""preset":"Adhd""#) {
+                s.with_preset(Preset::Dark)
+            } else {
+                s
+            })
+        })
         // Written by versions that had light and dark only.
         .or_else(|| {
             read("theme.txt")
@@ -618,13 +613,13 @@ pub fn apply(ctx: &egui::Context) {
 }
 
 /// How glyph coverage becomes opacity, from the scheme's text weight: a gamma
-/// of 1.3 at 50 (Light), about 0.77 at 80 (Dark, ADHD), down to about 0.55
+/// of 1.3 at 50 (Light), about 0.77 at 80 (Dark), down to about 0.55
 /// (heavier) at 100 and up to about 3 (thinner) at 0.
 pub fn text_gamma(s: &Scheme) -> f32 {
     1.3 * 2f32.powf((TEXT_WEIGHT as f32 - s.text_weight as f32) / 40.0)
 }
 
-/// The scheme menu of the top bar: the three presets and the editor.
+/// The scheme menu of the top bar: the presets and the editor.
 pub fn menu(ui: &mut egui::Ui) {
     let now = scheme();
     for p in Preset::ALL {
@@ -785,7 +780,7 @@ mod tests {
         };
         (hi + 0.05) / (lo + 0.05)
     }
-    const DARKS: [Preset; 2] = [Preset::Dark, Preset::Adhd];
+    const DARKS: [Preset; 1] = [Preset::Dark];
 
     #[test]
     fn light_is_light_with_black_text() {
@@ -808,12 +803,12 @@ mod tests {
         assert_ne!(OLD_LIGHT, s);
     }
 
-    /// Dark fields: on in Light, off in Dark and ADHD; read as off from a file
+    /// Dark fields: on in Light, off in Dark; read as off from a file
     /// saved without it, kept by Reset and not counted as an edit.
     #[test]
     fn dark_fields_are_a_switch_not_a_colour() {
         assert!(Scheme::preset(Preset::Light).dark_fields);
-        assert!(!Scheme::preset(Preset::Dark).dark_fields && !Scheme::preset(Preset::Adhd).dark_fields);
+        assert!(!Scheme::preset(Preset::Dark).dark_fields);
         let old = r#"{"preset":"Dark","low":[12,12,12],"high":[64,64,64],"text":[234,234,234],"dim":[182,182,182],"accent":[60,110,170],"outline":[96,96,96],"text_weight":80}"#;
         let read: Scheme = serde_json::from_str(old).unwrap();
         assert!(!read.dark_fields && !read.is_edited());
@@ -847,10 +842,10 @@ mod tests {
         };
         assert!(!on.is_edited());
         assert!(Scheme { text_weight: 20, ..on }.reset().tabs_1995);
-        assert!(on.with_preset(Preset::Adhd).tabs_1995);
+        assert!(on.with_preset(Preset::Dark).tabs_1995);
     }
 
-    /// Light starts at 50, the dark presets at 80; a heavier weight gives a
+    /// Light starts at 50, Dark at 80; a heavier weight gives a
     /// lower gamma (more opaque edges), and a scheme saved before the setting
     /// existed loads with its preset's.
     #[test]
@@ -928,24 +923,16 @@ mod tests {
         }
     }
 
+    /// A scheme saved with the ADHD preset, since removed, loads as Dark.
     #[test]
-    fn adhd_is_dark_blue_and_orange() {
-        let s = Scheme::preset(Preset::Adhd);
-        for level in [72u8, 100, 118, 130] {
-            let [r, g, b] = map(&s, level, level, level);
-            assert!(b > g && g > r && lum([r, g, b]) < 0.06, "surface {level}: {r},{g},{b}");
-        }
-        // Selection tints and bright highlights turn orange; meaning-carrying colours stay.
-        let [r, _, b] = map(&s, 90, 105, 120);
-        assert!(r > b);
-        let [r, g, b] = map(&s, 100, 180, 255);
-        assert!(r == 255 && r > g && g > b);
-        assert_eq!(map(&s, 220, 70, 70), [220, 70, 70]);
+    fn adhd_loads_as_dark() {
+        let old = r#"{"preset":"Adhd","low":[6,12,28],"high":[36,56,96],"text":[246,238,224],"dim":[170,184,210],"accent":[255,140,40],"outline":[80,108,160],"text_weight":80}"#;
+        assert_eq!(serde_json::from_str::<Scheme>(old).unwrap().preset, Preset::Dark);
     }
 
     #[test]
     fn scheme_survives_a_round_trip() {
-        let mut s = Scheme::preset(Preset::Adhd);
+        let mut s = Scheme::preset(Preset::Dark);
         s.accent = [1, 2, 3];
         let back: Scheme = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
         assert_eq!(back, s);

@@ -23,6 +23,8 @@ version's heading when you tag it.
 
 ### Changed
 
+- The ADHD theme is gone: Light and Dark remain. A saved ADHD scheme opens
+  as Dark.
 - Karma's renderer definition is kept out of the built-in ones for now
   (`assets/renderers/karma.json` stays; copy it into your renderers folder
   to bring its settings back). Arnold is the default renderer. husk still

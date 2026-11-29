@@ -16,7 +16,7 @@ have **parameters**.
 | A node of the scene graph | **operator** | Each takes the scene coming in and changes it. "Node" stays the generic word for any graph element. |
 | A step inside Edit Poly | **operation** | Distinct from operator: an operator holds operations. |
 | A node's settings | **parameters** | Not to be confused with USD properties (a prim's attributes and relationships). |
-| Text and number fields drawn dark grey with light text | **Dark fields** (`DARK_FIELD_BG`) | A switch in the colour editor, not a colour of the scheme: on in the Light preset, off in Dark and ADHD; Reset keeps it. |
+| Text and number fields drawn dark grey with light text | **Dark fields** (`DARK_FIELD_BG`) | A switch in the colour editor, not a colour of the scheme: on in the Light preset, off in Dark; Reset keeps it. |
 | Per-element data on geometry | **attributes** | One word everywhere: UI, docs, code, ICE. Attributes are written to USD as primvars, with their interpolation. |
 | Where attribute values live (UI, ICE and code) | **Object, Point, Face, Corner** | One set of names everywhere. "Primitive" means a stage object, and one value per primitive is the Object context, so the per-polygon context is Face. Face also covers curves (one value per curve). |
 | Cube, sphere, grid | **shapes** | Keeps "primitive" for stage objects. |
