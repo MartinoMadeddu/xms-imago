@@ -83,7 +83,8 @@ samples too, for husk or kick to blur.
 ## Render Settings
 
 How a renderer renders it. Choose the **Renderer** from its menu: **Arnold**
-(the default), any renderer with a definition file, or **Custom**. Karma's
+(the default), **Rray** (built into Imago, nothing to install: see
+[Rray](rray.md)), any renderer with a definition file, or **Custom**. Karma's
 definition is kept out for now (it does not render in the Viewer): copy
 `assets/renderers/karma.json` into your renderers folder to bring its
 settings back; husk renders through the Render Command either way.
@@ -473,20 +474,28 @@ bucket; Stop stops it. Another renderer (Karma) runs the command line.
 - It renders the layer's own RenderSettings and their camera. Arnold stays
   loaded after Stop, until Imago closes, so rendering again is quick.
 
-- **In the Viewer:** the menu at the Viewer's top right, Viewport or
-  Arnold. Arnold renders the scene there with IPR, through the Viewer's
-  camera (its own, or the scene's camera looked through) at the pane's size,
-  each change and each move of the view sent as you work; the wireframe and
-  handles you work with are drawn over it. One Arnold for both panes: Render
-  in the Image Viewer takes it back to the layer's camera, and Stop stops
-  either.
+- **In the Viewer:** the menu at the Viewer's top right, Viewport, Arnold
+  or Rray. The renderer renders the scene there with IPR, through the
+  Viewer's camera (its own, or the scene's camera looked through) at the
+  pane's size, each change and each move of the view sent as you work; the
+  wireframe and handles you work with are drawn over it. Only the beauty is
+  rendered there (no product files, no other AOVs). With no Render Settings
+  in the scene, the renderer's **Viewport Render Settings** (File > Settings
+  > Renderers) are used. One render for both panes: Render in the Image
+  Viewer takes it back to the layer's camera, and Stop stops either.
+- **Rray** is built into Imago, nothing to install. In the Viewer it shows a
+  quick preview first (a quarter of the size or smaller, 1 sample), then the
+  full render filling in over it; moving the camera never cancels a preview,
+  so the image follows. Other edits load the scene again for now: Rray
+  native edits are next, see [Rray](rray.md). Rray also renders outside
+  Imago with its own command line and viewer:
+  [github.com/MartinoMadeddu/rust-rray](https://github.com/MartinoMadeddu/rust-rray).
 
 ### Headless: Imago on the command line
 
 See [The xms command line](#the-xms-command-line) below.
 
-Later: rray rendering straight into it, frame sequences on the timeline, a wipe
-between two images.
+Later: frame sequences on the timeline, a wipe between two images.
 
 ### Images from the graph: Load Image
 
@@ -626,12 +635,9 @@ kick): the renderer reads the RenderSettings prim the layer names.
 
 ## Not done yet
 
-- Rendering inside Imago (the Viewer's Render mode, rray as its render
-  delegate), and the image streamed into the Viewer while husk renders. The
-  plan, starting with Arnold driven live in Imago's process, is
-  `docs/arnold-native.md`; its first step, a prototype outside Imago, is
-  `prototypes/arnold`, its second the renderer interface and the Arnold
-  backend, `crates/xms-render`
+- Rray native: Imago filling Rray's scene directly, edits without loading
+  again (see [Rray](rray.md)); the image streamed into the Viewer while husk
+  renders
 - Several Render Commands queued, or sent to a farm
 - A file's products and RenderVars read as relationships
 - A camera or resolution per product
@@ -643,7 +649,7 @@ kick): the renderer reads the RenderSettings prim the layer names.
 ```
 xms                                        the window
 xms scene.xms                              the window, the scene opened
-xms --headless scene.xms --render 1-100    Arnold in Imago, no scene file kept
+xms --headless scene.xms --render 1-100    Arnold or Rray in Imago, no scene file kept
 xms --headless scene.xms --write 1-100     the Write USD nodes write
 xms --headless scene.xms --run 1-100       the Render Command nodes run
 xms --headless scene.xms --tx              .tx files of the scene's textures
@@ -662,7 +668,9 @@ range. `--node NAME` picks one Write USD or Render Command of several.
   is kept, nothing cached between frames. The images are the Render
   Settings' products, written by Arnold, relative ones from the scene's
   folder; each frame's files are checked and printed. Arnold is found as in
-  the window (the Arnold Folder, else `$ARNOLD_PATH`).
+  the window (the Arnold Folder, else `$ARNOLD_PATH`). When the Render
+  Settings name **Rray**, Rray renders each frame instead and its beauty is
+  written to each product's file (EXR, or PNG, JPEG, TIFF by the name).
 - **`--write`:** each Write USD writes its layer, as pressing Write does,
   where and over the frames it says (the frames given are the scene's range):
   the scene description for another renderer or a farm.

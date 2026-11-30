@@ -538,8 +538,49 @@ impl Arnold {
             (ai.AiNodeSetPtr)(options, ai.string("camera"), camera);
             (ai.AiNodeSetInt)(options, ai.string("xres"), v.size[0].max(1) as c_int);
             (ai.AiNodeSetInt)(options, ai.string("yres"), v.size[1].max(1) as c_int);
+            // The whole view, square pixels: not the products' data window
+            // (overscan) or pixel aspect.
+            for (p, value) in [
+                ("region_min_x", 0),
+                ("region_min_y", 0),
+                ("region_max_x", v.size[0].max(1) as c_int - 1),
+                ("region_max_y", v.size[1].max(1) as c_int - 1),
+            ] {
+                (ai.AiNodeSetInt)(options, ai.string(p), value);
+            }
+            (ai.AiNodeSetFlt)(options, ai.string("pixel_aspect_ratio"), 1.0);
+            self.viewer_outputs(options);
         }
         true
+    }
+
+    /// Through the Viewer, only the beauty into Imago's image: the products'
+    /// files and the other AOVs left out (written each pass, they made moving
+    /// the camera slow with Render Commons in the scene).
+    ///
+    /// # Safety
+    /// `options` is the loaded universe's, changed while paused.
+    unsafe fn viewer_outputs(&self, options: Ptr) {
+        let ai = &self.ai;
+        let outputs = (ai.AiNodeGetArray)(options, ai.string("outputs"));
+        if outputs.is_null() {
+            return;
+        }
+        let n = (ai.AiArrayGetNumElements)(outputs);
+        let lines: Vec<String> = (0..n).map(|i| ffi::text((ai.AiArrayGetStr)(outputs, i).0)).collect();
+        let ours: Vec<&String> = lines
+            .iter()
+            .filter(|l| l.split_whitespace().any(|w| w == PIXELS_NODE))
+            .filter(|l| l.split_whitespace().next() == Some("RGBA"))
+            .collect();
+        if ours.is_empty() || ours.len() == lines.len() {
+            return;
+        }
+        let kept = (ai.AiArrayAllocate)(ours.len() as u32, 1, ffi::TYPE_STRING);
+        for (i, l) in ours.iter().enumerate() {
+            (ai.AiArraySetStr)(kept, i as u32, ai.string(l));
+        }
+        (ai.AiNodeSetArray)(options, ai.string("outputs"), kept);
     }
 
     /// A primvar set in memory: `widths` as curves' and points' `radius`, the

@@ -25,8 +25,8 @@ file ──openusd──> xms-usd ──> xms-scene ──usd_stage──> primi
 
 - Composition is `openusd`'s (pure Rust, Imago's fork). Its `Stage` is `!Send`:
   translation runs on one thread, only plain data crosses threads.
-- `xms-usd` and `xms-scene` come from rray, kept separate to merge back when
-  rray becomes a render delegate.
+- `xms-usd` and `xms-scene` come from Rray, kept separate to merge back when
+  Rray becomes a render delegate.
 - `StageTree`: the stage's hierarchy, shared by all its primitives: paths,
   types, transforms, what the file authors, the root correction (up axis,
   unit), and what operators did to prims without geometry (opinions, moves).
@@ -164,6 +164,12 @@ Principles:
   memory. Arnold's log (warnings, errors, plugin loading) comes back as
   `Event::Log`. Started with its environment (`ARNOLD_PATH`, plugins; on
   Linux Imago starts again with its `bin` on `LD_LIBRARY_PATH`).
+- **Rray** (`crates/xms-rray`): Rray's library crates from its `xms` branch
+  (on Imago's openusd), by git. The layer loaded with `rray-usd`, rendered
+  on a `rayon` pool of its own: a preview first (a quarter size or smaller
+  while slow, 1 sample, the fast integrator), then the full render in
+  buckets over it. Only the Viewer's view is taken live; other edits load
+  again. See `docs/rray.md` for the steps to native edits.
 - **A session** (`src/live.rs`): one for the program, used by the Image Viewer
   and the Viewer. The layer written for Arnold is light: points that only
   moved (deformers, animation) are left out and sent in memory before the
@@ -178,8 +184,9 @@ Principles:
 - **Shutdown:** Arnold is ended (`AiEnd`) before the program exits, the live
   render's thread joined first (`live::end`), never left to the exit.
 - **Headless** (`src/headless.rs`): `xms --headless scene.xms --render`
-  cooks frame by frame and renders with Arnold loaded once, each frame after
-  the first sent as edits with `Change::Frame`; `--write`, `--run` and `--tx`
+  cooks frame by frame and renders with the Render Settings' renderer: Arnold
+  loaded once, each frame after the first sent as edits with
+  `Change::Frame`; Rray, its beauty written to the products' files; `--write`, `--run` and `--tx`
   through Write USD, Render Command and `maketx`.
 
 ## 8. ICE
@@ -217,8 +224,9 @@ Principles:
 1. The Viewer drawing straight from `Geo`, retiring the `MeshData` view.
 2. The rest of the ICE engine: merge modes on writes elsewhere, ISL loops over
    a count per element, simulation.
-3. Rendering inside Imago: Arnold is in (section 7b); rray next through the
-   same interface, Karma through husk, and `xms-scene` and rray's merge.
+3. Rendering inside Imago: Arnold and Rray are in (section 7b); Rray native
+   next (Imago filling `rray-scene`, no layer), Karma through husk, and
+   `xms-scene` and Rray's merge.
 4. Write USD: de-instancing, flattening, instancer edits.
 
 ## Module map
@@ -247,4 +255,5 @@ Principles:
 | `crates/xms-colour` | OpenColorIO config, views and transforms |
 | `crates/xms-docs` | the HTML documentation from the Markdown |
 | `crates/xms-render` | the renderer interface, run live on a thread, the pixels as they come; the Arnold backend (`libai` opened at run time, its display driver, its log, its options) |
+| `crates/xms-rray` | Rray behind the renderer interface: the layer loaded with rray-usd, previews then buckets, the Viewer's view live |
 | `crates/ragdoll` | collision cleanup for motion capture |

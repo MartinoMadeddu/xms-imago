@@ -74,7 +74,7 @@ bring back if needed (`shown` in `src/examples.rs`).
 
 | Example | Shows |
 |---|---|
-| DeLorean: lit and rendered | The DeLorean under a dome (a sky HDR) and a blue rect light, a camera, Render Commons, Karma's Render Settings and AOVs, Write USD and a husk Render Command |
+| DeLorean: lit and rendered | The DeLorean under a dome (a sky HDR) and a blue rect light, a camera, Render Commons, Arnold's Render Settings and AOVs, Write USD and a Render Command (kick or husk) |
 
 ## Kept out of the menu
 

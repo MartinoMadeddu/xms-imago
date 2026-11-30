@@ -55,6 +55,132 @@ pub fn put_in_viewer(on: bool) {
     IN_VIEWER.store(on, Ordering::Relaxed);
 }
 
+/// The renderer the Viewer renders with: "arnold" or "rray".
+static VIEWER_RENDERER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+pub fn viewer_renderer() -> String {
+    let r = VIEWER_RENDERER.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if r.is_empty() {
+        "arnold".into()
+    } else {
+        r
+    }
+}
+
+/// The Viewer rendering with `renderer` ("arnold", "rray").
+pub fn set_viewer_renderer(renderer: &str) {
+    *VIEWER_RENDERER.lock().unwrap_or_else(|e| e.into_inner()) = renderer.to_string();
+}
+
+/// The Viewport Render Settings: each renderer's, used by the Viewer when the
+/// scene has no RenderSettings prim (File > Settings > Renderers), kept in
+/// the user's settings (`viewport_render.json`).
+static VIEWPORT: std::sync::Mutex<Option<std::collections::BTreeMap<String, crate::core::render::RendererSettings>>> =
+    std::sync::Mutex::new(None);
+
+fn viewport_all() -> std::collections::BTreeMap<String, crate::core::render::RendererSettings> {
+    let mut v = VIEWPORT.lock().unwrap_or_else(|e| e.into_inner());
+    v.get_or_insert_with(|| {
+        crate::file_browser::config_path("viewport_render.json")
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default()
+    })
+    .clone()
+}
+
+/// `renderer`'s Viewport Render Settings (its defaults, until changed).
+pub fn viewport_settings(renderer: &str) -> crate::core::render::RendererSettings {
+    viewport_all()
+        .remove(renderer)
+        .unwrap_or_else(|| crate::core::render::RendererSettings::for_renderer(renderer))
+}
+
+/// Keep `r` as its renderer's Viewport Render Settings.
+pub fn set_viewport_settings(r: crate::core::render::RendererSettings) {
+    let mut all = viewport_all();
+    all.insert(r.renderer.clone(), r);
+    if let Some(file) = crate::file_browser::config_path("viewport_render.json") {
+        if let Some(dir) = file.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if let Ok(text) = serde_json::to_string_pretty(&all) {
+            let _ = std::fs::write(file, text);
+        }
+    }
+    *VIEWPORT.lock().unwrap_or_else(|e| e.into_inner()) = Some(all);
+}
+
+/// `prims` with `renderer`'s Viewport Render Settings when they have no
+/// RenderSettings prim of their own.
+pub fn with_viewport_settings(prims: Vec<Prim>, renderer: &str) -> Vec<Prim> {
+    if !crate::core::render::settings_list(&prims).is_empty() {
+        return prims;
+    }
+    let r = viewport_settings(renderer);
+    match crate::core::render::renderer_settings(Some(&crate::types::EvalResult::Named(prims.clone())), &r) {
+        crate::types::EvalResult::Named(p) => p,
+        _ => prims,
+    }
+}
+
+/// A render's beauty written to the file of each RenderProduct in `prims`
+/// (`productName`, `$F` put in, a relative one from `base`): the files.
+pub fn write_products(
+    pixels: &xms_render::Pixels,
+    prims: &[Prim],
+    base: &Path,
+    frame: f64,
+) -> Result<Vec<PathBuf>, String> {
+    use crate::core::render::RenderKind;
+    let beauty = pixels
+        .layers()
+        .into_iter()
+        .find(|l| l.name == "RGBA")
+        .ok_or("Nothing was rendered")?;
+    let (w, h) = (beauty.frame.width, beauty.frame.height);
+    let channel = |i: usize, name: &str| xms_image::Channel {
+        name: name.into(),
+        values: beauty.frame.rgba.iter().map(|p| p[i]).collect(),
+    };
+    let image = xms_image::Image {
+        width: w,
+        height: h,
+        origin: (0, 0),
+        frame: (0, 0, w, h),
+        channels: vec![channel(0, "R"), channel(1, "G"), channel(2, "B"), channel(3, "A")],
+    };
+    let mut written = vec![];
+    for r in prims.iter().filter_map(|p| p.render.as_ref()).filter(|r| r.kind == RenderKind::Product) {
+        let Some(name) = r.attrs.get("productName").map(|a| a.display()) else {
+            continue;
+        };
+        let file = PathBuf::from(xms_render::with_frame(name.trim(), frame));
+        let file = if file.is_absolute() { file } else { base.join(file) };
+        xms_image::write(&image, &file)?;
+        written.push(file);
+    }
+    Ok(written)
+}
+
+/// The session to render with `renderer` in `slot`: the one there if it is
+/// that renderer's, else a new one (the other stopped and dropped).
+pub fn session_for<'a>(
+    slot: &'a mut Option<Session>,
+    renderer: &crate::core::render::LiveRenderer,
+) -> Result<&'a mut Session, String> {
+    if slot.as_ref().is_some_and(|s| s.backend != renderer.backend) {
+        if let Some(mut old) = slot.take() {
+            old.stop();
+        }
+    }
+    let live = match slot.take() {
+        Some(s) => s,
+        None => Session::start(renderer, &crate::image_viewer::render_dir(), None)?,
+    };
+    Ok(slot.insert(live))
+}
+
 /// The Viewer rendering or not; off, its render stops.
 pub fn set_in_viewer(on: bool) {
     if IN_VIEWER.swap(on, Ordering::Relaxed) && !on {
@@ -180,7 +306,7 @@ pub fn renderer_for(name: &str) -> Option<crate::core::render::LiveRenderer> {
     let found = crate::core::renderers::found(name);
     crate::core::renderers::definition(name)
         .and_then(|d| d.live.clone())
-        .filter(|l| l.backend == "arnold")
+        .filter(|l| l.backend == "arnold" || l.backend == "rray")
         .filter(|_| !matches!(found.in_imago, Some(crate::core::renderers::Found::No(_))))
 }
 
@@ -223,6 +349,10 @@ pub struct Session {
     /// The MaterialX definitions the renderer's SDK ships: a material using
     /// another's is not rendered (`materialx::check`).
     definitions: Option<Arc<std::collections::HashSet<String>>>,
+    /// It is rray, not Arnold.
+    rray: bool,
+    /// Its renderer's backend ("arnold", "rray").
+    pub backend: String,
     /// The renderer's own log, its warnings and errors: the last `LOG_KEPT`.
     log: std::collections::VecDeque<String>,
 }
@@ -280,11 +410,20 @@ impl Session {
         dir: &Path,
         outputs: Option<PathBuf>,
     ) -> Result<Session, String> {
-        let config = arnold_config(renderer, dir, outputs)?;
-        let definitions = crate::materialx::check::sdk_definitions(&config.sdk);
-        let live = xms_render::Live::start(move |pixels| {
-            Ok(Box::new(xms_render::arnold::Arnold::new(config, pixels)?) as Box<dyn xms_render::Renderer>)
-        });
+        let (live, definitions) = if renderer.backend == "rray" {
+            // rray: in Imago, nothing to find.
+            let live = xms_render::Live::start(move |pixels| {
+                Ok(Box::new(xms_rray::Rray::new(pixels, None)?) as Box<dyn xms_render::Renderer>)
+            });
+            (live, None)
+        } else {
+            let config = arnold_config(renderer, dir, outputs)?;
+            let definitions = crate::materialx::check::sdk_definitions(&config.sdk);
+            let live = xms_render::Live::start(move |pixels| {
+                Ok(Box::new(xms_render::arnold::Arnold::new(config, pixels)?) as Box<dyn xms_render::Renderer>)
+            });
+            (live, definitions)
+        };
         Ok(Session {
             live,
             layer: dir.join("live.usda"),
@@ -301,6 +440,8 @@ impl Session {
             taken: 0,
             log: Default::default(),
             definitions,
+            rray: renderer.backend == "rray",
+            backend: renderer.backend.clone(),
         })
     }
 
@@ -350,6 +491,10 @@ impl Session {
     /// Why the scene is not rendered: a MaterialX material the renderer would
     /// fail on.
     fn refused(&self, prims: &[Prim]) -> Option<String> {
+        if self.rray {
+            // Rray reads what it can of MaterialX itself.
+            return None;
+        }
         let problems =
             crate::materialx::check::render_problems(prims, self.definitions.as_deref().map(|d| (d, "Arnold")));
         crate::materialx::check::refusal(&problems, "Arnold")
@@ -1049,6 +1194,47 @@ fn literal(ty: &str, text: &str) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
+    /// rray in Imago: an example's scene written, loaded and rendered by
+    /// rray, its beauty lit.
+    #[test]
+    fn rray_renders_an_example() {
+        let mut g = crate::node_graph::NodeGraphState::default();
+        let mut store = crate::ice::IceGraphStore::default();
+        let t = crate::examples::EXAMPLES.iter().find(|t| t.name == "Instancing: trees on a mountain").unwrap();
+        (t.build)(&mut g, &mut store);
+        let eval = |sid, mesh: &crate::core::geo::Geo, r: &[crate::ice::Reference]| {
+            store.get(sid).map(|s| s.evaluate(mesh, r)).unwrap_or_else(|| mesh.clone())
+        };
+        let (_, _, scene) = g.evaluate_scene(&eval).unwrap();
+        let crate::types::EvalResult::Named(prims) = scene else { panic!() };
+        let renderer = renderer_for("rray").expect("rray renders in Imago");
+        let dir = std::env::temp_dir().join(format!("xms_rray_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut session = Session::start(&renderer, &dir, None).unwrap();
+        session.render(prims, vec![], &g.scene, (0, 0), 1.0, true, None).unwrap();
+        session.finish(std::time::Duration::from_secs(300), |_| {}).unwrap();
+        let beauty = session.pixels().layers().into_iter().find(|l| l.name == "RGBA").expect("a beauty");
+        let lit = beauty.frame.rgba.iter().filter(|p| p[0] + p[1] + p[2] > 0.01).count();
+        assert!(lit > beauty.frame.rgba.len() / 10, "{lit} of {} lit", beauty.frame.rgba.len());
+        // Its beauty written as Render Commons' product names it.
+        let commons = crate::core::render::scene_settings(None, &Default::default());
+        let crate::types::EvalResult::Named(product) = commons else { panic!() };
+        let files = write_products(session.pixels(), &product, &dir, 7.0).unwrap();
+        assert_eq!(files.len(), 1, "{files:?}");
+        assert!(files[0].is_file(), "{files:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+        if let Ok(out) = std::env::var("XMS_RRAY_DUMP") {
+            let (w, h) = (beauty.frame.width, beauty.frame.height);
+            let mut ppm = format!("P6 {w} {h} 255\n").into_bytes();
+            for p in &beauty.frame.rgba {
+                for c in &p[..3] {
+                    ppm.push((c.max(0.0).powf(1.0 / 2.2).min(1.0) * 255.0) as u8);
+                }
+            }
+            std::fs::write(out, ppm).unwrap();
+        }
+    }
+
     use super::*;
     use crate::core::light::{Light, LightType};
 

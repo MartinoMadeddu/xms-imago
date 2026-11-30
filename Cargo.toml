@@ -7,19 +7,20 @@ edition = "2021"
 rust-version = "1.95"
 
 [workspace]
-members = [".", "crates/ragdoll", "crates/xms-scene", "crates/xms-usd", "crates/xms-matx", "crates/xms-geo", "crates/xms-ice", "crates/xms-image", "crates/xms-alembic", "crates/xms-colour", "crates/xms-docs", "crates/xms-render"]
+members = [".", "crates/ragdoll", "crates/xms-scene", "crates/xms-usd", "crates/xms-matx", "crates/xms-geo", "crates/xms-ice", "crates/xms-image", "crates/xms-alembic", "crates/xms-colour", "crates/xms-docs", "crates/xms-render", "crates/xms-rray"]
 resolver = "2"
 
 
 [workspace.package]
 # Imago's version. Changed by hand for a release, then tagged (v0.2.0); see
 # docs/releases.md. Pushes to main are builds of this version, numbered.
-version = "0.5.3"
+version = "0.5.4"
 edition = "2021"
 
 [dependencies]
 xms-scene = { path = "crates/xms-scene" }
 xms-usd   = { path = "crates/xms-usd" }
+xms-rray  = { path = "crates/xms-rray" }
 xms-matx  = { path = "crates/xms-matx" }
 # The geometry model, and the ICE engine on it.
 xms-geo   = { path = "crates/xms-geo" }

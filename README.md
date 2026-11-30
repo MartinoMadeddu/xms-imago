@@ -59,9 +59,11 @@ One program, a few crates of its own, and open libraries under them.
   as its type is: floats through a ramp, colours and UVs as themselves,
   vectors as lines, the rest as labels hidden behind what is in front. See
   [Display Attribute](docs/interface.md#display-attribute).
-- **Rendering:** UsdRender prims from the graph; Arnold renders in Imago itself
-  (IPR, every AOV bucket by bucket into the Image Viewer, or live in the
-  Viewer), Karma and others through their command lines.
+- **Rendering:** UsdRender prims from the graph; Arnold and
+  [Rray](https://github.com/MartinoMadeddu/rust-rray) render in Imago itself
+  (IPR into the Image Viewer, or live in the Viewer), others through their
+  command lines. Rray, our pure-Rust path tracer, is built in and on its way
+  to being Imago's native renderer. See [Rray](docs/rray.md).
 - **Shading:** MaterialX graphs, surfaces and volumes, with a renderer's own
   shaders as nodes (Arnold's, from its SDK); OpenVDB volumes as USD Volumes.
 
@@ -78,6 +80,7 @@ Its crates:
   snapshots both viewers share.
 - `xms-render`: rendering in Imago: the renderer interface, live edits by prim
   path, the pixels as they come, and the Arnold backend.
+- `xms-rray`: Rray behind that interface.
 - `xms-alembic`: Alembic caches.
 - `xms-colour`: colour management.
 - `ragdoll`: collision cleanup for motion capture.
@@ -96,31 +99,35 @@ Built on:
 - [kiddo](https://github.com/sdd/kiddo), k-d trees, for ICE's Near Points.
 - [ufbx](https://github.com/ufbx/ufbx) for FBX, and
   [image](https://github.com/image-rs/image) for PNG, JPEG, OpenEXR and more.
+- [Rray](https://github.com/MartinoMadeddu/rust-rray), Martino's pure-Rust
+  path tracer (USD, MaterialX, OpenPBR), built into Imago. It has its own
+  command line (`rray scene.usda -o beauty.exr`) and viewer (`rray-gui`).
 - [Arnold](https://www.autodesk.com/products/arnold), loaded from your SDK
   when Imago runs (nothing to build against it), to render in Imago.
-- Houdini's husk, to render with Karma.
+- Houdini's husk, to render through a Render Command.
 
 ## The command line
 
 ```
 xms                                        the window
 xms scene.xms                              the window, the scene opened
-xms --headless scene.xms --render 1-100    render with Arnold in Imago
+xms --headless scene.xms --render 1-100    render in Imago (Arnold or Rray)
 xms --headless scene.xms --write 1-100     write the scene (Write USD nodes)
 xms --headless scene.xms --run 1-100       run the Render Command nodes
 xms --headless scene.xms --tx              make .tx files of the textures
 ```
 
 `--render` cooks the graph frame by frame, ICE deformers included, and renders
-each frame with Arnold in Imago's process, loaded once: no scene description
-is kept, the deformed points go to Arnold in memory, and the images are the
-Render Settings' products. `--write` and `--run` write the scene for husk,
+each frame in Imago's process with the renderer the Render Settings name:
+Arnold, loaded once, the deformed points sent in memory; or Rray. No scene
+description is kept, and the images are the Render Settings' products. `--write` and `--run` write the scene for husk,
 kick or a farm through the graph's Write USD and Render Command nodes. Frames
 are `12`, `1-100` or `1-100x2`; `--node NAME` picks one node. For a farm it
 prints `Imago progress: 40%` lines and ends with code 1 when anything failed.
 See [The xms command line](docs/render.md#the-xms-command-line).
 
-**Arnold** is loaded from your Arnold SDK when Imago runs, nothing to build:
+**Rray** needs nothing: it is built in. **Arnold** is loaded from your Arnold
+SDK when Imago runs, nothing to build:
 set its folder in File > Settings > Renderers (or `$ARNOLD_PATH`). On Linux,
 Imago puts the SDK's `bin` on the library path itself, as Arnold's plugins
 need. Without a licence, Arnold's images are watermarked.

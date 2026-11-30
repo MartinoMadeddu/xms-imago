@@ -879,7 +879,6 @@ impl Default for RendererSettings {
 
 impl RendererSettings {
     /// A Render Settings operator for a renderer.
-    #[cfg(test)]
     pub fn for_renderer(name: &str) -> Self {
         RendererSettings {
             renderer: name.into(),
@@ -1033,6 +1032,9 @@ pub fn renderer_settings(input: Option<&EvalResult>, r: &RendererSettings) -> Ev
         for (name, v) in r.written(def) {
             st.set(&name, RAttr::of(&v));
         }
+    }
+    if r.renderer != CUSTOM {
+        st.set(RENDERER_ATTR, RAttr::of(&Value::String(r.renderer.clone())));
     }
     turned_off(&mut st);
     // A Custom renderer's settings go under its name: none, none written.
@@ -1422,11 +1424,7 @@ pub fn settings_list(prims: &[Prim]) -> Vec<SettingsInfo> {
             Some(SettingsInfo {
                 path: p.path.clone(),
                 camera: r.first("camera").map(str::to_string),
-                renderer: if r.attrs.keys().any(|k| k.starts_with("arnold:")) {
-                    "arnold"
-                } else {
-                    "karma"
-                },
+                renderer: renderer_of(r),
                 named: named.as_deref() == Some(p.path.as_str()),
             })
         })
@@ -1444,6 +1442,23 @@ pub fn settings_list(prims: &[Prim]) -> Vec<SettingsInfo> {
     }
     out
 }
+
+/// Whose a RenderSettings prim is: as its operator wrote it (`xms:renderer`,
+/// the last operator's when two write it), else by its attributes' names.
+fn renderer_of(r: &RenderPrim) -> &'static str {
+    let named = r.attrs.get(RENDERER_ATTR).map(|a| a.literal.trim_matches('"'));
+    match named {
+        Some("rray") => "rray",
+        Some("arnold") => "arnold",
+        Some("karma") => "karma",
+        _ if r.attrs.keys().any(|k| k.starts_with("rray:")) => "rray",
+        _ if r.attrs.keys().any(|k| k.starts_with("arnold:")) => "arnold",
+        _ => "karma",
+    }
+}
+
+/// The attribute a RenderSettings operator names its renderer with.
+pub const RENDERER_ATTR: &str = "xms:renderer";
 
 /// The path of the RenderSettings prim a layer names: the one named, else the
 /// first made in Imago (not one of a file: that one's file names its own).
@@ -1711,6 +1726,20 @@ mod tests {
             "husk needs it: {:?}",
             n.lines()
         );
+    }
+
+    /// Two Render Settings operators on one prim, Arnold's then Rray's: the
+    /// prim is Rray's (the Image Viewer renders it with Rray).
+    #[test]
+    fn the_last_operator_names_the_renderer() {
+        let arnold = renderer_settings(None, &RendererSettings::for_renderer("arnold"));
+        let both = renderer_settings(Some(&arnold), &RendererSettings::for_renderer("rray"));
+        let EvalResult::Named(prims) = &both else { panic!() };
+        let list = settings_list(prims);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].renderer, "rray");
+        let EvalResult::Named(prims) = &arnold else { panic!() };
+        assert_eq!(settings_list(prims)[0].renderer, "arnold");
     }
 
     /// Karma's definition, kept out of the built-in ones for now but kept.

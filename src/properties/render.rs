@@ -651,7 +651,7 @@ fn log_rows(ui: &mut egui::Ui, r: &RendererSettings, def: Option<&Definition>) {
 }
 
 /// The definition's settings by group, then those typed in.
-fn settings_rows(ui: &mut egui::Ui, r: &mut RendererSettings, def: Option<&Definition>) {
+pub fn settings_rows(ui: &mut egui::Ui, r: &mut RendererSettings, def: Option<&Definition>) {
     if let Some(def) = def {
         let mut groups: Vec<&str> = vec![];
         for p in &def.params {

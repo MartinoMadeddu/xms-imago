@@ -54,7 +54,7 @@ have **parameters**.
 | A node that hands on what comes in, unchanged, to lay a graph out | **Pass Through** | Says what it does. |
 | The point above which a Write USD writes nothing | **Layer Break** | Solaris' name and meaning: the layers above it are stripped from what is written. |
 | The operator making the RenderSettings prim and its product | **Render Commons** | What is rendered, whatever renders it: camera, resolution, overscan, motion blur, purposes, the output image. |
-| The operator setting a renderer's own settings | **Render Settings** | The name artists know for a renderer's settings. Its **Renderer** is Karma, Arnold, one from a **renderer definition** (a JSON file), or **Custom**, whose settings you name under its **namespace** (`rray:spp`). |
+| The operator setting a renderer's own settings | **Render Settings** | The name artists know for a renderer's settings. Its **Renderer** is Arnold, Rray, one from a **renderer definition** (a JSON file, Karma's among them), or **Custom**, whose settings you name under its **namespace** (`rray:spp`). |
 | One AOV a renderer writes | **RenderVar** (USD's word), made by **Render Variables**; Render Settings' **AOVs** tab ticks a renderer's standard ones | USD's `UsdRenderVar`. "AOV" stays in the UI for the standard ones, the word artists use. |
 | The image file a render makes | **RenderProduct** (USD's word); its file is its **Output Image** (`productName`) |  |
 | The operator running a render command on the system | **Render Command** | Made for rendering the layer (`$USD`); a general Shell or System Command can follow. It runs when **Run** is pressed, never on cook. |

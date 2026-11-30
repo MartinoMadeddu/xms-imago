@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-11-30
+
 ### Added
 
 - Wrap (Modify): one mesh's topology fitted onto another's shape, as R3DS
@@ -15,6 +17,22 @@ version's heading when you tag it.
   warped through the landmarks, pulled onto the scan in passes. Move any
   landmark with the Viewer's Move handle. Example: Wrap: a sphere onto a
   head. See [docs/wrap.md](docs/wrap.md).
+- Rray, the pure-Rust path tracer, renders in Imago: pick Rray in Render
+  Settings and render in the Image Viewer or the Viewer. Built in, nothing to
+  install. A quick preview first (a quarter size, 1 sample), then the full
+  render in buckets. Edits load the scene again for now. Its settings
+  (samples, bounces, sampler, clamp, filter) are in Render Settings.
+- Headless `--render` renders with Rray when the scene's Render Settings
+  name it, each product's file written from Rray's image (EXR, or PNG,
+  JPEG, TIFF by the name).
+- Rray's previews get smaller while they take long (a heavy scene, the
+  camera moving), down to a sixteenth of the size, and back up when quick.
+- Rray's load (timings, triangles, warnings) in Imago's renderer log.
+- Viewport Render Settings (File > Settings > Renderers), one per renderer
+  that renders in the Viewer: used when the scene has no Render Settings, so
+  Arnold renders in the Viewer without one too.
+- The Viewer's renderer menu has Rray beside Arnold: rendered live through
+  the Viewer's camera, following it as it moves.
 - ICE: To Integer, To Float and To Vector (a Convert category). ISL:
   `int()` (a float cut towards zero), `float()` of a boolean, and an
   assignment of a float to an int.
@@ -30,12 +48,32 @@ version's heading when you tag it.
   to bring its settings back). Arnold is the default renderer. husk still
   renders through the Render Command. The DeLorean example renders with
   Arnold.
-
-### Changed
-
 - Paint: saving deletes the operator's earlier `.mcol` files, those the
   graph no longer names.
 - docs/paint.md: Random, ID weights, the keys, the file clean-up.
+
+### Fixed
+
+- Arnold in the Viewer was slow to navigate with Render Commons in the scene:
+  it wrote the products' files and every AOV each pass. Through the Viewer it
+  now renders only the beauty into Imago's image, over the whole view with
+  square pixels (not the products' overscan or pixel aspect).
+- The Image Viewer rendered a Rray Render Settings with Arnold, or ran a
+  command line (code 127): a RenderSettings prim's renderer was guessed from
+  its attributes. Each Render Settings operator now names it
+  (`xms:renderer`), the last one's on a prim shared.
+- Rray in the Viewer went black while the camera moved: each preview showed
+  its empty buffer first. Previews now show only when done, and one in flight
+  is never cancelled (the newest view starts after it).
+- The Image Viewer rendered with Arnold when Render Settings picked rray:
+  the session already running was kept whatever the renderer. A session of
+  another renderer is now stopped and the chosen one started.
+
+### Documentation
+
+- README, ARCHITECTURE, docs/render.md and docs/rray.md: Rray in Imago,
+  on its way to being Imago's native renderer, its command line and viewer,
+  and its repository.
 
 ## [0.5.3] - 2026-11-28
 

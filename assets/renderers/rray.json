@@ -1,0 +1,33 @@
+{
+  "name": "rray",
+  "label": "Rray",
+  "namespace": "rray",
+  "about": "Rray, Martino's pure-Rust path tracer, rendering in Imago's own process (no install, no licence). Its settings are written as rray: attributes on the RenderSettings prim, as rray's command line reads them.",
+  "live": { "backend": "rray", "sdk": "" },
+  "params": [
+    { "name": "rray:samplesPerPixel", "type": "int", "default": 16, "min": 1, "max": 4096,
+      "group": "Sampling", "label": "Samples", "help": "Camera samples per pixel." },
+    { "name": "rray:maxBounces", "type": "int", "default": 4, "min": 0, "max": 64,
+      "group": "Sampling", "label": "Bounces", "help": "How many times a ray may bounce." },
+    { "name": "rray:lightSamples", "type": "int", "default": 1, "min": 1, "max": 64,
+      "group": "Sampling", "label": "Light Samples", "help": "Samples of the lights at each hit." },
+    { "name": "rray:envLightSamples", "type": "int", "default": 1, "min": 1, "max": 64,
+      "group": "Sampling", "label": "Dome Samples", "help": "Samples of the dome light at each hit." },
+    { "name": "rray:sampler", "type": "token", "default": "zsobol4d", "choices": ["zsobol4d", "zsobol", "random"],
+      "group": "Sampling", "label": "Sampler", "help": "How samples are spread: ZSobol 4D (rray's default), ZSobol, random." },
+    { "name": "rray:indirectClamp", "type": "float", "default": 20.0, "min": 0.0, "max": 1000.0,
+      "group": "Sampling", "label": "Indirect Clamp", "help": "The brightest an indirect sample may be (0: off): fewer fireflies." },
+    { "name": "rray:pathRegularization", "type": "bool", "default": false,
+      "group": "Sampling", "label": "Path Regularization", "help": "Roughen sharp reflections after the first bounce: fewer fireflies, a little bias." },
+    { "name": "rray:transmissiveShadows", "type": "bool", "default": true,
+      "group": "Sampling", "label": "Transmissive Shadows", "help": "Glass and thin surfaces let light through their shadows." },
+    { "name": "rray:pixelFilter", "type": "token", "default": "box", "choices": ["box", "mitchell"],
+      "group": "Filter", "label": "Pixel Filter", "help": "How samples make a pixel." },
+    { "name": "rray:filterWidth", "type": "float", "default": 0.0, "min": 0.0, "max": 6.0,
+      "group": "Filter", "label": "Filter Width", "help": "The filter's width in pixels (0: the filter's own)." }
+  ],
+  "aovs": [
+    { "name": "RGBA", "sourceName": "RGBA", "sourceType": "raw", "dataType": "color4f", "format": "color4h",
+      "group": "Beauty", "label": "Beauty", "default": true }
+  ]
+}

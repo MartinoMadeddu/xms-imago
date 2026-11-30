@@ -25,7 +25,10 @@ use super::render::{Definition, LiveRenderer, CUSTOM};
 /// it does not render in the Viewer. husk still renders a written stage
 /// through the Render Command; a copy of the file in your renderers folder
 /// brings Karma's settings back.
-const BUILT_IN: [&str; 1] = [include_str!("../../assets/renderers/arnold.json")];
+const BUILT_IN: [&str; 2] = [
+    include_str!("../../assets/renderers/arnold.json"),
+    include_str!("../../assets/renderers/rray.json"),
+];
 
 /// The shader files Imago ships beside its built-in definitions.
 const BUILT_IN_SHADERS: [(&str, &str); 1] = [(
@@ -420,12 +423,18 @@ fn find_all(defs: &[Arc<Definition>]) {
     let defs = defs.to_vec();
     std::thread::spawn(move || {
         for d in defs {
-            let installed = d.live.as_ref().map(in_imago);
+            // rray is built into Imago: nothing to look for.
+            let built_in = d.live.as_ref().is_some_and(|l| l.backend == "rray");
+            let installed = d.live.as_ref().filter(|_| !built_in).map(in_imago);
             let finding = Finding {
-                in_imago: installed.as_ref().map(|i| match i {
-                    Ok(a) => Found::Yes(format!("Arnold {} in Imago ({} options)", a.version, a.options.len())),
-                    Err(e) => Found::No(e.clone()),
-                }),
+                in_imago: if built_in {
+                    Some(Found::Yes("Rray, built into Imago".into()))
+                } else {
+                    installed.as_ref().map(|i| match i {
+                        Ok(a) => Found::Yes(format!("Arnold {} in Imago ({} options)", a.version, a.options.len())),
+                        Err(e) => Found::No(e.clone()),
+                    })
+                },
                 command: (!d.detect.is_empty())
                     .then(|| on_machine(&d.detect, &|s: &str| crate::core::vars::expand(s, &[]))),
             };

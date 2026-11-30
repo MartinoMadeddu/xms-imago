@@ -433,7 +433,8 @@ listed down its left:
   **Camera** (the camera looked through, its focal length and aperture, or
   the Viewer's own and its field of view; the frame), **Selection** (prims
   selected, and the meshes, points and triangles in and below them) and
-  **Render** (how Arnold's render in the Viewer goes, and for how long).
+  **Render** (how Arnold's or Rray's render in the Viewer goes, and for how
+  long).
 - **Renderers:** each renderer as found on this machine, the **Arnold
   Folder** and **Houdini Folder** (`$ARNOLD_PATH`, `$HFS` inside Imago), where
   each definition comes from, Make editable copy, Revert to built-in, Reload

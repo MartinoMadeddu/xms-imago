@@ -962,11 +962,14 @@ pub(crate) fn draw_ui(
                         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
                         ui.set_min_width(96.0);
                         let rendered = crate::live::in_viewer();
-                        crate::menus::menu(ui, format!("{} {}", if rendered { "Arnold" } else { "Viewport" }, crate::icons::CARET_DOWN), |ui| {
+                        let with = crate::live::viewer_renderer();
+                        let shown = if !rendered { "Viewport" } else if with == "rray" { "Rray" } else { "Arnold" };
+                        crate::menus::menu(ui, format!("{shown} {}", crate::icons::CARET_DOWN), |ui| {
                             if ui.radio(!rendered, "Viewport").on_hover_text("The scene drawn by Imago's viewport (wgpu: Metal on macOS, Vulkan or DirectX 12 elsewhere), as you work").clicked() { crate::live::set_in_viewer(false); ui.close(); }
                             let why = crate::live::why_not("arnold");
-                            if ui.add_enabled(why.is_none(), egui::RadioButton::new(rendered, "Arnold")).on_hover_text("Rendered live (IPR) through the Viewer's camera, each change and move sent to Arnold").on_disabled_hover_text(format!("Arnold does not render in Imago here: {}", why.unwrap_or_default())).clicked() { crate::live::set_in_viewer(true); ui.close(); }
-                        }).response.on_hover_text("Draw the scene, or render it with Arnold");
+                            if ui.add_enabled(why.is_none(), egui::RadioButton::new(rendered && with != "rray", "Arnold")).on_hover_text("Rendered live (IPR) through the Viewer's camera, each change and move sent to Arnold").on_disabled_hover_text(format!("Arnold does not render in Imago here: {}", why.unwrap_or_default())).clicked() { crate::live::set_viewer_renderer("arnold"); crate::live::set_in_viewer(true); ui.close(); }
+                            if ui.radio(rendered && with == "rray", "Rray").on_hover_text("Rendered live through the Viewer's camera by Rray, built into Imago: a quick preview, then the full render. Without Render Settings in the scene, the Viewport Render Settings of File > Settings > Renderers").clicked() { crate::live::set_viewer_renderer("rray"); crate::live::set_in_viewer(true); ui.close(); }
+                        }).response.on_hover_text("Draw the scene, or render it with Arnold or Rray");
                     });
             });
 

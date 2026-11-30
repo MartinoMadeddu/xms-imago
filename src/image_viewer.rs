@@ -799,11 +799,7 @@ fn render_live(
     // The layer's camera: the Viewer stops rendering.
     crate::live::set_in_viewer(false);
     crate::live::with(|l| {
-        let live = match l.take() {
-            Some(s) => s,
-            None => crate::live::Session::start(&renderer, &render_dir(), None)?,
-        };
-        l.insert(live).render(
+        crate::live::session_for(l, &renderer)?.render(
             prims,
             motion,
             &graph.scene,

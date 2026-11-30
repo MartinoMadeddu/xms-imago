@@ -1,0 +1,13 @@
+[package]
+name = "xms-rray"
+version.workspace = true
+edition = "2021"
+description = "rray, the pure-Rust path tracer, behind XMS | Imago's renderer interface: the layer Imago writes, loaded and rendered in Imago's process"
+
+[dependencies]
+xms-render = { path = "../xms-render" }
+# rray's library crates, from its branch for Imago (`xms`: on Imago's openusd).
+rray-usd = { git = "https://github.com/MartinoMadeddu/rust-rray", branch = "xms" }
+rray-render = { git = "https://github.com/MartinoMadeddu/rust-rray", branch = "xms" }
+rray-color = { git = "https://github.com/MartinoMadeddu/rust-rray", branch = "xms" }
+rayon = "1.10"

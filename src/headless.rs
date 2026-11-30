@@ -174,7 +174,8 @@ pub fn run(job: &Job) -> Result<(), String> {
     result
 }
 
-/// `--render`: each frame rendered by Arnold in Imago, loaded once.
+/// `--render`: each frame rendered in Imago by the renderer the scene's Render
+/// Settings name (Arnold, loaded once; or Rray), its products written.
 fn render(
     graph: &mut NodeGraphState,
     subnets: &IceGraphStore,
@@ -182,13 +183,22 @@ fn render(
     frames: &[i64],
     say: &dyn Fn(&str),
 ) -> Result<(), String> {
-    let renderer = arnold()?;
+    let first = cook(graph, subnets, scene, *frames.first().ok_or("No frames")?)?;
+    let rray = crate::core::render::settings_list(&first).first().is_some_and(|s| s.renderer == "rray");
+    let renderer = if rray {
+        crate::live::renderer_for("rray").ok_or("Rray does not render in Imago")?
+    } else {
+        arnold()?
+    };
+    say(&format!("rendering with {}", if rray { "Rray" } else { "Arnold" }));
     // The layer in the temp folder; the products from the scene's folder.
     let outputs = scene.parent().map(Path::to_path_buf);
-    let mut session = crate::live::Session::start(&renderer, &crate::image_viewer::render_dir(), outputs)?;
+    let mut session =
+        crate::live::Session::start(&renderer, &crate::image_viewer::render_dir(), outputs.clone())?;
     for (k, frame) in frames.iter().enumerate() {
         let started = Instant::now();
-        let prims = cook(graph, subnets, scene, *frame)?;
+        let prims = if k == 0 { first.clone() } else { cook(graph, subnets, scene, *frame)? };
+        let products = prims.clone();
         let key = (0, (*frame as f64).to_bits());
         // Motion blur: the scene at the shutter's open and close too, the
         // layer written with them each frame.
@@ -198,7 +208,13 @@ fn render(
         } else {
             session.frame(prims, key, *frame as f64);
         }
-        let images = session.finish(Duration::from_secs(48 * 3600), |n| say(n))?;
+        let mut images = session.finish(Duration::from_secs(48 * 3600), |n| say(n))?;
+        if rray {
+            // Rray renders into Imago's image: its beauty written to each
+            // product's file.
+            let base = outputs.clone().unwrap_or_default();
+            images = crate::live::write_products(session.pixels(), &products, &base, *frame as f64)?;
+        }
         if images.is_empty() {
             return Err("No render product: nothing would be written (Render Settings make one)".into());
         }

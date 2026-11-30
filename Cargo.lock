@@ -254,6 +254,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb"
 
 [[package]]
+name = "bvh"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "abaf96a92b1717ec2dfb4e0af4012be44cb901de122d201fd7c9b07b46a3f9ad"
+dependencies = [
+ "nalgebra",
+ "num-traits",
+ "rayon",
+]
+
+[[package]]
 name = "bytemuck"
 version = "1.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -272,6 +283,12 @@ dependencies = [
  "quote",
  "syn 2.0.117",
 ]
+
+[[package]]
+name = "byteorder"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
 
 [[package]]
 name = "byteorder-lite"
@@ -914,6 +931,15 @@ dependencies = [
  "crc32fast",
  "miniz_oxide 0.9.1",
  "zlib-rs",
+]
+
+[[package]]
+name = "float-cmp"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
+dependencies = [
+ "num-traits",
 ]
 
 [[package]]
@@ -1918,6 +1944,7 @@ dependencies = [
  "num-complex",
  "num-rational",
  "num-traits",
+ "serde",
  "simba",
  "typenum",
 ]
@@ -2005,6 +2032,7 @@ checksum = "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495"
 dependencies = [
  "bytemuck",
  "num-traits",
+ "serde",
 ]
 
 [[package]]
@@ -2888,6 +2916,71 @@ dependencies = [
 ]
 
 [[package]]
+name = "roxmltree"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
+
+[[package]]
+name = "rray-color"
+version = "0.1.0"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+
+[[package]]
+name = "rray-mtlx"
+version = "0.1.0"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+dependencies = [
+ "roxmltree",
+ "rray-color",
+ "rray-shade",
+]
+
+[[package]]
+name = "rray-render"
+version = "0.1.0"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+dependencies = [
+ "bvh",
+ "exr",
+ "flate2",
+ "image",
+ "nalgebra",
+ "rayon",
+ "rray-color",
+ "rray-shade",
+ "stl_io",
+ "tobj",
+ "weezl",
+]
+
+[[package]]
+name = "rray-scene"
+version = "0.1.0"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+
+[[package]]
+name = "rray-shade"
+version = "0.1.0"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+
+[[package]]
+name = "rray-usd"
+version = "0.1.0"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+dependencies = [
+ "nalgebra",
+ "openusd 0.8.0",
+ "rayon",
+ "rray-color",
+ "rray-mtlx",
+ "rray-render",
+ "rray-scene",
+ "rray-shade",
+ "rustc-hash 2.1.1",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3289,6 +3382,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
+name = "stl_io"
+version = "0.8.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a101fb44c7bbb34473ee14a0a9e2c06ad4b1aa22501b18223279fd21f0affd6"
+dependencies = [
+ "byteorder",
+ "float-cmp",
+]
+
+[[package]]
 name = "strum"
 version = "0.26.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3441,6 +3544,15 @@ checksum = "b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643"
 dependencies = [
  "displaydoc",
  "zerovec",
+]
+
+[[package]]
+name = "tobj"
+version = "4.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6eb8e04167c1c0c76b5de63226fd733485ad63ef71e40de31e16272f47b099e2"
+dependencies = [
+ "ahash",
 ]
 
 [[package]]
@@ -4595,32 +4707,32 @@ checksum = "3ae8337f8a065cfc972643663ea4279e04e7256de865aa66fe25cec5fb912d3f"
 
 [[package]]
 name = "xms-alembic"
-version = "0.5.3"
+version = "0.5.4"
 
 [[package]]
 name = "xms-colour"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "ocio",
 ]
 
 [[package]]
 name = "xms-docs"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "pulldown-cmark",
 ]
 
 [[package]]
 name = "xms-geo"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "xms-ice"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "glam 0.27.0",
  "kiddo",
@@ -4631,7 +4743,7 @@ dependencies = [
 
 [[package]]
 name = "xms-image"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "egui",
  "exr",
@@ -4640,7 +4752,7 @@ dependencies = [
 
 [[package]]
 name = "xms-imago"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "OpenVDB-rs",
  "bytemuck",
@@ -4665,6 +4777,7 @@ dependencies = [
  "xms-image",
  "xms-matx",
  "xms-render",
+ "xms-rray",
  "xms-scene",
  "xms-usd",
  "xms_ragdoll",
@@ -4672,19 +4785,30 @@ dependencies = [
 
 [[package]]
 name = "xms-matx"
-version = "0.5.3"
+version = "0.5.4"
 
 [[package]]
 name = "xms-render"
-version = "0.5.3"
+version = "0.5.4"
+
+[[package]]
+name = "xms-rray"
+version = "0.5.4"
+dependencies = [
+ "rayon",
+ "rray-color",
+ "rray-render",
+ "rray-usd",
+ "xms-render",
+]
 
 [[package]]
 name = "xms-scene"
-version = "0.5.3"
+version = "0.5.4"
 
 [[package]]
 name = "xms-usd"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "nalgebra",
  "openusd 0.8.0",
@@ -4696,7 +4820,7 @@ dependencies = [
 
 [[package]]
 name = "xms_ragdoll"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "glam 0.27.0",
 ]

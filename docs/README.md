@@ -23,7 +23,7 @@
 - [Compounds](compounds.md): a piece of graph as one reusable operator, made
   from a selection with Make Compound, gone inside, saved as an `.icd` file
   definition in a library; promotion, references and ICE compounds being built
-- [Rendering](render.md): Render Commons, Render Settings (Karma, Arnold,
+- [Rendering](render.md): Render Commons, Render Settings (Arnold, Rray,
   Custom, renderer definition files, AOVs, the Log tab), Render Variables, as
   UsdRender prims Write USD writes; rendering with Arnold in Imago (IPR, every
   AOV in the Image Viewer, in the Viewer), snapshots, renderers found on this
@@ -40,6 +40,10 @@
 - [Groom](groom.md): planned work, not built yet: curves planted, brushed,
   grown and modified, procedural and interactive (Groom Session, Hair
   Generate, Groom Modify)
+- [Rray](rray.md): Rray, the pure-Rust path tracer, rendering in Imago
+  (through USD now, natively next), on its way to being Imago's native
+  renderer; its own command line and viewer at
+  [rust-rray](https://github.com/MartinoMadeddu/rust-rray)
 - [Colour](colour.md): OpenColorIO, `$OCIO`'s config or Imago's own, the
   Viewer's and the Image Viewer's displays and views
 - [Geometry](geometry.md): how geometry is held and passed between nodes, and

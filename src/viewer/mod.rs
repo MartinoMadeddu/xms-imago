@@ -30,7 +30,15 @@ use crate::viewport::nav::{Held, NavAction, NavSettings, NavStyle};
 pub use gpu::{install, keep_only};
 
 /// The start of the note saying why the Viewer's render stopped.
-const STOPPED: &str = "Arnold stopped: ";
+const STOPPED: &str = "Render stopped: ";
+
+/// A renderer's name as shown.
+fn label(renderer: &str) -> &'static str {
+    match renderer {
+        "rray" => "Rray",
+        _ => "Arnold",
+    }
+}
 
 /// What the Viewer reads, and the playback it can toggle (Houdini's Space).
 pub struct ViewerInput<'a> {
@@ -793,22 +801,18 @@ impl Viewer {
         let frame = input.graph.frame();
         let key = (input.revision, frame.to_bits());
         let scene = || crate::live::scene(input.graph, input.subnets);
+        let with = crate::live::viewer_renderer();
         let shot = || {
-            let prims = scene()?;
+            let prims = crate::live::with_viewport_settings(scene()?, &with);
             let motion = crate::live::motion(input.graph, input.subnets, frame, &prims);
             Some((prims, motion))
         };
         let done = crate::live::with(|s| -> Result<(Arc<xms_render::Pixels>, String), String> {
-            let live = match s.take() {
-                Some(live) => live,
-                None => {
-                    let renderer = crate::live::renderer_for("arnold").ok_or_else(|| {
-                        crate::live::why_not("arnold").unwrap_or_else(|| "Arnold does not render live in Imago".into())
-                    })?;
-                    crate::live::Session::start(&renderer, &crate::image_viewer::render_dir(), None)?
-                }
-            };
-            let s = s.insert(live);
+            let name = crate::live::viewer_renderer();
+            let renderer = crate::live::renderer_for(&name).ok_or_else(|| {
+                crate::live::why_not(&name).unwrap_or_else(|| format!("{name} does not render live in Imago"))
+            })?;
+            let s = crate::live::session_for(s, &renderer)?;
             if s.rendering() && s.in_viewer() {
                 if let Some(why) = s.update(&input.graph.scene, key, frame, shot) {
                     return Err(why);
@@ -825,7 +829,7 @@ impl Viewer {
         ctx.request_repaint_after(std::time::Duration::from_millis(33));
         match done {
             Ok((pixels, status)) => {
-                self.render_note = Some(format!("Arnold {status}"));
+                self.render_note = Some(format!("{} {status}", label(&crate::live::viewer_renderer())));
                 Some(pixels)
             }
             // Back to drawing, rather than trying again each frame.

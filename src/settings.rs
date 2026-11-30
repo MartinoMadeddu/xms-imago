@@ -226,6 +226,28 @@ fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
                 f.status(Status::Info, n);
             }
         });
+        // Each renderer that renders in the Viewer: the settings it renders
+        // with when the scene has none.
+        for d in renderers::definitions().into_iter().filter(|d| d.live.is_some()) {
+            let mut r = crate::live::viewport_settings(&d.name);
+            let before = r.clone();
+            let id = egui::Id::new(("viewport_render_open", d.name.as_str()));
+            egui::CollapsingHeader::new(format!("Viewport Render Settings: {}", d.label))
+                .id_salt(id)
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "What {} renders the Viewer with when the scene has no Render Settings of its own",
+                            d.label
+                        ))
+                        .color(dim),
+                    );
+                    crate::properties::render::settings_rows(ui, &mut r, Some(&d));
+                });
+            if r != before {
+                crate::live::set_viewport_settings(r);
+            }
+        }
         for d in renderers::definitions() {
             group(ui, &d.label, Some(d.about.as_str()), |f| {
                 if let Some(folder) = &d.folder {
