@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-11-30
+
+### Changed
+
+- 0.5.4 rebased onto Wrap and the theme change, so one tag on `main` has
+  both: Rray, Wrap, the ADHD theme. No other changes.
+
 ## [0.5.4] - 2026-11-30
 
 ### Added
