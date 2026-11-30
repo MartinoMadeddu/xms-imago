@@ -860,7 +860,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2924,12 +2924,12 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 [[package]]
 name = "rray-color"
 version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c77d43a80e3014a899f8a3b8f8305bece1097900"
 
 [[package]]
 name = "rray-mtlx"
 version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c77d43a80e3014a899f8a3b8f8305bece1097900"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2939,7 +2939,7 @@ dependencies = [
 [[package]]
 name = "rray-render"
 version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c77d43a80e3014a899f8a3b8f8305bece1097900"
 dependencies = [
  "bvh",
  "exr",
@@ -2957,17 +2957,17 @@ dependencies = [
 [[package]]
 name = "rray-scene"
 version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c77d43a80e3014a899f8a3b8f8305bece1097900"
 
 [[package]]
 name = "rray-shade"
 version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c77d43a80e3014a899f8a3b8f8305bece1097900"
 
 [[package]]
 name = "rray-usd"
 version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c888fc55f997d5191feb0cc7db8d6cb3fbaba3f4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#c77d43a80e3014a899f8a3b8f8305bece1097900"
 dependencies = [
  "nalgebra",
  "openusd 0.8.0",
@@ -3024,7 +3024,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4233,7 +4233,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

@@ -21,6 +21,8 @@
       "group": "Sampling", "label": "Path Regularization", "help": "Roughen sharp reflections after the first bounce: fewer fireflies, a little bias." },
     { "name": "rray:transmissiveShadows", "type": "bool", "default": true,
       "group": "Sampling", "label": "Transmissive Shadows", "help": "Glass and thin surfaces let light through their shadows." },
+    { "name": "rray:defaultLight", "type": "bool", "default": true,
+      "group": "Lighting", "label": "Default Light", "help": "A sun and sky light a scene with no lights. Any light turns them off. Off: never, black without lights." },
     { "name": "rray:pixelFilter", "type": "token", "default": "box", "choices": ["box", "mitchell"],
       "group": "Filter", "label": "Pixel Filter", "help": "How samples make a pixel." },
     { "name": "rray:filterWidth", "type": "float", "default": 0.0, "min": 0.0, "max": 6.0,

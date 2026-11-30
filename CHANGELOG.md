@@ -8,6 +8,18 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Rray: depth of field from the camera's f-stop and focus distance, the
+  near clipping plane, and bump maps (MaterialX `bump`, `heighttonormal`).
+- Rray: Default Light in Render Settings, on by default. Rray's sun and sky
+  light a scene with no lights; any light turns them off. Off: never.
+
+### Fixed
+
+- Rray: a DistantLight with no intensity written got 1, not USD's 50000, so
+  Blender's sun could render nearly black.
+
 ## [0.5.5] - 2026-11-30
 
 ### Changed

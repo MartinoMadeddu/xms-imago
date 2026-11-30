@@ -995,3 +995,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: Release 0.5.4. (Martino)
 - 30/11/2026: Release 0.5.5: 0.5.4 rebased onto Simon's Wrap, one clean tag on main. (Martino)
 - 30/11/2026: README Structure: Wrap out, points cut to two lines. (Martino)
+- 30/11/2026: Rray core pass 1 (rust-rray xms): DistantLight fallback 50000, Default Light (rray:defaultLight), depth of field, near clip, bump/heighttonormal. (Martino)

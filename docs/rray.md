@@ -42,8 +42,8 @@ What is missing for Imago (from Rray's `limitations.md`):
   needs passes of growing samples. This is the main gap.
 - **Incremental edits:** only visibility is instant; other edits rebuild.
 - **AOVs:** beauty only.
-- **Light linking** (Imago has a Light Linker), **depth of field**, bump
-  maps, a hair BSDF, displacement.
+- **Light linking** (Imago has a Light Linker), a hair BSDF, displacement.
+  (Depth of field and bump maps: done, see the core pass below.)
 - **openusd versions differ:** Rray uses `openusd` 0.7 from crates.io; Imago
   uses its fork of 0.8 (branch `xms`, Alembic). Two versions in one binary
   build, but double the USD code and two readers that can disagree.
@@ -149,14 +149,29 @@ used only once resident. Imago drives `rray_render::render` with a
 - **Settings in Imago's Settings** (File > Settings > Renderers): samples,
   threads, resolution while moving.
 
-## After that, by what Imago needs
+## Core pass, before native edits (decided 30 November 2026)
 
-1. **Light linking** (Imago's Light Linker writes it; Rray ignores it).
-2. **AOVs** (albedo, normal, depth, light groups), then **denoising**. Intel's
+Rray's own work first, on its `xms` branch, which must keep working as a
+standalone renderer (it will be merged into Rray's `main`). In order:
+
+1. **Matching Arnold.** Done:
+   - DistantLight's USD fallback intensity, 50000. Rray used 1, so a sun with
+     no intensity written (as Blender's can be) was nearly black.
+   - **Default Light** (`rray:defaultLight`, on): Rray's sun and sky light a
+     scene with no lights; any light turns them off, and they are not
+     sampled. Off: never.
+   - Depth of field (`fStop`, `focusDistance`), near clipping.
+   - Bump maps: MaterialX `bump` and `heighttonormal`.
+
+   Left: far clipping; light linking, a step of its own.
+2. **Progressive and adaptive sampling.**
+3. **AOVs** (albedo, normal, depth, light groups), then **denoising**. Intel's
    Open Image Denoise is C++; a pure-Rust denoiser or an optional one is to
    find out.
-3. **Depth of field**, **bump maps**, the **hair BSDF** (Groom).
-4. **Paint's Mesh Colors** read by Rray as they are, not baked.
+4. **Native edits** (step 4 above).
+5. Then as scenes need them: the **hair BSDF** (Groom), subsurface,
+   MaterialX nodes, displacement, mesh lights, UsdSkel, volumes, and
+   **Paint's Mesh Colors** read as they are, not baked.
 
 ## Decisions to take
 

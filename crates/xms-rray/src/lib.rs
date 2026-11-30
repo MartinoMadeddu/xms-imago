@@ -144,6 +144,7 @@ impl Rray {
             tan_x,
             tan_y: tan_x * height as f32 / width.max(1) as f32,
             offset: [0.0, 0.0],
+            ..View::PINHOLE
         }
     }
 
