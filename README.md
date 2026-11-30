@@ -38,10 +38,8 @@ One program, a few crates of its own, and open libraries under them.
   changes and kept between frames.
 - **ICE:** graphs per point, face or object, compiled into plans and run over
   attribute columns in parallel batches.
-- **ISL, the ICE Scripting Language:** ICE as code, OSL's syntax with ICE's
-  attributes (`@P += normalize(@N) * amount;`), in a Snippet node or an
-  ISnippet operator, compiled into the same plans as the nodes. See
-  [ISL](docs/isl.md) and its [functions](docs/isl-functions.md).
+- **ISL:** ICE as code, OSL's syntax with ICE's attributes, compiled into
+  the same plans as the nodes. See [ISL](docs/isl.md).
 - **Editing in the Viewer:** the Selection bar and handles, as XSI and
   Maya have them; a move goes back to the operator that set it.
 - **Inspection:** the Primitive Inspector lists a prim's every value, its
@@ -49,21 +47,12 @@ One program, a few crates of its own, and open libraries under them.
 - **Paint:** attributes painted in the Viewer, read in ICE for scattering
   and instancing. See [Paint](docs/paint.md).
 - **Edit Poly:** a whole modelling session in one node.
-- **Wrap:** one mesh's topology fitted onto another's shape, as R3DS Wrap
-  does, its landmarks found for you; move any of them in the Viewer. See
-  [Wrap](docs/wrap.md).
-- **Rigging-Mocap:** procedural rigging and dynamic/ragdoll mo-cap clean up and
-  process.
+- **Rigging-Mocap:** procedural rigging, and ragdoll mo-cap clean up.
 - **The Viewer and the Image Viewer:** wgpu, colour managed with OpenColorIO.
-- **Display Attribute:** any attribute drawn over the prims in the Viewer,
-  as its type is: floats through a ramp, colours and UVs as themselves,
-  vectors as lines, the rest as labels hidden behind what is in front. See
-  [Display Attribute](docs/interface.md#display-attribute).
+- **[Display Attribute](docs/interface.md#display-attribute):** any
+  attribute drawn over the prims in the Viewer: ramps, colours, lines, labels.
 - **Rendering:** UsdRender prims from the graph; Arnold and
-  [Rray](https://github.com/MartinoMadeddu/rust-rray) render in Imago itself
-  (IPR into the Image Viewer, or live in the Viewer), others through their
-  command lines. Rray, our pure-Rust path tracer, is built in and on its way
-  to being Imago's native renderer. See [Rray](docs/rray.md).
+  [Rray](docs/rray.md), our path tracer, live in Imago, others by command line.
 - **Shading:** MaterialX graphs, surfaces and volumes, with a renderer's own
   shaders as nodes (Arnold's, from its SDK); OpenVDB volumes as USD Volumes.
 

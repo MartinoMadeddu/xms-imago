@@ -994,3 +994,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: Arnold through the Viewer: only the beauty to Imago's driver (no product files, no other AOVs), region and pixel aspect reset (slow navigation with Render Commons). (Martino)
 - 30/11/2026: Release 0.5.4. (Martino)
 - 30/11/2026: Release 0.5.5: 0.5.4 rebased onto Simon's Wrap, one clean tag on main. (Martino)
+- 30/11/2026: README Structure: Wrap out, points cut to two lines. (Martino)
