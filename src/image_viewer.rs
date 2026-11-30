@@ -518,9 +518,10 @@ pub fn draw(
                 command::stop(RUN_KEY);
             }
         }
-        let status = crate::live::with(|l| l.as_ref().map(|l| l.status())).filter(|_| st.last_live);
-        if let Some(status) = status {
-            ui.label(status);
+        let status = crate::live::with(|l| l.as_ref().map(|l| (l.status(), l.elapsed()))).filter(|_| st.last_live);
+        if let Some((status, elapsed)) = status {
+            // The time running, else what it took
+            ui.label(format!("{status}  {:.1} s", elapsed.as_secs_f32()));
         } else {
             match &run {
                 Some(r) if r.state == State::Running => match r.progress {

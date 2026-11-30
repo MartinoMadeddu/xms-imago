@@ -344,6 +344,9 @@ pub struct Session {
     /// When it last started rendering: a first pass long in coming is Arnold
     /// making its `.tx` textures.
     since: Instant,
+    /// How long the render took, once it finished or stopped: its time stays
+    /// shown until the next one starts.
+    took: Option<std::time::Duration>,
     /// The image's generation last taken.
     taken: u64,
     /// The MaterialX definitions the renderer's SDK ships: a material using
@@ -437,6 +440,7 @@ impl Session {
             pass: None,
             finished: false,
             since: Instant::now(),
+            took: None,
             taken: 0,
             log: Default::default(),
             definitions,
@@ -485,6 +489,7 @@ impl Session {
         self.key = key;
         self.rendering = true;
         self.since = Instant::now();
+        self.took = None;
         Ok(())
     }
 
@@ -504,6 +509,7 @@ impl Session {
     pub fn stop(&mut self) {
         self.live.stop();
         self.rendering = false;
+        self.ended();
     }
 
     pub fn rendering(&self) -> bool {
@@ -595,10 +601,14 @@ impl Session {
                 xms_render::Event::Pass { index, total } => self.pass = Some((index + 1, total)),
                 xms_render::Event::Finished => {
                     self.finished = true;
+                    self.ended();
                     // A final render is done; IPR waits for changes.
                     self.rendering &= self.ipr;
                 }
-                xms_render::Event::Failed(why) => failed = Some(why),
+                xms_render::Event::Failed(why) => {
+                    self.ended();
+                    failed = Some(why)
+                }
                 // A note (the scene's own colour manager used, say) is not a
                 // failure: the render goes on, and the note goes in the log.
                 xms_render::Event::Note(why) => self.logged(format!("Note: {why}")),
@@ -653,6 +663,7 @@ impl Session {
                     xms_render::Event::Finished => {
                         self.finished = true;
                         self.rendering = false;
+                        self.ended();
                         return Ok(images);
                     }
                     _ => {}
@@ -687,6 +698,12 @@ impl Session {
         self.pass = None;
         self.finished = false;
         self.since = Instant::now();
+        self.took = None;
+    }
+
+    /// The render finished, failed or stopped: its time kept as it is.
+    fn ended(&mut self) {
+        self.took.get_or_insert(self.since.elapsed());
     }
 
     /// The image as it renders, in memory, bucket by bucket: for a texture
@@ -707,11 +724,13 @@ impl Session {
         Some(pixels.layers()).filter(|l| l.first().is_some_and(|l| l.frame.width > 0 && l.frame.height > 0))
     }
 
-    /// How it is doing, in a few words.
-    /// How long since the render last started (or started again).
+    /// How long the render has taken: since it last started (or started
+    /// again), or, once finished or stopped, the time it took.
     pub fn elapsed(&self) -> std::time::Duration {
-        self.since.elapsed()
+        self.took.unwrap_or_else(|| self.since.elapsed())
     }
+
+    /// How it is doing, in a few words.
 
     pub fn status(&self) -> String {
         let what = if self.ipr { "IPR" } else { "Render" };

@@ -17,6 +17,11 @@ version's heading when you tag it.
 
 ### Fixed
 
+- Rray: with Path Regularization off, a polished metal's interreflections went
+  black (smooth reflections were dropped after any rough bounce). Now only
+  after a diffuse one, as Arnold's caustics off.
+- The render's time stops when it finishes or is stopped, and stays until
+  the next one starts. The Image Viewer shows it too.
 - Rray: a DistantLight with no intensity written got 1, not USD's 50000, so
   Blender's sun could render nearly black.
 
