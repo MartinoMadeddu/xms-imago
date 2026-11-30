@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Rray in IPR takes edits in memory, as Arnold does: moving, hiding or
+  showing objects, lights' attributes and the Render Settings no longer
+  load the scene again; only Rray's top-level BVH or its lights are rebuilt.
+
 ## [0.5.6] - 2026-11-30
 
 ### Added

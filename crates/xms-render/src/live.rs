@@ -272,6 +272,7 @@ fn reload(
     let (frame, progressive) = at;
     let t = Instant::now();
     renderer.stop();
+    renderer.interactive(progressive);
     match renderer.load(layer, frame) {
         Ok(images) => {
             // Through the view before it is said to be loaded.

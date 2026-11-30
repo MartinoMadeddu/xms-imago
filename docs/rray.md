@@ -196,11 +196,18 @@ material input, or scrubbing a deformer shows the new quick pass in under
 0.1 s plus that pass's time, with no reload in the Log; and an edit gives
 the same image as reloading the layer.
 
+**Decided:** the scene is kept only for IPR (as Arnold keeps its scene
+loaded during IPR); `rray` writing a file keeps nothing. Top level rebuilt
+after a transform; refit only if measured slow.
+
 **Order of work:**
 
-1. Rray: keep the scene layer and the path index; `apply` for lights and
-   settings (smallest, proves the plumbing). Imago takes those live.
-2. Transforms (top-level rebuild), visibility.
+1. Done: Rray keeps the scene layer for IPR (`SessionOptions::live`,
+   Imago's renderers told by `Renderer::interactive` before a load), and
+   applies light attributes and settings in memory (`Session::apply`).
+2. Done: transforms (objects moved, top level rebuilt; lights, cameras),
+   visibility. Instances, prims under instancers, prims moving during the
+   shutter: loaded again.
 3. Points, point keys, primvars (BLAS rebuild).
 4. Shader attributes (material recompile).
 5. Measure on the Spring shot; decide whether 4b is worth doing.

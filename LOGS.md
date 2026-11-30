@@ -1001,3 +1001,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: Rray IPR as Arnold's: no fast preview, quick full-integrator pass scaled, progressive passes in 64 px spiral buckets, rray:progressive; Restart IPR in the Viewer menu. (Martino)
 - 30/11/2026: Rray versioned and released as Imago is (0.3.4, CHANGELOG, release workflow, -version); xms merged into Rray main, Imago follows main. (Martino)
 - 30/11/2026: Rray light linking (lightLink, shadowLink, dome; Rray 0.3.6). Release 0.5.6. (Martino)
+- 30/11/2026: Rray native edits 4a, part 1: scene kept for IPR, transforms, visibility, lights, settings applied live (Session::apply). (Martino)

@@ -156,6 +156,9 @@ pub trait Renderer {
     /// Load the layer at `frame`, in place of what was loaded: the files each
     /// pass's images will be in, whole.
     fn load(&mut self, layer: &Path, frame: f64) -> Result<Vec<PathBuf>, String>;
+    /// Whether the next load is for an interactive render (IPR), told before
+    /// it: a renderer may keep more then, to take edits live.
+    fn interactive(&mut self, _ipr: bool) {}
     /// Start rendering what is loaded, or again after edits: `progressive`,
     /// in passes from few samples up (IPR); else once, each bucket finished at
     /// the samples the Render Settings give.

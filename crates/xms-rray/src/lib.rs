@@ -54,7 +54,9 @@ struct Running {
 pub struct Rray {
     pixels: Arc<Pixels>,
     pool: Arc<rayon::ThreadPool>,
-    session: Option<Arc<Session>>,
+    session: Option<Session>,
+    /// The next load is for IPR: Rray keeps its scene, to take edits live.
+    interactive: bool,
     size: (usize, usize),
     generation: Arc<AtomicU64>,
     progress: Arc<AtomicUsize>,
@@ -99,6 +101,7 @@ impl Rray {
             pixels,
             pool: Arc::new(pool),
             session: None,
+            interactive: false,
             size: SIZE,
             generation: Arc::new(AtomicU64::new(0)),
             progress: Arc::new(AtomicUsize::new(0)),
@@ -170,7 +173,7 @@ impl Rray {
 
     /// Start a render of `stage`, the last one cancelled.
     fn start(&mut self, stage: Stage) -> Result<(), String> {
-        let session = self.session.clone().ok_or("Nothing is loaded")?;
+        let session = self.session.as_ref().ok_or("Nothing is loaded")?;
         let (w, h) = self.size;
         let (width, height) = match stage {
             Stage::Quick => (
@@ -179,7 +182,7 @@ impl Rray {
             ),
             Stage::Final => (w, h),
         };
-        let mut settings = Self::settings(&session);
+        let mut settings = Self::settings(session);
         let quick = stage == Stage::Quick;
         if quick {
             settings.spp = 1;
@@ -192,7 +195,7 @@ impl Rray {
         };
         let (view, view_close) = match &self.through {
             Some(v) => (Self::viewer_view(v, width, height), None),
-            None => Self::view(&session, width, height, settings.motion_blur),
+            None => Self::view(session, width, height, settings.motion_blur),
         };
         let underlay = self.under.as_ref().map(|(uw, uh, px)| (*uw, *uh, px.as_slice()));
         let raw = settings.mode != render::RenderMode::Shaded;
@@ -271,6 +274,10 @@ impl Rray {
 }
 
 impl Renderer for Rray {
+    fn interactive(&mut self, ipr: bool) {
+        self.interactive = ipr;
+    }
+
     fn load(&mut self, layer: &Path, frame: f64) -> Result<Vec<PathBuf>, String> {
         // An edit loads again: the image shown stays under the next render.
         self.keep_shown();
@@ -280,6 +287,8 @@ impl Renderer for Rray {
         let t = Instant::now();
         let options = SessionOptions {
             time: Some(frame),
+            // IPR: the scene kept, edits applied in memory
+            live: self.interactive,
             ..SessionOptions::default()
         };
         let mut log = vec![];
@@ -306,7 +315,7 @@ impl Renderer for Rray {
             .and_then(|r| r.resolution)
             .map(|[w, h]| (w as usize, h as usize))
             .unwrap_or(SIZE);
-        self.session = Some(Arc::new(session));
+        self.session = Some(session);
         if let Some(v) = &self.through {
             self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
         }
@@ -337,20 +346,45 @@ impl Renderer for Rray {
     }
 
     fn live(&self, change: &Change) -> bool {
-        // The Viewer's view moves without loading again; the rest loads the
-        // layer again.
-        matches!(change, Change::View(_))
+        // The Viewer's view always; in IPR (the scene kept) transforms,
+        // visibility, lights' attributes and the Render Settings too. The
+        // rest loads the layer again.
+        match change {
+            Change::View(_) => true,
+            Change::Transform(_) | Change::Visible(_) | Change::Attributes(_) | Change::Settings(_) => {
+                self.session.as_ref().is_some_and(|s| s.is_live())
+            }
+            _ => false,
+        }
     }
 
     fn edit(&mut self, edits: &[Edit]) -> Result<bool, String> {
-        if !edits.iter().all(|e| matches!(e.change, Change::View(_))) {
-            return Ok(false);
-        }
+        let mut views = vec![];
+        let mut live = vec![];
         for e in edits {
-            if let Change::View(v) = e.change {
-                self.through = Some(v);
-                self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
+            match &e.change {
+                Change::View(v) => views.push(*v),
+                change => match live_edit(&e.path, change) {
+                    Some(l) => live.push(l),
+                    None => return Ok(false),
+                },
             }
+        }
+        if !live.is_empty() {
+            let Some(session) = self.session.as_mut() else { return Ok(false) };
+            if !session.apply(&live)? {
+                return Ok(false);
+            }
+            // The Render Settings' resolution, when not through the Viewer
+            if self.through.is_none() {
+                if let Some([w, h]) = session.render_settings.as_ref().and_then(|r| r.resolution) {
+                    self.size = (w as usize, h as usize);
+                }
+            }
+        }
+        for v in views {
+            self.through = Some(v);
+            self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
         }
         Ok(true)
     }
@@ -451,6 +485,30 @@ impl Renderer for Rray {
     }
 }
 
+/// Imago's edit as Rray's, or None for one Rray does not take live.
+fn live_edit(path: &str, change: &Change) -> Option<rray_usd::LiveEdit> {
+    use rray_usd::{LiveEdit, LiveValue};
+    let value = |v: &xms_render::Value| match v {
+        xms_render::Value::Bool(b) => LiveValue::Bool(*b),
+        xms_render::Value::Int(i) => LiveValue::Int(*i as i64),
+        xms_render::Value::Int2(v) => LiveValue::Ints(v.iter().map(|&i| i as i64).collect()),
+        xms_render::Value::Float(f) => LiveValue::Float(*f as f64),
+        xms_render::Value::Color(c) => LiveValue::Floats(c.iter().map(|&x| x as f64).collect()),
+        xms_render::Value::Token(t) => LiveValue::Token(t.clone()),
+    };
+    let values = |a: &[(String, xms_render::Value)]| a.iter().map(|(n, v)| (n.clone(), value(v))).collect();
+    Some(match change {
+        Change::Transform(m) => LiveEdit::Transform {
+            path: path.to_string(),
+            rows: std::array::from_fn(|r| std::array::from_fn(|c| m[r][c] as f64)),
+        },
+        Change::Visible(v) => LiveEdit::Visible { path: path.to_string(), visible: *v },
+        Change::Attributes(a) => LiveEdit::Attributes { path: path.to_string(), values: values(a) },
+        Change::Settings(a) => LiveEdit::Settings(values(a)),
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -521,5 +579,24 @@ mod tests {
         assert_eq!(n, render::pass_targets(8).len(), "a pass counted each");
         let worst = buckets.iter().zip(&passes).map(|(a, b)| (a - b).abs() / a.abs().max(1.0)).fold(0.0f32, f32::max);
         assert!(worst < 1e-4, "differs by {worst}");
+    }
+
+    /// In IPR, a transform is applied in memory: edited, not loaded again
+    /// (the layer's closure, which a reload would call, fails the test).
+    #[test]
+    fn an_ipr_edit_is_applied_live() {
+        let layer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/stage/lamps.usda");
+        let live = Live::start(|pixels| Ok(Box::new(Rray::new(pixels, Some(2))?) as Box<dyn Renderer>));
+        live.load(layer, 1.0, true, None);
+        let first = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        assert_eq!(first.last(), Some(&Event::Finished), "{first:?}");
+        let moved = Edit {
+            path: "/Lamps/Lamp1/Render/Base".into(),
+            change: Change::Transform([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.5, 0.0, 0.0, 1.0]]),
+        };
+        live.edit(vec![moved], || Err("loaded again".to_string()));
+        let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        assert!(events.iter().any(|e| matches!(e, Event::Edited(_))), "{events:?}");
+        assert_eq!(events.last(), Some(&Event::Finished), "{events:?}");
     }
 }
