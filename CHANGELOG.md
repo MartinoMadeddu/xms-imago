@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-11-30
+
 ### Added
 
 - A light bulb button in the Viewer: the lights drawn (and picked) or not,
@@ -20,12 +22,12 @@ version's heading when you tag it.
   load the scene again; only Rray's top-level BVH or its lights are rebuilt.
   Deformers (points, primvars) rebuild only that mesh; a shader's values
   recompile only that material.
+
 ### Changed
 
 - Edit Session is now Interactive Edit Session (old files still open), and
   the planned Groom Session Interactive Groom Session: sessions of edits
   made by hand are called interactive.
-
 
 ### Fixed
 
