@@ -2923,13 +2923,13 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "rray-color"
-version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#32e63804dde77ca7a2dbf18d0ba413ffe4a83519"
+version = "0.3.4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#f98d22e213652cf68cc0391e3be084e711da5960"
 
 [[package]]
 name = "rray-mtlx"
-version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#32e63804dde77ca7a2dbf18d0ba413ffe4a83519"
+version = "0.3.4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#f98d22e213652cf68cc0391e3be084e711da5960"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2938,8 +2938,8 @@ dependencies = [
 
 [[package]]
 name = "rray-render"
-version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#32e63804dde77ca7a2dbf18d0ba413ffe4a83519"
+version = "0.3.4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#f98d22e213652cf68cc0391e3be084e711da5960"
 dependencies = [
  "bvh",
  "exr",
@@ -2956,18 +2956,18 @@ dependencies = [
 
 [[package]]
 name = "rray-scene"
-version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#32e63804dde77ca7a2dbf18d0ba413ffe4a83519"
+version = "0.3.4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#f98d22e213652cf68cc0391e3be084e711da5960"
 
 [[package]]
 name = "rray-shade"
-version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#32e63804dde77ca7a2dbf18d0ba413ffe4a83519"
+version = "0.3.4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#f98d22e213652cf68cc0391e3be084e711da5960"
 
 [[package]]
 name = "rray-usd"
-version = "0.1.0"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=xms#32e63804dde77ca7a2dbf18d0ba413ffe4a83519"
+version = "0.3.4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#f98d22e213652cf68cc0391e3be084e711da5960"
 dependencies = [
  "nalgebra",
  "openusd 0.8.0",

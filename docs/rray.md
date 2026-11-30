@@ -8,7 +8,8 @@ and `limitations.md`.*
 Rray lives in its own repository,
 [github.com/MartinoMadeddu/rust-rray](https://github.com/MartinoMadeddu/rust-rray),
 with its command line (`rray scene.usda -o beauty.exr`) and viewer
-(`rray-gui`); Imago uses its library crates from the `xms` branch.
+(`rray-gui`), and its own versions and releases (0.3.4 on, see its
+`docs/src/releases.md`); Imago uses its library crates from `main`.
 
 ## The aim
 
@@ -151,8 +152,9 @@ used only once resident. Imago drives `rray_render::render` with a
 
 ## Core pass, before native edits (decided 30 November 2026)
 
-Rray's own work first, on its `xms` branch, which must keep working as a
-standalone renderer (it will be merged into Rray's `main`). In order:
+Rray's own work first, on its `main` (the `xms` branch merged into it on 30
+November 2026, released as Rray 0.3.4), which must keep working as a
+standalone renderer. In order:
 
 1. **Matching Arnold.** Done:
    - DistantLight's USD fallback intensity, 50000. Rray used 1, so a sun with

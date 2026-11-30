@@ -22,6 +22,11 @@ version's heading when you tag it.
 - Rray: Default Light in Render Settings, on by default. Rray's sun and sky
   light a scene with no lights; any light turns them off. Off: never.
 
+### Changed
+
+- Imago uses Rray from its `main` (Rray 0.3.4 on), not its `xms` branch.
+  Rray now has its own versions, changelog and releases.
+
 ### Fixed
 
 - Rray rendered no motion blur when the Render Settings named no camera: it

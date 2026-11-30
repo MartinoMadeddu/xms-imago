@@ -164,7 +164,7 @@ Principles:
   memory. Arnold's log (warnings, errors, plugin loading) comes back as
   `Event::Log`. Started with its environment (`ARNOLD_PATH`, plugins; on
   Linux Imago starts again with its `bin` on `LD_LIBRARY_PATH`).
-- **Rray** (`crates/xms-rray`): Rray's library crates from its `xms` branch
+- **Rray** (`crates/xms-rray`): Rray's library crates from its `main`
   (on Imago's openusd), by git. The layer loaded with `rray-usd`, rendered
   on a `rayon` pool of its own: a preview first (a quarter size or smaller
   while slow, 1 sample, the fast integrator), then the full render in
