@@ -729,7 +729,7 @@ impl NodeGraphState {
             | NodeType::LayerBreak
             | NodeType::SetAttribute { .. }
             | NodeType::EditPrimitive { .. }
-            | NodeType::EditSession { .. }
+            | NodeType::InteractiveEditSession { .. }
             | NodeType::Reparent { .. }
             | NodeType::Rename { .. }
             | NodeType::Duplicate { .. }

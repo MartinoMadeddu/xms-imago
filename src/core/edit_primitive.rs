@@ -65,6 +65,23 @@ impl EditKind {
         }
     }
 
+    /// What overrides by these names edit: a light's (`inputs:…`), a
+    /// camera's, else only what every prim has (Xform). An Interactive Edit
+    /// Session's steps are applied, and exploded, as this.
+    pub fn of_edits<'a>(names: impl IntoIterator<Item = &'a String>) -> EditKind {
+        const CAMERA: &[&str] = &["focalLength", "fStop", "focusDistance", "horizontalAperture", "verticalAperture", "clippingRange", "projection"];
+        let mut kind = EditKind::Xform;
+        for n in names {
+            if n.starts_with("inputs:") {
+                return EditKind::Light;
+            }
+            if CAMERA.contains(&n.as_str()) {
+                kind = EditKind::Camera;
+            }
+        }
+        kind
+    }
+
     /// What a primitive is.
     pub fn of(p: &Prim) -> EditKind {
         if p.camera.is_some() {
@@ -1205,3 +1222,4 @@ mod tests {
         );
     }
 }
+

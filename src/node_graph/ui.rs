@@ -1640,7 +1640,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::PrunePrims { pattern: String::new(), keep: false }, "Remove primitives, or keep only some"),
             (NodeType::SetAttribute { rows: vec![] }, "Set values on prims: a primvar for rendering, or a property such as visibility, purpose, kind or active"),
             (NodeType::EditPrimitive { kind: Default::default(), edits: Default::default() }, "Edit prims already in the scene as what they are: a camera's lens, a light's values, any prim's transform. Its form shows the prim's values; what you change overrides them"),
-            (NodeType::EditSession { steps: vec![] }, "What you do to prims in the Viewer and the Selection bar, kept as steps: switch one off, rename, reorder; Freeze makes them one, Explode puts them in the graph"),
+            (NodeType::InteractiveEditSession { steps: vec![] }, "What you do to prims in the Viewer and the Selection bar, kept as steps: switch one off, rename, reorder; Freeze makes them one, Explode puts them in the graph"),
             (NodeType::Reparent { parent: String::new(), mode: Default::default(), keep_world: true }, "Move prims under another prim, with what is below them: those named, or the whole scene"),
             (NodeType::Rename { find: String::new(), replace: String::new(), prefix: String::new(), suffix: String::new() }, "Rename prims: part of the name replaced, a prefix or suffix added"),
             (NodeType::Duplicate { copies: Default::default() }, "Copies of prims beside them, with what is below them, each moved a step further"),

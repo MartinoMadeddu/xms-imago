@@ -4,13 +4,13 @@
 //! rotation and translation to type in, and edits of them. A transform goes
 //! where it was set: into the operator that made the prim when that operator
 //! holds it (a shape, a camera, a light) and nothing after it moved the prim
-//! (`gizmo::sources`); else, as every other edit, into the Edit Session at
+//! (`gizmo::sources`); else, as every other edit, into the Interactive Edit Session at
 //! the display flag, one put in after the operator viewed if need be
-//! (`core::edit_session`). The handles do the same.
+//! (`core::interactive_edit_session`). The handles do the same.
 
 use glam::{EulerRot, Mat4, Quat, Vec3};
 
-use crate::core::edit_session::Place;
+use crate::core::interactive_edit_session::Place;
 use crate::core::manip::Tool;
 use crate::icons;
 use crate::modelling::PolyTool;
@@ -59,7 +59,7 @@ pub fn shown(p: &Place, space: Space) -> [[f32; 3]; 3] {
 }
 
 /// `part` (0 translate, 1 rotate, 2 scale) of each place with its `axis` set
-/// to `v` in `space`: what goes into the Edit Session, the prim's own value.
+/// to `v` in `space`: what goes into the Interactive Edit Session, the prim's own value.
 pub fn typed(
     places: &[Place],
     space: Space,
@@ -85,7 +85,7 @@ pub fn typed(
 /// Who holds a selected prim's own transform.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Holder {
-    /// The Edit Session: the prim's values as the scene has them.
+    /// The Interactive Edit Session: the prim's values as the scene has them.
     Session,
     /// The operator that made it: its Transform group's values (as at the
     /// playhead), and whether a scale changes the prim.
@@ -224,7 +224,7 @@ pub fn draw(
                     let name = graph.nodes.iter().find(|n| n.id == id).map(|n| n.name.clone()).unwrap_or_default();
                     if ui
                         .add(egui::Button::new(format!("{} {name}", icons::ARROWS_OUT_CARDINAL)).truncate())
-                        .on_hover_text("The Edit Session at the display flag: click to select it and see its steps")
+                        .on_hover_text("The Interactive Edit Session at the display flag: click to select it and see its steps")
                         .clicked()
                     {
                         graph.selected_node = Some(id);
@@ -237,19 +237,19 @@ pub fn draw(
                         .and_then(|v| graph.nodes.iter().find(|n| n.id == v))
                         .map(|n| n.name.clone());
                     let text = match after {
-                        Some(n) => format!("A new Edit Session after {n}"),
+                        Some(n) => format!("A new Interactive Edit Session after {n}"),
                         None => "Nothing viewed".into(),
                     };
                     ui.label(egui::RichText::new(text).weak()).on_hover_text(
-                        "The first edit puts an Edit Session in after the operator with the display flag, and moves the flag to it",
+                        "The first edit puts an Interactive Edit Session in after the operator with the display flag, and moves the flag to it",
                     );
                 }
             }
         }
         let mut only = gizmo::SESSION_ONLY.load(std::sync::atomic::Ordering::Relaxed);
         if ui
-            .checkbox(&mut only, "Edit Session only")
-            .on_hover_text("Every move into the Edit Session, even of a prim whose operator holds its transform: an override on top, as for a loaded prim")
+            .checkbox(&mut only, "Interactive Edit Session only")
+            .on_hover_text("Every move into the Interactive Edit Session, even of a prim whose operator holds its transform: an override on top, as for a loaded prim")
             .changed()
         {
             gizmo::SESSION_ONLY.store(only, std::sync::atomic::Ordering::Relaxed);
@@ -349,7 +349,7 @@ pub fn draw(
                                     }
                                     let r = ui.add_enabled_ui(!(part == 2 && no_scale), |ui| ui.field_sized([field_w, h], drag)).inner;
                                     if r.changed() && v != first {
-                                        // Into each operator holding one; the rest into the Edit Session.
+                                        // Into each operator holding one; the rest into the Interactive Edit Session.
                                         let mut rest = vec![];
                                         for (p, h) in places.iter().zip(&holders) {
                                             match h {
@@ -367,7 +367,7 @@ pub fn draw(
                                             }
                                         }
                                         if !rest.is_empty() {
-                                            let verb = crate::core::edit_session::verb(part);
+                                            let verb = crate::core::interactive_edit_session::verb(part);
                                             graph.record_edits(verb, &typed(&rest, space, part, axis, v));
                                         }
                                     }
@@ -407,6 +407,8 @@ pub fn draw(
             }
         });
 
+        main_parameters(ui, graph, subnets, &chosen);
+
         group(ui, "Edit", None, |f| {
             let any = !chosen.is_empty();
             f.ui.add_enabled_ui(any, |ui| {
@@ -424,16 +426,16 @@ pub fn draw(
                     let values: Vec<_> = chosen.iter().map(|p| (p.clone(), name, v.clone())).collect();
                     graph.record_edits(verb, &values);
                 };
-                if wide(ui, format!("{} Hide", icons::EYE_SLASH), "Visibility invisible, in the Edit Session") {
+                if wide(ui, format!("{} Hide", icons::EYE_SLASH), "Visibility invisible, in the Interactive Edit Session") {
                     set(graph, "Hide", "visibility", serde_json::json!("invisible"));
                 }
-                if wide(ui, format!("{} Show", icons::EYE), "Visibility inherited, in the Edit Session") {
+                if wide(ui, format!("{} Show", icons::EYE), "Visibility inherited, in the Interactive Edit Session") {
                     set(graph, "Show", "visibility", serde_json::json!("inherited"));
                 }
                 if wide(
                     ui,
                     format!("{} Deactivate", icons::PROHIBIT),
-                    "Active off, in the Edit Session: the prim and what is below it are gone from the scene (USD's delete). Switch the step off to have them back",
+                    "Active off, in the Interactive Edit Session: the prim and what is below it are gone from the scene (USD's delete). Switch the step off to have them back",
                 ) {
                     set(graph, "Deactivate", "active", serde_json::json!(false));
                 }
@@ -478,5 +480,101 @@ mod tests {
         assert_eq!(PickMode::Prim.picked("/set/table/leg", &[]), "/set/table/leg");
         // No stage: the prim itself.
         assert_eq!(PickMode::Model.picked("/set/table/leg", &[]), "/set/table/leg");
+    }
+}
+
+/// A value the Main Parameters show: its name as overridden, its label, and
+/// what it is.
+#[derive(Clone, Copy)]
+enum Main {
+    Float(&'static str, &'static str, f32, f64),
+    Colour(&'static str, &'static str),
+    Toggle(&'static str, &'static str),
+}
+
+/// The few values of each kind of prim most often changed.
+const LIGHT_MAIN: &[Main] = &[
+    Main::Float("inputs:intensity", "Intensity", 0.0, 0.1),
+    Main::Float("inputs:exposure", "Exposure", f32::MIN, 0.05),
+    Main::Colour("inputs:color", "Colour"),
+    Main::Toggle("inputs:normalize", "Normalize"),
+];
+const CAMERA_MAIN: &[Main] = &[
+    Main::Float("focalLength", "Focal Length", 0.1, 0.5),
+    Main::Float("fStop", "f-Stop", 0.0, 0.05),
+    Main::Float("focusDistance", "Focus Distance", 0.0, 0.05),
+];
+
+/// Main Parameters: the few values of the selected prims' type most often
+/// changed (a light's intensity, exposure, colour, normalize; a camera's
+/// lens), the first one's shown; a change sets it on every selected prim of
+/// that type, in the Interactive Edit Session.
+fn main_parameters(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &crate::ice::IceGraphStore, chosen: &[String]) {
+    if chosen.is_empty() {
+        return;
+    }
+    let eval = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, template: &[crate::ice::Reference]| {
+        subnets.get(sid).map(|sg| sg.evaluate(mesh, template)).unwrap_or_else(|| mesh.clone())
+    };
+    let Some(crate::types::EvalResult::Named(prims)) = graph.evaluate_for_viewport_packed(&eval) else { return };
+    let picked: Vec<&crate::types::Prim> = chosen.iter().filter_map(|c| prims.iter().find(|p| p.path == *c)).collect();
+    let Some(first) = picked.first() else { return };
+    use crate::core::edit_primitive::EditKind;
+    let kind = EditKind::of(first);
+    let (title, rows) = match kind {
+        EditKind::Light => ("Light", LIGHT_MAIN),
+        EditKind::Camera => ("Camera", CAMERA_MAIN),
+        _ => return,
+    };
+    let same: Vec<String> = picked.iter().filter(|p| EditKind::of(p) == kind).map(|p| p.path.clone()).collect();
+    use crate::core::properties::Value;
+    let value = |name: &str| -> Option<Value> {
+        match kind {
+            EditKind::Light => first.light.as_deref()?.value(name),
+            _ => {
+                let c = first.camera.as_deref()?;
+                Some(Value::Float(match name {
+                    "focalLength" => c.focal_length,
+                    "fStop" => c.f_stop,
+                    "focusDistance" => c.focus_distance,
+                    _ => return None,
+                }))
+            }
+        }
+    };
+    let mut set: Vec<(&'static str, serde_json::Value)> = vec![];
+    let hint = format!("The {} values most often changed, of {}: a change goes into the Interactive Edit Session, for every selected {}", title.to_lowercase(), same.first().cloned().unwrap_or_default(), title.to_lowercase());
+    group(ui, "Main Parameters", Some(&hint), |f| {
+        for row in rows {
+            match *row {
+                Main::Float(name, label, min, speed) => {
+                    let Some(Value::Float(mut x)) = value(name) else { continue };
+                    let r = f.row(label, None, |ui| ui.add(egui::DragValue::new(&mut x).speed(speed).range(min..=f32::MAX)));
+                    if r.changed() {
+                        set.push((name, serde_json::json!(x)));
+                    }
+                }
+                Main::Colour(name, label) => {
+                    let mut c = match value(name) {
+                        Some(Value::Color3f(c)) | Some(Value::Float3(c)) => c,
+                        _ => continue,
+                    };
+                    if f.row(label, None, |ui| ui.color_edit_button_rgb(&mut c)).changed() {
+                        set.push((name, serde_json::json!(c)));
+                    }
+                }
+                Main::Toggle(name, label) => {
+                    let Some(Value::Bool(mut b)) = value(name) else { continue };
+                    if f.toggle(label, None, &mut b).changed() {
+                        set.push((name, serde_json::json!(b)));
+                    }
+                }
+            }
+        }
+    });
+    if !set.is_empty() {
+        let values: Vec<(String, &str, serde_json::Value)> =
+            same.iter().flat_map(|p| set.iter().map(move |(n, v)| (p.clone(), *n, v.clone()))).collect();
+        graph.record_edits("Set", &values);
     }
 }

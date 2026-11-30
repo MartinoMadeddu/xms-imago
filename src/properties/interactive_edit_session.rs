@@ -1,7 +1,7 @@
-//! The Edit Session's Parameters: its steps, as a table to switch off, rename,
+//! The Interactive Edit Session's Parameters: its steps, as a table to switch off, rename,
 //! reorder and delete; Freeze and Explode.
 
-use crate::core::edit_session::{self, Step};
+use crate::core::interactive_edit_session::{self, Step};
 use crate::icons;
 
 use super::form::{group, FieldExt, Status};
@@ -81,7 +81,7 @@ pub fn rows(ui: &mut egui::Ui, steps: &mut Vec<Step>) -> Option<Ask> {
                     .on_hover_text("The steps that are on made one, as the last to set each value left it; those off are dropped")
                     .clicked()
                 {
-                    *steps = edit_session::freeze(steps);
+                    *steps = interactive_edit_session::freeze(steps);
                 }
                 if ui
                     .button("Explode")

@@ -15,7 +15,7 @@ use super::form::{group, Rows, Status};
 /// What reaches the selected Edit Primitive: how many prims its locations
 /// name, the kind of the first, how many are of another kind than its Type,
 /// and the form of its Type with the values of the first of that kind.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct EditIn {
     pub targets: usize,
     pub first: Option<EditKind>,
@@ -32,6 +32,34 @@ pub fn edit_in(graph: &NodeGraphState, id: NodeId) -> EditIn {
     let NodeType::EditPrimitive { kind, .. } = &n.node_type else {
         return EditIn::default();
     };
+    // Looking through every prim (and a stage's every prim) for the targets
+    // takes long on a big scene: kept while what comes in, the locations and
+    // the Type are the same (the overrides change only what it sets), not
+    // done again at every frame.
+    let input = n.inputs.first().and_then(|i| i.connected_output);
+    let key = input.and_then(|(src, out)| graph.cook_key(src, out)).map(|k| {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (id.0, k, &n.locations, *kind).hash(&mut h);
+        h.finish()
+    });
+    thread_local! {
+        static KEPT: std::cell::RefCell<Option<(u64, EditIn)>> = const { std::cell::RefCell::new(None) };
+    }
+    if let Some(k) = key {
+        if let Some(found) = KEPT.with(|c| c.borrow().as_ref().filter(|(kk, _)| *kk == k).map(|(_, e)| e.clone())) {
+            return found;
+        }
+    }
+    let found = edit_in_now(graph, n, *kind);
+    if let Some(k) = key {
+        KEPT.with(|c| *c.borrow_mut() = Some((k, found.clone())));
+    }
+    found
+}
+
+fn edit_in_now(graph: &NodeGraphState, n: &crate::node_graph::GraphNode, kind: EditKind) -> EditIn {
+    let kind = &kind;
     let (_skip, pass) = crate::node_graph::without_ice();
     let scene = n
         .inputs

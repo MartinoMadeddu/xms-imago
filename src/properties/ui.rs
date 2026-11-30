@@ -1250,8 +1250,8 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         NodeType::EditPrimitive { kind, edits } => {
             super::edit_primitive::rows(ui, kind, edits, &mut node.channels, &edit_in, located)
         }
-        NodeType::EditSession { steps } => {
-            explode = super::edit_session::rows(ui, steps) == Some(super::edit_session::Ask::Explode);
+        NodeType::InteractiveEditSession { steps } => {
+            explode = super::interactive_edit_session::rows(ui, steps) == Some(super::interactive_edit_session::Ask::Explode);
         }
         NodeType::Reparent { parent, mode, keep_world } => {
             super::reparent::rows(ui, parent, mode, keep_world, &reparent_in, located)

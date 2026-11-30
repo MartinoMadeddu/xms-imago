@@ -70,14 +70,14 @@ Timeline, History and Image Viewer.
 - **Selection** (a bar, after XSI's main command panel) shows what is
   selected in
   the Viewer or the Scene Explorer, not an operator:
-  - **Edits go into**: where a move goes. A prim made in Imago (a Cube,
-    Sphere, Grid, Camera or Light) that nothing after its operator moved:
-    that operator (click to select it), its Transform group. Anything else
-    (a loaded prim, one a Transform, Reparent or Edit Primitive moved after
-    it, one an Edit Session already moves): the Edit Session, or the one the
-    first edit will put in after the viewed operator. Hide, Show and
-    Deactivate always go into the Edit Session. **Edit Session only** puts
-    every move there too, as an override on top.
+  - **Edits go into**: where a move goes. A prim made in Imago (a Cube, Sphere,
+    Grid, Camera or Light) that nothing after its operator moved: that operator
+    (click to select it), its Transform group. Anything else (a loaded prim, one
+    a Transform, Reparent or Edit Primitive moved after it, one an Interactive
+    Edit Session already moves): the Interactive Edit Session, or the one the
+    first edit will put in after the viewed operator. Hide, Show and Deactivate
+    always go into the Interactive Edit Session. **Interactive Edit Session
+    only** puts every move there too, as an override on top.
   - **Select**: the big arrow (the Select tool), and what a click or a box
     in the Viewer selects, as usdview's: the **Prims**, their **Models**
     (the nearest prim above of kind component, else assembly or group),
@@ -91,9 +91,14 @@ Timeline, History and Image Viewer.
     prim whose operator holds its transform shows that operator's own
     values, in its Rotate Order; no Scale for a camera, a dome or a distant
     light.
+  - **Main Parameters**: the few values of the selected prims' type most
+    often changed, the first one's shown: a light's Intensity, Exposure,
+    Colour and Normalize; a camera's Focal Length, f-Stop and Focus
+    Distance. A change sets it on every selected prim of that type, into
+    the Interactive Edit Session. Other types show none.
   - **Edit**: Edit Selected (an Edit Primitive naming them, as Enter in the
     Scene Explorer, or Shift+Enter over the Viewer), Hide, Show and
-    Deactivate (into the Edit Session).
+    Deactivate (into the Interactive Edit Session).
 
   With no operator selected that has handles of its own (Transform, Cube,
   Sphere, Grid, Camera, Light, Edit Primitive, Edit Poly), the selected
@@ -101,8 +106,8 @@ Timeline, History and Image Viewer.
   about its own pivot. One prim whose operator holds its transform: that
   operator's handles, about its Pivot, writing into it. Several: each prim
   whose operator holds its transform moves in that operator, the rest in
-  the Edit Session. Up to 256 prims. See
-  [Edit Session](usd.md#edit-session).
+  the Interactive Edit Session. Up to 256 prims. See
+  [Interactive Edit Session](usd.md#edit-session).
 
   The handles follow the Selection bar's **Global** (the world's axes) or
   **Local** (the prim's own, turned with it); Scale is always along the
@@ -336,12 +341,12 @@ the scene on the GPU again, so a second one costs that memory twice.
 
 ![The move handles on MoveSphere; the grid, clicked, outlined](xms_gizmo.png)
 
-### Lights over a render
+### Lights drawn
 
-While the Viewer renders (Arnold or Rray), a square button with a light bulb
-under **A** draws the lights' shapes over the render, as the Viewport draws
-them, so they can be seen and picked without leaving the render. Off to start
-with.
+A square button with a light bulb under **A** draws the lights' shapes, in the
+scene and over a render (Arnold or Rray), so they can be seen and picked
+without leaving the render. On to start with; off, the lights are neither drawn
+nor picked.
 
 ### Display Attribute
 
@@ -499,7 +504,7 @@ everything.
 | Tab | Rows |
 |---|---|
 | Point, Edge, Face, Corner, Object | The geometry's attributes in that context, then its `intrinsic:` values (**Show**: All, Stored or Intrinsics). In brackets, how many attributes the context holds; how many points, faces and corners there are is in the Object tab (`intrinsic:pointCount`…). A list per element (ICE's lists stored with Set Data) is one cell, `[3, 7, 12]` |
-| Properties | The selected prims themselves: type, purpose, binding, visibility, what the file authors and what operators set, with where each comes from; right-click, **Go to Operator**. Its transforms as Solaris lists them, T, R (degrees, X then Y then Z) and S at the frame shown: **Local Transform** (its own under its parents, from the operator that last set it: an Edit Session, Edit Primitive, Transform or Reparent after the operator that made it, else that operator or the Load USD), **Parent to World** and **Local to World** |
+| Properties | The selected prims themselves: type, purpose, binding, visibility, what the file authors and what operators set, with where each comes from; right-click, **Go to Operator**. Its transforms as Solaris lists them, T, R (degrees, X then Y then Z) and S at the frame shown: **Local Transform** (its own under its parents, from the operator that last set it: an Interactive Edit Session, Edit Primitive, Transform or Reparent after the operator that made it, else that operator or the Load USD), **Parent to World** and **Local to World** |
 | Joint, Bone | A clip's joints and bones at the current frame |
 
 The geometry is only read when a geometry tab is opened, so a huge stage costs

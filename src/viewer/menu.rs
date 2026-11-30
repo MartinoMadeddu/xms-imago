@@ -267,7 +267,7 @@ impl Viewer {
         }
         ui.separator();
 
-        // Into the operator holding it, else the Edit Session.
+        // Into the operator holding it, else the Interactive Edit Session.
         let sources = super::gizmo::sources(input.graph, input.subnets, chosen);
         if ui.button("Reset Transform").clicked() {
             let mut rest = vec![];
@@ -380,7 +380,7 @@ impl Viewer {
         }
         if ui
             .button("Show All")
-            .on_hover_text("Ends Isolate, and shows every hidden prim (into the Edit Session)")
+            .on_hover_text("Ends Isolate, and shows every hidden prim (into the Interactive Edit Session)")
             .clicked()
         {
             self.isolate.clear();

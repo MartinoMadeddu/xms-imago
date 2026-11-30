@@ -10,13 +10,28 @@ version's heading when you tag it.
 
 ### Added
 
-- A light bulb button in the Viewer while it renders: draws the lights over
-  the render, to see and pick them. Off to start with.
+- A light bulb button in the Viewer: the lights drawn (and picked) or not,
+  in the scene and over a render. On to start with.
+- Main Parameters in the Selection Tool bar: a light's Intensity, Exposure,
+  Colour and Normalize, a camera's Focal Length, f-Stop and Focus Distance,
+  set on every selected prim of that type in the Interactive Edit Session.
 - Rray in IPR takes edits in memory, as Arnold does: moving, hiding or
   showing objects, lights' attributes and the Render Settings no longer
   load the scene again; only Rray's top-level BVH or its lights are rebuilt.
   Deformers (points, primvars) rebuild only that mesh; a shader's values
   recompile only that material.
+### Changed
+
+- Edit Session is now Interactive Edit Session (old files still open), and
+  the planned Groom Session Interactive Groom Session: sessions of edits
+  made by hand are called interactive.
+
+
+### Fixed
+
+- An Edit Primitive selected made the interface sluggish on a big scene:
+  its Parameters looked through every prim at every frame. Now only when
+  what comes in, its locations or its Type change.
 
 ## [0.5.6] - 2026-11-30
 

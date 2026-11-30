@@ -37,8 +37,8 @@
   scatters, groom, crowds and deformers. Built: the Paint operator in point
   mode, its brush and its file. Planned: Mesh Colors per face, layering,
   placing instances by hand
-- [Groom](groom.md): planned work, not built yet: curves planted, brushed,
-  grown and modified, procedural and interactive (Groom Session, Hair
+- [Groom](groom.md): planned work, not built yet: curves planted, brushed, grown
+  and modified, procedural and interactive (Interactive Groom Session, Hair
   Generate, Groom Modify)
 - [Rray](rray.md): Rray, the pure-Rust path tracer, rendering in Imago
   (through USD now, natively next), on its way to being Imago's native

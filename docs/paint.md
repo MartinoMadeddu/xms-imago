@@ -64,8 +64,8 @@ point (the corner's sample).
 
 ## The brush
 
-One brush, shared: Paint first, then the Groom Session's brushes and the
-Scatter Session's, later sculpting. What it does (hit, falloff, symmetry,
+One brush, shared: Paint first, then the Interactive Groom Session's brushes and
+the Scatter Session's, later sculpting. What it does (hit, falloff, symmetry,
 strokes, undo, what it shows) is written once, so all of them are as fast.
 
 - **Speed:** while a stroke is painted, only the painted values and their

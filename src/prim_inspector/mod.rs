@@ -547,7 +547,7 @@ pub fn scene_properties(
         // Its transforms, as Solaris lists them: its own under its parents
         // (and the operator that last set it), its parents', and where it is
         // in the world. Read at the frame shown.
-        if let Some(place) = crate::core::edit_session::places(prims, std::slice::from_ref(path)).into_iter().next() {
+        if let Some(place) = crate::core::interactive_edit_session::places(prims, std::slice::from_ref(path)).into_iter().next() {
             let from = match xform_by(graph, view, path, node.map(|(_, t)| t)) {
                 Some(x) => (x.name, Some(x.node)),
                 None => made_here(),
@@ -764,7 +764,7 @@ fn trs_text(p: [[f32; 3]; 3]) -> String {
 /// The operator that last set a prim's own transform (its translate, rotate
 /// and scale under its parents), and whether the Selection bar writes its
 /// values there: into the operator that made the prim when nothing after it
-/// moved the prim, into the Edit Session when one holds a move of it.
+/// moved the prim, into the Interactive Edit Session when one holds a move of it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct XformFrom {
     pub node: NodeId,
@@ -791,7 +791,7 @@ fn reaches(graph: &crate::node_graph::NodeGraphState, from: NodeId, to: NodeId) 
 }
 
 /// The operator upstream of `view` that last set the own transform of the
-/// prim at `path`: an Edit Session or Edit Primitive moving it, a Transform
+/// prim at `path`: an Interactive Edit Session or Edit Primitive moving it, a Transform
 /// or a Reparent (keeping where it is in the world) after the operator that
 /// made it, else that operator (a shape, a camera, a light, the Load USD of
 /// `tree` for a stage's prim). Only operators between the one that made it
@@ -808,12 +808,12 @@ pub fn xform_by(
         Some(t) => load_of(graph, view, t),
         None => made_by(graph, view, path),
     };
-    let moves = |e: &crate::core::edit_session::Edits| TRANSFORM.iter().any(|k| e.contains_key(*k));
+    let moves = |e: &crate::core::interactive_edit_session::Edits| TRANSFORM.iter().any(|k| e.contains_key(*k));
     let after = |n: &crate::node_graph::GraphNode| maker.is_none_or(|m| m != n.id && reaches(graph, m, n.id));
     let last = upstream(graph, view, |n| {
         after(n)
             && match &n.node_type {
-                NodeType::EditSession { steps } => {
+                NodeType::InteractiveEditSession { steps } => {
                     steps.iter().any(|s| s.on && s.prims.get(path).is_some_and(|e| moves(e)))
                 }
                 NodeType::EditPrimitive { edits, .. } => {
@@ -837,7 +837,7 @@ pub fn xform_by(
         Some(n) => Some(XformFrom {
             node: n.id,
             name: n.name.clone(),
-            writes: matches!(n.node_type, NodeType::EditSession { .. }),
+            writes: matches!(n.node_type, NodeType::InteractiveEditSession { .. }),
         }),
         None => maker.map(|id| XformFrom {
             node: id,
@@ -1211,7 +1211,7 @@ mod tests {
 
     /// A prim's transforms are listed with the operator that last set its
     /// own: the light that made it, a Transform after a cube (not after the
-    /// light, on another branch of the Merge), an Edit Session moving it.
+    /// light, on another branch of the Merge), an Interactive Edit Session moving it.
     #[test]
     fn transforms_say_who_set_them() {
         use crate::types::NodeType;
@@ -1286,14 +1286,14 @@ mod tests {
         assert_eq!(get(&props(&g, &key), "Local Transform").value, "T(0, 3, 4) R(-30, 0, 0) S(1, 1, 1)");
         g.add_connection(light, 0, merge, 0);
 
-        // An Edit Session moving the light: it is what set it last.
-        let session = g.add_node("EditSession".into(), NodeType::EditSession { steps: vec![] }, egui::pos2(0.0, 300.0));
+        // An Interactive Edit Session moving the light: it is what set it last.
+        let session = g.add_node("InteractiveEditSession".into(), NodeType::InteractiveEditSession { steps: vec![] }, egui::pos2(0.0, 300.0));
         g.add_connection(merge, 0, session, 0);
         g.set_view_flag(session);
         g.record_edits("Move", &[(key.clone(), "translate", serde_json::json!([5.0, 0.0, 0.0]))]);
         let rows = props(&g, &key);
         let local = get(&rows, "Local Transform");
-        assert_eq!((local.from.as_str(), local.node), ("EditSession", Some(session)));
+        assert_eq!((local.from.as_str(), local.node), ("InteractiveEditSession", Some(session)));
         assert!(local.value.starts_with("T(5, 0, 0)"), "{}", local.value);
         assert!(xform_by(&g, session, &key, None).unwrap().writes);
     }

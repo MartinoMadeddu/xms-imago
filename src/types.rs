@@ -275,12 +275,13 @@ pub enum NodeType {
         edits: std::collections::BTreeMap<String, serde_json::Value>,
     },
     /// What is done to prims from the Viewer and the Selection bar, kept as
-    /// steps of absolute overrides by prim (`core::edit_session`): one
+    /// steps of absolute overrides by prim (`core::interactive_edit_session`): one
     /// operator for a session of edits, where each would otherwise be an
     /// Edit Primitive.
-    EditSession {
+    #[serde(alias = "EditSession")]
+    InteractiveEditSession {
         #[serde(default)]
-        steps: Vec<crate::core::edit_session::Step>,
+        steps: Vec<crate::core::interactive_edit_session::Step>,
     },
     /// Prims moved under `parent` (made as an Xform when the scene has none),
     /// each with what is below it: those its Prims Location tab names, or
@@ -1313,7 +1314,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::PrunePrims { .. } => crate::icons::PROHIBIT,
         NodeType::SetAttribute { .. } => crate::icons::TAG,
         NodeType::EditPrimitive { .. } => crate::icons::PENCIL_SIMPLE,
-        NodeType::EditSession { .. } => crate::icons::ARROWS_OUT_CARDINAL,
+        NodeType::InteractiveEditSession { .. } => crate::icons::ARROWS_OUT_CARDINAL,
         NodeType::Reparent { .. } => crate::icons::TREE_STRUCTURE,
         NodeType::Rename { .. } => crate::icons::TEXT_AA,
         NodeType::Duplicate { .. } => crate::icons::COPY,
@@ -1421,7 +1422,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::PrunePrims { .. } => "Prune Primitives",
         NodeType::SetAttribute { .. } => "Set Attribute",
         NodeType::EditPrimitive { .. } => "Edit Primitive",
-        NodeType::EditSession { .. } => "Edit Session",
+        NodeType::InteractiveEditSession { .. } => "Interactive Edit Session",
         NodeType::Reparent { .. } => "Reparent",
         NodeType::Rename { .. } => "Rename",
         NodeType::Duplicate { .. } => "Duplicate",

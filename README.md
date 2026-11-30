@@ -12,8 +12,8 @@ advanced crossdata manipulation access via the Integrated Creation Engine (ICE)
 and fast mocap processing tools.
 
 <p><img src="docs/xms_edit_session.png" width="100%" alt="A shot of Spring
-shaded, a rock moved in the Viewer: the move is a step of the Edit Session at
-the end of the Node Graph, its Parameters open over the graph"></p>
+shaded, a rock moved in the Viewer: the move is a step of the Interactive Edit
+Session at the end of the Node Graph, its Parameters open over the graph"></p>
 
 <p><img src="docs/xms_front.png" width="49%" alt="The same shot in two
 Viewers: Arnold rendering live through the shot's camera on the left, Hidden

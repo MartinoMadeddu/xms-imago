@@ -1,23 +1,23 @@
-//! Where the Viewer's and the Selection bar's edits go: the Edit Session at
+//! Where the Viewer's and the Selection bar's edits go: the Interactive Edit Session at
 //! the display flag, or one put in after the operator viewed, in its wires
-//! (`core::edit_session`).
+//! (`core::interactive_edit_session`).
 
 use super::{Connection, NodeGraphState, AFTER};
-use crate::core::edit_session;
+use crate::core::interactive_edit_session;
 use crate::types::{NodeId, NodeType};
 
 impl NodeGraphState {
-    /// The Edit Session edits go into, if there is one already: the viewed
+    /// The Interactive Edit Session edits go into, if there is one already: the viewed
     /// operator, when it is one.
     pub fn session_at_view(&self) -> Option<NodeId> {
         let v = self.view_flag?;
         self.nodes
             .iter()
-            .find(|n| n.id == v && matches!(n.node_type, NodeType::EditSession { .. }))
+            .find(|n| n.id == v && matches!(n.node_type, NodeType::InteractiveEditSession { .. }))
             .map(|n| n.id)
     }
 
-    /// The Edit Session edits go into: the viewed one, else a new one after
+    /// The Interactive Edit Session edits go into: the viewed one, else a new one after
     /// the viewed operator, fed by the output viewed and feeding what that
     /// output fed, the display flag passed on to it. The selection stays.
     /// `None` with nothing viewed.
@@ -28,7 +28,7 @@ impl NodeGraphState {
         let from = self.view_flag?;
         let out = self.view_output;
         let at = self.nodes.iter().find(|n| n.id == from)?.position + egui::vec2(0.0, AFTER);
-        let id = self.add_node("EditSession".into(), NodeType::EditSession { steps: vec![] }, at);
+        let id = self.add_node("InteractiveEditSession".into(), NodeType::InteractiveEditSession { steps: vec![] }, at);
         let fed: Vec<Connection> = self
             .connections
             .iter()
@@ -50,18 +50,18 @@ impl NodeGraphState {
         Some(id)
     }
 
-    /// Values (prim, name, value) written as `verb` into the Edit Session
-    /// edits go into (`edit_session::record`), made if need be.
+    /// Values (prim, name, value) written as `verb` into the Interactive Edit Session
+    /// edits go into (`interactive_edit_session::record`), made if need be.
     pub fn record_edits(&mut self, verb: &str, values: &[(String, &str, serde_json::Value)]) -> Option<NodeId> {
         if values.is_empty() {
             return None;
         }
         let id = self.session_for_edits()?;
         let n = self.nodes.iter_mut().find(|n| n.id == id)?;
-        if let NodeType::EditSession { steps } = &mut n.node_type {
+        if let NodeType::InteractiveEditSession { steps } = &mut n.node_type {
             let before = steps.len();
             let was = steps.last().cloned();
-            edit_session::record(steps, verb, values);
+            interactive_edit_session::record(steps, verb, values);
             if steps.len() != before || steps.last() != was.as_ref() {
                 self.mark_dirty();
             }
@@ -69,18 +69,18 @@ impl NodeGraphState {
         Some(id)
     }
 
-    /// An Edit Session's steps that are on, as Edit Primitives in its place,
-    /// in order (`edit_session::explode`): fed by what fed it, feeding what
+    /// An Interactive Edit Session's steps that are on, as Edit Primitives in its place,
+    /// in order (`interactive_edit_session::explode`): fed by what fed it, feeding what
     /// it fed, the display flag and the selection on the last. None on: the
     /// session goes and its wires are joined.
     pub fn explode_session(&mut self, id: NodeId) {
         let Some(node) = self.nodes.iter().find(|n| n.id == id) else {
             return;
         };
-        let NodeType::EditSession { steps } = &node.node_type else {
+        let NodeType::InteractiveEditSession { steps } = &node.node_type else {
             return;
         };
-        let parts = edit_session::explode(steps);
+        let parts = interactive_edit_session::explode(steps);
         let pos = node.position;
         let source = node.inputs.first().and_then(|i| i.connected_output);
         let fed: Vec<Connection> = self.connections.iter().filter(|c| c.from_node == id).cloned().collect();
@@ -90,7 +90,7 @@ impl NodeGraphState {
             let n = self.add_node(
                 name.chars().filter(|c| c.is_alphanumeric()).collect::<String>(),
                 NodeType::EditPrimitive {
-                    kind: Default::default(),
+                    kind: crate::core::edit_primitive::EditKind::of_edits(edits.keys()),
                     edits,
                 },
                 pos + egui::vec2(0.0, k as f32 * AFTER),
@@ -135,11 +135,11 @@ impl NodeGraphState {
         self.mark_dirty();
     }
 
-    /// The steps of an Edit Session, if `id` is one.
+    /// The steps of an Interactive Edit Session, if `id` is one.
     #[cfg(test)]
-    pub fn session_steps(&self, id: NodeId) -> Option<&[edit_session::Step]> {
+    pub fn session_steps(&self, id: NodeId) -> Option<&[interactive_edit_session::Step]> {
         match &self.nodes.iter().find(|n| n.id == id)?.node_type {
-            NodeType::EditSession { steps } => Some(steps),
+            NodeType::InteractiveEditSession { steps } => Some(steps),
             _ => None,
         }
     }

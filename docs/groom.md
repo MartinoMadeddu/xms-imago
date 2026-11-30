@@ -26,18 +26,19 @@ can be brushed as directly as 400. A brush works on any curves.
 | Operator | What it does | Built as |
 |---|---|---|
 | **Paint** | the maps on the skin: density, length, clump, masks ([Paint](paint.md)) | native operator, its own file |
-| **Groom Session** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
+| **Interactive Groom Session** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
 | **Hair Generate** | grows curves on the skin from the painted density, shaped by guide curves | native operator (it makes curves) |
 | **Groom Modify** | the procedural effects, in order, in one pass over the points | one operator holding an ICE graph of compounds |
 | **Plant Curves** | curves planted from a density map, alone | native operator |
 
-A head reads: Skin, Paint, Groom Session (plant and style), Hair Generate,
-Groom Modify, Groom Session (touch-up), Material. One short column per
-region (scalp, brows, lashes, body), merged before the material.
+A head reads: Skin, Paint, Interactive Groom Session (plant and style), Hair
+Generate, Groom Modify, Interactive Groom Session (touch-up), Material. One
+short column per region (scalp, brows, lashes, body), merged before the
+material.
 
-### Groom Session
+### Interactive Groom Session
 
-As the Edit Session, interactive while used and procedural after.
+As the Interactive Edit Session, interactive while used and procedural after.
 
 - **Its curves:** planted by its own Plant brush (on the skin, by the
   painted density or freely), brought in on its input, or both.
@@ -45,10 +46,10 @@ As the Edit Session, interactive while used and procedural after.
   Smooth, Lift (puff), Clump, Twist, Plant, Delete; radius, strength, a
   falloff curve, Mirror X, on the surface. They act on all curves, the
   selected ones, or those inside a painted mask.
-- **Layers** of strokes, listed in its Parameters as the Edit Session's
-  steps: each can be turned off, weighted, reordered and keyed. **Freeze**
-  merges them into one; **Explode** makes each a Sculpt Layer operator in the
-  graph.
+- **Layers** of strokes, listed in its Parameters as the Interactive Edit
+  Session's steps: each can be turned off, weighted, reordered and keyed.
+  **Freeze** merges them into one; **Explode** makes each a Sculpt Layer
+  operator in the graph.
 - **A layer keeps offsets, not curves:** each curve's change relative to its
   root, in the skin's local frame at that root, by curve ID. A change
   upstream (more density, a repainted map, an animated skin) shows through,
@@ -68,10 +69,10 @@ As the Edit Session, interactive while used and procedural after.
   by map; how curves follow the guides (nearest N, weighted by distance,
   within a radius, across a part only where the mask allows); points per
   curve; seed.
-- **Stable IDs (a hard rule):** each curve's ID comes from where its root
-  sits on the skin, not its order. Changing the count keeps the IDs of the
-  roots that stay; added roots get new ones; removed roots take their strokes
-  with them. Without this, a touch-up Groom Session after it would put every
+- **Stable IDs (a hard rule):** each curve's ID comes from where its root sits
+  on the skin, not its order. Changing the count keeps the IDs of the roots that
+  stay; added roots get new ones; removed roots take their strokes with them.
+  Without this, a touch-up Interactive Groom Session after it would put every
   stroke on the wrong curve.
 
 ### Groom Modify
@@ -103,9 +104,9 @@ twist or a lift turns with the skin.
 
 ## In USD and in renders
 
-The groom goes to USD as BasisCurves with widths and the attributes the
-effects leave (for shading: root and tip colour, a random per curve), and to
-Arnold as curves. Groom Sessions' and Paint's files stay beside the graph;
+The groom goes to USD as BasisCurves with widths and the attributes the effects
+leave (for shading: root and tip colour, a random per curve), and to Arnold as
+curves. Interactive Groom Sessions' and Paint's files stay beside the graph;
 only what they made reaches USD.
 
 ## Before it starts
@@ -120,8 +121,8 @@ only what they made reaches USD.
 
 ## Order to do it in
 
-1. Groom Session: planting and the brushes on curves, layers with offsets
-   by ID, Explode and Freeze, its file.
+1. Interactive Groom Session: planting and the brushes on curves, layers with
+   offsets by ID, Explode and Freeze, its file.
 2. Hair Generate with stable IDs and guide interpolation.
 3. Groom Modify and the first effects: Clump, Frizz, Cut, Length, Noise.
 4. Binding to an animated skin.
@@ -133,8 +134,8 @@ only what they made reaches USD.
 
 - **Simulation.**
 - **Cards and feathers** from the same tools.
-- **An effects stack inside the Groom Session:** Groom Modify is where
-  effects go.
+- **An effects stack inside the Interactive Groom Session:** Groom Modify is
+  where effects go.
 
 ## References
 

@@ -13,12 +13,12 @@
 //!
 //! With none of these selected, prims selected in the Viewer or the Scene
 //! Explorer get the handles: on the first of them, each moving about its own
-//! pivot, and a drag goes into the Edit Session at the display flag (one put
-//! in after the operator viewed, if need be: `core::edit_session`).
+//! pivot, and a drag goes into the Interactive Edit Session at the display flag (one put
+//! in after the operator viewed, if need be: `core::interactive_edit_session`).
 
 use glam::{EulerRot, Quat, Vec2, Vec3};
 
-use crate::core::edit_session::{self, Place};
+use crate::core::interactive_edit_session::{self, Place};
 use crate::core::manip::{self, Delta, Handle, Tool, RING_STEPS};
 use crate::core::poly::PickView;
 use crate::modelling::PolyTool;
@@ -27,7 +27,7 @@ use crate::types::{NodeId, NodeType};
 
 use super::edit::{arrow, circle, colour, line, Overlay};
 
-/// What a drag on the selected prims writes to: the Edit Session at the
+/// What a drag on the selected prims writes to: the Interactive Edit Session at the
 /// display flag, which the first drag may make (`Target::node`).
 pub const SESSION: NodeId = NodeId(usize::MAX);
 
@@ -53,7 +53,7 @@ pub struct Target {
     /// The selected prims a drag moves (`SESSION`), each where it is.
     pub places: Vec<Place>,
     /// For each of `places`, the operator holding its transform, and that
-    /// transform: a drag writes into it rather than the Edit Session.
+    /// transform: a drag writes into it rather than the Interactive Edit Session.
     pub held: Vec<Held>,
     /// Which way the prim faces in the world: the handles' axes in Local
     /// space, and always for Scale (a prim scales along its own axes).
@@ -241,7 +241,7 @@ fn looked_up(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore, chosen
     let Some(crate::types::EvalResult::Named(prims)) = graph.evaluate_for_viewport_packed(&pass) else {
         return vec![];
     };
-    edit_session::places(&prims, chosen)
+    interactive_edit_session::places(&prims, chosen)
 }
 
 /// Whether the Selection bar and the handles put every edit into the Edit
@@ -250,7 +250,7 @@ pub static SESSION_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 
 /// Where the own transform of each of `chosen` is written: the operator that
 /// made it when that operator holds it and nothing after it moved the prim
-/// (`prim_inspector::xform_by`), else `None`, the Edit Session. All `None`
+/// (`prim_inspector::xform_by`), else `None`, the Interactive Edit Session. All `None`
 /// with `SESSION_ONLY` on.
 pub fn sources(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore, chosen: &[String]) -> Vec<Option<NodeId>> {
     use std::hash::{Hash, Hasher};
@@ -365,7 +365,7 @@ fn still(delta: Delta) -> bool {
 
 /// A drag made in the world on the selected prims, each from `places` (as
 /// it was when the drag began) about its own pivot: the part dragged, as the
-/// Edit Session keeps it.
+/// Interactive Edit Session keeps it.
 pub fn prim_values(places: &[Place], delta: Delta) -> Vec<(String, &'static str, serde_json::Value)> {
     let (part, name) = match delta {
         Delta::Translate(_) => (0, "translate"),
@@ -603,7 +603,7 @@ pub fn run(
                 delta = Delta::Scale(Vec3::splat(k));
             }
             if d.node == SESSION {
-                // Into the Edit Session: none made for a press that moves
+                // Into the Interactive Edit Session: none made for a press that moves
                 // nothing.
                 if !still(delta) {
                     let verb = match delta {
@@ -612,7 +612,7 @@ pub fn run(
                         Delta::Scale(_) => "Scale",
                     };
                     // Each prim whose operator holds its transform: into it,
-                    // about its pivot. The rest into the Edit Session.
+                    // about its pivot. The rest into the Interactive Edit Session.
                     let mut rest = vec![];
                     for (k, p) in d.places.iter().enumerate() {
                         match d.held.get(k).copied().flatten() {
@@ -938,7 +938,7 @@ mod tests {
     }
 
     /// With no operator of its own selected, the prims selected get the
-    /// handles, and a drag goes into an Edit Session: each prim about its
+    /// handles, and a drag goes into an Interactive Edit Session: each prim about its
     /// own pivot; none with an operator that has handles of its own.
     #[test]
     fn selected_prims_are_dragged_into_an_edit_session() {
@@ -1029,7 +1029,7 @@ mod tests {
 
     /// A prim whose operator holds its transform, nothing after it moving
     /// it: the handles are that operator's, and a drag writes into it, in its
-    /// Rotate Order. Once an Edit Session holds a move of it, the session's.
+    /// Rotate Order. Once an Interactive Edit Session holds a move of it, the session's.
     #[test]
     fn a_prim_is_moved_where_its_transform_is_held() {
         let mut g = NodeGraphState::default();
@@ -1061,7 +1061,7 @@ mod tests {
             typed.rotate
         );
 
-        // An Edit Session holding a move of it: the session's from now on.
+        // An Interactive Edit Session holding a move of it: the session's from now on.
         g.record_edits("Move", &[(path.clone(), "translate", serde_json::json!([0.0, 0.0, 0.0]))]);
         assert_eq!(sources(&g, &Default::default(), chosen), vec![None]);
         assert_eq!(session_target(&g, &Default::default(), chosen).unwrap().node, SESSION);

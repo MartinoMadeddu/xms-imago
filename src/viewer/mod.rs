@@ -168,9 +168,9 @@ pub struct Viewer {
     snaps_shown: bool,
     /// The snapshot shown in place of the scene, by id, while the bar is.
     snap_showing: Option<usize>,
-    /// The lights drawn over a render (the 💡 button while rendering; off to
-    /// start with).
-    lights_over_render: bool,
+    /// The lights not drawn (the 💡 button; drawn to start with), in the
+    /// scene or over a render; not picked then either.
+    lights_hidden: bool,
 }
 
 impl Viewer {
@@ -412,9 +412,14 @@ impl Viewer {
             })
             .flatten();
         let rendering = live.is_some();
-        // Over a render: the lights' shapes, when asked for
-        if rendering && still.is_none() && self.lights_over_render {
-            overlay.top.extend_from_slice(&self.scene.light_lines);
+        // The lights' shapes, unless the button hides them: in the scene, or
+        // over the render
+        if !self.lights_hidden {
+            if rendering || still.is_some() {
+                overlay.top.extend_from_slice(&self.scene.light_lines);
+            } else {
+                overlay.depth.extend_from_slice(&self.scene.light_lines);
+            }
         }
         let background = match (still, live) {
             (Some(image), _) => Some(gpu::Background::Still(image)),
@@ -486,8 +491,8 @@ impl Viewer {
             names.dedup();
             names
         });
-        // While rendering: the lights drawn over the render or not.
-        let under_attributes = if rendering { self.lights_button(ui.ctx(), rect, under_attributes) } else { under_attributes };
+        // The lights drawn or not.
+        let under_attributes = self.lights_button(ui.ctx(), rect, under_attributes);
         // The brush's tools under it, while a Paint operator is selected.
         paint::toolbar(ui.ctx(), rect, self.slot, under_attributes, input.graph);
         // How the render goes (or why it stopped), else what the triangle
@@ -573,10 +578,10 @@ impl Viewer {
     /// touches (Ctrl adds, Shift takes away). The selected primitives are
     /// outlined by their bounds. Not while an Edit Poly node is selected, whose
     /// clicks and boxes pick components, nor on a handle.
-    /// The square button under the Attributes one, while rendering: the
-    /// lights drawn over the render (off to start with). Where it ends.
+    /// The square button under the Attributes one: the lights drawn, in the
+    /// scene or over a render (on to start with). Where it ends.
     fn lights_button(&mut self, ctx: &egui::Context, rect: egui::Rect, top: f32) -> f32 {
-        let shown = egui::Area::new(egui::Id::new(("viewer_lights_over_render", self.slot)))
+        let shown = egui::Area::new(egui::Id::new(("viewer_lights_drawn", self.slot)))
             .order(egui::Order::Background)
             .fixed_pos(egui::pos2(rect.min.x + 10.0, top + 4.0))
             .constrain_to(rect)
@@ -587,10 +592,10 @@ impl Viewer {
                     .corner_radius(4.0)
                     .inner_margin(3.0)
                     .show(ui, |ui| {
-                        let b = egui::Button::new(crate::icons::LIGHTBULB).selected(self.lights_over_render).min_size(egui::vec2(22.0, 22.0));
-                        let hint = if self.lights_over_render { "Lights drawn over the render: click to hide them" } else { "Draw the lights over the render, to see and pick them" };
+                        let b = egui::Button::new(crate::icons::LIGHTBULB).selected(!self.lights_hidden).min_size(egui::vec2(22.0, 22.0));
+                        let hint = if self.lights_hidden { "Draw the lights, in the scene and over a render, to see and pick them" } else { "Lights drawn: click to hide them (they can't be picked then)" };
                         if ui.add(b).on_hover_text(hint).clicked() {
-                            self.lights_over_render = !self.lights_over_render;
+                            self.lights_hidden = !self.lights_hidden;
                         }
                     });
             });
@@ -635,10 +640,14 @@ impl Viewer {
                 .map(|sg| sg.evaluate(mesh, template))
                 .unwrap_or_else(|| mesh.clone())
         };
-        let prims = match input.graph.evaluate_for_viewport_packed(&eval) {
+        let mut prims = match input.graph.evaluate_for_viewport_packed(&eval) {
             Some(crate::types::EvalResult::Named(p)) => p,
             _ => vec![],
         };
+        // Lights not drawn are not picked
+        if self.lights_hidden {
+            prims.retain(|p| p.light.is_none());
+        }
         let origin = Vec2::new(rect.min.x, rect.min.y);
         let boxed = |start: egui::Pos2, end: egui::Pos2| start.distance(end) > 4.0;
         if let (Some(start), Some(now), true) = (self.press, pos, down) {
