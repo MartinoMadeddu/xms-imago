@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-11-30
+
 ### Fixed
 
 - Rray in IPR: a light from a file loaded the scene again (seconds) when
