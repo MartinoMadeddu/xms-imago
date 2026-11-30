@@ -177,6 +177,9 @@ pub struct Scene {
     pub lines: Vec<f32>,
     /// Lines drawn over everything: the skeletons of clips.
     pub top: Vec<f32>,
+    /// The lights' shapes again (also in `lines`): drawn over a render when
+    /// the Viewer's lights button is on.
+    pub light_lines: Vec<f32>,
     /// The cameras of the scene, to look through: path, placement, lens.
     pub cameras: Vec<(String, Mat4, crate::core::camera::Camera)>,
     /// Changes whenever the scene does: the GPU uploads again only then.
@@ -706,10 +709,12 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 let c = linear_f(l.tint());
                 let col = [c[0], c[1], c[2], 1.0];
                 for [a, b] in l.glyph(*world) {
-                    s.lines.extend_from_slice(&a.to_array());
-                    s.lines.extend_from_slice(&col);
-                    s.lines.extend_from_slice(&b.to_array());
-                    s.lines.extend_from_slice(&col);
+                    for v in [&mut s.lines, &mut s.light_lines] {
+                        v.extend_from_slice(&a.to_array());
+                        v.extend_from_slice(&col);
+                        v.extend_from_slice(&b.to_array());
+                        v.extend_from_slice(&col);
+                    }
                 }
             }
             // Volumes: the box around their grids.

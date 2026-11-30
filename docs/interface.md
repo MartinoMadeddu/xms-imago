@@ -336,6 +336,13 @@ the scene on the GPU again, so a second one costs that memory twice.
 
 ![The move handles on MoveSphere; the grid, clicked, outlined](xms_gizmo.png)
 
+### Lights over a render
+
+While the Viewer renders (Arnold or Rray), a square button with a light bulb
+under **A** draws the lights' shapes over the render, as the Viewport draws
+them, so they can be seen and picked without leaving the render. Off to start
+with.
+
 ### Display Attribute
 
 **A**, at the Viewer's top left under its bar, draws attributes over the prims,

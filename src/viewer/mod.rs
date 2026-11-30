@@ -168,6 +168,9 @@ pub struct Viewer {
     snaps_shown: bool,
     /// The snapshot shown in place of the scene, by id, while the bar is.
     snap_showing: Option<usize>,
+    /// The lights drawn over a render (the 💡 button while rendering; off to
+    /// start with).
+    lights_over_render: bool,
 }
 
 impl Viewer {
@@ -408,6 +411,11 @@ impl Viewer {
                     .map(|s| s.image.clone())
             })
             .flatten();
+        let rendering = live.is_some();
+        // Over a render: the lights' shapes, when asked for
+        if rendering && still.is_none() && self.lights_over_render {
+            overlay.top.extend_from_slice(&self.scene.light_lines);
+        }
         let background = match (still, live) {
             (Some(image), _) => Some(gpu::Background::Still(image)),
             (None, live) => live.map(gpu::Background::Live),
@@ -478,6 +486,8 @@ impl Viewer {
             names.dedup();
             names
         });
+        // While rendering: the lights drawn over the render or not.
+        let under_attributes = if rendering { self.lights_button(ui.ctx(), rect, under_attributes) } else { under_attributes };
         // The brush's tools under it, while a Paint operator is selected.
         paint::toolbar(ui.ctx(), rect, self.slot, under_attributes, input.graph);
         // How the render goes (or why it stopped), else what the triangle
@@ -563,6 +573,30 @@ impl Viewer {
     /// touches (Ctrl adds, Shift takes away). The selected primitives are
     /// outlined by their bounds. Not while an Edit Poly node is selected, whose
     /// clicks and boxes pick components, nor on a handle.
+    /// The square button under the Attributes one, while rendering: the
+    /// lights drawn over the render (off to start with). Where it ends.
+    fn lights_button(&mut self, ctx: &egui::Context, rect: egui::Rect, top: f32) -> f32 {
+        let shown = egui::Area::new(egui::Id::new(("viewer_lights_over_render", self.slot)))
+            .order(egui::Order::Background)
+            .fixed_pos(egui::pos2(rect.min.x + 10.0, top + 4.0))
+            .constrain_to(rect)
+            .show(ctx, |ui| {
+                egui::Frame::NONE
+                    .fill(crate::theme::c(90, 90, 90).gamma_multiply(0.92))
+                    .stroke(egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70)))
+                    .corner_radius(4.0)
+                    .inner_margin(3.0)
+                    .show(ui, |ui| {
+                        let b = egui::Button::new(crate::icons::LIGHTBULB).selected(self.lights_over_render).min_size(egui::vec2(22.0, 22.0));
+                        let hint = if self.lights_over_render { "Lights drawn over the render: click to hide them" } else { "Draw the lights over the render, to see and pick them" };
+                        if ui.add(b).on_hover_text(hint).clicked() {
+                            self.lights_over_render = !self.lights_over_render;
+                        }
+                    });
+            });
+        shown.response.rect.max.y
+    }
+
     fn pick_prims(
         &mut self,
         ctx: &egui::Context,

@@ -10,6 +10,8 @@ version's heading when you tag it.
 
 ### Added
 
+- A light bulb button in the Viewer while it renders: draws the lights over
+  the render, to see and pick them. Off to start with.
 - Rray in IPR takes edits in memory, as Arnold does: moving, hiding or
   showing objects, lights' attributes and the Render Settings no longer
   load the scene again; only Rray's top-level BVH or its lights are rebuilt.

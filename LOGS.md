@@ -1003,3 +1003,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: Rray light linking (lightLink, shadowLink, dome; Rray 0.3.6). Release 0.5.6. (Martino)
 - 30/11/2026: Rray native edits 4a, part 1: scene kept for IPR, transforms, visibility, lights, settings applied live (Session::apply). (Martino)
 - 30/11/2026: Rray native edits 4a, part 2: points, point keys, primvars (mesh rebuilt), shader values (material recompiled) live. (Martino)
+- 30/11/2026: Viewer: light bulb button while rendering draws the lights over the render (off by default). (Martino)
