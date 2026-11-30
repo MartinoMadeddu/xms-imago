@@ -12,11 +12,19 @@ version's heading when you tag it.
 
 - Rray: depth of field from the camera's f-stop and focus distance, the
   near clipping plane, and bump maps (MaterialX `bump`, `heighttonormal`).
+- Rray renders interactively in passes: after the quick preview, the whole
+  frame at 1 sample, then 2, 4, 8 … up to the settings' samples, each shown
+  as it ends. Big scenes show a noisy frame early, not one bucket at a time.
+- Rray: Motion Blur and Depth of Field in Render Settings, on by default; off
+  renders an instant, or every camera sharp.
 - Rray: Default Light in Render Settings, on by default. Rray's sun and sky
   light a scene with no lights; any light turns them off. Off: never.
 
 ### Fixed
 
+- Rray rendered no motion blur when the Render Settings named no camera: it
+  now takes the scene's one camera's shutter, as Imago does, and follows
+  Disable Motion Blur.
 - Rray: with Path Regularization off, a polished metal's interreflections went
   black (smooth reflections were dropped after any rough bounce). Now only
   after a diffuse one, as Arnold's caustics off.

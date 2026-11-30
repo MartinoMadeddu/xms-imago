@@ -5,7 +5,9 @@
 //! Step 1 of `docs/rray.md`: every edit loads the layer again (nothing is
 //! applied live). Interactive renders follow rray-gui: a quick preview first
 //! (a quarter of the size, 1 sample, the fast integrator, no bounces), then
-//! the full render in buckets over it.
+//! the full render over it in passes of more samples each (1, 2, 4, … the
+//! settings' samples), the whole frame each pass. A render that is not
+//! interactive goes in buckets.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -62,6 +64,10 @@ pub struct Rray {
     pending: bool,
     /// The preview's scale now (`PREVIEW` down to `PREVIEW_SMALLEST`).
     scale: f32,
+    /// Interactive: the final render in passes, not buckets.
+    progressive: bool,
+    /// Passes of the final render shown so far.
+    passes: usize,
 }
 
 impl Rray {
@@ -93,6 +99,8 @@ impl Rray {
             through: None,
             pending: false,
             scale: PREVIEW,
+            progressive: false,
+            passes: 0,
         })
     }
 
@@ -195,7 +203,9 @@ impl Rray {
             preview: fast,
             fast,
             buckets: (stage == Stage::Final).then(|| image.clone()),
+            progressive: stage == Stage::Final && self.progressive,
         };
+        self.passes = 0;
         let (pool, current, progress) = (self.pool.clone(), self.generation.clone(), self.progress.clone());
         let worker = std::thread::Builder::new()
             .name("rray-render".into())
@@ -204,6 +214,13 @@ impl Rray {
         self.pixels.open(0, 0, w, h);
         self.running = Some(Running { stage, image, worker });
         Ok(())
+    }
+
+    /// Passes an interactive render makes: the preview, then the final
+    /// render's (1, 2, 4, … samples).
+    fn total_passes(&self) -> usize {
+        let spp = self.session.as_ref().map_or(1, |s| Self::settings(s).spp);
+        1 + render::pass_targets(spp).len()
     }
 
     /// `linear` (`width` by `height`, RGBA) into the beauty, scaled to the
@@ -276,6 +293,7 @@ impl Renderer for Rray {
         self.stop();
         self.started = Instant::now();
         self.under = None;
+        self.progressive = progressive;
         self.start(if progressive { Stage::Preview } else { Stage::Final })
     }
 
@@ -308,6 +326,16 @@ impl Renderer for Rray {
                     self.show(r.image.width, r.image.height, &px);
                 }
             }
+            // Each pass done (the last one is told when it finishes)
+            let done = self.progress.load(Ordering::Relaxed);
+            let total = self.total_passes();
+            if self.progressive && done > self.passes && done < total - 1 {
+                self.passes = done;
+                self.events.push(Event::Pass {
+                    index: done as u32,
+                    total: total as u32,
+                });
+            }
         }
         if finished {
             if let Some(r) = self.running.take() {
@@ -323,7 +351,10 @@ impl Renderer for Rray {
                                 } else if ms < PREVIEW_MS * 0.4 {
                                     self.scale = (self.scale * 2.0).min(PREVIEW);
                                 }
-                                self.events.push(Event::Pass { index: 0, total: 2 });
+                                self.events.push(Event::Pass {
+                                    index: 0,
+                                    total: self.total_passes() as u32,
+                                });
                                 self.under = Some((out.width, out.height, out.linear));
                                 let next = if std::mem::take(&mut self.pending) {
                                     self.under = None;
@@ -337,7 +368,11 @@ impl Renderer for Rray {
                             }
                             Stage::Final => {
                                 self.pixels.closed();
-                                self.events.push(Event::Pass { index: 1, total: 2 });
+                                let total = self.total_passes() as u32;
+                                self.events.push(Event::Pass {
+                                    index: total - 1,
+                                    total,
+                                });
                                 self.events.push(Event::Log(format!(
                                     "Rray: {}×{} in {:.2} s",
                                     out.width,
@@ -375,7 +410,7 @@ mod tests {
     use xms_render::Live;
 
     /// A layer Imago ships rendered through the live interface: a preview,
-    /// then the final render, its beauty not black.
+    /// then the final render in passes, its beauty not black.
     #[test]
     fn a_layer_renders_through_the_interface() {
         let layer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/stage/lamps.usda");
@@ -383,10 +418,60 @@ mod tests {
         live.load(layer, 1.0, true, None);
         let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
         assert!(events.iter().any(|e| matches!(e, Event::Loaded { .. })), "{events:?}");
-        assert!(events.iter().any(|e| *e == Event::Pass { index: 0, total: 2 }), "{events:?}");
+        // The preview, then the final render's passes (16 samples: 1, 2, 4, 8,
+        // 16), told in order, the last when it finishes
+        let passes: Vec<(u32, u32)> = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::Pass { index, total } => Some((*index, *total)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(passes.first(), Some(&(0, 6)), "{events:?}");
+        assert_eq!(passes.last(), Some(&(5, 6)), "{events:?}");
+        assert!(passes.windows(2).all(|w| w[0].0 < w[1].0), "{passes:?}");
         assert_eq!(events.last(), Some(&Event::Finished), "{events:?}");
         let beauty = live.pixels().layers().into_iter().find(|l| l.name == BEAUTY).expect("a beauty");
         let lit = beauty.frame.rgba.iter().filter(|p| p[0] + p[1] + p[2] > 0.01).count();
         assert!(lit > beauty.frame.rgba.len() / 10, "{lit} of {} pixels lit", beauty.frame.rgba.len());
+    }
+
+    /// Rendered in passes, the image is the one rendered in buckets: the same
+    /// samples, summed in another order.
+    #[test]
+    fn passes_render_the_buckets_image() {
+        let layer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/stage/lamps.usda");
+        let session = Session::load_usd(&layer, &SessionOptions::default(), &mut |_| {}).expect("loads");
+        let (w, h) = (64, 36);
+        let mut settings = Rray::settings(&session);
+        settings.spp = 8;
+        let (view, _) = Rray::view(&session, w, h, false);
+        let run = |progressive: bool| {
+            let image = Arc::new(ProgressImage::new(w, h, 16, None, 1, false));
+            let job = RenderJob {
+                generation: 1,
+                width: w,
+                height: h,
+                view,
+                view_close: None,
+                settings: settings.clone(),
+                materials: session.materials.clone(),
+                networks: session.networks.clone(),
+                scene: session.scene.clone(),
+                env: session.env.clone(),
+                lights: session.lights.clone(),
+                preview: false,
+                fast: false,
+                buckets: Some(image),
+                progressive,
+            };
+            let (current, progress) = (AtomicU64::new(1), AtomicUsize::new(0));
+            let out = render::render(job, &current, &progress).expect("renders");
+            (out.linear, progress.load(Ordering::Relaxed))
+        };
+        let ((buckets, _), (passes, n)) = (run(false), run(true));
+        assert_eq!(n, render::pass_targets(8).len(), "a pass counted each");
+        let worst = buckets.iter().zip(&passes).map(|(a, b)| (a - b).abs() / a.abs().max(1.0)).fold(0.0f32, f32::max);
+        assert!(worst < 1e-4, "differs by {worst}");
     }
 }

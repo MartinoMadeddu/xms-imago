@@ -163,8 +163,16 @@ standalone renderer (it will be merged into Rray's `main`). In order:
    - Depth of field (`fStop`, `focusDistance`), near clipping.
    - Bump maps: MaterialX `bump` and `heighttonormal`.
 
-   Left: far clipping; light linking, a step of its own.
-2. **Progressive and adaptive sampling.**
+   Also: caustics off only after a diffuse bounce (a metal's
+   interreflections were black). Left: far clipping; light linking, a step
+   of its own.
+2. **Progressive sampling.** Done: interactive renders, after the preview,
+   render the whole frame in passes (1, 2, 4, … the settings' samples),
+   each shown as it ends; the same image as buckets at the end. Renders that
+   are not interactive keep buckets. Adaptive sampling: later, apart.
+   Also: motion blur found when the Render Settings name no camera (the
+   stage's one camera, as Imago does), and Motion Blur and Depth of Field
+   switches (`rray:motionBlur`, `rray:depthOfField`).
 3. **AOVs** (albedo, normal, depth, light groups), then **denoising**. Intel's
    Open Image Denoise is C++; a pure-Rust denoiser or an optional one is to
    find out.

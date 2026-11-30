@@ -997,3 +997,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: README Structure: Wrap out, points cut to two lines. (Martino)
 - 30/11/2026: Rray core pass 1 (rust-rray xms): DistantLight fallback 50000, Default Light (rray:defaultLight), depth of field, near clip, bump/heighttonormal. (Martino)
 - 30/11/2026: Rray caustics-off after diffuse bounces only (metal interreflections); render time frozen when done, shown in the Image Viewer. (Martino)
+- 30/11/2026: Rray progressive passes (RenderJob::progressive, pass_targets) for interactive renders; shutter from the only camera, disableMotionBlur; rray:motionBlur, rray:depthOfField. (Martino)
