@@ -8,8 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-11-30
+
 ### Added
 
+- Rray renders light links (Rray 0.3.6): the Light Linker's `lightLink` and
+  `shadowLink` collections, the dome's too.
 - Rray: depth of field from the camera's f-stop and focus distance, the
   near clipping plane, and bump maps (MaterialX `bump`, `heighttonormal`).
 - Rray renders interactively as Arnold's IPR: a quick pass at 1 sample with

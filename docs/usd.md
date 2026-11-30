@@ -890,7 +890,7 @@ column. **+ Add Link** makes a row for each prim selected in the Scene Explorer,
 for the lights selected with them (or the last row's), filling an empty row
 first; prims can be dropped on it too.
 
-A light lights and shadows everything until linked. Off takes the prim (and
+Arnold and Rray both render the links. A light lights and shadows everything until linked. Off takes the prim (and
 what is below it) out of the light's collection, on puts it back. Rows are
 taken in order, a later one winning on the same prim, and the nearest prim set
 above another decides: `/set` off, then `/set/hero` on, lights only the hero of

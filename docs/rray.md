@@ -43,7 +43,7 @@ What is missing for Imago (from Rray's `limitations.md`):
   needs passes of growing samples. This is the main gap.
 - **Incremental edits:** only visibility is instant; other edits rebuild.
 - **AOVs:** beauty only.
-- **Light linking** (Imago has a Light Linker), a hair BSDF, displacement.
+- A hair BSDF, displacement. (Light linking: done, Rray 0.3.6.)
   (Depth of field and bump maps: done, see the core pass below.)
 - **openusd versions differ:** Rray uses `openusd` 0.7 from crates.io; Imago
   uses its fork of 0.8 (branch `xms`, Alembic). Two versions in one binary
@@ -129,19 +129,90 @@ used only once resident. Imago drives `rray_render::render` with a
 - **Done when:** a scene can be lit in the Viewer with Rray, tumbling and
   editing, without opening the Image Viewer.
 
-### 4. Native: Imago fills Rray's scene layer
+### 4. Native edits (design, proposed 30 November 2026)
 
-- **A scene delegate:** Imago's prims (meshes, curves, points, instancers,
-  lights, cameras, materials as MaterialX networks, RenderSettings) turned
-  into `rray-scene` prims, by path.
-- **Changes from the cook:** a prim whose cook key changed is marked dirty
-  (transform, points, topology, primvars, material, visibility), new and gone
-  prims added and removed. Rray syncs only those.
-- **No layer written** for the preview: edits reach Rray in milliseconds.
-  Final renders still go through USD files (husk, kick, Rray's command line).
-- **Done when:** a transform, a light or a material edit updates the render
-  without rebuilding the rest, and a big scene (the Spring shot) stays
-  interactive.
+**Where it stands.** Imago already turns each cook into edits for Arnold
+(`live::changes`: `Transform`, `Attributes`, `Settings`, `Visible`,
+`Points`, `PointKeys`, `Primvars`; `Structure` for the rest), and Arnold
+applies them in memory. Rray takes only `View`: any other edit writes the
+layer and loads it again, BVHs, materials and textures included. On a big
+scene that reload is the wait.
+
+**The idea, in two stages.**
+
+- **4a. Rray takes Imago's edits** (the same stream Arnold takes). The
+  layer is still written and loaded for the first render and for a change
+  of structure; everything else updates Rray in memory, rebuilding only
+  what the edit touches.
+- **4b. No layer at all** (later, only if 4a is not enough): Imago fills
+  Rray's scene layer (`rray-scene`) straight from its prims, sharing their
+  geometry, so the first load and structure changes skip the USD write and
+  parse too. Final renders keep going through USD files.
+
+4a gives most of the gain for a fraction of the work, and builds what 4b
+needs anyway (a scene kept alive in Rray, synced by path).
+
+**4a in Rray** (its `main`, useful to rray-gui too):
+
+1. **Keep the scene layer and a path index after loading.** Today the
+   session frees the scene layer and the import's hierarchy once the render
+   data is built. It keeps them, and for each prim path what it became: its
+   plain objects (BLAS, material slot), its instances, its light, its
+   material slot, its camera. Memory: the scene layer is already built at
+   load; keeping it costs what it holds (points, primvars), about the
+   geometry once more. A setting can drop it for command-line renders.
+2. **`Session::apply(edits)`**, edit by edit, the scene layer updated first
+   (so a later reload or 4b agree), then the render data:
+   - **Transform:** the prim's objects and instances placed anew (and those
+     below it); lights below it moved. The top-level BVH rebuilt (instances
+     only, BLASes kept): milliseconds for thousands of objects. A refit
+     instead, if huge instance counts need it.
+   - **Points, PointKeys, Primvars:** that prim's BLAS built again (in
+     parallel, the others shared), then the top-level BVH.
+   - **Visible:** the existing instant visibility (masks, phase 3a).
+   - **Light attributes:** that light rebuilt, the light set and its BVH
+     rebuilt (cheap). A dome's texture changed: the environment reloaded.
+   - **Shader attributes:** that material's network compiled again, its
+     slot replaced; textures already resident stay.
+   - **Settings:** applied to the render settings; nothing to rebuild.
+   - **Anything it can't map** (a path it doesn't know, a light changing
+     type): it answers "reload", as Arnold does for `Structure`.
+3. **A new `Scene` per edit, sharing the rest**: the render data is
+   immutable while rendering (`Arc`), so an edit builds a new top level
+   around the same BLASes and swaps it in when the next render starts.
+   Rendering never waits on a lock.
+4. **Light links and motion keys follow**: link groups recomputed for the
+   prims touched; moving prims get their keys from `PointKeys` and
+   transform samples.
+
+**4a in Imago** (`crates/xms-rray`): `live()` says yes to `Transform`,
+`Attributes`, `Settings`, `Visible`, `Points`, `PointKeys` and `Primvars`;
+`edit()` hands them to `Session::apply` and restarts the render (quick pass,
+then progressive, over the last image). `Structure` and `Frame` still load
+again. Imago's paths are the layer's, so edits address the same prims.
+
+**Done when:** on the Spring shot, moving an object, changing a light or a
+material input, or scrubbing a deformer shows the new quick pass in under
+0.1 s plus that pass's time, with no reload in the Log; and an edit gives
+the same image as reloading the layer.
+
+**Order of work:**
+
+1. Rray: keep the scene layer and the path index; `apply` for lights and
+   settings (smallest, proves the plumbing). Imago takes those live.
+2. Transforms (top-level rebuild), visibility.
+3. Points, point keys, primvars (BLAS rebuild).
+4. Shader attributes (material recompile).
+5. Measure on the Spring shot; decide whether 4b is worth doing.
+
+**Decisions to take:**
+
+- Keep the scene layer in memory always, or only for interactive sessions
+  (the GUI, Imago), not for `rray` writing a file? (Proposed: interactive
+  only.)
+- Top-level rebuild or refit after a transform? (Proposed: rebuild first,
+  refit only if measured slow.)
+- 4b: decide after measuring 4a.
 
 ### 5. The preview renderer by default
 
@@ -166,8 +237,9 @@ standalone renderer. In order:
    - Bump maps: MaterialX `bump` and `heighttonormal`.
 
    Also: caustics off only after a diffuse bounce (a metal's
-   interreflections were black). Left: far clipping; light linking, a step
-   of its own.
+   interreflections were black). Light linking (Rray 0.3.6): the Light
+   Linker's `lightLink` and `shadowLink` collections, the dome's too. Left:
+   far clipping.
 2. **Progressive sampling.** Done, as Arnold's IPR: no fast preview; a quick
    pass with the full integrator at 1 sample, smaller while slow (half to a
    sixteenth), skipped once the full size is quick enough; then passes of 1,
