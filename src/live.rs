@@ -181,6 +181,16 @@ pub fn session_for<'a>(
     Ok(slot.insert(live))
 }
 
+/// The Viewer's render started again with its renderer: the scene written
+/// and loaded anew, rendered from the start.
+pub fn restart_viewer() {
+    with(|s| {
+        if let Some(s) = s.as_mut().filter(|s| s.through.is_some()) {
+            s.stop();
+        }
+    });
+}
+
 /// The Viewer rendering or not; off, its render stops.
 pub fn set_in_viewer(on: bool) {
     if IN_VIEWER.swap(on, Ordering::Relaxed) && !on {

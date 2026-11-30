@@ -968,7 +968,9 @@ pub(crate) fn draw_ui(
                             if ui.radio(!rendered, "Viewport").on_hover_text("The scene drawn by Imago's viewport (wgpu: Metal on macOS, Vulkan or DirectX 12 elsewhere), as you work").clicked() { crate::live::set_in_viewer(false); ui.close(); }
                             let why = crate::live::why_not("arnold");
                             if ui.add_enabled(why.is_none(), egui::RadioButton::new(rendered && with != "rray", "Arnold")).on_hover_text("Rendered live (IPR) through the Viewer's camera, each change and move sent to Arnold").on_disabled_hover_text(format!("Arnold does not render in Imago here: {}", why.unwrap_or_default())).clicked() { crate::live::set_viewer_renderer("arnold"); crate::live::set_in_viewer(true); ui.close(); }
-                            if ui.radio(rendered && with == "rray", "Rray").on_hover_text("Rendered live through the Viewer's camera by Rray, built into Imago: a quick preview, then the full render. Without Render Settings in the scene, the Viewport Render Settings of File > Settings > Renderers").clicked() { crate::live::set_viewer_renderer("rray"); crate::live::set_in_viewer(true); ui.close(); }
+                            if ui.radio(rendered && with == "rray", "Rray").on_hover_text("Rendered live through the Viewer's camera by Rray, built into Imago: a quick pass while moving, then the full render, in passes when Progressive is on. Without Render Settings in the scene, the Viewport Render Settings of File > Settings > Renderers").clicked() { crate::live::set_viewer_renderer("rray"); crate::live::set_in_viewer(true); ui.close(); }
+                            ui.separator();
+                            if ui.add_enabled(rendered, egui::Button::new("Restart IPR")).on_hover_text("Render again from the start with the same renderer: the scene written and loaded anew").on_disabled_hover_text("Nothing renders in the Viewer").clicked() { crate::live::restart_viewer(); ui.close(); }
                         }).response.on_hover_text("Draw the scene, or render it with Arnold or Rray");
                     });
             });

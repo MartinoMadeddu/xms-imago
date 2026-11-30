@@ -12,9 +12,11 @@ version's heading when you tag it.
 
 - Rray: depth of field from the camera's f-stop and focus distance, the
   near clipping plane, and bump maps (MaterialX `bump`, `heighttonormal`).
-- Rray renders interactively in passes: after the quick preview, the whole
-  frame at 1 sample, then 2, 4, 8 … up to the settings' samples, each shown
-  as it ends. Big scenes show a noisy frame early, not one bucket at a time.
+- Rray renders interactively as Arnold's IPR: a quick pass at 1 sample with
+  the full lighting (smaller while slow, skipped once quick enough), then
+  passes of 2, 4, 8 … samples, each in big buckets from the centre over the
+  last image. Progressive in Rray's Render Settings, on; off: buckets.
+- Restart IPR in the Viewer's renderer menu: renders again from the start.
 - Rray: Motion Blur and Depth of Field in Render Settings, on by default; off
   renders an instant, or every camera sharp.
 - Rray: Default Light in Render Settings, on by default. Rray's sun and sky

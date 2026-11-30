@@ -3,11 +3,13 @@
 //! rendered on a `rayon` pool of its own, its image into Imago's `Pixels`.
 //!
 //! Step 1 of `docs/rray.md`: every edit loads the layer again (nothing is
-//! applied live). Interactive renders follow rray-gui: a quick preview first
-//! (a quarter of the size, 1 sample, the fast integrator, no bounces), then
-//! the full render over it in passes of more samples each (1, 2, 4, … the
-//! settings' samples), the whole frame each pass. A render that is not
-//! interactive goes in buckets.
+//! applied live). Interactive renders, as Arnold's: a quick pass first, the
+//! full render at 1 sample but smaller while that is slow (a heavy scene, the
+//! camera moving), skipped when the full size is quick enough; then, with
+//! Progressive on (`rray:progressive`), passes of more samples each (1, 2, 4,
+//! … the settings' samples), each pass in big spiral buckets from the centre
+//! over the last image. Progressive off, or a render that is not interactive:
+//! buckets at full samples.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -25,17 +27,21 @@ use xms_render::{Change, Edit, Event, Pixels, Renderer};
 const BEAUTY: &str = "RGBA";
 /// The size without RenderSettings saying.
 const SIZE: (usize, usize) = (1280, 720);
-/// The preview's size, of the render's: a quarter, smaller while previews
-/// take long (a heavy scene, the camera moving), down to a sixteenth.
-const PREVIEW: f32 = 0.25;
-const PREVIEW_SMALLEST: f32 = 1.0 / 16.0;
-/// A preview should take about this long, to keep up with the camera.
-const PREVIEW_MS: f32 = 60.0;
+/// The quick pass's size, of the render's: half to start, smaller while it
+/// takes long, down to a sixteenth; at full size it is skipped (the final
+/// render's first pass is as quick).
+const QUICK: f32 = 0.5;
+const QUICK_SMALLEST: f32 = 1.0 / 16.0;
+/// A quick pass should take about this long, to keep up with the camera.
+const QUICK_MS: f32 = 60.0;
+/// Progressive passes' buckets: big, so a pass shows in few pieces.
+const PROGRESSIVE_BUCKET: usize = 64;
 
 /// What is rendering.
 #[derive(Clone, Copy, PartialEq)]
 enum Stage {
-    Preview,
+    /// 1 sample, smaller while moving.
+    Quick,
     Final,
 }
 
@@ -53,19 +59,23 @@ pub struct Rray {
     generation: Arc<AtomicU64>,
     progress: Arc<AtomicUsize>,
     running: Option<Running>,
-    /// The preview's image, under the final render while it fills in.
+    /// The last image shown, under the next render while it fills in.
     under: Option<(usize, usize, Vec<f32>)>,
     events: Vec<Event>,
     started: Instant,
     /// The Viewer's view, in place of the stage's camera, and its size.
     through: Option<xms_render::View>,
-    /// A render asked for while a preview renders: a preview never cancels
-    /// another (as rray-gui), the newest starts when it finishes.
+    /// A render asked for while a quick pass renders: a quick pass never
+    /// cancels another (as rray-gui), the newest starts when it finishes.
     pending: bool,
-    /// The preview's scale now (`PREVIEW` down to `PREVIEW_SMALLEST`).
+    /// The quick pass's scale now (`QUICK_SMALLEST` up to 1: skipped).
     scale: f32,
-    /// Interactive: the final render in passes, not buckets.
+    /// Interactive.
+    ipr: bool,
+    /// The final render in passes, not buckets (interactive, Progressive on).
     progressive: bool,
+    /// This render has a quick pass.
+    quick: bool,
     /// Passes of the final render shown so far.
     passes: usize,
 }
@@ -98,8 +108,10 @@ impl Rray {
             started: Instant::now(),
             through: None,
             pending: false,
-            scale: PREVIEW,
+            scale: QUICK,
+            ipr: false,
             progressive: false,
+            quick: false,
             passes: 0,
         })
     }
@@ -161,17 +173,23 @@ impl Rray {
         let session = self.session.clone().ok_or("Nothing is loaded")?;
         let (w, h) = self.size;
         let (width, height) = match stage {
-            Stage::Preview => (
+            Stage::Quick => (
                 ((w as f32 * self.scale).round() as usize).max(1),
                 ((h as f32 * self.scale).round() as usize).max(1),
             ),
             Stage::Final => (w, h),
         };
         let mut settings = Self::settings(&session);
-        let fast = stage == Stage::Preview;
-        if fast {
+        let quick = stage == Stage::Quick;
+        if quick {
             settings.spp = 1;
         }
+        let progressive = stage == Stage::Final && self.progressive;
+        let bucket = if progressive {
+            PROGRESSIVE_BUCKET.max(settings.bucket_size as usize)
+        } else {
+            settings.bucket_size as usize
+        };
         let (view, view_close) = match &self.through {
             Some(v) => (Self::viewer_view(v, width, height), None),
             None => Self::view(&session, width, height, settings.motion_blur),
@@ -181,7 +199,7 @@ impl Rray {
         let image = Arc::new(ProgressImage::new(
             width,
             height,
-            settings.bucket_size as usize,
+            bucket,
             if stage == Stage::Final { underlay } else { None },
             self.pool.current_num_threads(),
             raw,
@@ -200,10 +218,11 @@ impl Rray {
             scene: session.scene.clone(),
             env: session.env.clone(),
             lights: session.lights.clone(),
-            preview: fast,
-            fast,
+            // The quick pass: by scanline, the full integrator
+            preview: quick,
+            fast: false,
             buckets: (stage == Stage::Final).then(|| image.clone()),
-            progressive: stage == Stage::Final && self.progressive,
+            progressive,
         };
         self.passes = 0;
         let (pool, current, progress) = (self.pool.clone(), self.generation.clone(), self.progress.clone());
@@ -216,11 +235,23 @@ impl Rray {
         Ok(())
     }
 
-    /// Passes an interactive render makes: the preview, then the final
-    /// render's (1, 2, 4, … samples).
+    /// Passes this render makes: the quick one, if any, then the final
+    /// render's (1, 2, 4, … samples when progressive, else one).
     fn total_passes(&self) -> usize {
         let spp = self.session.as_ref().map_or(1, |s| Self::settings(s).spp);
-        1 + render::pass_targets(spp).len()
+        let finals = if self.progressive { render::pass_targets(spp).len() } else { 1 };
+        self.quick as usize + finals
+    }
+
+    /// The image shown now, to go under the next render.
+    fn keep_shown(&mut self) {
+        if let Some(r) = &self.running {
+            if r.stage == Stage::Final {
+                if let Ok(px) = r.image.linear.lock() {
+                    self.under = Some((r.image.width, r.image.height, px.clone()));
+                }
+            }
+        }
     }
 
     /// `linear` (`width` by `height`, RGBA) into the beauty, scaled to the
@@ -241,7 +272,11 @@ impl Rray {
 
 impl Renderer for Rray {
     fn load(&mut self, layer: &Path, frame: f64) -> Result<Vec<PathBuf>, String> {
+        // An edit loads again: the image shown stays under the next render.
+        self.keep_shown();
+        let under = self.under.take();
         self.stop();
+        self.under = under;
         let t = Instant::now();
         let options = SessionOptions {
             time: Some(frame),
@@ -272,7 +307,6 @@ impl Renderer for Rray {
             .map(|[w, h]| (w as usize, h as usize))
             .unwrap_or(SIZE);
         self.session = Some(Arc::new(session));
-        self.under = None;
         if let Some(v) = &self.through {
             self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
         }
@@ -284,17 +318,22 @@ impl Renderer for Rray {
     }
 
     fn render(&mut self, progressive: bool) -> Result<(), String> {
-        // Moving the camera: the preview in flight finishes, shown, then the
-        // newest view's starts; the image never goes black.
-        if progressive && self.running.as_ref().is_some_and(|r| r.stage == Stage::Preview) {
+        // Moving the camera: the quick pass in flight finishes, shown, then
+        // the newest view's starts; the image never goes black.
+        if progressive && self.running.as_ref().is_some_and(|r| r.stage == Stage::Quick) {
             self.pending = true;
             return Ok(());
         }
+        // A final render cut short: what it showed stays under the next.
+        self.keep_shown();
+        let under = self.under.take();
         self.stop();
+        self.under = under;
         self.started = Instant::now();
-        self.under = None;
-        self.progressive = progressive;
-        self.start(if progressive { Stage::Preview } else { Stage::Final })
+        self.ipr = progressive;
+        self.progressive = progressive && self.session.as_ref().is_some_and(|s| Self::settings(s).progressive);
+        self.quick = progressive && self.scale < 1.0;
+        self.start(if self.quick { Stage::Quick } else { Stage::Final })
     }
 
     fn live(&self, change: &Change) -> bool {
@@ -329,10 +368,18 @@ impl Renderer for Rray {
             // Each pass done (the last one is told when it finishes)
             let done = self.progress.load(Ordering::Relaxed);
             let total = self.total_passes();
-            if self.progressive && done > self.passes && done < total - 1 {
+            let index = (self.quick as usize + done).saturating_sub(1);
+            if self.progressive && done > self.passes && index < total - 1 {
+                // No quick pass: the first pass shows how quick 1 sample is
+                if self.passes == 0 && !self.quick {
+                    let ms = self.started.elapsed().as_secs_f32() * 1000.0;
+                    if ms > QUICK_MS * 1.5 {
+                        self.scale = QUICK;
+                    }
+                }
                 self.passes = done;
                 self.events.push(Event::Pass {
-                    index: done as u32,
+                    index: index as u32,
                     total: total as u32,
                 });
             }
@@ -343,13 +390,14 @@ impl Renderer for Rray {
                     Ok(Some(out)) => {
                         self.show(out.width, out.height, &out.linear);
                         match r.stage {
-                            Stage::Preview => {
-                                // Smaller when it was slow, back up when quick.
+                            Stage::Quick => {
+                                // Smaller when it was slow, back up when quick, up
+                                // to the full size (no quick pass then).
                                 let ms = out.elapsed.as_secs_f32() * 1000.0;
-                                if ms > PREVIEW_MS * 1.5 {
-                                    self.scale = (self.scale * 0.5).max(PREVIEW_SMALLEST);
-                                } else if ms < PREVIEW_MS * 0.4 {
-                                    self.scale = (self.scale * 2.0).min(PREVIEW);
+                                if ms > QUICK_MS * 1.5 {
+                                    self.scale = (self.scale * 0.5).max(QUICK_SMALLEST);
+                                } else if ms < QUICK_MS * 0.4 {
+                                    self.scale = (self.scale * 2.0).min(1.0);
                                 }
                                 self.events.push(Event::Pass {
                                     index: 0,
@@ -358,7 +406,7 @@ impl Renderer for Rray {
                                 self.under = Some((out.width, out.height, out.linear));
                                 let next = if std::mem::take(&mut self.pending) {
                                     self.under = None;
-                                    Stage::Preview
+                                    Stage::Quick
                                 } else {
                                     Stage::Final
                                 };
@@ -409,7 +457,7 @@ mod tests {
     use std::time::Duration;
     use xms_render::Live;
 
-    /// A layer Imago ships rendered through the live interface: a preview,
+    /// A layer Imago ships rendered through the live interface: a quick pass,
     /// then the final render in passes, its beauty not black.
     #[test]
     fn a_layer_renders_through_the_interface() {
@@ -418,7 +466,7 @@ mod tests {
         live.load(layer, 1.0, true, None);
         let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
         assert!(events.iter().any(|e| matches!(e, Event::Loaded { .. })), "{events:?}");
-        // The preview, then the final render's passes (16 samples: 1, 2, 4, 8,
+        // The quick pass, then the final render's passes (16 samples: 1, 2, 4, 8,
         // 16), told in order, the last when it finishes
         let passes: Vec<(u32, u32)> = events
             .iter()

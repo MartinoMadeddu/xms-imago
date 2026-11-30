@@ -484,9 +484,9 @@ bucket; Stop stops it. Another renderer (Karma) runs the command line.
   > Renderers) are used. One render for both panes: Render in the Image
   Viewer takes it back to the layer's camera, and Stop stops either.
 - **Rray** is built into Imago, nothing to install. In the Viewer it shows a
-  quick preview first (a quarter of the size or smaller, 1 sample), then the
-  full render filling in over it; moving the camera never cancels a preview,
-  so the image follows. Other edits load the scene again for now: Rray
+  quick pass first (1 sample, smaller while slow), then the full render in
+  passes of more samples, each in buckets from the centre over the last
+  image; moving the camera never cancels a quick pass, so the image follows. Other edits load the scene again for now: Rray
   native edits are next, see [Rray](rray.md). Rray also renders outside
   Imago with its own command line and viewer:
   [github.com/MartinoMadeddu/rust-rray](https://github.com/MartinoMadeddu/rust-rray).

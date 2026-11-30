@@ -166,10 +166,15 @@ standalone renderer (it will be merged into Rray's `main`). In order:
    Also: caustics off only after a diffuse bounce (a metal's
    interreflections were black). Left: far clipping; light linking, a step
    of its own.
-2. **Progressive sampling.** Done: interactive renders, after the preview,
-   render the whole frame in passes (1, 2, 4, … the settings' samples),
-   each shown as it ends; the same image as buckets at the end. Renders that
-   are not interactive keep buckets. Adaptive sampling: later, apart.
+2. **Progressive sampling.** Done, as Arnold's IPR: no fast preview; a quick
+   pass with the full integrator at 1 sample, smaller while slow (half to a
+   sixteenth), skipped once the full size is quick enough; then passes of 1,
+   2, 4, … samples, each in 64-pixel spiral buckets from the centre over the
+   last image (moving, the centre updates first, nothing goes black). The
+   **Progressive** setting (`rray:progressive`, on) turns it off: buckets at
+   full samples. Renders that are not interactive keep buckets. **Restart
+   IPR** in the Viewer's renderer menu renders again from the start.
+   Adaptive sampling: later, apart.
    Also: motion blur found when the Render Settings name no camera (the
    stage's one camera, as Imago does), and Motion Blur and Depth of Field
    switches (`rray:motionBlur`, `rray:depthOfField`).
