@@ -487,9 +487,9 @@ bucket; Stop stops it. Another renderer (Karma) runs the command line.
   quick pass first (1 sample, smaller while slow), then the full render in
   passes of more samples, each in buckets from the centre over the last
   image; moving the camera never cancels a quick pass, so the image follows.
-  In IPR, transforms, visibility, lights and Render Settings are applied in
-  memory, as Arnold's; points, primvars and shaders still load the scene
-  again. Other edits load the scene again for now: Rray
+  In IPR, transforms, visibility, lights, Render Settings, meshes' points
+  and primvars and shader values are applied in memory, as Arnold's; a
+  change of structure (a prim added, a connection) loads the scene again. Other edits load the scene again for now: Rray
   native edits are next, see [Rray](rray.md). Rray also renders outside
   Imago with its own command line and viewer:
   [github.com/MartinoMadeddu/rust-rray](https://github.com/MartinoMadeddu/rust-rray).

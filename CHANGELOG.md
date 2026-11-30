@@ -13,6 +13,8 @@ version's heading when you tag it.
 - Rray in IPR takes edits in memory, as Arnold does: moving, hiding or
   showing objects, lights' attributes and the Render Settings no longer
   load the scene again; only Rray's top-level BVH or its lights are rebuilt.
+  Deformers (points, primvars) rebuild only that mesh; a shader's values
+  recompile only that material.
 
 ## [0.5.6] - 2026-11-30
 

@@ -347,14 +347,13 @@ impl Renderer for Rray {
 
     fn live(&self, change: &Change) -> bool {
         // The Viewer's view always; in IPR (the scene kept) transforms,
-        // visibility, lights' attributes and the Render Settings too. The
-        // rest loads the layer again.
+        // visibility, lights' and shaders' attributes, the Render Settings,
+        // meshes' points, point keys and primvars too. Structure and another
+        // frame load the layer again.
         match change {
             Change::View(_) => true,
-            Change::Transform(_) | Change::Visible(_) | Change::Attributes(_) | Change::Settings(_) => {
-                self.session.as_ref().is_some_and(|s| s.is_live())
-            }
-            _ => false,
+            Change::Structure | Change::Frame(_) => false,
+            _ => self.session.as_ref().is_some_and(|s| s.is_live()),
         }
     }
 
@@ -505,6 +504,28 @@ fn live_edit(path: &str, change: &Change) -> Option<rray_usd::LiveEdit> {
         Change::Visible(v) => LiveEdit::Visible { path: path.to_string(), visible: *v },
         Change::Attributes(a) => LiveEdit::Attributes { path: path.to_string(), values: values(a) },
         Change::Settings(a) => LiveEdit::Settings(values(a)),
+        Change::Points(p) => LiveEdit::Points { path: path.to_string(), points: p.clone() },
+        Change::PointKeys { keys, .. } => LiveEdit::PointKeys { path: path.to_string(), keys: keys.clone() },
+        Change::Primvars(list) => LiveEdit::Primvars {
+            path: path.to_string(),
+            primvars: list
+                .iter()
+                .map(|p| rray_usd::LivePrimvar {
+                    name: p.name.clone(),
+                    interpolation: match p.per {
+                        xms_render::Per::Point => rray_usd::LiveInterp::Vertex,
+                        xms_render::Per::Face => rray_usd::LiveInterp::Uniform,
+                        xms_render::Per::Corner => rray_usd::LiveInterp::FaceVarying,
+                    },
+                    values: match &p.values {
+                        xms_render::Values::Int(v) => rray_usd::LiveValues::Int(v.clone()),
+                        xms_render::Values::Float(v) => rray_usd::LiveValues::Float(v.clone()),
+                        xms_render::Values::Vec2(v) => rray_usd::LiveValues::Float2(v.clone()),
+                        xms_render::Values::Vec3(v) => rray_usd::LiveValues::Float3(v.clone()),
+                    },
+                })
+                .collect(),
+        },
         _ => return None,
     })
 }

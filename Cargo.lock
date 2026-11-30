@@ -2924,12 +2924,12 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 [[package]]
 name = "rray-color"
 version = "0.3.6"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#c08eff230bc2dd327f20277cc55cdcfafd8ed8ff"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#10cf11b1c9b25b14f8a08081b40d016395e593a6"
 
 [[package]]
 name = "rray-mtlx"
 version = "0.3.6"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#c08eff230bc2dd327f20277cc55cdcfafd8ed8ff"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#10cf11b1c9b25b14f8a08081b40d016395e593a6"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2939,7 +2939,7 @@ dependencies = [
 [[package]]
 name = "rray-render"
 version = "0.3.6"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#c08eff230bc2dd327f20277cc55cdcfafd8ed8ff"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#10cf11b1c9b25b14f8a08081b40d016395e593a6"
 dependencies = [
  "bvh",
  "exr",
@@ -2957,17 +2957,17 @@ dependencies = [
 [[package]]
 name = "rray-scene"
 version = "0.3.6"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#c08eff230bc2dd327f20277cc55cdcfafd8ed8ff"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#10cf11b1c9b25b14f8a08081b40d016395e593a6"
 
 [[package]]
 name = "rray-shade"
 version = "0.3.6"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#c08eff230bc2dd327f20277cc55cdcfafd8ed8ff"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#10cf11b1c9b25b14f8a08081b40d016395e593a6"
 
 [[package]]
 name = "rray-usd"
 version = "0.3.6"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#c08eff230bc2dd327f20277cc55cdcfafd8ed8ff"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#10cf11b1c9b25b14f8a08081b40d016395e593a6"
 dependencies = [
  "nalgebra",
  "openusd 0.8.0",

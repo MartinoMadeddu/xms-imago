@@ -208,8 +208,11 @@ after a transform; refit only if measured slow.
 2. Done: transforms (objects moved, top level rebuilt; lights, cameras),
    visibility. Instances, prims under instancers, prims moving during the
    shutter: loaded again.
-3. Points, point keys, primvars (BLAS rebuild).
-4. Shader attributes (material recompile).
+3. Done: points, point keys, primvars (that mesh built again from the
+   scene layer, its BLASes replaced). Also takes the edits a light load
+   sends for deformed file prims, so that load stays light.
+4. Done: shader input values (that material compiled again, textures
+   reused). A connection or a new input loads again.
 5. Measure on the Spring shot; decide whether 4b is worth doing.
 
 **Decisions to take:**
