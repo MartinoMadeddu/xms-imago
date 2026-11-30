@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+
+- Rray in IPR: a light from a file loaded the scene again (seconds) when
+  its Intensity, Exposure or Colour changed. Now only its attributes, as
+  when it moves.
+
 ## [0.5.7] - 2026-11-30
 
 ### Added

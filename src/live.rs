@@ -858,7 +858,13 @@ fn prim_changes(b: &Prim, p: &Prim, axes: Mat4) -> Option<Vec<Edit>> {
         return None;
     }
     if !Arc::ptr_eq(&b.props, &p.props) && b.props != p.props {
-        edit(Change::Visible(visible_only(&b.props, &p.props)?));
+        // A file's light: its values set are in its properties too (as its
+        // attributes, below).
+        let light = |n: &str| [&b.light, &p.light].iter().any(|l| l.as_deref().is_some_and(|l| l.values.contains_key(n)));
+        let visible = visible_only(&b.props, &p.props, light)?;
+        if b.props.get("visibility") != p.props.get("visibility") {
+            edit(Change::Visible(visible));
+        }
     }
     if !same(&b.light, &p.light) {
         let (l, m) = (b.light.as_deref()?, p.light.as_deref()?);
@@ -1126,11 +1132,12 @@ fn keyed(edits: Vec<Edit>, motion: &[(f64, Vec<Prim>)], frame: f64) -> Vec<Edit>
 fn visible_only(
     before: &std::collections::BTreeMap<String, Prop>,
     now: &std::collections::BTreeMap<String, Prop>,
+    elsewhere: impl Fn(&str) -> bool,
 ) -> Option<bool> {
     let names: BTreeSet<&String> = before.keys().chain(now.keys()).collect();
     if names
         .iter()
-        .any(|n| *n != "visibility" && before.get(*n) != now.get(*n))
+        .any(|n| *n != "visibility" && !elsewhere(n) && before.get(*n) != now.get(*n))
     {
         return None;
     }
@@ -1515,8 +1522,26 @@ mod tests {
         let mut b = std::collections::BTreeMap::new();
         let mut n = b.clone();
         n.insert("visibility".to_string(), Prop::Token("invisible".into()));
-        assert_eq!(visible_only(&b, &n), Some(false));
+        assert_eq!(visible_only(&b, &n, |_| false), Some(false));
         b.insert("kind".to_string(), Prop::Token("component".into()));
-        assert_eq!(visible_only(&b, &n), None);
+        assert_eq!(visible_only(&b, &n, |_| false), None);
+    }
+
+    /// A file's light: its value set is in its properties too, still only an
+    /// attribute (it was a load: seconds on a big scene).
+    #[test]
+    fn a_file_s_light_changed_is_its_attributes() {
+        let before = vec![light("/lights/key", 1.0)];
+        let mut now = vec![light("/lights/key", 4.0)];
+        let mut props = (*now[0].props).clone();
+        props.insert("inputs:intensity".to_string(), Prop::Float(4.0));
+        now[0].props = Arc::new(props);
+        assert_eq!(
+            changes(&before, &now, Mat4::IDENTITY),
+            vec![Edit {
+                path: "/lights/key".into(),
+                change: Change::Attributes(vec![("inputs:intensity".into(), Value::Float(4.0))]),
+            }]
+        );
     }
 }

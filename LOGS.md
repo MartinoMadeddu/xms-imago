@@ -1006,3 +1006,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: Viewer: light bulb button while rendering draws the lights over the render (off by default). (Martino)
 - 30/11/2026: Lights button always in the Viewer (on by default); Main Parameters in the Selection Tool bar (lights, cameras); Edit Session renamed Interactive Edit Session; Edit Primitive panel scan kept between frames. (Martino)
 - 30/11/2026: Release 0.5.7. (Martino)
+- 30/11/2026: Rray IPR: a file's light values changed no longer load the scene again (taken as attributes). (Martino)
