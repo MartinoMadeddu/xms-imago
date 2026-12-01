@@ -8,6 +8,26 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+
+- The website is the documentation, as a DCC's help: the contents down the
+  left as a tree in parts (Getting started, Interface, Scene and USD,
+  Modelling, Procedural: ICE, Animation and characters, Look development and
+  rendering, Reference, For developers, Release notes), where the page is
+  above it, a search over every page. The magazine page is gone; the
+  downloads are on Download and install.
+
+### Added
+
+- Node reference: a page for every operator of the Add menu (118) and every
+  ICE node (95), with its inputs, outputs and every parameter by tab and
+  group, its type, default and tooltip, and the choices it is shown after.
+  Made from the program: a test draws every panel and fails when
+  `docs/reference/` no longer matches.
+- Pages: Welcome, Download and install, Menus (every item), Keyboard and
+  mouse (every key), Command line and environment (options, environment
+  variables, the settings folder's files).
+
 ## [0.5.8] - 2026-11-30
 
 ### Fixed

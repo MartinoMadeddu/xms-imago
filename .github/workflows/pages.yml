@@ -1,8 +1,9 @@
-# Publishes the website in site/ to GitHub Pages.
+# Publishes the website, the documentation made from the repository's
+# Markdown (site/build.sh, crates/xms-docs), to GitHub Pages.
 #
 # One-time setup on GitHub: Settings > Pages > Source: "GitHub Actions".
-# After that, every push to main that touches the site, the screenshots or
-# the artwork republishes it.
+# After that, every push to main that touches the documentation, its maker,
+# the node reference or the artwork republishes it.
 
 name: Website
 
@@ -11,8 +12,15 @@ on:
     branches: [main]
     paths:
       - "site/**"
-      - "docs/*.png"
-      - "assets/**"
+      - "docs/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "ARCHITECTURE.md"
+      - "DESIGN_PHILOSOPHY.md"
+      - "XMS_CORE_OPS_SPEC.md"
+      - "crates/xms-docs/**"
+      - "assets/icon.png"
+      - "assets/splash.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -34,6 +42,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
       - name: Assemble
         run: sh site/build.sh _site
       - uses: actions/configure-pages@v5

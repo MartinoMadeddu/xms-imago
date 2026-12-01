@@ -1,5 +1,7 @@
-//! `cargo run -p xms-docs [-- <folder>]`: the documentation as HTML pages in
-//! `<folder>` (`docs/html` by default), made from the repository's Markdown.
+//! `cargo run -p xms-docs [-- [--standalone] <folder>]`: the documentation as
+//! HTML pages in `<folder>` (`docs/html` by default), made from the
+//! repository's Markdown. `--standalone` copies every image beside the pages,
+//! for the website.
 //! Says what did not lead anywhere (the test
 //! `the_repositorys_documentation_builds_with_every_link_found` fails on it).
 
@@ -12,11 +14,19 @@ fn main() {
         );
         std::process::exit(2);
     };
-    let out = std::env::args()
-        .nth(1)
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let standalone = args.iter().any(|a| a == "--standalone");
+    let out = args
+        .iter()
+        .find(|a| !a.starts_with("--"))
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| root.join("docs/html"));
-    match xms_docs::build(&root, &out) {
+    let made = if standalone {
+        xms_docs::build_standalone(&root, &out)
+    } else {
+        xms_docs::build(&root, &out)
+    };
+    match made {
         Ok(built) => {
             for p in &built.problems {
                 eprintln!("{p}");

@@ -107,7 +107,7 @@ Timeline, History and Image Viewer.
   operator's handles, about its Pivot, writing into it. Several: each prim
   whose operator holds its transform moves in that operator, the rest in
   the Interactive Edit Session. Up to 256 prims. See
-  [Interactive Edit Session](usd.md#edit-session).
+  [Interactive Edit Session](usd.md#interactive-edit-session).
 
   The handles follow the Selection bar's **Global** (the world's axes) or
   **Local** (the prim's own, turned with it); Scale is always along the
@@ -227,19 +227,24 @@ inputs and outputs take, not only its first.
 | Add menu | Nodes |
 |---|---|
 | Create | Cube, Sphere, Grid, Camera, Test Clip |
-| Placeholder | Placeholder: a stand-in with named inputs and outputs, passing them through, and a description of the node to build |
-| Organise | Set Variable, Pass Through, Compound Input, Compound Output, and making a [compound](compounds.md) |
-| File | Load USD, Write USD, Layer Break, Load FBX, Load FBX Folder, Write FBX |
-| Modify | Transform, Edit Poly, Normals, Tangents, Merge, ICE |
-| Primitives | Pick Primitives, Prune Primitives, Set Attribute, Edit Primitive, Reparent, Rename, Duplicate, Delete Attribute, Rename Attribute, Unpack |
+| Placeholder | Placeholder |
+| Organise | Set Variable, Pass Through, Compound Input, Compound Output, and Make Compound (see [Compounds](compounds.md)) |
+| File | Load USD, Write USD, Layer Break, Load Image, Load VDB, Load FBX, Load FBX Folder, Write FBX |
+| Image | Image Merge, Colour Correct, Shuffle, Delete Channels, Constant, Crop, Reformat, Transform 2D, Blur, Premultiply, Unpremultiply, Write Image |
+| Modify | Transform, Edit Poly, Wrap, Normals, Tangents, Merge, ICreationEngine, ISnippet |
+| Primitives | Pick Primitives, Prune Primitives, Set Attribute, Edit Primitive, Interactive Edit Session, Reparent, Rename, Duplicate, Collection, Delete Attribute, Rename Attribute, Variant, Unpack |
 | Materials | Material, MaterialX, Material Binding |
-| Lights | Dome, Rect, Point, Sphere, Disk, Cylinder and Distant Light |
+| Lights | Dome Light, Rect Light, Point Light, Sphere Light, Disk Light, Cylinder Light, Distant Light, Light Linker |
+| Paint | Paint |
 | Render | Render Commons, Render Settings, Render Variables |
 | System Commands | Render Command |
 | UV | UV Unwrap, UV Transform, UV Edit |
 | Animation | Local Animation, Merge Animation, Rename Joints, Trim, Retime, Set Timecode, Time Warp, Blend, Loop, Mirror, Smooth, In Place, Floor, Prune Joints |
 | Mocap | Split Characters, Characterize, Retarget, Reach, Human Limits, Capture, Skin, Auto T-Pose, Fix Pose, Proxy Skin, Body Collide |
-| Rigging | Build Skeleton, Hard Bind, Envelope, Range of Motion, Delta Mush, Bake Weights, Rigid Bind, Rigid Skin, Rig Proxy |
+| Rigging | Spine Guide, Neck Guide, Arm Guide, Hand Guide, Leg Guide, Animal Leg Guide, Chain Guide, Body Guide, Hinge Guide, Rotor Guide, Piston Guide, Wheel Guide, Gear Guide, Tread Guide, Build Skeleton, Hard Bind, Envelope, Range of Motion, Delta Mush, Bake Weights, Rigid Bind, Rigid Skin, Rig Proxy |
+
+Each is in the [Node reference](reference/nodes.json), with its inputs,
+outputs and parameters.
 
 ### Data type colours
 

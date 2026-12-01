@@ -523,6 +523,11 @@ pub fn renderer_rows(ui: &mut egui::Ui, r: &mut RendererSettings, ctx: &Context,
 
     group(ui, "Renderer", Some("Whose settings: a definition file each (Arnold comes with Imago; more go in the renderers folder, Karma's among them), or Custom: settings you name"), |f| {
         f.row("Renderer", None, |ui| {
+            // For the documentation's reference: its options, each tried.
+            let labels: Vec<&str> = options.iter().map(|(_, l)| *l).collect();
+            if let Some(k) = super::form::recorded_pick(&labels, options.iter().position(|(k, _)| *k == r.renderer)) {
+                r.renderer = options[k].0.clone();
+            }
             let current = options.iter().find(|(k, _)| *k == r.renderer).map(|(_, l)| *l).unwrap_or(r.renderer.as_str()).to_string();
             egui::ComboBox::from_id_salt(("renderer", node.0)).width(ui.available_width() - 8.0).selected_text(current).show_ui_hold(ui, |ui| {
                 for (key, label) in &options {

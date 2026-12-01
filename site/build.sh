@@ -1,6 +1,7 @@
 #!/bin/sh
-# Assemble the website into a folder: the page, its fonts, the program's splash and
-# icon, and the screenshots from docs/. Run from the root of the repository:
+# Assemble the website into a folder: the documentation's pages, made from the
+# repository's Markdown and the node reference (crates/xms-docs), every image
+# beside them. Run from the root of the repository:
 #
 #     sh site/build.sh _site
 #
@@ -8,11 +9,8 @@
 set -e
 out="${1:-_site}"
 rm -rf "$out"
-mkdir -p "$out/shots"
-cp site/index.html "$out/"
-cp -r site/fonts site/ads "$out/"
-cp assets/splash.png assets/icon.png "$out/"
-cp docs/*.png "$out/shots/"
+cargo run --release -p xms-docs -- --standalone "$out"
+cp assets/splash.png "$out/"
 # No Jekyll processing: files are served as they are.
 touch "$out/.nojekyll"
 echo "site written to $out"

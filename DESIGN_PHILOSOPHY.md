@@ -20,7 +20,8 @@ delivered. Then:
 - With every change, update the pages in `docs/` that describe what changed.
   The README is the front page: what Imago is, one picture, its structure, how
   to get and build it, credits; everything else goes in `docs/`. The website
-  (`site/`) only when something on it is wrong.
+  is those pages, made by `site/build.sh`: nothing of its own to update.
+  `docs/README.md` is its contents: a new page goes there, in its part.
 - With every change, add a dated line to `LOGS.md` saying what changed, ending
   with who made it.
 - Before every change, read what Martino has pushed since the last one, and add
@@ -299,6 +300,11 @@ Viewer is almost always easier than typing a number for it.
 
 - Documentation states what the program does, measured where it can be. Every
   page has a "Not done yet" list.
+- The references are made from the program, not written beside it: a test
+  draws every operator's and every ICE node's panel, every tab and every
+  choice, and fails when `docs/reference/` no longer matches
+  (`XMS_DOCS_UPDATE=1` writes it again). A parameter's tooltip is its
+  documentation, so it says what the parameter does. (Simon)
 - Each feature comes with tests; each change says what was tested and what was
   not.
 - Every template is a regression test: what it puts out at its view flag is

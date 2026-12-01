@@ -134,9 +134,9 @@ standard AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)).
   when `$JOB` changes: a show pins its own definitions, and the farm renders
   with them.
 - **Yours, over those:** your **renderers folder**, `$XMS_RENDERERS`, else
-  `renderers` in Imago's config folder (`~/.config/xms/renderers` on Linux,
-  `~/Library/Application Support/xms/renderers` on macOS,
-  `%APPDATA%\xms\renderers` on Windows), read at launch and on **Reload**. A
+  `renderers` in Imago's config folder (`~/.config/xms/renderers` on Linux
+  and macOS, `%APPDATA%\xms\renderers` on Windows), read at launch and on
+  **Reload**. A
   file there replaces the built-in one of its name, or adds a renderer. One
   that does not read is listed in the panel, with why, and the built-in one is
   used.

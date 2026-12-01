@@ -6,3 +6,4 @@ description = "XMS | Imago's documentation as HTML pages to open in a browser, m
 
 [dependencies]
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde_json = "1"

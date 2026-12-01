@@ -1908,7 +1908,7 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
 
 /// Every node the add menu offers: its category, the node as it is made, and a
 /// line on what it does.
-fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
+pub(crate) fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
     use xms_ice::{Math, Value};
     let mut out = vec![
         ("Data Access", IceGraphNodeType::get("P"), "Read an attribute of the geometry: P (the points) or any other by name, in the graph's context or from another (a face reading its points). Wire an Index alone (element numbers: Near Points' Points) to read at those elements, Houdini's point(); an Index (a Face Index: Scatter on Surface's, Closest Point on Surface's, or stored) with its Param UV to read at that place instead, blended from the corners there, Houdini's primuv(); in the graph's space"),
@@ -2035,7 +2035,7 @@ struct Entry {
 }
 
 /// A node's name in the add menu: an example snippet by its example's.
-fn menu_label(t: &IceGraphNodeType) -> String {
+pub(crate) fn menu_label(t: &IceGraphNodeType) -> String {
     match t {
         IceGraphNodeType::Snippet { text, .. } => super::SNIPPET_EXAMPLES
             .iter()

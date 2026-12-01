@@ -5,6 +5,7 @@ mod compounds;
 mod core;
 mod curve_editor;
 mod docs;
+mod docs_reference;
 mod downloads;
 mod edits;
 mod eframe_app;

@@ -123,14 +123,15 @@ need. Without a licence, Arnold's images are watermarked.
 
 ## Get it
 
-- **Website:** [martinomadeddu.github.io/xms-imago](https://martinomadeddu.github.io/xms-imago/)
+- **Documentation and website:** [martinomadeddu.github.io/xms-imago](https://martinomadeddu.github.io/xms-imago/):
+  the user guide, and a page for every operator.
 - **Download:** binaries for Linux, macOS and Windows on the [Releases
   page](https://github.com/MartinoMadeddu/xms-imago/releases): the latest
   release (a version, for example 0.2.0), or the newest build of `main` (a
   pre-release, "Build N"). See [Builds and releases](docs/releases.md) and the
   [changelog](CHANGELOG.md).
-- **Documentation:** [docs/](docs/README.md), or **Help > Documentation** in
-  Imago.
+- **Offline:** the same pages as Markdown in [docs/](docs/README.md), or
+  **Help > Documentation** in Imago.
 
 ## How to build
 

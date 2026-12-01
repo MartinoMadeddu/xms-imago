@@ -171,7 +171,9 @@ pub fn group_with(
             ui.add_space(3.0);
             ui.spacing_mut().item_spacing.y = 4.0;
             let outer = PROBING.with(|p| std::mem::replace(&mut p.borrow_mut().group, Some(title.to_string())));
+            let recorded = record_group(title, hint);
             body(&mut Rows { ui, label_w });
+            record_group_end(recorded);
             PROBING.with(|p| p.borrow_mut().group = outer);
         });
     ui.add_space(GAP);
@@ -180,6 +182,7 @@ pub fn group_with(
 impl<'a> Rows<'a> {
     /// A row: the label, then whatever `value` draws in the value column.
     pub fn row<R>(&mut self, label: &str, hint: Option<&str>, value: impl FnOnce(&mut egui::Ui) -> R) -> R {
+        record_row(label, hint);
         let label_w = self.label_w;
         self.ui
             .horizontal(|ui| {
@@ -228,6 +231,12 @@ impl<'a> Rows<'a> {
         range: std::ops::RangeInclusive<f32>,
         unit: &str,
     ) -> egui::Response {
+        kind(|| {
+            (
+                format!("Number, {} to {}{unit}", range.start(), range.end()),
+                num(*v as f64),
+            )
+        });
         self.row(label, hint, |ui| {
             slider_look(ui);
             slider(ui, v, |v| egui::Slider::new(v, range).suffix(unit).max_decimals(3))
@@ -243,6 +252,12 @@ impl<'a> Rows<'a> {
         range: std::ops::RangeInclusive<u32>,
         unit: &str,
     ) -> egui::Response {
+        kind(|| {
+            (
+                format!("Whole number, {} to {}{unit}", range.start(), range.end()),
+                v.to_string(),
+            )
+        });
         self.row(label, hint, |ui| {
             slider_look(ui);
             slider(ui, v, |v| egui::Slider::new(v, range).suffix(unit))
@@ -251,6 +266,16 @@ impl<'a> Rows<'a> {
 
     /// A number with no fixed range, dragged or typed.
     pub fn drag(&mut self, label: &str, hint: Option<&str>, v: &mut f32, speed: f64, unit: &str) -> egui::Response {
+        kind(|| {
+            (
+                if unit.trim().is_empty() {
+                    "Number".into()
+                } else {
+                    format!("Number ({})", unit.trim())
+                },
+                num(*v as f64),
+            )
+        });
         self.row(label, hint, |ui| {
             let size = [ui.available_width(), ui.spacing().interact_size.y];
             number(ui, Some(size), v, |d| d.speed(speed).max_decimals(3).suffix(unit))
@@ -265,6 +290,12 @@ impl<'a> Rows<'a> {
         v: &mut u32,
         range: std::ops::RangeInclusive<u32>,
     ) -> egui::Response {
+        kind(|| {
+            (
+                format!("Whole number, {} to {}", range.start(), range.end()),
+                v.to_string(),
+            )
+        });
         self.row(label, hint, |ui| {
             let size = [ui.available_width(), ui.spacing().interact_size.y];
             number(ui, Some(size), v, |d| d.range(range).speed(0.1))
@@ -273,11 +304,27 @@ impl<'a> Rows<'a> {
 
     /// X, Y and Z side by side.
     pub fn xyz(&mut self, label: &str, hint: Option<&str>, v: &mut [f32; 3], speed: f64, unit: &str) -> bool {
+        kind(|| {
+            (
+                if unit.trim().is_empty() {
+                    "X, Y, Z".into()
+                } else {
+                    format!("X, Y, Z ({})", unit.trim())
+                },
+                v.iter().map(|x| num(*x as f64)).collect::<Vec<_>>().join(", "),
+            )
+        });
         self.row(label, hint, |ui| xyz_fields(ui, v, speed, unit))
     }
 
     /// Two values side by side: U and V. Alt held, dragging one moves both.
     pub fn uv(&mut self, label: &str, hint: Option<&str>, v: &mut [f32; 2], speed: f64) -> bool {
+        kind(|| {
+            (
+                "U, V".into(),
+                v.iter().map(|x| num(*x as f64)).collect::<Vec<_>>().join(", "),
+            )
+        });
         self.row(label, hint, |ui| {
             let before = *v;
             let changed = ui
@@ -298,6 +345,7 @@ impl<'a> Rows<'a> {
     }
 
     pub fn toggle(&mut self, label: &str, hint: Option<&str>, v: &mut bool) -> egui::Response {
+        kind(|| ("On or off".into(), if *v { "On" } else { "Off" }.into()));
         self.row(label, hint, |ui| check(ui, v))
     }
 
@@ -310,6 +358,16 @@ impl<'a> Rows<'a> {
         options: &[(T, &str)],
     ) -> bool {
         let id = self.ui.id().with(label);
+        kind(|| {
+            (
+                format!("One of: {}", options.iter().map(|o| o.1).collect::<Vec<_>>().join(", ")),
+                options
+                    .iter()
+                    .find(|o| o.0 == *v)
+                    .map(|o| o.1.to_string())
+                    .unwrap_or_default(),
+            )
+        });
         self.row(label, hint, |ui| choice_widget(ui, id, v, options))
     }
 
@@ -322,11 +380,22 @@ impl<'a> Rows<'a> {
         options: &[(T, &str)],
     ) -> bool {
         let id = self.ui.id().with(label);
+        kind(|| {
+            (
+                format!("One of: {}", options.iter().map(|o| o.1).collect::<Vec<_>>().join(", ")),
+                options
+                    .iter()
+                    .find(|o| o.0 == *v)
+                    .map(|o| o.1.to_string())
+                    .unwrap_or_default(),
+            )
+        });
         self.row(label, hint, |ui| choices_as(ui, id, v, options, true))
     }
 
     /// Text, changed on Enter or leaving the field (`typed`).
     pub fn text(&mut self, label: &str, hint: Option<&str>, v: &mut String, placeholder: &str) -> egui::Response {
+        kind(|| ("Text".into(), v.clone()));
         self.row(label, hint, |ui| {
             typed(ui, v, |ui, t| {
                 ui.field(
@@ -350,6 +419,7 @@ impl<'a> Rows<'a> {
         placeholder: &str,
         keep_frames: bool,
     ) -> egui::Response {
+        kind(|| ("Text, with variables".into(), v.clone()));
         let r = self.row(label, hint, |ui| {
             typed(ui, v, |ui, t| {
                 let r = ui.field(
@@ -377,6 +447,7 @@ impl<'a> Rows<'a> {
     /// A value that is shown, not edited.
     pub fn value(&mut self, label: &str, text: impl Into<String>) {
         let text = text.into();
+        kind(|| ("Shown, not edited".into(), String::new()));
         self.row(label, None, |ui| {
             ui.add(egui::Label::new(egui::RichText::new(text).color(ink::VALUE())).wrap())
         });
@@ -390,6 +461,7 @@ impl<'a> Rows<'a> {
 
     /// Buttons in the value column.
     pub fn buttons<R>(&mut self, label: &str, hint: Option<&str>, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+        kind(|| ("Buttons".into(), String::new()));
         self.row(label, hint, |ui| ui.horizontal_wrapped(add).inner)
     }
 }
@@ -439,6 +511,7 @@ pub fn typed(
     add: impl FnOnce(&mut egui::Ui, &mut String) -> egui::Response,
 ) -> egui::Response {
     let row = ui.next_auto_id();
+    fill(|| ("Text".into(), v.clone()));
     let key = row.with("typed");
     let draft: Option<String> = ui.data(|d| d.get_temp(key));
     let mut text = draft.clone().unwrap_or_else(|| v.clone());
@@ -506,6 +579,7 @@ pub fn tabs(
     labels: &[(&str, Option<&str>)],
     open: &mut usize,
 ) -> Vec<egui::Response> {
+    record_tabs(labels, open);
     if crate::theme::tabs_1995() {
         tabs_1995(ui, id, labels, open)
     } else {
@@ -723,6 +797,7 @@ fn tabs_1995(
 /// A checkbox whose box shows on the group's background in every theme.
 pub fn check(ui: &mut egui::Ui, v: &mut bool) -> egui::Response {
     let row = ui.next_auto_id();
+    fill(|| ("On or off".into(), if *v { "On" } else { "Off" }.into()));
     let w = &mut ui.visuals_mut().widgets;
     for s in [&mut w.inactive, &mut w.hovered] {
         s.bg_stroke = egui::Stroke::new(1.0, ink::LABEL());
@@ -846,6 +921,20 @@ fn choices_as<T: PartialEq + Clone + serde::Serialize>(
     dropdown: bool,
 ) -> bool {
     let row = ui.next_auto_id();
+    fill(|| {
+        (
+            format!("One of: {}", options.iter().map(|o| o.1).collect::<Vec<_>>().join(", ")),
+            options
+                .iter()
+                .find(|o| o.0 == *v)
+                .map(|o| o.1.to_string())
+                .unwrap_or_default(),
+        )
+    });
+    if let Some(k) = record_choice(options.len(), options.iter().position(|o| o.0 == *v)) {
+        *v = options[k].0.clone();
+        record_when(options[k].1);
+    }
     let chars: usize = options.iter().map(|o| o.1.len()).sum();
     let fits =
         !dropdown && options.len() <= 4 && (chars as f32) * 7.5 + options.len() as f32 * 18.0 < ui.available_width();
@@ -1143,6 +1232,7 @@ pub fn number<T: egui::emath::Numeric + Probed>(
     make: impl FnOnce(egui::DragValue<'_>) -> egui::DragValue<'_>,
 ) -> egui::Response {
     let row = ui.next_auto_id();
+    fill(|| ("Number".into(), num(v.get())));
     let orange = follows(row);
     let d = make(egui::DragValue::new(&mut *v)).update_while_editing(false);
     let mut r = if orange {
@@ -1184,6 +1274,7 @@ pub fn slider<T: egui::emath::Numeric + Probed>(
     make: impl FnOnce(&mut T) -> egui::Slider<'_>,
 ) -> egui::Response {
     let row = ui.next_auto_id();
+    fill(|| ("Number".into(), num(v.get())));
     let behind = follows(row).then(|| ui.painter().add(egui::Shape::Noop));
     let before = v.get();
     let mut r = ui.add(make(&mut *v).update_while_editing(false));
@@ -1444,4 +1535,238 @@ pub fn xform_group(ui: &mut egui::Ui, x: &mut crate::types::Xform, scales: bool,
     if reset {
         *x = crate::types::Xform { order: x.order, ..Default::default() };
     }
+}
+
+// ------------------------------------------------------------- recording
+
+/// A row a panel drew, recorded for the documentation's node reference
+/// (`crate::docs_reference`): the tabs open above it, its group, its label,
+/// its tooltip and what kind of value it holds.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Recorded {
+    pub tabs: Vec<String>,
+    pub group: String,
+    pub group_hint: String,
+    pub label: String,
+    pub hint: String,
+    pub kind: String,
+    /// What it held when recorded: a new operator's default.
+    pub value: String,
+    /// The choices it is shown after, when the panel shows it only then: each
+    /// one way to see it ("Mode: Reference").
+    pub when: Vec<String>,
+}
+
+/// The tabs a panel offers, recorded: their labels and tooltips.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct RecordedTabs {
+    pub above: Vec<String>,
+    pub tabs: Vec<(String, String)>,
+}
+
+#[derive(Default)]
+struct Recorder {
+    on: bool,
+    rows: Vec<Recorded>,
+    tab_sets: Vec<RecordedTabs>,
+    group: (String, String),
+    kind: Option<(String, String)>,
+    /// What to pick at each switch (a `tabs` call or a choice), in the order
+    /// they come, while recording (`None`: as it is); and for each, how many
+    /// it offered and which it showed first.
+    forced: Vec<Option<usize>>,
+    switches: Vec<(usize, usize)>,
+    open: Vec<String>,
+    when: Vec<String>,
+}
+
+thread_local! {
+    static RECORDER: std::cell::RefCell<Recorder> = std::cell::RefCell::new(Recorder::default());
+}
+
+/// Start recording what panels draw on this thread, picking at the `n`th
+/// switch (a `tabs` call or a choice) `forced[n]`.
+pub fn record_start(forced: Vec<Option<usize>>) {
+    RECORDER.with(|r| {
+        *r.borrow_mut() = Recorder {
+            on: true,
+            forced,
+            ..Default::default()
+        }
+    });
+}
+
+/// Stop recording: the rows drawn, the tab sets offered, and for each
+/// switch how many it offered and which it showed unforced.
+pub fn record_stop() -> (Vec<Recorded>, Vec<RecordedTabs>, Vec<(usize, usize)>) {
+    RECORDER.with(|r| {
+        let r = std::mem::take(&mut *r.borrow_mut());
+        (r.rows, r.tab_sets, r.switches)
+    })
+}
+
+/// A choice of `n` options showing `at`, recorded; while recording, the
+/// option to show instead, when one is asked for.
+fn record_choice(n: usize, at: Option<usize>) -> Option<usize> {
+    if !recording() || n == 0 {
+        return None;
+    }
+    RECORDER.with(|r| {
+        let mut r = r.borrow_mut();
+        let call = r.switches.len();
+        r.switches.push((n, at.unwrap_or(0)));
+        let k = r
+            .forced
+            .get(call)
+            .copied()
+            .flatten()
+            .filter(|k| Some(*k) != at && *k < n)?;
+        Some(k)
+    })
+}
+
+/// A choice drawn by a panel's own widget (a drop-down of its own) among
+/// `labels`, showing `at`, recorded as `choice` records its own: its options
+/// as the row's kind, and while recording the option to show instead, when
+/// one is asked for (the caller sets it).
+pub fn recorded_pick(labels: &[&str], at: Option<usize>) -> Option<usize> {
+    fill(|| {
+        (
+            format!("One of: {}", labels.join(", ")),
+            at.and_then(|k| labels.get(k))
+                .map(|l| l.to_string())
+                .unwrap_or_default(),
+        )
+    });
+    let k = record_choice(labels.len(), at)?;
+    record_when(labels[k]);
+    Some(k)
+}
+
+/// A forced choice's condition, for the rows after it.
+fn record_when(label: &str) {
+    if recording() {
+        RECORDER.with(|r| {
+            let mut r = r.borrow_mut();
+            let row = r.rows.last().map(|x| x.label.clone()).unwrap_or_default();
+            r.when.push(format!("{row}: {label}"));
+        });
+    }
+}
+
+/// A number as the reference shows it: no trailing zeros.
+fn num(v: f64) -> String {
+    let s = format!("{v:.4}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s == "-0" {
+        "0".into()
+    } else {
+        s.into()
+    }
+}
+
+fn recording() -> bool {
+    RECORDER.with(|r| r.borrow().on)
+}
+
+/// What the next row holds, for the recording.
+fn kind(k: impl FnOnce() -> (String, String)) {
+    if recording() {
+        let k = k();
+        RECORDER.with(|r| r.borrow_mut().kind = Some(k));
+    }
+}
+
+fn record_group(title: &str, hint: Option<&str>) -> Option<(String, String)> {
+    if !recording() {
+        return None;
+    }
+    RECORDER.with(|r| {
+        Some(std::mem::replace(
+            &mut r.borrow_mut().group,
+            (title.to_string(), hint.unwrap_or_default().to_string()),
+        ))
+    })
+}
+
+fn record_group_end(outer: Option<(String, String)>) {
+    if let Some(outer) = outer {
+        RECORDER.with(|r| r.borrow_mut().group = outer);
+    }
+}
+
+fn record_row(label: &str, hint: Option<&str>) {
+    if !recording() {
+        return;
+    }
+    RECORDER.with(|r| {
+        let mut r = r.borrow_mut();
+        let (kind, value) = r.kind.take().unwrap_or_default();
+        if label.trim().is_empty() {
+            return;
+        }
+        let row = Recorded {
+            when: if r.when.is_empty() {
+                vec![]
+            } else {
+                vec![r.when.join(", ")]
+            },
+            tabs: r.open.clone(),
+            group: r.group.0.clone(),
+            group_hint: r.group.1.clone(),
+            label: label.to_string(),
+            hint: hint.unwrap_or_default().to_string(),
+            kind,
+            value,
+        };
+        let same = |x: &Recorded| x.tabs == row.tabs && x.group == row.group && x.label == row.label;
+        if !r.rows.iter().any(same) {
+            r.rows.push(row);
+        }
+    });
+}
+
+/// What the last row recorded holds, when its helper did not say: from the
+/// widget drawn in it.
+fn fill(k: impl FnOnce() -> (String, String)) {
+    if !recording() {
+        return;
+    }
+    let (kind, value) = k();
+    RECORDER.with(|r| {
+        if let Some(row) = r.borrow_mut().rows.last_mut() {
+            if row.kind.is_empty() {
+                row.kind = kind;
+                row.value = value;
+            }
+        }
+    });
+}
+
+/// A `tabs` call, recorded; while recording, the tab it opens is the one
+/// asked for.
+fn record_tabs(labels: &[(&str, Option<&str>)], open: &mut usize) {
+    if !recording() || labels.is_empty() {
+        return;
+    }
+    RECORDER.with(|r| {
+        let mut r = r.borrow_mut();
+        let call = r.switches.len();
+        r.switches.push((labels.len(), *open));
+        if let Some(k) = r.forced.get(call).copied().flatten() {
+            *open = k.min(labels.len() - 1);
+        }
+        let set = RecordedTabs {
+            above: r.open.clone(),
+            tabs: labels
+                .iter()
+                .map(|(l, h)| (l.to_string(), h.unwrap_or_default().to_string()))
+                .collect(),
+        };
+        if !r.tab_sets.contains(&set) {
+            r.tab_sets.push(set);
+        }
+        let shown = labels[(*open).min(labels.len() - 1)].0.to_string();
+        r.open.push(shown);
+    });
 }

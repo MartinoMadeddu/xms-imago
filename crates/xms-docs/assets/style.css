@@ -1,6 +1,6 @@
-/* XMS | Imago documentation: one column of reading, the contents on the left,
-   the page's headings on the right. Light or dark as the system is, or as the
-   switch at the top chose. */
+/* XMS | Imago Help: one column of reading, the contents on the left as a
+   tree, where the page is above it, the page's headings on the right. Light or
+   dark as the system is, or as the switch at the top chose. */
 
 @font-face { font-family: "Anisette"; src: local("Anisette Std"), local("AnisetteStd-Regular"), local("Anisette"), url("fonts/anisette.woff2") format("woff2"), url("fonts/anisette.otf") format("opentype"); font-display: swap; }
 @font-face { font-family: "Michroma"; src: url("fonts/michroma-latin-400-normal.woff2") format("woff2"); font-display: swap; }
@@ -66,7 +66,8 @@ a:hover { text-decoration: underline; }
   padding: 0 20px;
   background: var(--bar); color: var(--bar-ink);
 }
-.brand { display: flex; align-items: baseline; gap: 10px; color: var(--bar-ink); white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--bar-ink); white-space: nowrap; }
+.brand .icon { width: 28px; height: 28px; border-radius: 6px; flex: none; }
 .brand:hover { text-decoration: none; }
 .mark { font-family: "Anisette", "Michroma", system-ui, sans-serif; font-size: 15px; letter-spacing: 0.04em; }
 .sub { font-size: 13px; color: #9aa3ad; }
@@ -111,7 +112,21 @@ a:hover { text-decoration: underline; }
 }
 .side { background: var(--side); border-right: 1px solid var(--line); }
 .side ul, .toc ul { list-style: none; margin: 0 0 18px; padding: 0; }
-.side li a { display: block; padding: 4px 10px; border-radius: 5px; color: var(--ink); }
+.side { font-size: 13.5px; }
+.side ul ul { margin: 0 0 0 12px; padding-left: 6px; border-left: 1px solid var(--line); }
+.side li a { display: block; padding: 3px 10px; border-radius: 5px; color: var(--ink); line-height: 1.4; }
+.side details > summary { list-style: none; display: flex; align-items: center; cursor: pointer; }
+.side details > summary::-webkit-details-marker { display: none; }
+.side details > summary::before {
+  content: ""; flex: none; width: 14px; height: 14px; margin-right: -2px;
+  background: currentColor; color: var(--soft);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4l4 4-4 4' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / 12px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4l4 4-4 4' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / 12px no-repeat;
+  transition: transform 0.12s;
+}
+.side details[open] > summary::before { transform: rotate(90deg); }
+.side details > summary > a { flex: 1; min-width: 0; }
+.side li:not(.branch) > a { margin-left: 12px; }
 .side li a:hover { background: var(--line); text-decoration: none; }
 .side li a.here { background: var(--accent); color: var(--bg); font-weight: 600; }
 .part {
@@ -122,8 +137,22 @@ a:hover { text-decoration: underline; }
 .toc li a:hover { color: var(--accent); text-decoration: none; }
 .toc li.h3 a { padding-left: 12px; font-size: 13px; }
 
-main { min-width: 0; padding: 32px 48px 48px; }
-article { max-width: 820px; }
+main { min-width: 0; padding: 24px 48px 48px; }
+article { max-width: 900px; }
+
+/* Download buttons (Download and install), the visitor's platform marked. */
+.downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.downloads .dl { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--side); }
+.downloads .dl:hover { border-color: var(--accent); text-decoration: none; }
+.downloads .dl b { display: block; font-size: 16px; }
+.downloads .dl span { display: block; font-size: 13px; color: var(--soft); }
+.downloads .dl.yours { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* Where the page is: Home › part › the pages above it. */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 0 0 18px; font-size: 13px; color: var(--soft); }
+.crumbs > * + *::before { content: "›"; margin: 0 8px; color: var(--soft); }
+.crumbs a { color: var(--soft); }
+.crumbs a:hover { color: var(--accent); }
 article h1, article h2, article h3, article h4 {
   font-family: "Archivo Narrow", system-ui, sans-serif; font-weight: 700; line-height: 1.2;
 }
@@ -147,8 +176,9 @@ article li { margin: 3px 0; }
 .table table { border-collapse: collapse; font-size: 14px; line-height: 1.45; }
 .table th, .table td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
 .table th { background: var(--side); }
+.table td code { white-space: nowrap; }
 
-.pager { display: flex; gap: 16px; max-width: 820px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); }
+.pager { display: flex; gap: 16px; max-width: 900px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); }
 .pager a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
 .pager a:hover { border-color: var(--accent); text-decoration: none; }
 .pager span { display: block; font-size: 12px; color: var(--soft); }

@@ -4721,6 +4721,7 @@ name = "xms-docs"
 version = "0.5.8"
 dependencies = [
  "pulldown-cmark",
+ "serde_json",
 ]
 
 [[package]]

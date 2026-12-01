@@ -112,6 +112,44 @@
     });
   }
 
+  // Download buttons (Download and install): the visitor's platform marked,
+  // and each pointed at its file of the latest release, from GitHub's public
+  // record of it (the files are named with the version:
+  // xms-0.5.8-linux-x86_64.tar.gz). Offline, or without it, they open the
+  // release's page.
+  var dls = document.querySelectorAll(".dl[data-os]");
+  if (dls.length) {
+    var ua = navigator.userAgent || "", platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    var os = /Win/i.test(platform) || /Windows/i.test(ua) ? "windows"
+           : /Mac/i.test(platform) || /Macintosh/i.test(ua) ? "mac"
+           : /Linux|X11/i.test(platform + ua) && !/Android/i.test(ua) ? "linux" : "";
+    var mark = function (key) {
+      for (var i = 0; i < dls.length; i++) if (dls[i].getAttribute("data-os") === key) dls[i].classList.add("yours");
+    };
+    if (os === "mac") {
+      // Browsers say which processor a Mac has only through this.
+      if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        navigator.userAgentData.getHighEntropyValues(["architecture"])
+          .then(function (v) { mark(v.architecture === "x86" ? "mac-intel" : "mac-arm"); })
+          .catch(function () { mark("mac-arm"); });
+      } else { mark("mac-arm"); }
+    } else if (os) { mark(os); }
+    if (window.fetch && location.protocol !== "file:") {
+      fetch("https://api.github.com/repos/MartinoMadeddu/xms-imago/releases/latest")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rel) {
+          if (!rel) return;
+          var ends = { "windows": "-windows-x86_64.zip", "linux": "-linux-x86_64.tar.gz", "mac-arm": "-macos-arm64.tar.gz", "mac-intel": "-macos-x86_64.tar.gz" };
+          for (var i = 0; i < dls.length; i++) {
+            var end = ends[dls[i].getAttribute("data-os")];
+            var file = (rel.assets || []).filter(function (f) { return end && f.name.slice(-end.length) === end; })[0];
+            if (file) dls[i].href = file.browser_download_url;
+          }
+        })
+        .catch(function () {});
+    }
+  }
+
   // The page's own entry kept in view in the contents.
   var side = document.querySelector(".side"), here = document.querySelector(".side a.here");
   if (side && here) side.scrollTop = here.offsetTop - side.clientHeight / 2;

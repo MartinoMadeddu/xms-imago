@@ -112,35 +112,31 @@ On Ubuntu or Debian, first:
 
 ## Website
 
-The page at https://martinomadeddu.github.io/xms-imago/ is the `site/` folder of
-the repository, published by `.github/workflows/pages.yml` on every push to
-`main` that touches the site, the screenshots in `docs/` or the artwork in
-`assets/`.
+The page at https://martinomadeddu.github.io/xms-imago/ is this
+documentation, as the help of a DCC: the contents down the left as a tree,
+where the page is above it, its headings on the right, a search over every
+page at the top, and a page for every operator in the [Node
+reference](reference/nodes.json). `site/build.sh` makes it with `xms-docs`
+(`cargo run -p xms-docs -- --standalone _site`, every image copied beside the
+pages), and `.github/workflows/pages.yml` publishes it on every push to `main`
+that touches the documentation, its maker, the node reference or the artwork.
+Help > Documentation in Imago opens the same pages, made on your machine.
 
-The downloads are in four places: a bar that stays at the top of the window,
-whose button fetches the build for the visitor's machine, a band of four large
-buttons under the cover, the cover disk, and a second band at the end. Its
-download buttons point at `releases/latest/download/<file>`, so they always
-fetch the newest build without the page being touched. The page also names the
-newest build, from GitHub's public record of it.
+The contents are `docs/README.md`: each `##` heading a part, each page listed
+a page, one indented under another under it. The node reference is made from
+`docs/reference/nodes.json`, which a test of the program writes from what
+every operator's Parameters panel draws (`src/docs_reference.rs`): the test
+fails when the file no longer matches, and `XMS_DOCS_UPDATE=1 cargo test
+the_node_reference_is_what_the_panels_draw` writes it again. A page of notes
+of an operator's own, `docs/reference/nodes/<operator>.md`, goes on its page
+under Details.
 
-The page is laid out as a 3D magazine of the 1990s: a cover, a contents page
-with the downloads on a cover disk, then a double page in its own colours for
-each area of the program, a reference card with the keys, the file formats and
-all 38 nodes, the build instructions as a type-in listing, and the known gaps.
-Its fonts are in `site/fonts/` and are served with it.
+The downloads are on [Download and install](install.md): a button per
+platform, the visitor's marked, each pointed at its file of the latest
+release by GitHub's public record of it, else at the release's page.
 
-The adverts down the margins are parodies of the period, for products that do
-not exist: seventeen GIFs in `site/ads/`, six of them animated. They are not all
-of one kind: 16-colour dithered ones, a four-colour one, an amber text screen, a
-one-ink newspaper halftone, and 48 to 128 colour ones, one of them a proper
-raytrace. Three carry a rendered "photograph" given the grain, the cast and the
-crooked scan of a bad print. Three carry real photographs of Martino and Simon.
-They are pictures only and cannot be clicked. The margins exist in windows 1640
-pixels wide or more, and the adverts grow with them, up to 380 pixels wide; in
-narrower windows twelve of them sit on a page of their own before the credits.
-
-![The website](xms_site.png)
+![The website: the Render Settings operator's page in the Node
+reference](xms_help.png)
 
 One-time setup on GitHub: Settings > Pages > Source: "GitHub Actions". With
 "Deploy from a branch" selected instead, GitHub also publishes the README as a

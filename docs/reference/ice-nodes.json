@@ -1,0 +1,6106 @@
+[
+  {
+    "category": "Data Access",
+    "name": "Get Data",
+    "description": "Read an attribute of the geometry: P (the points) or any other by name, in the graph's context or from another (a face reading its points). Wire an Index alone (element numbers: Near Points' Points) to read at those elements, Houdini's point(); an Index (a Face Index: Scatter on Surface's, Closest Point on Surface's, or stored) with its Param UV to read at that place instead, blended from the corners there, Houdini's primuv(); in the graph's space",
+    "inputs": [
+      [
+        "Index",
+        "Any",
+        ""
+      ],
+      [
+        "Param UV",
+        "Any",
+        ""
+      ],
+      [
+        "Geometry",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Value",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Get Data",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Get_Data",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "P is the points, N the normals, uv the first texture coordinates; intrinsic:… what the primitive has from its topology (intrinsic:ptIndex, intrinsic:area, intrinsic:pointCount…); any other name is an attribute of the geometry",
+        "kind": "Text",
+        "value": "P",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Context",
+        "hint": "Where the attribute is read from. Auto: the graph's own context, or Object. Another context is read across: a face reads its points, a corner its point or face, a point the faces or corners around it. Wire an Index alone (Near Points' Points, element numbers) to read at those elements; an Index with its Param UV (a Face Index: Closest Point on Surface's, Scatter on Surface's, or stored) to read at that place; wire a Geometry (Get Reference) to read it from that prim, element by element (it has the same topology: a rest mesh and its animated copy)",
+        "kind": "One of: Auto, Point, Face, Corner, Object",
+        "value": "Auto",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Resample",
+        "hint": "Reading from another context resamples it: when an element touches several of the context read (a face's points, the faces around a point), how they become one value",
+        "kind": "One of: Average, Sum, Min, Max",
+        "value": "Average",
+        "when": [
+          "Context: Point"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Data Access",
+    "name": "Set Data",
+    "description": "Write an attribute; its Execute goes into the Execution Ports",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Set Data",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Set_Data",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "P is the points, N the normals; any other name makes or sets an attribute (not intrinsic:…, which are read only)",
+        "kind": "Text",
+        "value": "P",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Context",
+        "hint": "Where the attribute is written. Auto: the graph's own context. Into another, each element there takes the values of the graph's elements it touches: a face its points, a point the faces around it, the object all of them",
+        "kind": "One of: Auto, Point, Face, Corner, Object",
+        "value": "Auto",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Resample",
+        "hint": "Writing into another context resamples: when an element written touches several of the graph's (a face's points, the faces around a point), how their values become one",
+        "kind": "One of: Average, Sum, Min, Max",
+        "value": "Average",
+        "when": [
+          "Context: Face"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "Scalar",
+    "description": "A number",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Float"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Scalar",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "Integer",
+    "description": "A whole number",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Int"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Integer",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "2D Vector",
+    "description": "Two numbers",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Vec2"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  2D Vector",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "2D_Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "U, V",
+        "value": "0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "3D Vector",
+    "description": "Three numbers: a position, a direction, a colour",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Vec3"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  3D Vector",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "3D_Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "4D Vector",
+    "description": "Four numbers",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Vec4"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  4D Vector",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "4D_Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "Boolean",
+    "description": "True or false",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Bool"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Boolean",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "Rotation",
+    "description": "A rotation (i, j, k, real); none by default",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Quat"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Rotation",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Rotation",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Constants",
+    "name": "Matrix",
+    "description": "A matrix: three axes and an origin; the identity by default",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Mat4"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Matrix",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Value",
+        "group_hint": "",
+        "label": "Value Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Random",
+    "name": "Random Value",
+    "description": "A random value between Min and Max, one per element; with a Count, an array of that many. Wire a Seed (ptIndex, an id, a face's index) to say what each is drawn for",
+    "inputs": [
+      [
+        "Min",
+        "Any",
+        "0"
+      ],
+      [
+        "Max",
+        "Any",
+        "1"
+      ],
+      [
+        "Count",
+        "Any",
+        "0"
+      ],
+      [
+        "Seed",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Value",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Random Value",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Random_Value",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Random",
+        "group_hint": "",
+        "label": "Seed",
+        "hint": "Another seed, other values; the same seed gives the same values every time",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Min type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Min",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Max type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Max",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Geometry",
+    "name": "Scatter on Surface",
+    "description": "Places on the surface, spread evenly by area (or by a weight attribute), in an Object graph: their positions, the normals there, and each place as its Face Index and Param UV (Houdini's parametric coordinates), each an array",
+    "inputs": [
+      [
+        "Count",
+        "Any",
+        "1000"
+      ]
+    ],
+    "outputs": [
+      [
+        "Positions",
+        "Any"
+      ],
+      [
+        "Normals",
+        "Any"
+      ],
+      [
+        "Face Index",
+        "Any"
+      ],
+      [
+        "Param UV",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Scatter on Surface",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Scatter_on_Surface",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Scatter",
+        "group_hint": "",
+        "label": "Seed",
+        "hint": "Another seed, other places; the same seed gives the same places every time",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Scatter",
+        "group_hint": "",
+        "label": "Weight",
+        "hint": "A per-face or per-point number scaling how many land where (0 none there, 2 twice as many); empty, evenly by area",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count",
+        "hint": "",
+        "kind": "Number",
+        "value": "1000",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Data Access",
+    "name": "Get Array Data",
+    "description": "Read an attribute as a list per element, every value it touches kept: a face's point numbers (ptIndices), its points' positions (P from Point), a point's faces (faceIndices). Array Size, Select in Array, Sum and Average make one value of each; maths works item by item. Wire a Polygon and Param UV into it to read, at each, the values of the face (or curve) it is on: its points' P, ptIndices, its corners' uv; triP and bary are the corners the place is made from and their weights",
+    "inputs": [
+      [
+        "Index",
+        "Any",
+        ""
+      ],
+      [
+        "Param UV",
+        "Any",
+        ""
+      ],
+      [
+        "Geometry",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Array",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Get Array Data",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Get_Array_Data",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The attribute each element reads as a list, every value it touches kept: P from Point, a face's points' positions; intrinsic:ptIndices, a face's point numbers; intrinsic:faceIndices, a point's faces",
+        "kind": "Text",
+        "value": "intrinsic:ptIndices",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Attribute",
+        "group_hint": "",
+        "label": "Context",
+        "hint": "Where the values are read from. Auto: where the attribute is (intrinsic:ptIndices: Point, intrinsic:faceIndices: Face). A face reads its points or corners, a point the faces or corners around it, a corner its point or face (a list of one); in an Object graph, every one, as the graph's array",
+        "kind": "One of: Auto, Point, Face, Corner, Object",
+        "value": "Auto",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Geometry",
+    "name": "Closest Point on Surface",
+    "description": "The nearest places on reference meshes and curves (Geometry: Get Reference) to each Origin (P, per point), within a Radius (0: anywhere): each as its Face Index and Param UV (Houdini's xyzdist), to read with Get Data or store, and how far each is. For deformers: shrink-wrap, stick to a body, bind and carry, blend by distance",
+    "inputs": [
+      [
+        "Geometry",
+        "Any",
+        ""
+      ],
+      [
+        "Origin",
+        "Any",
+        "0, 0, 0"
+      ],
+      [
+        "Radius",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Face Index",
+        "Any"
+      ],
+      [
+        "Distance",
+        "Any"
+      ],
+      [
+        "Param UV",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Closest Point on Surface",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Closest_Point_on_Surface",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Origin type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Radius type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Radius",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Geometry",
+    "name": "Near Points",
+    "description": "The points nearest each Origin (P, per point), of reference prims (Geometry: Get Reference) or, unwired, the graph's own: up to a Count (0: every one within the Radius), within a Radius (0: anywhere), nearest first (Houdini's nearpoints). A list per point of their numbers (ptIndex) and how far each is: Select in Array, Array Size, Sum and Average make one value; searching its own points, a point finds itself first. For neighbours: smoothing, relaxing, clumping, falloffs",
+    "inputs": [
+      [
+        "Geometry",
+        "Any",
+        ""
+      ],
+      [
+        "Origin",
+        "Any",
+        "0, 0, 0"
+      ],
+      [
+        "Radius",
+        "Any",
+        "0"
+      ],
+      [
+        "Count",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Points",
+        "Any"
+      ],
+      [
+        "Distances",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Near Points",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Near_Points",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Origin type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Radius type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Radius",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Random",
+    "name": "Random Orientation",
+    "description": "Random rotations up along the normals given and turned at random: one per point or face (an orient attribute), or an array of them from Scatter's normals (an Instancer's orientations). Wire a Seed to say what each is drawn for",
+    "inputs": [
+      [
+        "Normals",
+        "Any",
+        "0, 1, 0"
+      ],
+      [
+        "Random Rotation",
+        "Any",
+        "0, 360, 0"
+      ],
+      [
+        "Count",
+        "Any",
+        "0"
+      ],
+      [
+        "Seed",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Orientations",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Random Orientation",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Random_Orientation",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Random",
+        "group_hint": "",
+        "label": "Seed",
+        "hint": "Another seed, other turns; the same seed gives the same turns every time",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Normals type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Normals",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Random Rotation type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Random Rotation",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 360, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Count",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Data Access",
+    "name": "Get Reference",
+    "description": "Prims on one of the operator's reference inputs, by path (an array): all, or those its rows name, picked from the scene wired there",
+    "inputs": [],
+    "outputs": [
+      [
+        "Paths",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Get Reference",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Get_Reference",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Reference",
+        "group_hint": "",
+        "label": "Input",
+        "hint": "Which of the operator's reference inputs: 1 is the first after the scene",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Geometry",
+    "name": "Instancer",
+    "description": "A point instancer, as USD's: prototypes (paths) at positions, with proto indices, orientations and scales, at the Primitive Location you choose; an Execute",
+    "inputs": [
+      [
+        "Positions",
+        "Any",
+        ""
+      ],
+      [
+        "Prototypes",
+        "Any",
+        ""
+      ],
+      [
+        "Proto Indices",
+        "Any",
+        "-1"
+      ],
+      [
+        "Orientations",
+        "Any",
+        "0, 0, 0, 1"
+      ],
+      [
+        "Scales",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Instancer",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Instancer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Instancer",
+        "group_hint": "",
+        "label": "Draw Mode",
+        "hint": "How viewports draw the prototypes: as geometry, as their bounding boxes, or as axes at their origins. Written as model:drawMode on each prototype, so other USD viewers draw them so too; the Scene Explorer's right-click chooses for the Viewer alone",
+        "kind": "One of: Geometry, Bounding Box, Origin",
+        "value": "Geometry",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Instancer",
+        "group_hint": "",
+        "label": "Primitive Location",
+        "hint": "Where the point instancer is made: a path (/root/instancer), or a name alone, beside the primitive the graph runs on (scatter on /set/ground is /set/scatter). Its prototypes go under it, in Prototypes",
+        "kind": "Text",
+        "value": "/root/instancer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Instancer",
+        "group_hint": "",
+        "label": "Seed",
+        "hint": "Which prototype each instance takes when Proto Indices is -1: another seed, other picks; the same seed, the same every time",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Proto Indices type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Proto Indices",
+        "hint": "",
+        "kind": "Number",
+        "value": "-1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Orientations type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Rotation",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Orientations",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Scales type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Scales",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Ramp",
+    "description": "A float through a ramp: In, 0 to 1 along it, mapped by its keys (a width along a curve, a falloff, a remap). Edit the keys in its parameters",
+    "inputs": [
+      [
+        "In",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Value",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Ramp",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Ramp",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Ramp",
+        "group_hint": "Its In, 0 to 1 along it, through its keys: a float, or a colour. Click for a key, drag one to move it, right-click it to take it away; each key listed with its place and value. Before the first key, the first's value; after the last, the last's",
+        "label": "Gives",
+        "hint": "A float (a width, a weight, a falloff) or a colour (RGB). Changed, the keys stay: a float key becomes its grey, a colour key the mean of its R, G and B",
+        "kind": "One of: Float, Colour",
+        "value": "Float",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "In type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "In",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "  Colour Ramp",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Ramp",
+        "when": [
+          "Gives: Colour"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Colour Ramp",
+    "description": "A colour from a ramp: In, 0 to 1 along it, mapped by its keys to a colour (colour by age, by height). Edit the keys in its parameters",
+    "inputs": [
+      [
+        "In",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Colour",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Colour Ramp",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Colour_Ramp",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Ramp",
+        "group_hint": "Its In, 0 to 1 along it, through its keys: a float, or a colour. Click for a key, drag one to move it, right-click it to take it away; each key listed with its place and value. Before the first key, the first's value; after the last, the last's",
+        "label": "Gives",
+        "hint": "A float (a width, a weight, a falloff) or a colour (RGB). Changed, the keys stay: a float key becomes its grey, a colour key the mean of its R, G and B",
+        "kind": "One of: Float, Colour",
+        "value": "Colour",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "In type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "In",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "  Ramp",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Colour_Ramp",
+        "when": [
+          "Gives: Float"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Compose",
+    "description": "A vector from its parts: numbers into a 2D, 3D or 4D vector, a vector and a number into a bigger one, numbers into a rotation. Choose in its parameters",
+    "inputs": [
+      [
+        "X",
+        "Any",
+        "0"
+      ],
+      [
+        "Y",
+        "Any",
+        "0"
+      ],
+      [
+        "Z",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Vector",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Compose",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Compose",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Compose",
+        "group_hint": "",
+        "label": "Makes",
+        "hint": "What it makes, and from what: numbers into a vector, a vector and a number into a bigger one, numbers into a rotation",
+        "kind": "One of: Floats to 2D Vector, Floats to 3D Vector, Floats to 4D Vector, 2D Vector and Float to 3D Vector, 3D Vector and Float to 4D Vector, Floats to Rotation (i, j, k, real), Axes and Origin to Matrix",
+        "value": "Floats to 3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "X type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "X",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Y type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Y",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Z type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Z",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Decompose",
+    "description": "A vector taken apart, an output per part: into its numbers, or a smaller vector and a number; a rotation into its numbers, or its axis and angle. Choose in its parameters",
+    "inputs": [
+      [
+        "Vector",
+        "Any",
+        "0, 0, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "X",
+        "Any"
+      ],
+      [
+        "Y",
+        "Any"
+      ],
+      [
+        "Z",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Decompose",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Decompose",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Decompose",
+        "group_hint": "",
+        "label": "From",
+        "hint": "What it takes apart, and into what: a vector into its numbers, or into a smaller vector and a number; a rotation into its numbers, or its axis and angle (degrees)",
+        "kind": "One of: 2D Vector to Floats, 3D Vector to Floats, 4D Vector to Floats, 3D Vector to 2D Vector and Float, 4D Vector to 3D Vector and Float, Rotation to Floats (i, j, k, real), Rotation to Axis and Angle, Matrix to Axes and Origin",
+        "value": "3D Vector to Floats",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Vector type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Vector",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Arrays",
+    "name": "Array Size",
+    "description": "",
+    "inputs": [
+      [
+        "Array",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Array Size",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Array_Size",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Arrays",
+    "name": "Select in Array",
+    "description": "",
+    "inputs": [
+      [
+        "Array",
+        "Any",
+        ""
+      ],
+      [
+        "Index",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Select in Array",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Select_in_Array",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Index type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Index",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Arrays",
+    "name": "Array Sum",
+    "description": "",
+    "inputs": [
+      [
+        "Array",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Array Sum",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Array_Sum",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Arrays",
+    "name": "Array Average",
+    "description": "",
+    "inputs": [
+      [
+        "Array",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Array Average",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Array_Average",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Compounds",
+    "name": "Compound Input",
+    "description": "Inside a compound: what comes into its input port of this name, its value while nothing is wired to the instance's",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Compound Input",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Compound_Input",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Port",
+        "group_hint": "Inside a compound: what comes into the instance's input port of this name. The compound's ports are named by these nodes, top to bottom",
+        "label": "Name",
+        "hint": "The input port's name on the compound",
+        "kind": "Text",
+        "value": "Value",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Port",
+        "group_hint": "Inside a compound: what comes into the instance's input port of this name. The compound's ports are named by these nodes, top to bottom",
+        "label": "Value type",
+        "hint": "What the port holds while nothing is wired to the instance's",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Port",
+        "group_hint": "Inside a compound: what comes into the instance's input port of this name. The compound's ports are named by these nodes, top to bottom",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Compounds",
+    "name": "Compound Output",
+    "description": "Inside a compound: what goes out of its output port of this name",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Compound Output",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Compound_Output",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Port",
+        "group_hint": "Inside a compound: what goes out of the instance's output port of this name. Wired from an Execute (Set Data), the port is an Execute",
+        "label": "Name",
+        "hint": "The output port's name on the compound",
+        "kind": "Text",
+        "value": "Value",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Data Access",
+    "name": "Parameter",
+    "description": "A value the ICE operator gives in its parameters, by name; its default until set. A scene compound can promote it",
+    "inputs": [],
+    "outputs": [
+      [
+        "Value",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Parameter",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Parameter",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Parameter",
+        "group_hint": "A value its ICE operator gives, by name, in the operator's parameters: what a scene compound can promote",
+        "label": "Name",
+        "hint": "What the ICE operator's parameters call it",
+        "kind": "Text",
+        "value": "parameter",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Parameter",
+        "group_hint": "A value its ICE operator gives, by name, in the operator's parameters: what a scene compound can promote",
+        "label": "Default type",
+        "hint": "Its value while the operator gives none",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Parameter",
+        "group_hint": "A value its ICE operator gives, by name, in the operator's parameters: what a scene compound can promote",
+        "label": "Default",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet",
+    "description": "Code in a node: OSL's syntax and types with ICE's attributes (@P, get_data), lowered into ICE's own nodes. Its parameters are its ports",
+    "inputs": [
+      [
+        "amount",
+        "Any",
+        "0.1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "amount type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "amount",
+        "hint": "",
+        "kind": "Number",
+        "value": "0.1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: roughen (noise)",
+    "description": "Each point pushed out from the middle by OSL's Perlin noise of where it is",
+    "inputs": [
+      [
+        "amount",
+        "Any",
+        "0.2"
+      ],
+      [
+        "freq",
+        "Any",
+        "3"
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_roughen_(noise)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "amount type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "amount",
+        "hint": "",
+        "kind": "Number",
+        "value": "0.2",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "freq type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "freq",
+        "hint": "",
+        "kind": "Number",
+        "value": "3",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: relax (near points)",
+    "description": "Each point moved towards the middle of its nearest points: near_points finds them, get_data reads them",
+    "inputs": [
+      [
+        "weight",
+        "Any",
+        "0.5"
+      ],
+      [
+        "count",
+        "Any",
+        "6"
+      ],
+      [
+        "radius",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_relax_(near_points)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "weight type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "weight",
+        "hint": "",
+        "kind": "Number",
+        "value": "0.5",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "count type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "count",
+        "hint": "",
+        "kind": "Number",
+        "value": "6",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "radius type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "radius",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: stick (closest point)",
+    "description": "Each point moved onto the nearest place on a surface on a reference input: closest_point_on_surface",
+    "inputs": [
+      [
+        "ground",
+        "Token",
+        ""
+      ],
+      [
+        "weight",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "far",
+        "Float"
+      ],
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_stick_(closest_point)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "weight type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "weight",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: capture (bind to a surface)",
+    "description": "Each point bound to the nearest place on a surface at rest: its face, Param UV and where it is in the frame there, stored for Deform",
+    "inputs": [
+      [
+        "rest",
+        "Token",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_capture_(bind_to_a_surface)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: deform (by a bound surface)",
+    "description": "Each point carried by the surface Capture bound it to: the frame at its place on the moving surface, the point put back through it",
+    "inputs": [
+      [
+        "anim",
+        "Token",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_deform_(by_a_bound_surface)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: root bind (curves)",
+    "description": "Each curve bound at its root to the nearest place on a surface at rest: the place and the inverse of the frame there",
+    "inputs": [
+      [
+        "rest",
+        "Token",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_root_bind_(curves)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: carry (curves)",
+    "description": "Each curve's move from rest, one matrix: the frame at its root's place on the moving surface by the inverse Root Bind stored",
+    "inputs": [
+      [
+        "anim",
+        "Token",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_carry_(curves)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: carry points (by their curve)",
+    "description": "Each point put through its curve's carry, so a curve moves as one piece",
+    "inputs": [],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_carry_points_(by_their_curve)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: guide bind (curves)",
+    "description": "Each curve bound to the guide curve nearest its root: the guide's number, stored",
+    "inputs": [
+      [
+        "guides",
+        "Token",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_guide_bind_(curves)",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Snippets",
+    "name": "Snippet: guide deform",
+    "description": "Each point carried by its curve's guide: read at its u along the curve on the guides at rest and moving, moved and turned with it",
+    "inputs": [
+      [
+        "rest",
+        "Token",
+        ""
+      ],
+      [
+        "anim",
+        "Token",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Snippet",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Snippet:_guide_deform",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Snippet",
+        "group_hint": "Code in ISL, the ICE Scripting Language: OSL's syntax and types, ICE's attributes (@P), lowered into ICE's own nodes. Ctrl+Enter or leaving the text applies it. Help > Documentation: ISL, ISL functions",
+        "label": "Run Over",
+        "hint": "The elements its body runs over, once each: the graph's own context unless set (or pinned by its text's [[ string context = … ]])",
+        "kind": "One of: The Graph's, Point, Face, Corner, Object",
+        "value": "The Graph's",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Arrays",
+    "name": "Concatenate Arrays",
+    "description": "Arrays one after the other, all of one type (paths of two Get References, positions of two scatters); single values join as one element. Wiring the last input adds another",
+    "inputs": [
+      [
+        "Array 1",
+        "Any",
+        ""
+      ],
+      [
+        "Array 2",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Array",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Concatenate Arrays",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Concatenate_Arrays",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Matrix",
+    "name": "Compose Matrix",
+    "description": "A matrix from three axes and an origin: a frame (tangent, normal, bitangent and a position). Its columns are the axes and the origin",
+    "inputs": [
+      [
+        "X Axis",
+        "Any",
+        "1, 0, 0"
+      ],
+      [
+        "Y Axis",
+        "Any",
+        "0, 1, 0"
+      ],
+      [
+        "Z Axis",
+        "Any",
+        "0, 0, 1"
+      ],
+      [
+        "Origin",
+        "Any",
+        "0, 0, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Vector",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Compose Matrix",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Compose_Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Compose",
+        "group_hint": "",
+        "label": "Makes",
+        "hint": "What it makes, and from what: numbers into a vector, a vector and a number into a bigger one, numbers into a rotation",
+        "kind": "One of: Floats to 2D Vector, Floats to 3D Vector, Floats to 4D Vector, 2D Vector and Float to 3D Vector, 3D Vector and Float to 4D Vector, Floats to Rotation (i, j, k, real), Axes and Origin to Matrix",
+        "value": "Axes and Origin to Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "X Axis type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Y Axis type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Z Axis type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Origin type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Matrix",
+    "name": "Decompose Matrix",
+    "description": "A matrix taken apart into its three axes and its origin",
+    "inputs": [
+      [
+        "Matrix",
+        "Any",
+        "identity"
+      ]
+    ],
+    "outputs": [
+      [
+        "X Axis",
+        "Any"
+      ],
+      [
+        "Y Axis",
+        "Any"
+      ],
+      [
+        "Z Axis",
+        "Any"
+      ],
+      [
+        "Origin",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Decompose Matrix",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Decompose_Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Decompose",
+        "group_hint": "",
+        "label": "From",
+        "hint": "What it takes apart, and into what: a vector into its numbers, or into a smaller vector and a number; a rotation into its numbers, or its axis and angle (degrees)",
+        "kind": "One of: 2D Vector to Floats, 3D Vector to Floats, 4D Vector to Floats, 3D Vector to 2D Vector and Float, 4D Vector to 3D Vector and Float, Rotation to Floats (i, j, k, real), Rotation to Axis and Angle, Matrix to Axes and Origin",
+        "value": "Matrix to Axes and Origin",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Add",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Add",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Add",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Subtract",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Subtract",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Subtract",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Multiply",
+    "description": "Multiply numbers or vectors; scale a vector; combine two rotations, or two matrices (the right one applies first)",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "1"
+      ],
+      [
+        "B",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Multiply",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Multiply",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Divide",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "1"
+      ],
+      [
+        "B",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Divide",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Divide",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Minimum",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Minimum",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Minimum",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Maximum",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Maximum",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Maximum",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Linear Interpolate",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "1"
+      ],
+      [
+        "T",
+        "Any",
+        "0.5"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Linear Interpolate",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Linear_Interpolate",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "T type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "T",
+        "hint": "",
+        "kind": "Number",
+        "value": "0.5",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Negate",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Negate",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Negate",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Absolute Value",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Absolute Value",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Absolute_Value",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Sine",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Sine",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Sine",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Cosine",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Cosine",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Cosine",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Dot Product",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Dot Product",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Dot_Product",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Cross Product",
+    "description": "",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Cross Product",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Cross_Product",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Length",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Length",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Length",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Normalize",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Normalize",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Normalize",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Distance",
+    "description": "How far apart two positions are",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0, 0, 0"
+      ],
+      [
+        "B",
+        "Any",
+        "0, 0, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Distance",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Distance",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Rotate Vector",
+    "description": "",
+    "inputs": [
+      [
+        "Rotation",
+        "Any",
+        "0, 0, 0, 1"
+      ],
+      [
+        "Vector",
+        "Any",
+        "1, 0, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Rotate Vector",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Rotate_Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Rotation type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Rotation",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Rotation",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Vector type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Vector",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Rotation from Axis and Angle",
+    "description": "",
+    "inputs": [
+      [
+        "Axis",
+        "Any",
+        "0, 1, 0"
+      ],
+      [
+        "Angle",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Rotation from Axis and Angle",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Rotation_from_Axis_and_Angle",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Axis type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Angle type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Angle",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Rotation from Euler Angles",
+    "description": "",
+    "inputs": [
+      [
+        "Angles",
+        "Any",
+        "0, 0, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Rotation from Euler Angles",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Rotation_from_Euler_Angles",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Angles type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Angles",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Matrix",
+    "name": "Invert Matrix",
+    "description": "A matrix's inverse: from its frame back to where it is from",
+    "inputs": [
+      [
+        "Matrix",
+        "Any",
+        "identity"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Invert Matrix",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Invert_Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Matrix",
+    "name": "Transpose Matrix",
+    "description": "A matrix's transpose: the inverse of a frame's turn (its axes unit and at right angles), cheaper than inverting",
+    "inputs": [
+      [
+        "Matrix",
+        "Any",
+        "identity"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Transpose Matrix",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Transpose_Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Matrix",
+    "name": "Transform Point",
+    "description": "A position through a matrix: turned, scaled and moved (into the frame's parent space)",
+    "inputs": [
+      [
+        "Matrix",
+        "Any",
+        "identity"
+      ],
+      [
+        "Position",
+        "Any",
+        "0, 0, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Transform Point",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Transform_Point",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Position type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Position",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Matrix",
+    "name": "Transform Vector",
+    "description": "A direction through a matrix: turned and scaled, not moved",
+    "inputs": [
+      [
+        "Matrix",
+        "Any",
+        "identity"
+      ],
+      [
+        "Vector",
+        "Any",
+        "0, 1, 0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Transform Vector",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Transform_Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Matrix",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix X Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "1, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Y Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Z Axis",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Matrix Origin",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 0, 0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Vector type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "3D Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Vector",
+        "hint": "",
+        "kind": "X, Y, Z",
+        "value": "0, 1, 0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Less Than",
+    "description": "Two numbers compared: a boolean, per element",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Less Than",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Less_Than",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Less Than or Equal",
+    "description": "Two numbers compared: a boolean, per element",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Less Than or Equal",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Less_Than_or_Equal",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Greater Than",
+    "description": "Two numbers compared: a boolean, per element",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Greater Than",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Greater_Than",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Greater Than or Equal",
+    "description": "Two numbers compared: a boolean, per element",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Greater Than or Equal",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Greater_Than_or_Equal",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Equal",
+    "description": "Whether two values of one type (booleans, numbers, vectors) are the same",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Equal",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Equal",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Not Equal",
+    "description": "Whether two values of one type (booleans, numbers, vectors) are the same",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Not Equal",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Not_Equal",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "And",
+    "description": "Booleans combined, or turned over",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "false"
+      ],
+      [
+        "B",
+        "Any",
+        "false"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  And",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "And",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Or",
+    "description": "Booleans combined, or turned over",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "false"
+      ],
+      [
+        "B",
+        "Any",
+        "false"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Or",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Or",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "Not",
+    "description": "Booleans combined, or turned over",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "false"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Not",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Not",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Logic",
+    "name": "If",
+    "description": "If True where the Condition holds, If False where it does not: per element, any type (the two of one)",
+    "inputs": [
+      [
+        "Condition",
+        "Any",
+        "true"
+      ],
+      [
+        "If True",
+        "Any",
+        "1"
+      ],
+      [
+        "If False",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  If",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "If",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Condition type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Boolean",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Condition",
+        "hint": "",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "If True type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "If True",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "If False type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "If False",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Square Root",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Square Root",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Square_Root",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Power",
+    "description": "",
+    "inputs": [
+      [
+        "Base",
+        "Any",
+        "2"
+      ],
+      [
+        "Exponent",
+        "Any",
+        "2"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Power",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Power",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Base type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Base",
+        "hint": "",
+        "kind": "Number",
+        "value": "2",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Exponent type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Exponent",
+        "hint": "",
+        "kind": "Number",
+        "value": "2",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Exponential",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Exponential",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Exponential",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Logarithm",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Logarithm",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Logarithm",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Floor",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Floor",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Floor",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Ceiling",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Ceiling",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Ceiling",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Round",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Round",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Round",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Sign",
+    "description": "-1, 0 or 1, by the number's sign",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Sign",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Sign",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Modulo",
+    "description": "The remainder of A divided by B, never negative for a positive B (OSL's mod); ints or numbers",
+    "inputs": [
+      [
+        "A",
+        "Any",
+        "0"
+      ],
+      [
+        "B",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Modulo",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Modulo",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "A",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "B",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Tangent",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Tangent",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Tangent",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Arcsine",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Arcsine",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Arcsine",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Arccosine",
+    "description": "",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Arccosine",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Arccosine",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Math",
+    "name": "Arctangent of Y over X",
+    "description": "The angle, in radians, of a direction given as Y and X",
+    "inputs": [
+      [
+        "Y",
+        "Any",
+        "0"
+      ],
+      [
+        "X",
+        "Any",
+        "1"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Arctangent of Y over X",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Arctangent_of_Y_over_X",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Y type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Y",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "X type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "X",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Noise",
+    "name": "Perlin Noise",
+    "description": "OSL's Perlin noise of a position, about -1 to 1: the same value an OSL shader's snoise(p) gives there",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Perlin Noise",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Perlin_Noise",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Noise",
+    "name": "Simplex Noise",
+    "description": "OSL's simplex noise of a position, about -1 to 1: smoother than Perlin's, without its grid",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Simplex Noise",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Simplex_Noise",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Noise",
+    "name": "Cell Noise",
+    "description": "OSL's cell noise: one value from 0 to 1 per unit cube of the position, the same all through it",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Cell Noise",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Cell_Noise",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Convert",
+    "name": "To Integer",
+    "description": "A number or boolean as an integer: a float cut towards zero (2.7 is 2, -2.7 is -2); Round, Floor or Ceiling it first to choose",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  To Integer",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "To_Integer",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Convert",
+    "name": "To Float",
+    "description": "An integer or boolean as a float (true is 1)",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  To Float",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "To_Float",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Convert",
+    "name": "To Vector",
+    "description": "A number as a vector, the same in X, Y and Z",
+    "inputs": [
+      [
+        "Value",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Result",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  To Vector",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "To_Vector",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Value",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      }
+    ]
+  }
+]
