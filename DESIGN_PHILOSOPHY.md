@@ -185,6 +185,8 @@ Viewer is almost always easier than typing a number for it.
 
 ## Like any other program
 
+- Building it needs nothing set up first: on every platform the build script
+  installs whatever the build needs and is missing, then builds. (Simon)
 - The program works with files as other programs do. File, Edit and Window menus
   at the top left, with the usual shortcuts (New, Open, Save, Save As, Quit);
   the templates at the bottom of the File menu, by author, then by area, since a

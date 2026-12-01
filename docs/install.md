@@ -68,16 +68,26 @@ into `examples/`.
 ```
 git clone https://github.com/MartinoMadeddu/xms-imago
 cd xms-imago
-./build.sh --deps --run          # Linux
-./build-macos.sh --deps --run    # macOS
-build.bat --deps --run           # Windows
+./build.sh --run          # Linux
+./build-macos.sh --run    # macOS
+build.bat --run           # Windows
 ```
+
+Each script installs whatever the build needs and is missing, every time,
+then builds: nothing to set up first.
 
 | Option | Does |
 |---|---|
-| `--deps` | Installs what the build needs (the system packages on Linux, Xcode's command line tools on macOS, Visual Studio's C++ Build Tools on Windows; Rust with rustup; ffmpeg) and brings Rust up to date. Leave it out once that is done |
+| `--no-build` | Only installs what is missing, without building |
 | `--run` | Starts Imago when the build is done |
 | `--debug` | A debug build (`target/debug`) rather than a release build (`target/release`) |
+
+| Platform | What it installs when missing |
+|---|---|
+| Linux (apt, dnf or pacman, with sudo) | A C compiler, pkg-config, curl, the ALSA, udev, X11 and xkbcommon-x11 development files, ffmpeg |
+| macOS | Xcode's command line tools (their installer opens, the script waits for it), Homebrew and ffmpeg |
+| Windows (winget) | Visual Studio 2022 Build Tools with the C++ workload, ffmpeg |
+| All | Rust with rustup, or `rustup update stable` when it is older than Imago needs |
 
 By hand, with [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings
 it): `cargo run --release`. On Ubuntu or Debian, first:

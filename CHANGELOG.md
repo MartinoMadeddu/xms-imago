@@ -10,6 +10,12 @@ version's heading when you tag it.
 
 ### Changed
 
+- The build scripts (`build.sh`, `build-macos.sh`, `build.bat`/`build.ps1`)
+  install whatever the build needs and is missing every time, then build:
+  no `--deps` to ask for it (still taken). Rust is brought up to date only
+  when older than Imago needs; on macOS Homebrew is installed for ffmpeg.
+  `--no-build` only installs. `site/build.sh` installs Rust when it is not
+  there.
 - The website is the documentation, as a DCC's help: the contents down the
   left as a tree in parts (Getting started, Interface, Scene and USD,
   Modelling, Procedural: ICE, Animation and characters, Look development and

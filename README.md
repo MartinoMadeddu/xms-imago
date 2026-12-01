@@ -138,15 +138,16 @@ need. Without a licence, Arnold's images are watermarked.
 ```
 git clone https://github.com/MartinoMadeddu/xms-imago
 cd xms-imago
-./build.sh --deps --run          # Linux
-./build-macos.sh --deps --run    # macOS
-build.bat --deps --run           # Windows
+./build.sh --run          # Linux
+./build-macos.sh --run    # macOS
+build.bat --run           # Windows
 ```
 
-`--deps` installs what the build needs (the system packages, Xcode's command
-line tools or Visual Studio's C++ Build Tools, Rust with rustup, ffmpeg) and
-brings Rust up to date; leave it out once that is done. `--run` starts Imago
-after the build, and `--debug` makes a debug build.
+Each script installs whatever the build needs and is missing, every time,
+then builds: the system packages, Xcode's command line tools or Visual
+Studio's C++ Build Tools, Rust with rustup (brought up to date when older than
+Imago needs), ffmpeg. `--run` starts Imago after the build, `--debug` makes a
+debug build, and `--no-build` only installs.
 
 By hand, with [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings
 it), `cargo run --release`; on Ubuntu or Debian, first:
