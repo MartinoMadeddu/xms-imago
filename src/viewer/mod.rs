@@ -594,7 +594,7 @@ impl Viewer {
                     .show(ui, |ui| {
                         let b = egui::Button::new(crate::icons::LIGHTBULB).selected(!self.lights_hidden);
                         let hint = if self.lights_hidden { "Draw the lights, in the scene and over a render, to see and pick them" } else { "Lights drawn: click to hide them (they can't be picked then)" };
-                        if ui.add_sized(SQUARE, b).on_hover_text(hint).clicked() {
+                        if square_button(ui, b).on_hover_text(hint).clicked() {
                             self.lights_hidden = !self.lights_hidden;
                         }
                     });
@@ -1230,5 +1230,15 @@ fn wheel_points(i: &egui::InputState) -> f32 {
 /// The Viewer's square buttons down its left (Attributes, lights): one size.
 pub const SQUARE: egui::Vec2 = egui::vec2(22.0, 22.0);
 
-/// The gap between them, and between the A and the box it opens.
+/// The gap between them.
 pub const GAP: f32 = 4.0;
+
+/// `b` as one of those squares: exactly `SQUARE`, its padding taken off so
+/// a wide glyph doesn't widen it.
+pub fn square_button(ui: &mut egui::Ui, b: egui::Button) -> egui::Response {
+    ui.scope(|ui| {
+        ui.spacing_mut().button_padding = egui::Vec2::ZERO;
+        ui.add_sized(SQUARE, b.min_size(SQUARE))
+    })
+    .inner
+}

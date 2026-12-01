@@ -1013,3 +1013,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/11/2026: Rray AOVs (Rray 0.3.7): the standard set ticked in the Render Settings, shown in the Image Viewer's AOV list. (Martino)
 - 01/12/2026: Rray default renderer; Rray AOVs by bucket (Rray 0.3.8) and orange bucket outlines; Viewer A box opens to the right, square buttons one size; snapshot bar half the Viewer, fixed. (Martino)
 - 01/12/2026: Viewer A and Attributes box one shape, a gap off the buttons; snapshot slider wider, a bar with ticks. (Martino)
+- 01/12/2026: Attributes box: spacing and round corners back, 8 px off the buttons; A and light buttons exactly square. (Martino)

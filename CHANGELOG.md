@@ -10,8 +10,10 @@ version's heading when you tag it.
 
 ### Changed
 
-- The Viewer's A and its Attributes box are one grey shape; the box sits
-  a gap off the buttons under the A.
+- The Viewer's A and its Attributes box are one grey shape, rounded as
+  before; the box sits 8 px off the buttons under the A, its spacing as
+  before. The A and light buttons are exactly square, one size (the bulb's
+  was a little wider).
 - The snapshot bar's slider is wider (the menu and name a third
   narrower), a vertical bar to drag, a tick at each snapshot.
 

@@ -744,9 +744,9 @@ fn visible(anchors: &[egui::Pos2], hidden: impl Fn(usize) -> bool) -> (Vec<usize
 /// The Attributes button at the Viewer's top left, under its bar: a square
 /// A, lit while attributes are shown, that opens the Attributes settings
 /// (`menu`) in a box to its right: one grey shape with the A, the box set off
-/// from the buttons under the A by the gap between them. The A closes it
-/// again; the buttons under it stay where they are. Open or closed is kept
-/// while Imago runs. Returns the button's bottom, for what goes under it.
+/// from the buttons under the A (`BOX_GAP`). The A closes it again; the
+/// buttons under it stay where they are. Open or closed is kept while Imago
+/// runs. Returns the button's bottom, for what goes under it.
 pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOnce() -> Vec<String>) -> f32 {
     let open_id = egui::Id::new(("viewer_attributes_open", slot));
     let mut open = ctx.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
@@ -760,6 +760,7 @@ pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOn
         .show(ctx, |ui| {
             // Painted under the A and the box once they are laid out
             let bg = ui.painter().add(egui::Shape::Noop);
+            let spacing = ui.spacing().item_spacing;
             let mut boxed = None;
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -772,17 +773,21 @@ pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOn
                         } else {
                             "Attributes: draw attributes over the prims, floats as colours, colours and UVs as themselves, vectors as lines, the rest as labels"
                         };
-                        if ui.add_sized(crate::viewer::SQUARE, a).on_hover_text(hint).clicked() {
+                        if crate::viewer::square_button(ui, a).on_hover_text(hint).clicked() {
                             open = !open;
                         }
                     })
                     .response
                     .rect;
                 if open {
-                    ui.add_space(crate::viewer::GAP);
+                    ui.add_space(BOX_GAP);
                     let inner = egui::Frame::NONE.inner_margin(6.0).show(ui, |ui| {
+                        // The box's own spacing, not the row's
+                        ui.spacing_mut().item_spacing = spacing;
                         ui.vertical(|ui| {
-                            ui.label(egui::RichText::new("Attributes").strong());
+                            ui.horizontal(|ui| {
+                                ui.label(egui::RichText::new("Attributes").strong());
+                            });
                             ui.add_space(4.0);
                             menu(ui, names);
                         });
@@ -796,31 +801,40 @@ pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOn
     square.max.y
 }
 
+/// Between the A and the box it opens: the box clear of the buttons under
+/// the A.
+const BOX_GAP: f32 = 8.0;
+
+/// The panels' corner radius.
+const ROUND: f32 = 4.0;
+
 /// The grey under the A (`square`), and under the box (`boxed`) when open:
-/// one shape, the A's grey running into the box across the gap.
+/// one shape, rounded as the panels are, the A's grey running into the box
+/// across the gap (the corners where they meet square).
 fn backdrop(square: egui::Rect, boxed: Option<egui::Rect>, fill: egui::Color32, stroke: egui::Stroke) -> egui::Shape {
+    let inside = egui::StrokeKind::Inside;
     let Some(b) = boxed else {
         return egui::Shape::Vec(vec![
-            egui::Shape::rect_filled(square, 4.0, fill),
-            egui::Shape::rect_stroke(square, 4.0, stroke, egui::StrokeKind::Inside),
+            egui::Shape::rect_filled(square, ROUND, fill),
+            egui::Shape::rect_stroke(square, ROUND, stroke, inside),
         ]);
     };
     let b = egui::Rect::from_min_max(egui::pos2(b.min.x, square.min.y), egui::pos2(b.max.x, b.max.y.max(square.max.y)));
-    // The outline, clockwise from the A's top left, round the box and back
-    // under the A
-    let h = 0.5;
-    let outline = vec![
-        egui::pos2(square.min.x + h, square.min.y + h),
-        egui::pos2(b.max.x - h, b.min.y + h),
-        egui::pos2(b.max.x - h, b.max.y - h),
-        egui::pos2(b.min.x + h, b.max.y - h),
-        egui::pos2(b.min.x + h, square.max.y - h),
-        egui::pos2(square.min.x + h, square.max.y - h),
-    ];
+    // The A rounded on its left only, the box on all but its top left
+    let a_round = egui::CornerRadius { nw: ROUND as u8, sw: ROUND as u8, ne: 0, se: 0 };
+    let b_round = egui::CornerRadius { nw: 0, ne: ROUND as u8, sw: ROUND as u8, se: ROUND as u8 };
+    let bridge = egui::Rect::from_min_max(egui::pos2(square.max.x - 1.0, square.min.y + 1.0), egui::pos2(b.min.x + 1.0, square.max.y - 1.0));
+    let (top, bottom) = (square.min.y + 0.5, square.max.y - 0.5);
     egui::Shape::Vec(vec![
-        egui::Shape::rect_filled(egui::Rect::from_min_max(square.min, egui::pos2(b.min.x, square.max.y)), 0.0, fill),
-        egui::Shape::rect_filled(b, 0.0, fill),
-        egui::Shape::closed_line(outline, stroke),
+        egui::Shape::rect_filled(square, a_round, fill),
+        egui::Shape::rect_filled(b, b_round, fill),
+        egui::Shape::rect_stroke(square, a_round, stroke, inside),
+        egui::Shape::rect_stroke(b, b_round, stroke, inside),
+        // The join: grey over the two edges that meet, its top and bottom
+        // edged
+        egui::Shape::rect_filled(bridge, 0.0, fill),
+        egui::Shape::line_segment([egui::pos2(square.max.x - 1.0, top), egui::pos2(b.min.x + 1.0, top)], stroke),
+        egui::Shape::line_segment([egui::pos2(square.max.x - 1.0, bottom), egui::pos2(b.min.x + 1.0, bottom)], stroke),
     ])
 }
 
