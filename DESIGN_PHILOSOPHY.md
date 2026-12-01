@@ -304,8 +304,9 @@ Viewer is almost always easier than typing a number for it.
   page has a "Not done yet" list.
 - The references are made from the program, not written beside it: a test
   draws every operator's and every ICE node's panel, every tab and every
-  choice, and fails when `docs/reference/` no longer matches
-  (`XMS_DOCS_UPDATE=1` writes it again). A parameter's tooltip is its
+  choice (`XMS_DOCS_UPDATE=1 cargo test -- --ignored` writes
+  `docs/reference/` again, by hand, before a release: as a CI check it
+  failed every panel change; Martino). A parameter's tooltip is its
   documentation, so it says what the parameter does. (Simon)
 - Each feature comes with tests; each change says what was tested and what was
   not.

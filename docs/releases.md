@@ -125,9 +125,9 @@ Help > Documentation in Imago opens the same pages, made on your machine.
 The contents are `docs/README.md`: each `##` heading a part, each page listed
 a page, one indented under another under it. The node reference is made from
 `docs/reference/nodes.json`, which a test of the program writes from what
-every operator's Parameters panel draws (`src/docs_reference.rs`): the test
-fails when the file no longer matches, and `XMS_DOCS_UPDATE=1 cargo test
-the_node_reference_is_what_the_panels_draw` writes it again. A page of notes
+every operator's Parameters panel draws (`src/docs_reference.rs`). It is
+not checked in CI: before a release, `XMS_DOCS_UPDATE=1 cargo test --
+--ignored` writes it again. A page of notes
 of an operator's own, `docs/reference/nodes/<operator>.md`, goes on its page
 under Details.
 

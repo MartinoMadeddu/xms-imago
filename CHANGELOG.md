@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+
+- The node and ICE node references are no longer checked in CI (every
+  panel change failed the build): `XMS_DOCS_UPDATE=1 cargo test --
+  --ignored` writes them again, by hand, before a release.
+
 ### Added
 
 - Rray renders subsurface by random walk (Rray 0.3.11): light goes into
