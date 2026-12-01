@@ -6824,7 +6824,7 @@
         "label": "Renderer",
         "hint": "",
         "kind": "One of: Arnold   (not found here), Rray, Custom",
-        "value": "Arnold   (not found here)",
+        "value": "Rray",
         "when": []
       },
       {
@@ -6846,10 +6846,10 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Camera (AA)",
-        "hint": "Anti-aliasing samples: the square of this many camera rays per pixel.\n\narnold:global:AA_samples",
+        "label": "Samples",
+        "hint": "Camera samples per pixel.\n\nrray:samplesPerPixel",
         "kind": "Number",
-        "value": "3",
+        "value": "16",
         "when": []
       },
       {
@@ -6859,10 +6859,10 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Diffuse",
-        "hint": "Diffuse rays for each camera ray (squared).\n\narnold:global:GI_diffuse_samples",
+        "label": "Bounces",
+        "hint": "How many times a ray may bounce.\n\nrray:maxBounces",
         "kind": "Number",
-        "value": "2",
+        "value": "4",
         "when": []
       },
       {
@@ -6872,60 +6872,8 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Specular",
-        "hint": "Specular rays for each camera ray (squared).\n\narnold:global:GI_specular_samples",
-        "kind": "Number",
-        "value": "2",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Sampling",
-        "group_hint": "",
-        "label": "Transmission",
-        "hint": "Transmission rays for each camera ray (squared).\n\narnold:global:GI_transmission_samples",
-        "kind": "Number",
-        "value": "2",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Sampling",
-        "group_hint": "",
-        "label": "SSS",
-        "hint": "Subsurface scattering samples (squared).\n\narnold:global:GI_sss_samples",
-        "kind": "Number",
-        "value": "2",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Sampling",
-        "group_hint": "",
-        "label": "Volume Indirect",
-        "hint": "Indirect samples in volumes (squared).\n\narnold:global:GI_volume_samples",
-        "kind": "Number",
-        "value": "2",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Sampling",
-        "group_hint": "",
-        "label": "Indirect Specular Blur",
-        "hint": "Blurs sharp specular reflections seen by indirect rays (after the first bounce): fewer caustic fireflies.\n\narnold:global:indirect_specular_blur",
+        "label": "Light Samples",
+        "hint": "Samples of the lights at each hit.\n\nrray:lightSamples",
         "kind": "Number",
         "value": "1",
         "when": []
@@ -6937,10 +6885,10 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Low Light Threshold",
-        "hint": "Light samples whose contribution is below this are skipped: faster, a little darker.\n\narnold:global:low_light_threshold",
+        "label": "Dome Samples",
+        "hint": "Samples of the dome light at each hit.\n\nrray:envLightSamples",
         "kind": "Number",
-        "value": "0.001",
+        "value": "1",
         "when": []
       },
       {
@@ -6950,10 +6898,10 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Nested Dielectrics",
-        "hint": "Glass inside water and the like: the interfaces between transmissive objects by their priorities.\n\narnold:global:dielectric_priorities",
-        "kind": "On or off",
-        "value": "On",
+        "label": "Sampler",
+        "hint": "How samples are spread: ZSobol 4D (rray's default), ZSobol, random.\n\nrray:sampler",
+        "kind": "One of: zsobol4d, zsobol, random",
+        "value": "zsobol4d",
         "when": []
       },
       {
@@ -6963,34 +6911,8 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Use Autobump in SSS",
-        "hint": "Displacement's autobump on subsurface scattering too (slower).\n\narnold:global:sss_use_autobump",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Adaptive Sampling",
-        "group_hint": "",
-        "label": "Enable",
-        "hint": "Spend more camera samples where the image is noisy, up to Max. Camera (AA).\n\narnold:global:enable_adaptive_sampling",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Adaptive Sampling",
-        "group_hint": "",
-        "label": "Max. Camera (AA)",
-        "hint": "The most camera samples (squared) adaptive sampling may take.\n\narnold:global:AA_samples_max",
+        "label": "Indirect Clamp",
+        "hint": "The brightest an indirect sample may be (0: off): fewer fireflies.\n\nrray:indirectClamp",
         "kind": "Number",
         "value": "20",
         "when": []
@@ -7000,36 +6922,10 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Adaptive Sampling",
+        "group": "Sampling",
         "group_hint": "",
-        "label": "Adaptive Threshold",
-        "hint": "Noise below which a pixel is done. Lower is cleaner and slower.\n\narnold:global:AA_adaptive_threshold",
-        "kind": "Number",
-        "value": "0.015",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Clamping",
-        "group_hint": "",
-        "label": "Max Value",
-        "hint": "The brightest a camera sample may be: clamps fireflies. 0: no clamping, Arnold's own (nothing is written); 10 is a usual start when fireflies show.\n\narnold:global:AA_sample_clamp",
-        "kind": "Number",
-        "value": "0",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Clamping",
-        "group_hint": "",
-        "label": "Affect AOVs",
-        "hint": "Clamp the AOVs as well as the beauty.\n\narnold:global:AA_sample_clamp_affects_aovs",
+        "label": "Path Regularization",
+        "hint": "Roughen sharp reflections after the first bounce: fewer fireflies, a little bias.\n\nrray:pathRegularization",
         "kind": "On or off",
         "value": "Off",
         "when": []
@@ -7039,140 +6935,10 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Clamping",
+        "group": "Sampling",
         "group_hint": "",
-        "label": "Indirect Max Value",
-        "hint": "The brightest an indirect sample may be: clamps fireflies from bounced light, keeping highlights seen directly.\n\narnold:global:indirect_sample_clamp",
-        "kind": "Number",
-        "value": "10",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ray Depth",
-        "group_hint": "",
-        "label": "Total",
-        "hint": "The most bounces of any kind a path may take.\n\narnold:global:GI_total_depth",
-        "kind": "Number",
-        "value": "10",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ray Depth",
-        "group_hint": "",
-        "label": "Diffuse",
-        "hint": "Diffuse bounces.\n\narnold:global:GI_diffuse_depth",
-        "kind": "Number",
-        "value": "1",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ray Depth",
-        "group_hint": "",
-        "label": "Specular",
-        "hint": "Specular bounces.\n\narnold:global:GI_specular_depth",
-        "kind": "Number",
-        "value": "1",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ray Depth",
-        "group_hint": "",
-        "label": "Transmission",
-        "hint": "Transmission bounces.\n\narnold:global:GI_transmission_depth",
-        "kind": "Number",
-        "value": "8",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ray Depth",
-        "group_hint": "",
-        "label": "Volume",
-        "hint": "Indirect bounces in volumes.\n\narnold:global:GI_volume_depth",
-        "kind": "Number",
-        "value": "0",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ray Depth",
-        "group_hint": "",
-        "label": "Transparency Depth",
-        "hint": "How many transparent surfaces a ray goes through.\n\narnold:global:auto_transparency_depth",
-        "kind": "Number",
-        "value": "10",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Subdivision",
-        "group_hint": "",
-        "label": "Max Subdivisions",
-        "hint": "The most subdivision iterations any mesh may take.\n\narnold:global:max_subdivisions",
-        "kind": "Number",
-        "value": "999",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Textures",
-        "group_hint": "",
-        "label": "Texture Cache (MB)",
-        "hint": "The most memory the texture cache may use.\n\narnold:global:texture_max_memory_MB",
-        "kind": "Number",
-        "value": "4096",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Textures",
-        "group_hint": "",
-        "label": "Auto-generate TX",
-        "hint": "Make a .tx (mipmapped, tiled) beside each texture that has none, before rendering with it: a long first render, quick ones after. Off in Imago: on a farm every machine would make the same ones at once; xms --headless scene.xms --tx makes them once.\n\narnold:global:texture_auto_generate_tx",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Textures",
-        "group_hint": "",
-        "label": "Use Existing TX",
-        "hint": "Read a .tx beside a texture in its place when there is one.\n\narnold:global:texture_use_existing_tx",
+        "label": "Transmissive Shadows",
+        "hint": "Glass and thin surfaces let light through their shadows.\n\nrray:transmissiveShadows",
         "kind": "On or off",
         "value": "On",
         "when": []
@@ -7182,10 +6948,10 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Textures",
+        "group": "Sampling",
         "group_hint": "",
-        "label": "Auto-mipmap",
-        "hint": "Mipmap textures that are not, in memory, as they are read.\n\narnold:global:texture_automip",
+        "label": "Progressive",
+        "hint": "Interactive renders (the Viewer, IPR) in passes of more samples, 1, 2, 4, … each in big buckets from the centre. Off: buckets at full samples.\n\nrray:progressive",
         "kind": "On or off",
         "value": "On",
         "when": []
@@ -7195,10 +6961,10 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Textures",
+        "group": "Lighting",
         "group_hint": "",
-        "label": "Accept Unmipped",
-        "hint": "Render with textures that have no mipmaps (else they are an error).\n\narnold:global:texture_accept_unmipped",
+        "label": "Default Light",
+        "hint": "A sun and sky light a scene with no lights. Any light turns them off. Off: never, black without lights.\n\nrray:defaultLight",
         "kind": "On or off",
         "value": "On",
         "when": []
@@ -7208,77 +6974,12 @@
           "Parameters",
           "Settings"
         ],
-        "group": "System",
-        "group_hint": "",
-        "label": "Render Device",
-        "hint": "Render on the CPU or the GPU.\n\narnold:global:render_device",
-        "kind": "One of: CPU, GPU",
-        "value": "CPU",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "System",
-        "group_hint": "",
-        "label": "Threads",
-        "hint": "0: every core. Negative: every core but that many.\n\narnold:global:threads",
-        "kind": "Number",
-        "value": "0",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "System",
-        "group_hint": "",
-        "label": "Bucket Size",
-        "hint": "Width and height of the tiles the image is rendered in, in pixels.\n\narnold:global:bucket_size",
-        "kind": "Number",
-        "value": "64",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "System",
-        "group_hint": "",
-        "label": "Bucket Scanning",
-        "hint": "The order buckets are rendered in.\n\narnold:global:bucket_scanning",
-        "kind": "One of: top, left, random, spiral, hilbert",
-        "value": "spiral",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "System",
-        "group_hint": "",
-        "label": "Abort on Error",
-        "hint": "Stop the render at the first error (a missing texture, a bad shader).\n\narnold:global:abort_on_error",
-        "kind": "On or off",
-        "value": "On",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
+        "group": "Camera",
         "group_hint": "",
         "label": "Motion Blur",
-        "hint": "Render without motion blur.\n\narnold:global:ignore_motion_blur",
+        "hint": "What moves while the camera's shutter is open blurs. Off: an instant, whatever the shutter.\n\nrray:motionBlur",
         "kind": "On or off",
-        "value": "Off",
+        "value": "On",
         "when": []
       },
       {
@@ -7286,12 +6987,12 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Ignore",
+        "group": "Camera",
         "group_hint": "",
         "label": "Depth of Field",
-        "hint": "Render without depth of field.\n\narnold:global:ignore_dof",
+        "hint": "From the camera's f-stop and focus distance. Off: every camera sharp.\n\nrray:depthOfField",
         "kind": "On or off",
-        "value": "Off",
+        "value": "On",
         "when": []
       },
       {
@@ -7299,12 +7000,12 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Ignore",
+        "group": "Filter",
         "group_hint": "",
-        "label": "Subdivision",
-        "hint": "Render meshes without subdividing them.\n\narnold:global:ignore_subdivision",
-        "kind": "On or off",
-        "value": "Off",
+        "label": "Pixel Filter",
+        "hint": "How samples make a pixel.\n\nrray:pixelFilter",
+        "kind": "One of: box, mitchell",
+        "value": "box",
         "when": []
       },
       {
@@ -7312,142 +7013,12 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Ignore",
+        "group": "Filter",
         "group_hint": "",
-        "label": "Displacement",
-        "hint": "Render without displacement.\n\narnold:global:ignore_displacement",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Bump",
-        "hint": "Render without bump mapping.\n\narnold:global:ignore_bump",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Smoothing",
-        "hint": "Render meshes without smooth normals.\n\narnold:global:ignore_smoothing",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Textures",
-        "hint": "Render without reading textures.\n\narnold:global:ignore_textures",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Shaders",
-        "hint": "Render with the default shader on everything.\n\narnold:global:ignore_shaders",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Lights",
-        "hint": "Render without lights.\n\narnold:global:ignore_lights",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Shadows",
-        "hint": "Render without shadows.\n\narnold:global:ignore_shadows",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Atmosphere",
-        "hint": "Render without atmosphere volumes.\n\narnold:global:ignore_atmosphere",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "SSS",
-        "hint": "Render without subsurface scattering.\n\narnold:global:ignore_sss",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Operators",
-        "hint": "Render without Arnold operators.\n\narnold:global:ignore_operators",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Ignore",
-        "group_hint": "",
-        "label": "Imagers",
-        "hint": "Render without imagers (denoisers, tonemapping).\n\narnold:global:ignore_imagers",
-        "kind": "On or off",
-        "value": "Off",
+        "label": "Filter Width",
+        "hint": "The filter's width in pixels (0: the filter's own).\n\nrray:filterWidth",
+        "kind": "Number",
+        "value": "0",
         "when": []
       },
       {

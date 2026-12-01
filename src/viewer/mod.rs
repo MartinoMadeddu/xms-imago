@@ -592,9 +592,9 @@ impl Viewer {
                     .corner_radius(4.0)
                     .inner_margin(3.0)
                     .show(ui, |ui| {
-                        let b = egui::Button::new(crate::icons::LIGHTBULB).selected(!self.lights_hidden).min_size(egui::vec2(22.0, 22.0));
+                        let b = egui::Button::new(crate::icons::LIGHTBULB).selected(!self.lights_hidden);
                         let hint = if self.lights_hidden { "Draw the lights, in the scene and over a render, to see and pick them" } else { "Lights drawn: click to hide them (they can't be picked then)" };
-                        if ui.add(b).on_hover_text(hint).clicked() {
+                        if ui.add_sized(SQUARE, b).on_hover_text(hint).clicked() {
                             self.lights_hidden = !self.lights_hidden;
                         }
                     });
@@ -768,6 +768,14 @@ impl Viewer {
                     .corner_radius(4.0)
                     .inner_margin(3.0)
                     .show(ui, |ui| {
+                        // Open: half the Viewer's width, whatever it shows (its
+                        // slider sizes from the width left, which then held
+                        // last frame's size and moved with the label)
+                        if self.snaps_shown {
+                            let w = (rect.width() * 0.5 - 6.0).max(120.0);
+                            ui.set_min_width(w);
+                            ui.set_max_width(w);
+                        }
                         ui.horizontal(|ui| {
                             ui.toggle_value(&mut self.snaps_shown, crate::icons::CAMERA)
                                 .on_hover_text(
@@ -1218,3 +1226,6 @@ fn wheel_points(i: &egui::InputState) -> f32 {
         })
         .sum()
 }
+
+/// The Viewer's square buttons down its left (Attributes, lights): one size.
+pub const SQUARE: egui::Vec2 = egui::vec2(22.0, 22.0);

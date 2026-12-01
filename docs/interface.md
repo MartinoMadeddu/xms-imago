@@ -348,7 +348,7 @@ the scene on the GPU again, so a second one costs that memory twice.
 
 ### Lights drawn
 
-A square button with a light bulb under **A** draws the lights' shapes, in the
+A square button with a light bulb under **A**, the same size, draws the lights' shapes, in the
 scene and over a render (Arnold or Rray), so they can be seen and picked
 without leaving the render. On to start with; off, the lights are neither drawn
 nor picked.
@@ -357,8 +357,9 @@ nor picked.
 
 **A**, at the Viewer's top left under its bar, draws attributes over the prims,
 each as its type is, as Houdini's visualizers and Gaffer's viewer show them; it
-is lit while they are shown. Click it and it opens into the **Attributes** box
-over the picture, the settings inside; click it again to close it. Tick **Show
+is lit while they are shown. Click it and the **Attributes** box opens to its
+right, attached to it, the settings inside; the buttons under the A stay
+where they are. Click it again to close it. Tick **Show
 attributes**, add one with **+ Attribute**, and type its name or pick it from
 ⏷: the attributes of the prims shown, and intrinsics (point, face and corner
 numbers, face normals and areas, each face's points, `curveu`, curve lengths).

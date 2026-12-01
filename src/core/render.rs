@@ -868,7 +868,8 @@ impl Default for RendererSettings {
     fn default() -> Self {
         RendererSettings {
             location: "/Render/Settings".into(),
-            renderer: "arnold".into(),
+            // Rray, always there; Arnold when picked
+            renderer: "rray".into(),
             custom_name: String::new(),
             values: BTreeMap::new(),
             extras: BTreeMap::new(),
@@ -1728,6 +1729,15 @@ mod tests {
         );
     }
 
+    /// A Render Settings operator put down renders with Rray, Arnold there
+    /// or not.
+    #[test]
+    fn rray_is_the_default_renderer() {
+        assert_eq!(RendererSettings::default().renderer, "rray");
+        let EvalResult::Named(prims) = &renderer_settings(None, &RendererSettings::default()) else { panic!() };
+        assert_eq!(settings_list(prims)[0].renderer, "rray");
+    }
+
     /// Two Render Settings operators on one prim, Arnold's then Rray's: the
     /// prim is Rray's (the Image Viewer renders it with Rray).
     #[test]
@@ -1824,7 +1834,7 @@ mod tests {
     fn render_variables_add_override_and_replace() {
         let scene = scene_settings(None, &SceneSettings::default());
         // Arnold's: its beauty, RGBA, ticked.
-        let arnold = RendererSettings::default();
+        let arnold = RendererSettings::for_renderer("arnold");
         let scene = renderer_settings(Some(&scene), &arnold);
         let row = |name: &str, source: &str, ty: &str| VarRow {
             name: name.into(),

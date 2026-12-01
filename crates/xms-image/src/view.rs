@@ -451,7 +451,9 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
     }
     let n = snaps.list.len();
     ui.add_enabled_ui(n > 0, |ui| {
-        ui.spacing_mut().slider_width = (ui.available_width() * 0.4).clamp(80.0, 360.0);
+        // What is left once the rest of the bar (−, +, Snap, the name, the
+        // count) has its room, so the bar keeps one width
+        ui.spacing_mut().slider_width = (ui.available_width() - 380.0).clamp(40.0, 360.0);
         let mut p = snaps.position(*showing);
         if ui
             .add(egui::Slider::new(&mut p, 0..=n.max(1)).show_value(false))
@@ -480,9 +482,18 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
         let (image, title) = active();
         *showing = Some(snaps.keep(image, title));
     }
-    if let Some(s) = snaps.list.iter_mut().find(|s| Some(s.id) == *showing) {
-        ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(140.0))
-            .on_hover_text("The snapshot's name");
+    // The name: there for the active image too (greyed), so going from it
+    // to a snapshot doesn't widen the bar
+    match snaps.list.iter_mut().find(|s| Some(s.id) == *showing) {
+        Some(s) => {
+            ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(140.0))
+                .on_hover_text("The snapshot's name");
+        }
+        None => {
+            let mut name = String::new();
+            ui.add_enabled(false, egui::TextEdit::singleline(&mut name).desired_width(140.0).hint_text("name"))
+                .on_disabled_hover_text("A snapshot's name, when one is shown");
+        }
     }
     if n > 0 || snap {
         let kept = snaps.list.len();

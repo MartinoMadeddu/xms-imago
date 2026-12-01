@@ -741,50 +741,55 @@ fn visible(anchors: &[egui::Pos2], hidden: impl Fn(usize) -> bool) -> (Vec<usize
     (out, None)
 }
 
-/// The Attributes box at the Viewer's top left, under its bar: a square A,
-/// lit while attributes are shown, that opens into a box holding the
-/// Attributes settings (`menu`), as a Snippet's code opens under it; the A
-/// closes it again. Open or closed is kept while Imago runs.
-/// Returns the box's bottom, for what goes under it.
+/// The Attributes button at the Viewer's top left, under its bar: a square
+/// A, lit while attributes are shown, that opens the Attributes settings
+/// (`menu`) in a box to its right, attached to it; the A closes it again.
+/// The buttons under it stay where they are. Open or closed is kept while
+/// Imago runs. Returns the button's bottom, for what goes under it.
 pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOnce() -> Vec<String>) -> f32 {
     let open_id = egui::Id::new(("viewer_attributes_open", slot));
     let mut open = ctx.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
+    let frame = |margin: f32| {
+        egui::Frame::NONE
+            .fill(crate::theme::c(90, 90, 90).gamma_multiply(0.92))
+            .stroke(egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70)))
+            .corner_radius(4.0)
+            .inner_margin(margin)
+    };
     let shown = egui::Area::new(egui::Id::new(("viewer_attributes", slot)))
         .order(egui::Order::Background)
         .fixed_pos(egui::pos2(rect.min.x + 10.0, rect.min.y + 42.0))
         .constrain_to(rect)
         .show(ctx, |ui| {
-            egui::Frame::NONE
-                .fill(crate::theme::c(90, 90, 90).gamma_multiply(0.92))
-                .stroke(egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70)))
-                .corner_radius(4.0)
-                .inner_margin(if open { 6.0 } else { 3.0 })
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let text = egui::RichText::new("A").strong();
-                        let a = egui::Button::new(text)
-                            .selected(settings().on)
-                            .min_size(egui::vec2(22.0, 22.0));
-                        let hint = if open {
-                            "Close the Attributes box"
-                        } else {
-                            "Attributes: draw attributes over the prims, floats as colours, colours and UVs as themselves, vectors as lines, the rest as labels"
-                        };
-                        if ui.add(a).on_hover_text(hint).clicked() {
-                            open = !open;
-                        }
-                        if open {
-                            ui.label(egui::RichText::new("Attributes").strong());
-                        }
-                    });
-                    if open {
-                        ui.add_space(4.0);
-                        menu(ui, names);
-                    }
-                });
+            frame(3.0).show(ui, |ui| {
+                let a = egui::Button::new(egui::RichText::new("A").strong()).selected(settings().on);
+                let hint = if open {
+                    "Close the Attributes box"
+                } else {
+                    "Attributes: draw attributes over the prims, floats as colours, colours and UVs as themselves, vectors as lines, the rest as labels"
+                };
+                if ui.add_sized(crate::viewer::SQUARE, a).on_hover_text(hint).clicked() {
+                    open = !open;
+                }
+            });
         });
+    let square = shown.response.rect;
+    if open {
+        // To the right of the A, its top level with it
+        egui::Area::new(egui::Id::new(("viewer_attributes_box", slot)))
+            .order(egui::Order::Background)
+            .fixed_pos(egui::pos2(square.max.x - 1.0, square.min.y))
+            .constrain_to(rect)
+            .show(ctx, |ui| {
+                frame(6.0).show(ui, |ui| {
+                    ui.label(egui::RichText::new("Attributes").strong());
+                    ui.add_space(4.0);
+                    menu(ui, names);
+                });
+            });
+    }
     ctx.data_mut(|d| d.insert_temp(open_id, open));
-    shown.response.rect.max.y
+    square.max.y
 }
 
 /// The Attributes settings, in the box the Viewer's A opens: on or off, the

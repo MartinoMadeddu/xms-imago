@@ -10,6 +10,20 @@ version's heading when you tag it.
 
 ### Changed
 
+- Rray is the default renderer: a Render Settings operator put down, the
+  Viewer's renderer menu and `--render` without Render Settings use it,
+  Arnold installed or not. Files saved with Arnold keep Arnold.
+- Rray's AOVs fill in bucket by bucket as the beauty does, as Arnold's
+  (Rray 0.3.8); they came when the render finished.
+- Rray renders outline their buckets in orange in the Image Viewer when
+  IPR is off, as Arnold's.
+- The Viewer's **A** opens the Attributes box to its right; the light
+  button under it no longer moves. Both buttons are the same square.
+- The Viewer's snapshot bar, open, is half the Viewer's width and keeps it
+  between the active render and a snapshot.
+
+### Changed
+
 - The build scripts (`build.sh`, `build-macos.sh`, `build.bat`/`build.ps1`)
   install whatever the build needs and is missing every time, then build:
   no `--deps` to ask for it (still taken). Rust is brought up to date only

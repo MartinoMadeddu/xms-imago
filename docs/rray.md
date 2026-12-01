@@ -269,7 +269,7 @@ standalone renderer. In order:
    `diffuse_albedo`, `P`, `N`, `restP`, `Z`. Split at the first surface, as
    Arnold; they add up to the beauty. Ticked in the Render Settings' AOVs,
    they become RenderVars; Rray reads them and the Image Viewer lists them,
-   when the render finishes. `sss` is a diffuse lobe until random walk.
+   filling in bucket by bucket as the beauty does (Rray 0.3.8). `sss` is a diffuse lobe until random walk.
    Later: per-lobe direct/indirect, an AOV menu in the Viewer, light
    groups, Cryptomatte. **Denoising**: not now (Intel's Open Image Denoise
    is C++; a pure-Rust one or an optional one is to find out).

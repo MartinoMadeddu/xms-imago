@@ -82,9 +82,11 @@ samples too, for husk or kick to blur.
 
 ## Render Settings
 
-How a renderer renders it. Choose the **Renderer** from its menu: **Arnold**
-(the default), **Rray** (built into Imago, nothing to install: see
-[Rray](rray.md)), any renderer with a definition file, or **Custom**. Karma's
+How a renderer renders it. Choose the **Renderer** from its menu: **Rray**
+(the default, Arnold installed or not; built into Imago, nothing to
+install: see [Rray](rray.md)), **Arnold**, any renderer with a definition
+file, or **Custom**. The Viewer renders with Rray too until Arnold is
+picked; files saved with Arnold keep it. Karma's
 definition is kept out for now (it does not render in the Viewer): copy
 `assets/renderers/karma.json` into your renderers folder to bring its
 settings back; husk renders through the Render Command either way.
@@ -400,7 +402,9 @@ Viewer renders the scene the view flag shows.
 keeps the active image (the render coming in, or the file opened) as *Snap 1*,
 *Snap 2*…; the menu, the slider and − and + go back and forth between them,
 oldest first, and the **Active Render**, always last, so the newest snapshot is
-beside it; the name field renames the one shown; **✕** lets it go. Rendering
+beside it; the name field renames the one shown (greyed on the active
+render, so the bar keeps its width); **✕** lets it go. In the Viewer the bar,
+open, is half the Viewer's width. Rendering
 again shows the active render; a snapshot keeps its layers, so compare any AOV.
 They are kept while the program runs, with how much memory they take.
 

@@ -184,7 +184,8 @@ fn render(
     say: &dyn Fn(&str),
 ) -> Result<(), String> {
     let first = cook(graph, subnets, scene, *frames.first().ok_or("No frames")?)?;
-    let rray = crate::core::render::settings_list(&first).first().is_some_and(|s| s.renderer == "rray");
+    // Rray unless the Render Settings name Arnold
+    let rray = !crate::core::render::settings_list(&first).first().is_some_and(|s| s.renderer == "arnold");
     let renderer = if rray {
         crate::live::renderer_for("rray").ok_or("Rray does not render in Imago")?
     } else {

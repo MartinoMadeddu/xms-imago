@@ -979,7 +979,7 @@ fn delorean_render(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
         },
         p(420.0, 360.0),
     );
-    let mut arnold = RendererSettings::default();
+    let mut arnold = RendererSettings::for_renderer("arnold");
     for (k, v) in [
         ("arnold:global:AA_samples", Value::Int(4)),
         ("arnold:global:GI_diffuse_depth", Value::Int(2)),

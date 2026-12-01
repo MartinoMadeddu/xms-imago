@@ -55,13 +55,13 @@ pub fn put_in_viewer(on: bool) {
     IN_VIEWER.store(on, Ordering::Relaxed);
 }
 
-/// The renderer the Viewer renders with: "arnold" or "rray".
+/// The renderer the Viewer renders with: "arnold" or "rray" (by default).
 static VIEWER_RENDERER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 pub fn viewer_renderer() -> String {
     let r = VIEWER_RENDERER.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if r.is_empty() {
-        "arnold".into()
+        "rray".into()
     } else {
         r
     }

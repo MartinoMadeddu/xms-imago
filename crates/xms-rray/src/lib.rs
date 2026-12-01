@@ -279,6 +279,47 @@ impl Rray {
         }
     }
 
+    /// The AOVs' `rects` (in the render's `width` by `height`) into their
+    /// layers; scaled whole when the render is smaller than the frame.
+    fn show_aov_rects(&self, width: usize, height: usize, aovs: &[rray_render::film::AovImage], rects: &[(usize, usize, usize, usize)]) {
+        if (width, height) != self.size {
+            return self.show_aovs(width, height, aovs);
+        }
+        for a in aovs {
+            let ch = a.channels;
+            if a.data.len() < width * height * ch {
+                continue;
+            }
+            for &(x0, y0, x1, y1) in rects {
+                let bw = x1 - x0;
+                self.pixels.bucket(a.aov.name(), ch, (x0 as i32, y0 as i32, bw, y1 - y0), |i| {
+                    let k = ((y0 + i / bw) * width + x0 + i % bw) * ch;
+                    match ch {
+                        1 => [a.data[k], a.data[k], a.data[k], 1.0],
+                        _ => [a.data[k], a.data[k + 1], a.data[k + 2], 1.0],
+                    }
+                });
+            }
+        }
+    }
+
+    /// Each worker's bucket now, told to the pixels (the Image Viewer
+    /// outlines them in orange); in the frame's size.
+    fn outline_buckets(&self, image: &rray_render::film::ProgressImage) {
+        let (w, h) = self.size;
+        let (iw, ih) = (image.width.max(1), image.height.max(1));
+        for (t, a) in image.active.iter().enumerate() {
+            match a.load(Ordering::Relaxed) {
+                0 => self.pixels.bucket_done(t as u16),
+                k => {
+                    let (x0, y0, x1, y1) = image.rect(k as usize - 1);
+                    let (sx, sy) = (|x: usize| x * w / iw, |y: usize| y * h / ih);
+                    self.pixels.bucket_started(t as u16, (sx(x0) as i32, sy(y0) as i32, sx(x1) - sx(x0), sy(y1) - sy(y0)));
+                }
+            }
+        }
+    }
+
     /// `linear` (`width` by `height`, RGBA) into the beauty, scaled to the
     /// render's size.
     fn show(&self, width: usize, height: usize, linear: &[f32]) {
@@ -419,7 +460,16 @@ impl Renderer for Rray {
                 if let Ok(px) = r.image.linear.lock() {
                     self.show(r.image.width, r.image.height, &px);
                 }
+                // The AOVs' buckets done since (as Arnold's come in)
+                let rects = r.image.take_aov_rects();
+                if !rects.is_empty() {
+                    if let Ok(aovs) = r.image.aovs.lock() {
+                        self.show_aov_rects(r.image.width, r.image.height, &aovs, &rects);
+                    }
+                }
             }
+            // The buckets being rendered, outlined in orange (when not IPR)
+            self.outline_buckets(&r.image);
             // Each pass done (the last one is told when it finishes)
             let done = self.progress.load(Ordering::Relaxed);
             let total = self.total_passes();
