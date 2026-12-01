@@ -134,15 +134,21 @@ need. Without a licence, Arnold's images are watermarked.
 
 ## How to build
 
-With [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings it):
-
 ```
 git clone https://github.com/MartinoMadeddu/xms-imago
 cd xms-imago
-cargo run --release
+./build.sh --deps --run          # Linux
+./build-macos.sh --deps --run    # macOS
+build.bat --deps --run           # Windows
 ```
 
-On Ubuntu or Debian, first:
+`--deps` installs what the build needs (the system packages, Xcode's command
+line tools or Visual Studio's C++ Build Tools, Rust with rustup, ffmpeg) and
+brings Rust up to date; leave it out once that is done. `--run` starts Imago
+after the build, and `--debug` makes a debug build.
+
+By hand, with [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings
+it), `cargo run --release`; on Ubuntu or Debian, first:
 
 ```
 sudo apt install build-essential pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-x11-0
