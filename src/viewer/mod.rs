@@ -586,10 +586,10 @@ impl Viewer {
             .fixed_pos(egui::pos2(rect.min.x + 10.0, top + GAP))
             .constrain_to(rect)
             .show(ctx, |ui| {
-                egui::Frame::NONE
-                    .fill(crate::theme::c(90, 90, 90).gamma_multiply(0.92))
-                    .stroke(egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70)))
-                    .corner_radius(4.0)
+                // As the A: its grey painted inside the square, the edge
+                // within it (a frame's stroke drew outside: 2 px bigger)
+                let bg = ui.painter().add(egui::Shape::Noop);
+                let square = egui::Frame::NONE
                     .inner_margin(3.0)
                     .show(ui, |ui| {
                         let b = egui::Button::new(crate::icons::LIGHTBULB).selected(!self.lights_hidden);
@@ -597,9 +597,13 @@ impl Viewer {
                         if square_button(ui, b).on_hover_text(hint).clicked() {
                             self.lights_hidden = !self.lights_hidden;
                         }
-                    });
+                    })
+                    .response
+                    .rect;
+                ui.painter().set(bg, attributes::square_backdrop(square));
+                square
             });
-        shown.response.rect.max.y
+        shown.inner.max.y
     }
 
     fn pick_prims(

@@ -2923,13 +2923,16 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "rray-color"
-version = "0.3.8"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#6556211912fded856a7f52dd17774d82366c4543"
+version = "0.3.9"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#e53617e105962a38a80c5dc9120291983b0d1ebd"
+dependencies = [
+ "ocio",
+]
 
 [[package]]
 name = "rray-mtlx"
-version = "0.3.8"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#6556211912fded856a7f52dd17774d82366c4543"
+version = "0.3.9"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#e53617e105962a38a80c5dc9120291983b0d1ebd"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2938,8 +2941,8 @@ dependencies = [
 
 [[package]]
 name = "rray-render"
-version = "0.3.8"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#6556211912fded856a7f52dd17774d82366c4543"
+version = "0.3.9"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#e53617e105962a38a80c5dc9120291983b0d1ebd"
 dependencies = [
  "bvh",
  "exr",
@@ -2956,18 +2959,18 @@ dependencies = [
 
 [[package]]
 name = "rray-scene"
-version = "0.3.8"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#6556211912fded856a7f52dd17774d82366c4543"
+version = "0.3.9"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#e53617e105962a38a80c5dc9120291983b0d1ebd"
 
 [[package]]
 name = "rray-shade"
-version = "0.3.8"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#6556211912fded856a7f52dd17774d82366c4543"
+version = "0.3.9"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#e53617e105962a38a80c5dc9120291983b0d1ebd"
 
 [[package]]
 name = "rray-usd"
-version = "0.3.8"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#6556211912fded856a7f52dd17774d82366c4543"
+version = "0.3.9"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#e53617e105962a38a80c5dc9120291983b0d1ebd"
 dependencies = [
  "nalgebra",
  "openusd 0.8.0",
@@ -4800,6 +4803,7 @@ dependencies = [
  "rray-color",
  "rray-render",
  "rray-usd",
+ "xms-colour",
  "xms-render",
 ]
 

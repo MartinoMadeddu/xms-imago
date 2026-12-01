@@ -6,6 +6,9 @@ description = "rray, the pure-Rust path tracer, behind XMS | Imago's renderer in
 
 [dependencies]
 xms-render = { path = "../xms-render" }
+# Imago's OCIO config, handed to Rray: its textures read as Imago's and
+# Arnold's are
+xms-colour = { path = "../xms-colour" }
 # Rray's library crates, from its main (on Imago's openusd); Cargo.lock pins
 # the commit, `cargo update -p rray-usd` moves it.
 rray-usd = { git = "https://github.com/MartinoMadeddu/rust-rray", branch = "main" }

@@ -86,6 +86,7 @@ impl Rray {
     /// rray, its image going into `pixels`, rendering on `threads` threads
     /// (`None`: all but one, so Imago stays responsive).
     pub fn new(pixels: Arc<Pixels>, threads: Option<usize>) -> Result<Rray, String> {
+        share_colour_config();
         let threads = threads.unwrap_or_else(|| {
             std::thread::available_parallelism()
                 .map(|n| n.get().saturating_sub(1))
@@ -333,6 +334,20 @@ impl Rray {
             let k = (sy * width + sx) * 4;
             [linear[k], linear[k + 1], linear[k + 2], linear[k + 3]]
         });
+    }
+}
+
+/// Rray reads textures' colour spaces through Imago's OCIO config (the one
+/// `$OCIO` names, else Imago's own), as Imago and Arnold do: Auto, a float
+/// file in the rendering space, an 8-bit one sRGB.
+fn share_colour_config() {
+    let c = xms_colour::Colour::get();
+    let set = match &c.source {
+        xms_colour::Source::Env(path) => rray_color::config::set(Some(path), None),
+        xms_colour::Source::Imago => rray_color::config::set(None, Some(xms_colour::IMAGO_CONFIG)),
+    };
+    if let Err(e) = set {
+        eprintln!("rray: Imago's colour config: {e}");
     }
 }
 

@@ -43,6 +43,9 @@ What was missing for Imago, and where it stands:
 - **Incremental edits:** done for IPR (native edits 4a, below).
 - **AOVs:** done (Rray 0.3.7), the standard set below.
 - **Light linking:** done (Rray 0.3.6). Depth of field, bump maps: done.
+- **Colour:** textures and HDRIs read through Imago's OCIO config, as Arnold
+  (Rray 0.3.9, xms-rray hands it over): Auto, 8-bit files sRGB, float files
+  ACEScg.
 - **Left:** a hair BSDF, displacement, subsurface (see Rray's
   `limitations.md`).
 - **openusd:** one fork. Rray builds on Imago's `openusd` 0.8 (branch

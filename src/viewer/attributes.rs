@@ -808,6 +808,13 @@ const BOX_GAP: f32 = 8.0;
 /// The panels' corner radius.
 const ROUND: f32 = 4.0;
 
+/// The grey under one of the Viewer's square buttons, as under the A.
+pub fn square_backdrop(square: egui::Rect) -> egui::Shape {
+    let fill = crate::theme::c(90, 90, 90).gamma_multiply(0.92);
+    let stroke = egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70));
+    backdrop(square, None, fill, stroke)
+}
+
 /// The grey under the A (`square`), and under the box (`boxed`) when open:
 /// one shape, rounded as the panels are, the A's grey running into the box
 /// across the gap (the corners where they meet square).

@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+
+- Rray: a smooth low-poly mesh (Imago's Sphere) no longer looks faceted
+  along its shadow edge (Rray 0.3.9, the shadow terminator).
+
 ### Changed
 
 - The Viewer's A and its Attributes box are one grey shape, rounded as
@@ -16,9 +21,11 @@ version's heading when you tag it.
   was a little wider).
 - The snapshot bar's slider is wider (the menu and name a third
   narrower), a vertical bar to drag, a tick at each snapshot.
-
-### Changed
-
+- The Viewer's light button now matches the A exactly (its grey was 2 px
+  bigger).
+- Rray reads textures and HDRIs through Imago's OCIO config, as Imago and
+  Arnold (Rray 0.3.9): an HDRI with no colour space is ACEScg, as Arnold
+  reads it; Rray took it as linear Rec.709, so its colours were duller.
 - Rray is the default renderer: a Render Settings operator put down, the
   Viewer's renderer menu and `--render` without Render Settings use it,
   Arnold installed or not. Files saved with Arnold keep Arnold.
