@@ -37,17 +37,18 @@ What fits:
 - **Shared ground:** Imago's BVH is Rray's; both use `nalgebra` 0.34 and
   `rayon`; both work in ACEScg.
 
-What is missing for Imago (from Rray's `limitations.md`):
+What was missing for Imago, and where it stands:
 
-- **Progressive rendering:** Rray renders in one pass. Interactive rendering
-  needs passes of growing samples. This is the main gap.
-- **Incremental edits:** only visibility is instant; other edits rebuild.
-- **AOVs:** beauty only.
-- A hair BSDF, displacement. (Light linking: done, Rray 0.3.6.)
-  (Depth of field and bump maps: done, see the core pass below.)
-- **openusd versions differ:** Rray uses `openusd` 0.7 from crates.io; Imago
-  uses its fork of 0.8 (branch `xms`, Alembic). Two versions in one binary
-  build, but double the USD code and two readers that can disagree.
+- **Progressive rendering:** done (core pass, below).
+- **Incremental edits:** done for IPR (native edits 4a, below).
+- **AOVs:** done (Rray 0.3.7), the standard set below.
+- **Light linking:** done (Rray 0.3.6). Depth of field, bump maps: done.
+- **Left:** a hair BSDF, displacement, subsurface (see Rray's
+  `limitations.md`).
+- **openusd:** one fork. Rray builds on Imago's `openusd` 0.8 (branch
+  `xms`). Imago's own crate still uses `openusd` 0.1.4 from crates.io in
+  `usd_loader.rs`, `usd_scene.rs` and `usda_text.rs`: a second reader left
+  to move over.
 
 ## How it fits
 
@@ -262,9 +263,16 @@ standalone renderer. In order:
    Also: motion blur found when the Render Settings name no camera (the
    stage's one camera, as Imago does), and Motion Blur and Depth of Field
    switches (`rray:motionBlur`, `rray:depthOfField`).
-3. **AOVs** (albedo, normal, depth, light groups), then **denoising**. Intel's
-   Open Image Denoise is C++; a pure-Rust denoiser or an optional one is to
-   find out.
+3. **AOVs: done** (Rray 0.3.7, decided 30 November 2026). `diffuse`,
+   `specular`, `transmission`, `sss`, `coat`, `sheen` (combined, not yet
+   split direct/indirect), `direct`, `indirect`, `emission`, `background`,
+   `diffuse_albedo`, `P`, `N`, `restP`, `Z`. Split at the first surface, as
+   Arnold; they add up to the beauty. Ticked in the Render Settings' AOVs,
+   they become RenderVars; Rray reads them and the Image Viewer lists them,
+   when the render finishes. `sss` is a diffuse lobe until random walk.
+   Later: per-lobe direct/indirect, an AOV menu in the Viewer, light
+   groups, Cryptomatte. **Denoising**: not now (Intel's Open Image Denoise
+   is C++; a pure-Rust one or an optional one is to find out).
 4. **Native edits** (step 4 above).
 5. Then as scenes need them: the **hair BSDF** (Groom), subsurface,
    MaterialX nodes, displacement, mesh lights, UsdSkel, volumes, and

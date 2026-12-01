@@ -33,6 +33,10 @@ version's heading when you tag it.
 - Pages: Welcome, Download and install, Menus (every item), Keyboard and
   mouse (every key), Command line and environment (options, environment
   variables, the settings folder's files).
+- Rray renders AOVs (Rray 0.3.7): diffuse, specular, transmission, SSS,
+  coat, sheen, direct, indirect, emission, background, diffuse albedo, P,
+  N, rest P and Z. Tick them in the Render Settings' AOVs; the Image
+  Viewer lists them when the render finishes. They add up to the beauty.
 
 ## [0.5.8] - 2026-11-30
 

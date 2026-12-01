@@ -186,6 +186,8 @@ impl Rray {
         let quick = stage == Stage::Quick;
         if quick {
             settings.spp = 1;
+            // The AOVs come with the final render
+            settings.aovs.clear();
         }
         let progressive = stage == Stage::Final && self.progressive;
         let bucket = if progressive {
@@ -254,6 +256,26 @@ impl Rray {
                     self.under = Some((r.image.width, r.image.height, px.clone()));
                 }
             }
+        }
+    }
+
+    /// The AOVs the RenderVars asked for, a layer each (`diffuse`, …, `Z`),
+    /// scaled to the render's size, beside the beauty.
+    fn show_aovs(&self, width: usize, height: usize, aovs: &[rray_render::film::AovImage]) {
+        let (w, h) = self.size;
+        for a in aovs {
+            let ch = a.channels;
+            if width == 0 || height == 0 || a.data.len() < width * height * ch {
+                continue;
+            }
+            self.pixels.bucket(a.aov.name(), ch, (0, 0, w, h), |i| {
+                let (x, y) = (i % w, i / w);
+                let k = ((y * height / h).min(height - 1) * width + (x * width / w).min(width - 1)) * ch;
+                match ch {
+                    1 => [a.data[k], a.data[k], a.data[k], 1.0],
+                    _ => [a.data[k], a.data[k + 1], a.data[k + 2], 1.0],
+                }
+            });
         }
     }
 
@@ -448,6 +470,7 @@ impl Renderer for Rray {
                                 }
                             }
                             Stage::Final => {
+                                self.show_aovs(out.width, out.height, &out.aovs);
                                 self.pixels.closed();
                                 let total = self.total_passes() as u32;
                                 self.events.push(Event::Pass {
@@ -535,6 +558,46 @@ mod tests {
     use super::*;
     use std::time::Duration;
     use xms_render::Live;
+
+    /// The AOVs a layer's RenderVars ask for come in as layers beside the
+    /// beauty, as Arnold's do (the Image Viewer's AOV list).
+    #[test]
+    fn render_vars_come_in_as_layers() {
+        let dir = std::env::temp_dir().join(format!("xms-rray-aovs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let layer = dir.join("aovs.usda");
+        std::fs::write(
+            &layer,
+            r#"#usda 1.0
+(upAxis = "Y")
+def Camera "cam" { double3 xformOp:translate = (0, 1, 6) uniform token[] xformOpOrder = ["xformOp:translate"] }
+def Sphere "ball" { double3 xformOp:translate = (0, 1, 0) uniform token[] xformOpOrder = ["xformOp:translate"] }
+def SphereLight "key" { float inputs:intensity = 50 double3 xformOp:translate = (0, 4, 2) uniform token[] xformOpOrder = ["xformOp:translate"] }
+def RenderSettings "rs" { rel camera = </cam> rel products = </rp> int2 resolution = (32, 24) int rray:samplesPerPixel = 2 }
+def RenderProduct "rp" { rel orderedVars = [</vars/beauty>, </vars/diffuse>, </vars/depth>] }
+def Scope "vars" {
+ def RenderVar "beauty" { uniform string sourceName = "RGBA" }
+ def RenderVar "diffuse" { uniform string sourceName = "diffuse" }
+ def RenderVar "depth" { uniform string sourceName = "Z" }
+}
+"#,
+        )
+        .unwrap();
+        let live = Live::start(|pixels| Ok(Box::new(Rray::new(pixels, Some(2))?) as Box<dyn Renderer>));
+        live.load(&layer, 1.0, false, None);
+        let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        assert_eq!(events.last(), Some(&Event::Finished), "{events:?}");
+        let layers = live.pixels().layers();
+        let names: Vec<&str> = layers.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(names, ["RGBA", "diffuse", "Z"]);
+        let diffuse = &layers[1];
+        assert_eq!((diffuse.channels, diffuse.frame.width, diffuse.frame.height), (3, 32, 24));
+        assert!(diffuse.frame.rgba.iter().any(|p| p[0] > 0.0), "diffuse is black");
+        // Z: one channel, the ball about 5 away at the middle
+        let z = &layers[2];
+        let mid = z.frame.rgba[12 * 32 + 16][0];
+        assert!(z.channels == 1 && mid > 4.0 && mid < 6.0, "Z {mid}");
+    }
 
     /// A layer Imago ships rendered through the live interface: a quick pass,
     /// then the final render in passes, its beauty not black.

@@ -36,6 +36,21 @@
   ],
   "aovs": [
     { "name": "RGBA", "sourceName": "RGBA", "sourceType": "raw", "dataType": "color4f", "format": "color4h",
-      "group": "Beauty", "label": "Beauty", "default": true }
+      "group": "Beauty", "label": "Beauty", "default": true },
+    { "name": "direct", "sourceName": "direct", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Beauty", "label": "Direct" },
+    { "name": "indirect", "sourceName": "indirect", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Beauty", "label": "Indirect" },
+    { "name": "emission", "sourceName": "emission", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Beauty", "label": "Emission" },
+    { "name": "background", "sourceName": "background", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Beauty", "label": "Background" },
+    { "name": "diffuse", "sourceName": "diffuse", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Diffuse" },
+    { "name": "specular", "sourceName": "specular", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Specular" },
+    { "name": "transmission", "sourceName": "transmission", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Transmission" },
+    { "name": "sss", "sourceName": "sss", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "SSS" },
+    { "name": "coat", "sourceName": "coat", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Coat" },
+    { "name": "sheen", "sourceName": "sheen", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Sheen" },
+    { "name": "diffuse_albedo", "sourceName": "diffuse_albedo", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Diffuse Albedo" },
+    { "name": "P", "sourceName": "P", "sourceType": "raw", "dataType": "point3f", "format": "float3", "group": "Geometry", "label": "Position" },
+    { "name": "N", "sourceName": "N", "sourceType": "raw", "dataType": "normal3f", "format": "float3", "group": "Geometry", "label": "Normal" },
+    { "name": "restP", "sourceName": "restP", "sourceType": "raw", "dataType": "point3f", "format": "float3", "group": "Geometry", "label": "Rest Position" },
+    { "name": "Z", "sourceName": "Z", "sourceType": "raw", "dataType": "float", "format": "float", "group": "Geometry", "label": "Depth (Z)" }
   ]
 }
