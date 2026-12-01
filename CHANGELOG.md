@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Rray renders hair (Rray 0.3.10): a MaterialX `chiang_hair_bsdf` material
+  on curves. New Rray AOV: Hair Combined, all the hair's light (the beauty
+  minus it, the hair's shading gone).
+
 ## [0.5.9] - 2026-12-01
 
 ### Added

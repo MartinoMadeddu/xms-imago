@@ -46,7 +46,9 @@ What was missing for Imago, and where it stands:
 - **Colour:** textures and HDRIs read through Imago's OCIO config, as Arnold
   (Rray 0.3.9, xms-rray hands it over): Auto, 8-bit files sRGB, float files
   ACEScg.
-- **Left:** a hair BSDF, displacement, subsurface (see Rray's
+- **Hair:** done (Rray 0.3.10): MaterialX `chiang_hair_bsdf` on curves, and
+  the `hair_combined` AOV (the beauty minus it: the hair's shading gone).
+- **Left:** displacement, subsurface random walk (next; see Rray's
   `limitations.md`).
 - **openusd:** one fork. Rray builds on Imago's `openusd` 0.8 (branch
   `xms`). Imago's own crate still uses `openusd` 0.1.4 from crates.io in

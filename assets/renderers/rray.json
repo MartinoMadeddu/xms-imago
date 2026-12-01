@@ -48,6 +48,7 @@
     { "name": "coat", "sourceName": "coat", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Coat" },
     { "name": "sheen", "sourceName": "sheen", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Sheen" },
     { "name": "diffuse_albedo", "sourceName": "diffuse_albedo", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Diffuse Albedo" },
+    { "name": "hair_combined", "sourceName": "hair_combined", "sourceType": "raw", "dataType": "color3f", "format": "color3h", "group": "Lighting", "label": "Hair Combined" },
     { "name": "P", "sourceName": "P", "sourceType": "raw", "dataType": "point3f", "format": "float3", "group": "Geometry", "label": "Position" },
     { "name": "N", "sourceName": "N", "sourceType": "raw", "dataType": "normal3f", "format": "float3", "group": "Geometry", "label": "Normal" },
     { "name": "restP", "sourceName": "restP", "sourceType": "raw", "dataType": "point3f", "format": "float3", "group": "Geometry", "label": "Rest Position" },
