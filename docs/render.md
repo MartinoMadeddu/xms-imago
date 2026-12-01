@@ -401,7 +401,8 @@ Viewer renders the scene the view flag shows.
 **Snapshots**, the bar under the image, as Houdini's render view: **📷 Snap**
 keeps the active image (the render coming in, or the file opened) as *Snap 1*,
 *Snap 2*…; the menu, the slider and − and + go back and forth between them,
-oldest first, and the **Active Render**, always last, so the newest snapshot is
+oldest first (the slider a bar to drag, a tick at each), and the
+**Active Render**, always last, so the newest snapshot is
 beside it; the name field renames the one shown (greyed on the active
 render, so the bar keeps its width); **✕** lets it go. In the Viewer the bar,
 open, is half the Viewer's width. Rendering

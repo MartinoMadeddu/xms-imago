@@ -406,6 +406,51 @@ impl ImageView {
 /// name of the one shown, ✕ to let it go. `showing`: the one this view shows,
 /// by id. `active`: the image Snap keeps, made only when Snap is pressed;
 /// `None` greys Snap.
+/// The width of the bar's menu and name field.
+const SNAP_FIELD: f32 = 93.0;
+
+/// Where on a scrubber `width` wide, the pointer `x` from its left, of the
+/// places 0..=`n`: the nearest.
+fn place(x: f32, width: f32, n: usize) -> usize {
+    if n == 0 || width <= 0.0 {
+        return 0;
+    }
+    ((x / width).clamp(0.0, 1.0) * n as f32).round() as usize
+}
+
+/// The snapshots' slider: a tick at each place 0..=`n` (each snapshot, the
+/// active image last), a vertical bar at `p` to drag or click.
+fn scrubber(ui: &mut egui::Ui, p: &mut usize, n: usize, width: f32) -> egui::Response {
+    let height = ui.spacing().interact_size.y;
+    let (rect, mut response) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::click_and_drag());
+    // The places inset by half the bar, so the ends are reached
+    let inset = 3.0;
+    let (left, span) = (rect.left() + inset, (rect.width() - 2.0 * inset).max(1.0));
+    let x_of = |i: usize| if n == 0 { left + span } else { left + span * i as f32 / n as f32 };
+    if let Some(pos) = response.interact_pointer_pos() {
+        let q = place(pos.x - left, span, n);
+        if q != *p {
+            *p = q;
+            response.mark_changed();
+        }
+    }
+    if ui.is_rect_visible(rect) {
+        let visuals = ui.style().interact(&response);
+        let painter = ui.painter();
+        let mid = rect.center().y;
+        let weak = ui.visuals().widgets.noninteractive.fg_stroke.color;
+        painter.line_segment([egui::pos2(left, mid), egui::pos2(left + span, mid)], egui::Stroke::new(1.0, weak));
+        for i in 0..=n {
+            let x = x_of(i);
+            painter.line_segment([egui::pos2(x, mid - 3.0), egui::pos2(x, mid + 3.0)], egui::Stroke::new(1.0, weak));
+        }
+        let x = x_of((*p).min(n));
+        let bar = egui::Rect::from_center_size(egui::pos2(x, mid), egui::vec2(4.0, height - 4.0));
+        painter.rect_filled(bar, 1.0, visuals.fg_stroke.color);
+    }
+    response
+}
+
 pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
     ui: &mut egui::Ui,
     id_salt: &str,
@@ -423,7 +468,7 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
     };
     let mut pick = None;
     egui::ComboBox::from_id_salt((id_salt, "menu"))
-        .width(140.0)
+        .width(SNAP_FIELD)
         .selected_text(label(at, &*snaps))
         .show_ui(ui, |ui| {
             for p in 0..=n {
@@ -453,10 +498,9 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
     ui.add_enabled_ui(n > 0, |ui| {
         // What is left once the rest of the bar (−, +, Snap, the name, the
         // count) has its room, so the bar keeps one width
-        ui.spacing_mut().slider_width = (ui.available_width() - 380.0).clamp(40.0, 360.0);
+        let width = (ui.available_width() - 286.0).clamp(40.0, 480.0);
         let mut p = snaps.position(*showing);
-        if ui
-            .add(egui::Slider::new(&mut p, 0..=n.max(1)).show_value(false))
+        if scrubber(ui, &mut p, n, width)
             .on_hover_text(format!(
                 "The snapshots, oldest first; {} at the right end",
                 active_label.to_lowercase()
@@ -486,12 +530,12 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
     // to a snapshot doesn't widen the bar
     match snaps.list.iter_mut().find(|s| Some(s.id) == *showing) {
         Some(s) => {
-            ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(140.0))
+            ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(SNAP_FIELD))
                 .on_hover_text("The snapshot's name");
         }
         None => {
             let mut name = String::new();
-            ui.add_enabled(false, egui::TextEdit::singleline(&mut name).desired_width(140.0).hint_text("name"))
+            ui.add_enabled(false, egui::TextEdit::singleline(&mut name).desired_width(SNAP_FIELD).hint_text("name"))
                 .on_disabled_hover_text("A snapshot's name, when one is shown");
         }
     }
@@ -502,5 +546,22 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
                 .small()
                 .weak(),
         );
+    }
+}
+
+#[cfg(test)]
+mod scrubber_tests {
+    use super::place;
+
+    /// A click picks the nearest place; off the ends, the ends.
+    #[test]
+    fn a_click_picks_the_nearest_place() {
+        assert_eq!(place(0.0, 100.0, 4), 0);
+        assert_eq!(place(12.0, 100.0, 4), 0);
+        assert_eq!(place(13.0, 100.0, 4), 1);
+        assert_eq!(place(100.0, 100.0, 4), 4);
+        assert_eq!(place(-20.0, 100.0, 4), 0);
+        assert_eq!(place(500.0, 100.0, 4), 4);
+        assert_eq!(place(50.0, 100.0, 0), 0);
     }
 }

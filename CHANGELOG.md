@@ -10,6 +10,13 @@ version's heading when you tag it.
 
 ### Changed
 
+- The Viewer's A and its Attributes box are one grey shape; the box sits
+  a gap off the buttons under the A.
+- The snapshot bar's slider is wider (the menu and name a third
+  narrower), a vertical bar to drag, a tick at each snapshot.
+
+### Changed
+
 - Rray is the default renderer: a Render Settings operator put down, the
   Viewer's renderer menu and `--render` without Render Settings use it,
   Arnold installed or not. Files saved with Arnold keep Arnold.

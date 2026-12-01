@@ -743,53 +743,85 @@ fn visible(anchors: &[egui::Pos2], hidden: impl Fn(usize) -> bool) -> (Vec<usize
 
 /// The Attributes button at the Viewer's top left, under its bar: a square
 /// A, lit while attributes are shown, that opens the Attributes settings
-/// (`menu`) in a box to its right, attached to it; the A closes it again.
-/// The buttons under it stay where they are. Open or closed is kept while
-/// Imago runs. Returns the button's bottom, for what goes under it.
+/// (`menu`) in a box to its right: one grey shape with the A, the box set off
+/// from the buttons under the A by the gap between them. The A closes it
+/// again; the buttons under it stay where they are. Open or closed is kept
+/// while Imago runs. Returns the button's bottom, for what goes under it.
 pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOnce() -> Vec<String>) -> f32 {
     let open_id = egui::Id::new(("viewer_attributes_open", slot));
     let mut open = ctx.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
-    let frame = |margin: f32| {
-        egui::Frame::NONE
-            .fill(crate::theme::c(90, 90, 90).gamma_multiply(0.92))
-            .stroke(egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70)))
-            .corner_radius(4.0)
-            .inner_margin(margin)
-    };
-    let shown = egui::Area::new(egui::Id::new(("viewer_attributes", slot)))
+    let fill = crate::theme::c(90, 90, 90).gamma_multiply(0.92);
+    let stroke = egui::Stroke::new(1.0_f32, crate::theme::c(70, 70, 70));
+    let mut square = egui::Rect::NOTHING;
+    egui::Area::new(egui::Id::new(("viewer_attributes", slot)))
         .order(egui::Order::Background)
         .fixed_pos(egui::pos2(rect.min.x + 10.0, rect.min.y + 42.0))
         .constrain_to(rect)
         .show(ctx, |ui| {
-            frame(3.0).show(ui, |ui| {
-                let a = egui::Button::new(egui::RichText::new("A").strong()).selected(settings().on);
-                let hint = if open {
-                    "Close the Attributes box"
-                } else {
-                    "Attributes: draw attributes over the prims, floats as colours, colours and UVs as themselves, vectors as lines, the rest as labels"
-                };
-                if ui.add_sized(crate::viewer::SQUARE, a).on_hover_text(hint).clicked() {
-                    open = !open;
+            // Painted under the A and the box once they are laid out
+            let bg = ui.painter().add(egui::Shape::Noop);
+            let mut boxed = None;
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                square = egui::Frame::NONE
+                    .inner_margin(3.0)
+                    .show(ui, |ui| {
+                        let a = egui::Button::new(egui::RichText::new("A").strong()).selected(settings().on);
+                        let hint = if open {
+                            "Close the Attributes box"
+                        } else {
+                            "Attributes: draw attributes over the prims, floats as colours, colours and UVs as themselves, vectors as lines, the rest as labels"
+                        };
+                        if ui.add_sized(crate::viewer::SQUARE, a).on_hover_text(hint).clicked() {
+                            open = !open;
+                        }
+                    })
+                    .response
+                    .rect;
+                if open {
+                    ui.add_space(crate::viewer::GAP);
+                    let inner = egui::Frame::NONE.inner_margin(6.0).show(ui, |ui| {
+                        ui.vertical(|ui| {
+                            ui.label(egui::RichText::new("Attributes").strong());
+                            ui.add_space(4.0);
+                            menu(ui, names);
+                        });
+                    });
+                    boxed = Some(inner.response.rect);
                 }
             });
+            ui.painter().set(bg, backdrop(square, boxed, fill, stroke));
         });
-    let square = shown.response.rect;
-    if open {
-        // To the right of the A, its top level with it
-        egui::Area::new(egui::Id::new(("viewer_attributes_box", slot)))
-            .order(egui::Order::Background)
-            .fixed_pos(egui::pos2(square.max.x - 1.0, square.min.y))
-            .constrain_to(rect)
-            .show(ctx, |ui| {
-                frame(6.0).show(ui, |ui| {
-                    ui.label(egui::RichText::new("Attributes").strong());
-                    ui.add_space(4.0);
-                    menu(ui, names);
-                });
-            });
-    }
     ctx.data_mut(|d| d.insert_temp(open_id, open));
     square.max.y
+}
+
+/// The grey under the A (`square`), and under the box (`boxed`) when open:
+/// one shape, the A's grey running into the box across the gap.
+fn backdrop(square: egui::Rect, boxed: Option<egui::Rect>, fill: egui::Color32, stroke: egui::Stroke) -> egui::Shape {
+    let Some(b) = boxed else {
+        return egui::Shape::Vec(vec![
+            egui::Shape::rect_filled(square, 4.0, fill),
+            egui::Shape::rect_stroke(square, 4.0, stroke, egui::StrokeKind::Inside),
+        ]);
+    };
+    let b = egui::Rect::from_min_max(egui::pos2(b.min.x, square.min.y), egui::pos2(b.max.x, b.max.y.max(square.max.y)));
+    // The outline, clockwise from the A's top left, round the box and back
+    // under the A
+    let h = 0.5;
+    let outline = vec![
+        egui::pos2(square.min.x + h, square.min.y + h),
+        egui::pos2(b.max.x - h, b.min.y + h),
+        egui::pos2(b.max.x - h, b.max.y - h),
+        egui::pos2(b.min.x + h, b.max.y - h),
+        egui::pos2(b.min.x + h, square.max.y - h),
+        egui::pos2(square.min.x + h, square.max.y - h),
+    ];
+    egui::Shape::Vec(vec![
+        egui::Shape::rect_filled(egui::Rect::from_min_max(square.min, egui::pos2(b.min.x, square.max.y)), 0.0, fill),
+        egui::Shape::rect_filled(b, 0.0, fill),
+        egui::Shape::closed_line(outline, stroke),
+    ])
 }
 
 /// The Attributes settings, in the box the Viewer's A opens: on or off, the

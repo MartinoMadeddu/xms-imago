@@ -583,7 +583,7 @@ impl Viewer {
     fn lights_button(&mut self, ctx: &egui::Context, rect: egui::Rect, top: f32) -> f32 {
         let shown = egui::Area::new(egui::Id::new(("viewer_lights_drawn", self.slot)))
             .order(egui::Order::Background)
-            .fixed_pos(egui::pos2(rect.min.x + 10.0, top + 4.0))
+            .fixed_pos(egui::pos2(rect.min.x + 10.0, top + GAP))
             .constrain_to(rect)
             .show(ctx, |ui| {
                 egui::Frame::NONE
@@ -1229,3 +1229,6 @@ fn wheel_points(i: &egui::InputState) -> f32 {
 
 /// The Viewer's square buttons down its left (Attributes, lights): one size.
 pub const SQUARE: egui::Vec2 = egui::vec2(22.0, 22.0);
+
+/// The gap between them, and between the A and the box it opens.
+pub const GAP: f32 = 4.0;
