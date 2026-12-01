@@ -6823,7 +6823,7 @@
         "group_hint": "Whose settings: a definition file each (Arnold comes with Imago; more go in the renderers folder, Karma's among them), or Custom: settings you name",
         "label": "Renderer",
         "hint": "",
-        "kind": "One of: Arnold   (not found here), Rray, Custom",
+        "kind": "One of: Arnold, Rray, Custom",
         "value": "Rray",
         "when": []
       },

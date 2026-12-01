@@ -1,5 +1,5 @@
-use crate::hold_menu::HoldCombo;
 use crate::core::anim::AnimData;
+use crate::hold_menu::HoldCombo;
 use crate::node_graph::NodeGraphState;
 use crate::prim_inspector::Part;
 use crate::types::{array_text, InspectorTable, MeshData, PrimInspectorState, PrimInspectorTab, PrimVarInterp};
@@ -1127,7 +1127,13 @@ fn draw_spreadsheet(
                 let int = table.ints.iter().any(|n| n == cd.source);
                 let val_str = row
                     .and_then(|r| r.get(cd.component))
-                    .map(|v| if int { format!("{}", *v as i64) } else { format!("{:.4}", v) })
+                    .map(|v| {
+                        if int {
+                            format!("{}", *v as i64)
+                        } else {
+                            format!("{:.4}", v)
+                        }
+                    })
                     .unwrap_or_else(|| "-".into());
 
                 painter.text(

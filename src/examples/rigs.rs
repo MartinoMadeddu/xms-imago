@@ -5,12 +5,12 @@
 use glam::Vec3;
 
 use super::{finish, missing_examples, p};
-use crate::example_files;
 use crate::core::rig::guides::{reference, GuideEdit};
 use crate::core::rig::node::{guide, part_of};
 use crate::core::rig::presets::{self, Preset};
 use crate::core::rig::rigid::RigidRow;
 use crate::core::rig::{Component, MechParams, Role, Side};
+use crate::example_files;
 use crate::ice::IceGraphStore;
 use crate::node_graph::NodeGraphState;
 use crate::types::{NodeId, NodeType};
@@ -335,7 +335,11 @@ fn vehicle(
     name: &str,
 ) {
     crate::graph_io::clear(g);
-    let model = g.add_node("Model".into(), NodeType::load_usd(example_files::path(file)), p(40.0, 20.0));
+    let model = g.add_node(
+        "Model".into(),
+        NodeType::load_usd(example_files::path(file)),
+        p(40.0, 20.0),
+    );
     let (last, ids) = guides(g, Some((model, 0)), &parts);
     let (build, rom) = skeleton_and_motion(g, last);
     let bind = g.add_node("RigidBind".into(), NodeType::RigidBind { rows }, p(40.0, 720.0));

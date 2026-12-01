@@ -1585,7 +1585,10 @@ mod tests {
 
     #[test]
     fn the_definitions_imago_comes_with_read() {
-        for (name, d) in [("karma", Arc::new(karma())), ("arnold", definition("arnold").expect("arnold"))] {
+        for (name, d) in [
+            ("karma", Arc::new(karma())),
+            ("arnold", definition("arnold").expect("arnold")),
+        ] {
             assert!(!d.params.is_empty() && !d.aovs.is_empty(), "{name}");
             for p in &d.params {
                 assert!(p.name.contains(':'), "{name}: {} is namespaced", p.name);
@@ -1734,7 +1737,9 @@ mod tests {
     #[test]
     fn rray_is_the_default_renderer() {
         assert_eq!(RendererSettings::default().renderer, "rray");
-        let EvalResult::Named(prims) = &renderer_settings(None, &RendererSettings::default()) else { panic!() };
+        let EvalResult::Named(prims) = &renderer_settings(None, &RendererSettings::default()) else {
+            panic!()
+        };
         assert_eq!(settings_list(prims)[0].renderer, "rray");
     }
 

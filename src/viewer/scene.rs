@@ -1287,9 +1287,13 @@ fn painted(
         if *mode != crate::types::DrawMode::Default {
             continue;
         }
-        let Some(values) = show.prims.get(&p.path) else { continue };
+        let Some(values) = show.prims.get(&p.path) else {
+            continue;
+        };
         let geo = crate::core::paint::geo_of(p);
-        let crate::core::geo::Topology::Mesh { indices, .. } = &geo.topology else { continue };
+        let crate::core::geo::Topology::Mesh { indices, .. } = &geo.topology else {
+            continue;
+        };
         if values.len() != geo.point_count() {
             continue;
         }
@@ -1298,7 +1302,11 @@ fn painted(
             .map(|&i| super::paint::colour(values[i as usize], show.kind))
             .collect();
         let identity = [Mat4::IDENTITY];
-        let places: &[Mat4] = if p.place.is_placed() { p.place.matrices() } else { &identity };
+        let places: &[Mat4] = if p.place.is_placed() {
+            p.place.matrices()
+        } else {
+            &identity
+        };
         let mut instances = vec![];
         for m in places {
             push_instance(&mut instances, m, [1.0; 4], true);

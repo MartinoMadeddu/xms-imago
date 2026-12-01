@@ -13,12 +13,12 @@ pub mod attributes;
 pub(crate) mod camera;
 mod edit;
 pub mod gizmo;
-pub mod info;
 pub(crate) mod gpu;
-pub mod movie;
+pub mod info;
 pub mod menu;
-pub mod paint;
+pub mod movie;
 mod occlusion;
+pub mod paint;
 mod pick;
 pub(crate) mod scene;
 
@@ -237,13 +237,16 @@ impl Viewer {
         // operator, else after the one shown, its first input wired.
         if response.dnd_hover_payload::<crate::tools::DraggedOperator>().is_some() {
             ui.ctx()
-                .layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new(("viewer_drop", self.slot))))
+                .layer_painter(egui::LayerId::new(
+                    egui::Order::Foreground,
+                    egui::Id::new(("viewer_drop", self.slot)),
+                ))
                 .rect_stroke(
-                rect.shrink(2.0),
-                0.0,
-                egui::Stroke::new(2.0, crate::theme::selection()),
-                egui::StrokeKind::Inside,
-            );
+                    rect.shrink(2.0),
+                    0.0,
+                    egui::Stroke::new(2.0, crate::theme::selection()),
+                    egui::StrokeKind::Inside,
+                );
         }
         if let Some(dropped) = response.dnd_release_payload::<crate::tools::DraggedOperator>() {
             input.graph.add_after_shown(dropped.0.clone());
@@ -329,7 +332,10 @@ impl Viewer {
         // Q, W, E, R over the Viewer: the selection tools, whatever is
         // selected (and the brush off); B the brush again.
         {
-            let over = ui.ctx().input(|i| i.pointer.hover_pos()).is_some_and(|p| rect.contains(p));
+            let over = ui
+                .ctx()
+                .input(|i| i.pointer.hover_pos())
+                .is_some_and(|p| rect.contains(p));
             if over && !ui.ctx().egui_wants_keyboard_input() {
                 use crate::core::manip::Tool;
                 let keys = ui.ctx().input(|i| {
@@ -337,7 +343,10 @@ impl Viewer {
                     [egui::Key::Q, egui::Key::W, egui::Key::E, egui::Key::R, egui::Key::B]
                         .map(|k| plain && i.key_pressed(k))
                 });
-                for (k, t) in [Tool::Select, Tool::Move, Tool::Rotate, Tool::Scale].into_iter().enumerate() {
+                for (k, t) in [Tool::Select, Tool::Move, Tool::Rotate, Tool::Scale]
+                    .into_iter()
+                    .enumerate()
+                {
                     if keys[k] {
                         input.tool.tool = t;
                         crate::core::paint::set_brush_on(false);
@@ -379,7 +388,12 @@ impl Viewer {
                 && input
                     .nav
                     .style
-                    .action(crate::viewport::nav::Held { mmb: true, lmb: false, rmb: false, ..held })
+                    .action(crate::viewport::nav::Held {
+                        mmb: true,
+                        lmb: false,
+                        rmb: false,
+                        ..held
+                    })
                     .is_none();
             let g = gizmo::run(
                 ui.ctx(),
@@ -547,7 +561,10 @@ impl Viewer {
                         let eval = |sid: crate::types::IceGraphId,
                                     mesh: &crate::core::geo::Geo,
                                     template: &[crate::ice::Reference]| {
-                            subnets.get(sid).map(|sg| sg.evaluate(mesh, template)).unwrap_or_else(|| mesh.clone())
+                            subnets
+                                .get(sid)
+                                .map(|sg| sg.evaluate(mesh, template))
+                                .unwrap_or_else(|| mesh.clone())
                         };
                         let c = match input.graph.evaluate_for_viewport_packed(&eval) {
                             Some(crate::types::EvalResult::Named(prims)) => {
@@ -593,7 +610,11 @@ impl Viewer {
                     .inner_margin(3.0)
                     .show(ui, |ui| {
                         let b = egui::Button::new(crate::icons::LIGHTBULB).selected(!self.lights_hidden);
-                        let hint = if self.lights_hidden { "Draw the lights, in the scene and over a render, to see and pick them" } else { "Lights drawn: click to hide them (they can't be picked then)" };
+                        let hint = if self.lights_hidden {
+                            "Draw the lights, in the scene and over a render, to see and pick them"
+                        } else {
+                            "Lights drawn: click to hide them (they can't be picked then)"
+                        };
                         if square_button(ui, b).on_hover_text(hint).clicked() {
                             self.lights_hidden = !self.lights_hidden;
                         }

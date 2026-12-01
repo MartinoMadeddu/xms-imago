@@ -243,12 +243,26 @@ mod tests {
             );
         }
         let c = view.project(pivot).unwrap();
-        assert_eq!(hit_handle(&view, Tool::Move, pivot, size, c, 8.0, Quat::IDENTITY), Some(Handle::Centre));
         assert_eq!(
-            hit_handle(&view, Tool::Move, pivot, size, c + Vec2::new(300.0, 250.0), 8.0, Quat::IDENTITY),
+            hit_handle(&view, Tool::Move, pivot, size, c, 8.0, Quat::IDENTITY),
+            Some(Handle::Centre)
+        );
+        assert_eq!(
+            hit_handle(
+                &view,
+                Tool::Move,
+                pivot,
+                size,
+                c + Vec2::new(300.0, 250.0),
+                8.0,
+                Quat::IDENTITY
+            ),
             None
         );
-        assert_eq!(hit_handle(&view, Tool::Select, pivot, size, c, 8.0, Quat::IDENTITY), None);
+        assert_eq!(
+            hit_handle(&view, Tool::Select, pivot, size, c, 8.0, Quat::IDENTITY),
+            None
+        );
     }
 
     #[test]
@@ -259,11 +273,31 @@ mod tests {
         for a in 0..3 {
             let from = view.project(pivot + AXES[a] * 0.5).unwrap();
             let to = view.project(pivot + AXES[a] * 1.25).unwrap();
-            let Delta::Translate(d) = drag_delta(&view, Tool::Move, Handle::Axis(a), pivot, size, from, to, Quat::IDENTITY, false) else {
+            let Delta::Translate(d) = drag_delta(
+                &view,
+                Tool::Move,
+                Handle::Axis(a),
+                pivot,
+                size,
+                from,
+                to,
+                Quat::IDENTITY,
+                false,
+            ) else {
                 panic!()
             };
             assert!((d - AXES[a] * 0.75).length() < 2e-3, "{a}: {d}");
-            let Delta::Scale(s) = drag_delta(&view, Tool::Scale, Handle::Axis(a), pivot, size, from, to, Quat::IDENTITY, false) else {
+            let Delta::Scale(s) = drag_delta(
+                &view,
+                Tool::Scale,
+                Handle::Axis(a),
+                pivot,
+                size,
+                from,
+                to,
+                Quat::IDENTITY,
+                false,
+            ) else {
                 panic!()
             };
             let mut want = Vec3::ONE;
@@ -273,7 +307,17 @@ mod tests {
         // Free move stays in the plane facing the camera and follows the cursor.
         let target = pivot + Vec3::new(0.4, 0.3, 0.0);
         let (from, to) = (view.project(pivot).unwrap(), view.project(target).unwrap());
-        let Delta::Translate(d) = drag_delta(&view, Tool::Move, Handle::Centre, pivot, size, from, to, Quat::IDENTITY, false) else {
+        let Delta::Translate(d) = drag_delta(
+            &view,
+            Tool::Move,
+            Handle::Centre,
+            pivot,
+            size,
+            from,
+            to,
+            Quat::IDENTITY,
+            false,
+        ) else {
             panic!()
         };
         assert!(d.dot((pivot - view.eye).normalize()).abs() < 1e-3);
@@ -288,8 +332,20 @@ mod tests {
         for a in 0..3 {
             // An eighth of a turn along the ring.
             let from = view.project(ring_point(pivot, size, a, 2, Quat::IDENTITY)).unwrap();
-            let to = view.project(ring_point(pivot, size, a, 2 + RING_STEPS / 8, Quat::IDENTITY)).unwrap();
-            let Delta::Rotate(q) = drag_delta(&view, Tool::Rotate, Handle::Axis(a), pivot, size, from, to, Quat::IDENTITY, false) else {
+            let to = view
+                .project(ring_point(pivot, size, a, 2 + RING_STEPS / 8, Quat::IDENTITY))
+                .unwrap();
+            let Delta::Rotate(q) = drag_delta(
+                &view,
+                Tool::Rotate,
+                Handle::Axis(a),
+                pivot,
+                size,
+                from,
+                to,
+                Quat::IDENTITY,
+                false,
+            ) else {
                 panic!()
             };
             let want = Quat::from_axis_angle(AXES[a], std::f32::consts::FRAC_PI_4);
@@ -323,25 +379,57 @@ mod tests {
         let x = axes(frame)[0];
         assert!((x - Vec3::NEG_Z).length() < 1e-5, "{x}");
         let mid = view.project(pivot + x * size * 0.7).unwrap();
-        assert_eq!(hit_handle(&view, Tool::Move, pivot, size, mid, 8.0, frame), Some(Handle::Axis(0)));
+        assert_eq!(
+            hit_handle(&view, Tool::Move, pivot, size, mid, 8.0, frame),
+            Some(Handle::Axis(0))
+        );
         let (from, to) = (view.project(pivot).unwrap(), view.project(pivot + x * 0.5).unwrap());
-        let Delta::Translate(d) = drag_delta(&view, Tool::Move, Handle::Axis(0), pivot, size, from, to, frame, false) else {
+        let Delta::Translate(d) = drag_delta(&view, Tool::Move, Handle::Axis(0), pivot, size, from, to, frame, false)
+        else {
             panic!()
         };
         assert!((d - x * 0.5).length() < 1e-3, "{d}");
         // Anywhere: far from the handles, the same move along X.
         let off = Vec2::new(200.0, -150.0);
-        let Delta::Translate(far) = drag_delta(&view, Tool::Move, Handle::Axis(0), pivot, size, from + off, to + off, frame, true)
-        else {
+        let Delta::Translate(far) = drag_delta(
+            &view,
+            Tool::Move,
+            Handle::Axis(0),
+            pivot,
+            size,
+            from + off,
+            to + off,
+            frame,
+            true,
+        ) else {
             panic!()
         };
         assert!(far.normalize().dot(x).abs() > 0.99 && far.length() > 0.05, "{far}");
-        let Delta::Rotate(q) = drag_delta(&view, Tool::Rotate, Handle::Axis(1), pivot, size, from + off, from + off + Vec2::new(50.0, 0.0), frame, true)
-        else {
+        let Delta::Rotate(q) = drag_delta(
+            &view,
+            Tool::Rotate,
+            Handle::Axis(1),
+            pivot,
+            size,
+            from + off,
+            from + off + Vec2::new(50.0, 0.0),
+            frame,
+            true,
+        ) else {
             panic!()
         };
         assert!(q.angle_between(Quat::IDENTITY) > 0.1, "a turn by the distance");
-        let Delta::Scale(k) = drag_delta(&view, Tool::Scale, Handle::Axis(0), pivot, size, from + off, to + off, frame, true) else {
+        let Delta::Scale(k) = drag_delta(
+            &view,
+            Tool::Scale,
+            Handle::Axis(0),
+            pivot,
+            size,
+            from + off,
+            to + off,
+            frame,
+            true,
+        ) else {
             panic!()
         };
         assert!(k.x > 1.0 && k.y == 1.0 && k.z == 1.0, "{k}");

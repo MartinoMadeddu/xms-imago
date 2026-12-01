@@ -69,7 +69,15 @@ impl EditKind {
     /// camera's, else only what every prim has (Xform). An Interactive Edit
     /// Session's steps are applied, and exploded, as this.
     pub fn of_edits<'a>(names: impl IntoIterator<Item = &'a String>) -> EditKind {
-        const CAMERA: &[&str] = &["focalLength", "fStop", "focusDistance", "horizontalAperture", "verticalAperture", "clippingRange", "projection"];
+        const CAMERA: &[&str] = &[
+            "focalLength",
+            "fStop",
+            "focusDistance",
+            "horizontalAperture",
+            "verticalAperture",
+            "clippingRange",
+            "projection",
+        ];
         let mut kind = EditKind::Xform;
         for n in names {
             if n.starts_with("inputs:") {
@@ -1222,4 +1230,3 @@ mod tests {
         );
     }
 }
-

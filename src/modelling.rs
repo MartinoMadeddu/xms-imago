@@ -38,7 +38,11 @@ impl PolyTool {
     /// dragged, else the centre (the screen's plane; scaling evenly), else,
     /// for Rotate, which has none, Y.
     pub fn active(&self, t: Tool) -> Handle {
-        self.last[Self::slot(t)].unwrap_or(if t == Tool::Rotate { Handle::Axis(1) } else { Handle::Centre })
+        self.last[Self::slot(t)].unwrap_or(if t == Tool::Rotate {
+            Handle::Axis(1)
+        } else {
+            Handle::Centre
+        })
     }
 
     pub fn set_active(&mut self, t: Tool, h: Handle) {

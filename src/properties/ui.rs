@@ -4070,17 +4070,30 @@ fn path_status(f: &mut Rows, typed: &str) {
 fn colour_space_row(f: &mut Rows, colour: &mut String, path: &str, id: egui::Id) {
     let auto = crate::core::image_file::colour_space("", path);
     let shown = if colour.is_empty() {
-        format!("Automatic ({})", if auto.is_empty() { crate::colour::Colour::get().rendering() } else { auto })
+        format!(
+            "Automatic ({})",
+            if auto.is_empty() {
+                crate::colour::Colour::get().rendering()
+            } else {
+                auto
+            }
+        )
     } else {
         colour.clone()
     };
     f.row("Colour space", None, |ui| {
-        egui::ComboBox::from_id_salt(id).selected_text(shown).show_ui_hold(ui, |ui| {
-            if ui.selectable_label(colour.is_empty(), "Automatic").clicked() { colour.clear(); }
-            for space in crate::colour::Colour::get().spaces() {
-                if ui.selectable_label(*colour == space, space.as_str()).clicked() { *colour = space; }
-            }
-        })
+        egui::ComboBox::from_id_salt(id)
+            .selected_text(shown)
+            .show_ui_hold(ui, |ui| {
+                if ui.selectable_label(colour.is_empty(), "Automatic").clicked() {
+                    colour.clear();
+                }
+                for space in crate::colour::Colour::get().spaces() {
+                    if ui.selectable_label(*colour == space, space.as_str()).clicked() {
+                        *colour = space;
+                    }
+                }
+            })
     });
 }
 

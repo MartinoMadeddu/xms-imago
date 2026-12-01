@@ -95,12 +95,7 @@ impl Pane {
     pub fn multiple(self) -> bool {
         !matches!(
             self,
-            Pane::Timeline
-                | Pane::History
-                | Pane::Retired
-                | Pane::ImageViewer
-                | Pane::Tools
-                | Pane::Selection
+            Pane::Timeline | Pane::History | Pane::Retired | Pane::ImageViewer | Pane::Tools | Pane::Selection
         )
     }
 
@@ -522,7 +517,9 @@ pub const DEFAULT_PRESET: &str = "xms_xsi_layout";
 /// The layout Imago opens with, and File > New and Reset go back to: the
 /// one saved as default, else `xms_xsi_layout`.
 pub fn default_dock() -> DockState<Tab> {
-    saved_default().or_else(|| preset(DEFAULT_PRESET)).unwrap_or_else(xsi_dock)
+    saved_default()
+        .or_else(|| preset(DEFAULT_PRESET))
+        .unwrap_or_else(xsi_dock)
 }
 
 static TO_DEFAULT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

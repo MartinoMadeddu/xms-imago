@@ -706,7 +706,11 @@ impl NodeGraphState {
             NodeType::ImageMerge { inputs, .. } => (
                 (0..(*inputs).max(2) as usize)
                     .map(|k| InputSocket {
-                        name: match k { 0 => "B".into(), 1 => "A".into(), k => format!("A{k}") },
+                        name: match k {
+                            0 => "B".into(),
+                            1 => "A".into(),
+                            k => format!("A{k}"),
+                        },
                         connected_output: None,
                     })
                     .collect(),
@@ -1454,8 +1458,11 @@ impl NodeGraphState {
         };
         let mut todo: Vec<(usize, Vec<usize>)> = vec![];
         for c in 0..n {
-            let mut fed: Vec<(usize, usize)> =
-                side_wires.iter().filter(|w| w.1 == c && side[w.0]).map(|w| (w.2, w.0)).collect();
+            let mut fed: Vec<(usize, usize)> = side_wires
+                .iter()
+                .filter(|w| w.1 == c && side[w.0])
+                .map(|w| (w.2, w.0))
+                .collect();
             fed.sort();
             fed.dedup_by_key(|f| f.1);
             if !fed.is_empty() {
@@ -1480,7 +1487,11 @@ impl NodeGraphState {
                 x[*s] = at.0;
                 y[*s] = at.1;
                 placed[*s] = true;
-                let up: Vec<usize> = side_parents[*s].iter().copied().filter(|p| side[*p] && !placed[*p]).collect();
+                let up: Vec<usize> = side_parents[*s]
+                    .iter()
+                    .copied()
+                    .filter(|p| side[*p] && !placed[*p])
+                    .collect();
                 if !up.is_empty() {
                     queue.push((*s, up));
                 }
@@ -2340,7 +2351,13 @@ impl NodeGraphState {
         match &mut node.node_type {
             // Its inputs after the scene are materials.
             NodeType::MaterialBinding { inputs, .. } if full && n > 1 => *inputs = n,
-            NodeType::Merge { inputs, .. } | NodeType::MergeAnimation { inputs, .. } | NodeType::ImageMerge { inputs, .. } if full => *inputs = n + 1,
+            NodeType::Merge { inputs, .. }
+            | NodeType::MergeAnimation { inputs, .. }
+            | NodeType::ImageMerge { inputs, .. }
+                if full =>
+            {
+                *inputs = n + 1
+            }
             // The geometry, then its references: one more reference.
             NodeType::Ice { references, .. } if full => *references = n,
             // Create's variants: one more.
@@ -3092,7 +3109,10 @@ pub fn without_ice() -> (
     impl Fn(IceGraphId, &crate::core::geo::Geo, &[crate::ice::Reference]) -> crate::core::geo::Geo,
 ) {
     let was = SKIPPING.with(|s| s.replace(true));
-    (SkipIce(was), |_: IceGraphId, m: &crate::core::geo::Geo, _: &[crate::ice::Reference]| m.clone())
+    (
+        SkipIce(was),
+        |_: IceGraphId, m: &crate::core::geo::Geo, _: &[crate::ice::Reference]| m.clone(),
+    )
 }
 
 #[cfg(test)]

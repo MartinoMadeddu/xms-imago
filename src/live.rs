@@ -151,7 +151,11 @@ pub fn write_products(
         channels: vec![channel(0, "R"), channel(1, "G"), channel(2, "B"), channel(3, "A")],
     };
     let mut written = vec![];
-    for r in prims.iter().filter_map(|p| p.render.as_ref()).filter(|r| r.kind == RenderKind::Product) {
+    for r in prims
+        .iter()
+        .filter_map(|p| p.render.as_ref())
+        .filter(|r| r.kind == RenderKind::Product)
+    {
         let Some(name) = r.attrs.get("productName").map(|a| a.display()) else {
             continue;
         };
@@ -860,7 +864,11 @@ fn prim_changes(b: &Prim, p: &Prim, axes: Mat4) -> Option<Vec<Edit>> {
     if !Arc::ptr_eq(&b.props, &p.props) && b.props != p.props {
         // A file's light: its values set are in its properties too (as its
         // attributes, below).
-        let light = |n: &str| [&b.light, &p.light].iter().any(|l| l.as_deref().is_some_and(|l| l.values.contains_key(n)));
+        let light = |n: &str| {
+            [&b.light, &p.light]
+                .iter()
+                .any(|l| l.as_deref().is_some_and(|l| l.values.contains_key(n)))
+        };
         let visible = visible_only(&b.props, &p.props, light)?;
         if b.props.get("visibility") != p.props.get("visibility") {
             edit(Change::Visible(visible));
@@ -1236,25 +1244,46 @@ mod tests {
     fn rray_renders_an_example() {
         let mut g = crate::node_graph::NodeGraphState::default();
         let mut store = crate::ice::IceGraphStore::default();
-        let t = crate::examples::EXAMPLES.iter().find(|t| t.name == "Instancing: trees on a mountain").unwrap();
+        let t = crate::examples::EXAMPLES
+            .iter()
+            .find(|t| t.name == "Instancing: trees on a mountain")
+            .unwrap();
         (t.build)(&mut g, &mut store);
         let eval = |sid, mesh: &crate::core::geo::Geo, r: &[crate::ice::Reference]| {
-            store.get(sid).map(|s| s.evaluate(mesh, r)).unwrap_or_else(|| mesh.clone())
+            store
+                .get(sid)
+                .map(|s| s.evaluate(mesh, r))
+                .unwrap_or_else(|| mesh.clone())
         };
         let (_, _, scene) = g.evaluate_scene(&eval).unwrap();
-        let crate::types::EvalResult::Named(prims) = scene else { panic!() };
+        let crate::types::EvalResult::Named(prims) = scene else {
+            panic!()
+        };
         let renderer = renderer_for("rray").expect("rray renders in Imago");
         let dir = std::env::temp_dir().join(format!("xms_rray_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut session = Session::start(&renderer, &dir, None).unwrap();
-        session.render(prims, vec![], &g.scene, (0, 0), 1.0, true, None).unwrap();
+        session
+            .render(prims, vec![], &g.scene, (0, 0), 1.0, true, None)
+            .unwrap();
         session.finish(std::time::Duration::from_secs(300), |_| {}).unwrap();
-        let beauty = session.pixels().layers().into_iter().find(|l| l.name == "RGBA").expect("a beauty");
+        let beauty = session
+            .pixels()
+            .layers()
+            .into_iter()
+            .find(|l| l.name == "RGBA")
+            .expect("a beauty");
         let lit = beauty.frame.rgba.iter().filter(|p| p[0] + p[1] + p[2] > 0.01).count();
-        assert!(lit > beauty.frame.rgba.len() / 10, "{lit} of {} lit", beauty.frame.rgba.len());
+        assert!(
+            lit > beauty.frame.rgba.len() / 10,
+            "{lit} of {} lit",
+            beauty.frame.rgba.len()
+        );
         // Its beauty written as Render Commons' product names it.
         let commons = crate::core::render::scene_settings(None, &Default::default());
-        let crate::types::EvalResult::Named(product) = commons else { panic!() };
+        let crate::types::EvalResult::Named(product) = commons else {
+            panic!()
+        };
         let files = write_products(session.pixels(), &product, &dir, 7.0).unwrap();
         assert_eq!(files.len(), 1, "{files:?}");
         assert!(files[0].is_file(), "{files:?}");

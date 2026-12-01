@@ -96,11 +96,19 @@ pub fn hook(ctx: &egui::Context, raw: &mut egui::RawInput) {
 
 /// `ComboBox::show_ui`, its button registered as an opener.
 pub trait HoldCombo {
-    fn show_ui_hold<R>(self, ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<Option<R>>;
+    fn show_ui_hold<R>(
+        self,
+        ui: &mut egui::Ui,
+        contents: impl FnOnce(&mut egui::Ui) -> R,
+    ) -> egui::InnerResponse<Option<R>>;
 }
 
 impl HoldCombo for egui::ComboBox {
-    fn show_ui_hold<R>(self, ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<Option<R>> {
+    fn show_ui_hold<R>(
+        self,
+        ui: &mut egui::Ui,
+        contents: impl FnOnce(&mut egui::Ui) -> R,
+    ) -> egui::InnerResponse<Option<R>> {
         let r = self.show_ui(ui, contents);
         opener(&r.response, r.response.id.with("popup"));
         r

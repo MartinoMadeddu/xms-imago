@@ -69,7 +69,10 @@ fn companion(channels: &[Channel], c: &Channel) -> Option<Channel> {
         return None;
     }
     let name = c.weight_name();
-    channels.iter().find(|x| x.name == name && x.kind == ChannelKind::Float).cloned()
+    channels
+        .iter()
+        .find(|x| x.name == name && x.kind == ChannelKind::Float)
+        .cloned()
 }
 
 /// The Paint operator selected, if any: its id, channels and active channel.
@@ -87,7 +90,9 @@ pub fn show(graph: &crate::node_graph::NodeGraphState, stroke: Option<&Stroke>) 
     let (id, channels, active) = selected_paint(graph)?;
     let channel = channels.get(active)?;
     let n = graph.nodes.iter().find(|n| n.id == id)?;
-    let NodeType::Paint { data, .. } = &n.node_type else { return None };
+    let NodeType::Paint { data, .. } = &n.node_type else {
+        return None;
+    };
     let mut prims: HashMap<String, Arc<Vec<f32>>> = data
         .prims
         .iter()
@@ -135,7 +140,12 @@ pub fn colour(v: f32, kind: ChannelKind) -> [f32; 4] {
                 let ((a, ca), (b, cb)) = (w[0], w[1]);
                 if t <= b {
                     let k = (t - a) / (b - a);
-                    return [ca[0] + (cb[0] - ca[0]) * k, ca[1] + (cb[1] - ca[1]) * k, ca[2] + (cb[2] - ca[2]) * k, 1.0];
+                    return [
+                        ca[0] + (cb[0] - ca[0]) * k,
+                        ca[1] + (cb[1] - ca[1]) * k,
+                        ca[2] + (cb[2] - ca[2]) * k,
+                        1.0,
+                    ];
                 }
             }
             [1.0, 0.88, 0.45, 1.0]
@@ -147,7 +157,9 @@ impl Viewer {
     /// The prims coming into the selected Paint operator `id`.
     fn paint_targets(&mut self, input: &ViewerInput, id: NodeId) {
         let graph = &*input.graph;
-        let Some(n) = graph.nodes.iter().find(|n| n.id == id) else { return };
+        let Some(n) = graph.nodes.iter().find(|n| n.id == id) else {
+            return;
+        };
         let Some((src, out)) = n.inputs.first().and_then(|i| i.connected_output) else {
             self.paint.targets = Targets::default();
             return;
@@ -157,7 +169,11 @@ impl Viewer {
             return;
         }
         let pass = |sid: crate::types::IceGraphId, mesh: &Geo, t: &[crate::ice::Reference]| {
-            input.subnets.get(sid).map(|sg| sg.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+            input
+                .subnets
+                .get(sid)
+                .map(|sg| sg.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
         };
         let prims = match graph.eval_node_out(src, out, &mut Default::default(), &pass) {
             Some(EvalResult::Named(p)) => p,
@@ -208,7 +224,9 @@ impl Viewer {
             self.paint.sizing = None;
             return false;
         }
-        let Some(channel) = channels.get(active).cloned() else { return true };
+        let Some(channel) = channels.get(active).cloned() else {
+            return true;
+        };
         self.paint_targets(input, id);
         let (pos, pressed, down, smaller, larger, b_held) = ctx.input(|i| {
             (
@@ -337,7 +355,7 @@ impl Viewer {
     /// The brush: a ring on the surface at `at` on target `i`, about the
     /// normal there.
     fn brush_ring(&mut self, at: Vec3, i: usize, b: &paint::Brush, overlay: &mut edit::Overlay) {
-            let s = self.surface(i);
+        let s = self.surface(i);
         let mut near = vec![];
         s.tree.near(at.to_array(), 1, 0.0, &mut near);
         let n = near.first().map(|(j, _)| s.normals[*j as usize]).unwrap_or(Vec3::Y);
@@ -355,7 +373,7 @@ impl Viewer {
         ring(b.radius, &mut overlay.top);
         ring(b.radius * 0.5, &mut overlay.top);
         edit::line(&mut overlay.top, at, at + n * b.radius * 0.5, c);
-            }
+    }
 
     /// The brush's view of target `i`, made once.
     fn surface(&mut self, i: usize) -> Arc<Surface> {
@@ -370,20 +388,28 @@ impl Viewer {
     fn values_of(&self, input: &ViewerInput, id: NodeId, i: usize, channel: &Channel) -> Arc<Vec<f32>> {
         let t = &self.paint.targets.list[i];
         let n = t.geo.point_count();
-        let kept = input.graph.nodes.iter().find(|x| x.id == id).and_then(|x| match &x.node_type {
-            NodeType::Paint { data, .. } => data
-                .prims
-                .get(&t.path)
-                .filter(|p| p.topology == paint::topology_hash(&t.geo) && p.rest.len() == n)
-                .and_then(|p| p.values.get(&channel.name).cloned()),
-            _ => None,
-        });
-        kept.filter(|v| v.len() == n).unwrap_or_else(|| Arc::new(vec![channel.default; n]))
+        let kept = input
+            .graph
+            .nodes
+            .iter()
+            .find(|x| x.id == id)
+            .and_then(|x| match &x.node_type {
+                NodeType::Paint { data, .. } => data
+                    .prims
+                    .get(&t.path)
+                    .filter(|p| p.topology == paint::topology_hash(&t.geo) && p.rest.len() == n)
+                    .and_then(|p| p.values.get(&channel.name).cloned()),
+                _ => None,
+            });
+        kept.filter(|v| v.len() == n)
+            .unwrap_or_else(|| Arc::new(vec![channel.default; n]))
     }
 
     /// One dab of the stroke at `at`.
     fn dab(&mut self, at: Vec3, b: &paint::Brush) {
-        let Some(target) = self.paint.stroke.as_ref().map(|s| s.target) else { return };
+        let Some(target) = self.paint.stroke.as_ref().map(|s| s.target) else {
+            return;
+        };
         let surface = self.surface(target);
         let Some(s) = self.paint.stroke.as_mut() else { return };
         if paint::dab(Arc::make_mut(&mut s.values).as_mut_slice(), &surface, at, b, &s.channel) > 0 {
@@ -405,8 +431,18 @@ impl Viewer {
 
     /// Values painted on target `i` kept by the operator: a step of the
     /// history, and a cook.
-    fn commit(&mut self, input: &mut ViewerInput, id: NodeId, i: usize, channel: &Channel, values: Arc<Vec<f32>>, verb: &str) {
-        let Some(t) = self.paint.targets.list.get(i) else { return };
+    fn commit(
+        &mut self,
+        input: &mut ViewerInput,
+        id: NodeId,
+        i: usize,
+        channel: &Channel,
+        values: Arc<Vec<f32>>,
+        verb: &str,
+    ) {
+        let Some(t) = self.paint.targets.list.get(i) else {
+            return;
+        };
         let (path, geo) = (t.path.clone(), t.geo.clone());
         if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
             if let NodeType::Paint { data, .. } = &mut n.node_type {
@@ -434,7 +470,9 @@ pub struct State {
 /// under `top`, while a Paint operator is selected: the same as its
 /// Parameters, and Mirror X.
 pub fn toolbar(ctx: &egui::Context, rect: egui::Rect, slot: u64, top: f32, graph: &crate::node_graph::NodeGraphState) {
-    let Some((_, channels, active)) = selected_paint(graph) else { return };
+    let Some((_, channels, active)) = selected_paint(graph) else {
+        return;
+    };
     let kind = channels.get(active).map(|c| c.kind);
     let mut b = paint::brush();
     let before = b;
@@ -454,8 +492,15 @@ pub fn toolbar(ctx: &egui::Context, rect: egui::Rect, slot: u64, top: f32, graph
                         let size = egui::vec2(22.0, 22.0);
                         crate::properties::paint::tool_buttons(ui, &mut b, kind, size);
                         ui.separator();
-                        let m = crate::properties::paint::square(ui, crate::icons::FLIP_HORIZONTAL, None, b.mirror, true, size)
-                            .on_hover_text("Mirror X: also on the other side of the prim's own X = 0");
+                        let m = crate::properties::paint::square(
+                            ui,
+                            crate::icons::FLIP_HORIZONTAL,
+                            None,
+                            b.mirror,
+                            true,
+                            size,
+                        )
+                        .on_hover_text("Mirror X: also on the other side of the prim's own X = 0");
                         if m.clicked() {
                             b.mirror = !b.mirror;
                         }

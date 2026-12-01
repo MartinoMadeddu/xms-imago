@@ -245,7 +245,11 @@ impl Rray {
     /// render's (1, 2, 4, … samples when progressive, else one).
     fn total_passes(&self) -> usize {
         let spp = self.session.as_ref().map_or(1, |s| Self::settings(s).spp);
-        let finals = if self.progressive { render::pass_targets(spp).len() } else { 1 };
+        let finals = if self.progressive {
+            render::pass_targets(spp).len()
+        } else {
+            1
+        };
         self.quick as usize + finals
     }
 
@@ -282,7 +286,13 @@ impl Rray {
 
     /// The AOVs' `rects` (in the render's `width` by `height`) into their
     /// layers; scaled whole when the render is smaller than the frame.
-    fn show_aov_rects(&self, width: usize, height: usize, aovs: &[rray_render::film::AovImage], rects: &[(usize, usize, usize, usize)]) {
+    fn show_aov_rects(
+        &self,
+        width: usize,
+        height: usize,
+        aovs: &[rray_render::film::AovImage],
+        rects: &[(usize, usize, usize, usize)],
+    ) {
         if (width, height) != self.size {
             return self.show_aovs(width, height, aovs);
         }
@@ -293,13 +303,14 @@ impl Rray {
             }
             for &(x0, y0, x1, y1) in rects {
                 let bw = x1 - x0;
-                self.pixels.bucket(a.aov.name(), ch, (x0 as i32, y0 as i32, bw, y1 - y0), |i| {
-                    let k = ((y0 + i / bw) * width + x0 + i % bw) * ch;
-                    match ch {
-                        1 => [a.data[k], a.data[k], a.data[k], 1.0],
-                        _ => [a.data[k], a.data[k + 1], a.data[k + 2], 1.0],
-                    }
-                });
+                self.pixels
+                    .bucket(a.aov.name(), ch, (x0 as i32, y0 as i32, bw, y1 - y0), |i| {
+                        let k = ((y0 + i / bw) * width + x0 + i % bw) * ch;
+                        match ch {
+                            1 => [a.data[k], a.data[k], a.data[k], 1.0],
+                            _ => [a.data[k], a.data[k + 1], a.data[k + 2], 1.0],
+                        }
+                    });
             }
         }
     }
@@ -315,7 +326,10 @@ impl Rray {
                 k => {
                     let (x0, y0, x1, y1) = image.rect(k as usize - 1);
                     let (sx, sy) = (|x: usize| x * w / iw, |y: usize| y * h / ih);
-                    self.pixels.bucket_started(t as u16, (sx(x0) as i32, sy(y0) as i32, sx(x1) - sx(x0), sy(y1) - sy(y0)));
+                    self.pixels.bucket_started(
+                        t as u16,
+                        (sx(x0) as i32, sy(y0) as i32, sx(x1) - sx(x0), sy(y1) - sy(y0)),
+                    );
                 }
             }
         }
@@ -372,7 +386,8 @@ impl Renderer for Rray {
         let mut log = vec![];
         let session = Session::load_usd(layer, &options, &mut |l: &str| log.push(l.to_string()))
             .map_err(|e| format!("rray could not load {}: {e}", layer.display()))?;
-        self.events.extend(log.into_iter().map(|l| Event::Log(format!("Rray: {l}"))));
+        self.events
+            .extend(log.into_iter().map(|l| Event::Log(format!("Rray: {l}"))));
         // Its load timings to the log; real warnings also as notes.
         for w in &session.warnings {
             let timing = w.starts_with("Load timing") || w.starts_with("BVH builder");
@@ -448,7 +463,9 @@ impl Renderer for Rray {
             }
         }
         if !live.is_empty() {
-            let Some(session) = self.session.as_mut() else { return Ok(false) };
+            let Some(session) = self.session.as_mut() else {
+                return Ok(false);
+            };
             if !session.apply(&live)? {
                 return Ok(false);
             }
@@ -554,7 +571,9 @@ impl Renderer for Rray {
                     }
                     // Cancelled: a newer render follows.
                     Ok(None) => {}
-                    Err(_) => self.events.push(Event::Failed("rray's render stopped with an error".into())),
+                    Err(_) => self
+                        .events
+                        .push(Event::Failed("rray's render stopped with an error".into())),
                 }
             }
         }
@@ -589,11 +608,23 @@ fn live_edit(path: &str, change: &Change) -> Option<rray_usd::LiveEdit> {
             path: path.to_string(),
             rows: std::array::from_fn(|r| std::array::from_fn(|c| m[r][c] as f64)),
         },
-        Change::Visible(v) => LiveEdit::Visible { path: path.to_string(), visible: *v },
-        Change::Attributes(a) => LiveEdit::Attributes { path: path.to_string(), values: values(a) },
+        Change::Visible(v) => LiveEdit::Visible {
+            path: path.to_string(),
+            visible: *v,
+        },
+        Change::Attributes(a) => LiveEdit::Attributes {
+            path: path.to_string(),
+            values: values(a),
+        },
         Change::Settings(a) => LiveEdit::Settings(values(a)),
-        Change::Points(p) => LiveEdit::Points { path: path.to_string(), points: p.clone() },
-        Change::PointKeys { keys, .. } => LiveEdit::PointKeys { path: path.to_string(), keys: keys.clone() },
+        Change::Points(p) => LiveEdit::Points {
+            path: path.to_string(),
+            points: p.clone(),
+        },
+        Change::PointKeys { keys, .. } => LiveEdit::PointKeys {
+            path: path.to_string(),
+            keys: keys.clone(),
+        },
         Change::Primvars(list) => LiveEdit::Primvars {
             path: path.to_string(),
             primvars: list
@@ -650,13 +681,18 @@ def Scope "vars" {
         .unwrap();
         let live = Live::start(|pixels| Ok(Box::new(Rray::new(pixels, Some(2))?) as Box<dyn Renderer>));
         live.load(&layer, 1.0, false, None);
-        let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        let events = live.wait(Duration::from_secs(120), |e| {
+            matches!(e, Event::Finished | Event::Failed(_))
+        });
         assert_eq!(events.last(), Some(&Event::Finished), "{events:?}");
         let layers = live.pixels().layers();
         let names: Vec<&str> = layers.iter().map(|l| l.name.as_str()).collect();
         assert_eq!(names, ["RGBA", "diffuse", "Z"]);
         let diffuse = &layers[1];
-        assert_eq!((diffuse.channels, diffuse.frame.width, diffuse.frame.height), (3, 32, 24));
+        assert_eq!(
+            (diffuse.channels, diffuse.frame.width, diffuse.frame.height),
+            (3, 32, 24)
+        );
         assert!(diffuse.frame.rgba.iter().any(|p| p[0] > 0.0), "diffuse is black");
         // Z: one channel, the ball about 5 away at the middle
         let z = &layers[2];
@@ -671,7 +707,9 @@ def Scope "vars" {
         let layer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/stage/lamps.usda");
         let live = Live::start(|pixels| Ok(Box::new(Rray::new(pixels, Some(2))?) as Box<dyn Renderer>));
         live.load(layer, 1.0, true, None);
-        let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        let events = live.wait(Duration::from_secs(120), |e| {
+            matches!(e, Event::Finished | Event::Failed(_))
+        });
         assert!(events.iter().any(|e| matches!(e, Event::Loaded { .. })), "{events:?}");
         // The quick pass, then the final render's passes (16 samples: 1, 2, 4, 8,
         // 16), told in order, the last when it finishes
@@ -686,9 +724,18 @@ def Scope "vars" {
         assert_eq!(passes.last(), Some(&(5, 6)), "{events:?}");
         assert!(passes.windows(2).all(|w| w[0].0 < w[1].0), "{passes:?}");
         assert_eq!(events.last(), Some(&Event::Finished), "{events:?}");
-        let beauty = live.pixels().layers().into_iter().find(|l| l.name == BEAUTY).expect("a beauty");
+        let beauty = live
+            .pixels()
+            .layers()
+            .into_iter()
+            .find(|l| l.name == BEAUTY)
+            .expect("a beauty");
         let lit = beauty.frame.rgba.iter().filter(|p| p[0] + p[1] + p[2] > 0.01).count();
-        assert!(lit > beauty.frame.rgba.len() / 10, "{lit} of {} pixels lit", beauty.frame.rgba.len());
+        assert!(
+            lit > beauty.frame.rgba.len() / 10,
+            "{lit} of {} pixels lit",
+            beauty.frame.rgba.len()
+        );
     }
 
     /// Rendered in passes, the image is the one rendered in buckets: the same
@@ -726,7 +773,11 @@ def Scope "vars" {
         };
         let ((buckets, _), (passes, n)) = (run(false), run(true));
         assert_eq!(n, render::pass_targets(8).len(), "a pass counted each");
-        let worst = buckets.iter().zip(&passes).map(|(a, b)| (a - b).abs() / a.abs().max(1.0)).fold(0.0f32, f32::max);
+        let worst = buckets
+            .iter()
+            .zip(&passes)
+            .map(|(a, b)| (a - b).abs() / a.abs().max(1.0))
+            .fold(0.0f32, f32::max);
         assert!(worst < 1e-4, "differs by {worst}");
     }
 
@@ -737,14 +788,23 @@ def Scope "vars" {
         let layer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/stage/lamps.usda");
         let live = Live::start(|pixels| Ok(Box::new(Rray::new(pixels, Some(2))?) as Box<dyn Renderer>));
         live.load(layer, 1.0, true, None);
-        let first = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        let first = live.wait(Duration::from_secs(120), |e| {
+            matches!(e, Event::Finished | Event::Failed(_))
+        });
         assert_eq!(first.last(), Some(&Event::Finished), "{first:?}");
         let moved = Edit {
             path: "/Lamps/Lamp1/Render/Base".into(),
-            change: Change::Transform([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.5, 0.0, 0.0, 1.0]]),
+            change: Change::Transform([
+                [1.0, 0.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0, 0.0],
+                [0.5, 0.0, 0.0, 1.0],
+            ]),
         };
         live.edit(vec![moved], || Err("loaded again".to_string()));
-        let events = live.wait(Duration::from_secs(120), |e| matches!(e, Event::Finished | Event::Failed(_)));
+        let events = live.wait(Duration::from_secs(120), |e| {
+            matches!(e, Event::Finished | Event::Failed(_))
+        });
         assert!(events.iter().any(|e| matches!(e, Event::Edited(_))), "{events:?}");
         assert_eq!(events.last(), Some(&Event::Finished), "{events:?}");
     }

@@ -2136,7 +2136,11 @@ mod tests {
         // in its own space.
         let world = |p: &crate::types::Prim| {
             let m = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
-            p.mesh.vertices.iter().map(|v| m.transform_point3(glam::Vec3::from(*v))).collect::<Vec<_>>()
+            p.mesh
+                .vertices
+                .iter()
+                .map(|v| m.transform_point3(glam::Vec3::from(*v)))
+                .collect::<Vec<_>>()
         };
         let low = |p: &crate::types::Prim| world(p).iter().map(|v| v.y).fold(f32::MAX, f32::min);
         let left = |p: &crate::types::Prim| world(p).iter().map(|v| v.x).fold(f32::MAX, f32::min);

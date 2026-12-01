@@ -890,8 +890,12 @@ pub fn solved(key: u64) -> Option<Arc<Solved>> {
         return None;
     }
     // Results that ship with the examples are looked for after one's own.
-    let shipped =
-        || crate::example_files::dir().map(|d| d.join(crate::example_files::RAGDOLL_SOLVED).join(format!("{key:016x}.rag")));
+    let shipped = || {
+        crate::example_files::dir().map(|d| {
+            d.join(crate::example_files::RAGDOLL_SOLVED)
+                .join(format!("{key:016x}.rag"))
+        })
+    };
     let Some(read) = file_of(key)
         .and_then(|p| read_solved(&p))
         .or_else(|| shipped().and_then(|p| read_solved(&p)))
@@ -1450,7 +1454,9 @@ mod shipped {
             "{} frames in {:.0} s: {:?}",
             solved.frames, solved.seconds, solved.report
         );
-        let to = crate::example_files::dir().unwrap().join(crate::example_files::RAGDOLL_SOLVED);
+        let to = crate::example_files::dir()
+            .unwrap()
+            .join(crate::example_files::RAGDOLL_SOLVED);
         // Other templates ship their results here too: the one this replaced
         // is listed, to be removed by hand.
         for e in std::fs::read_dir(&to).unwrap().flatten() {

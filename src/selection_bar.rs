@@ -98,7 +98,9 @@ pub fn held(p: &Place, h: &Holder, space: Space) -> [[f32; 3]; 3] {
     match (h, space) {
         (Holder::Session, _) => shown(p, space),
         (Holder::Node(_, x, _), Space::Local) => [x.translate, x.rotate, x.scale].map(|row| row.map(|v| v + 0.0)),
-        (Holder::Node(_, x, _), Space::Global) => parts_in(p.parents * x.matrix(), x.order).map(|row| row.map(|v| v + 0.0)),
+        (Holder::Node(_, x, _), Space::Global) => {
+            parts_in(p.parents * x.matrix(), x.order).map(|row| row.map(|v| v + 0.0))
+        }
     }
 }
 
@@ -106,7 +108,11 @@ pub fn held(p: &Place, h: &Holder, space: Space) -> [[f32; 3]; 3] {
 fn parts_in(m: Mat4, order: crate::types::RotationOrder) -> [[f32; 3]; 3] {
     let (s, r, t) = m.to_scale_rotation_translation();
     let a = order.angles(r);
-    [t.to_array(), [a.x.to_degrees(), a.y.to_degrees(), a.z.to_degrees()], s.to_array()]
+    [
+        t.to_array(),
+        [a.x.to_degrees(), a.y.to_degrees(), a.z.to_degrees()],
+        s.to_array(),
+    ]
 }
 
 /// `parts_in` put back together.
@@ -117,7 +123,14 @@ fn compose_in(p: [[f32; 3]; 3], order: crate::types::RotationOrder) -> Mat4 {
 
 /// `part` of an operator's transform with its `axis` set to `v` in `space`:
 /// its new values, only that part changed.
-pub fn typed_held(p: &Place, x: &crate::types::Xform, space: Space, part: usize, axis: usize, v: f32) -> crate::types::Xform {
+pub fn typed_held(
+    p: &Place,
+    x: &crate::types::Xform,
+    space: Space,
+    part: usize,
+    axis: usize,
+    v: f32,
+) -> crate::types::Xform {
     let mut out = *x;
     match space {
         Space::Local => match part {
@@ -159,7 +172,10 @@ pub fn draw(
     let holders: Vec<Holder> = places
         .iter()
         .map(|p| {
-            let id = chosen.iter().position(|c| *c == p.path).and_then(|i| sources.get(i).copied().flatten());
+            let id = chosen
+                .iter()
+                .position(|c| *c == p.path)
+                .and_then(|i| sources.get(i).copied().flatten());
             id.and_then(|id| {
                 let n = graph.nodes.iter().find(|n| n.id == id)?;
                 let (x, scales) = graph.animated_type(n).xform().map(|(x, s)| (*x, s))?;
@@ -509,15 +525,28 @@ const CAMERA_MAIN: &[Main] = &[
 /// changed (a light's intensity, exposure, colour, normalize; a camera's
 /// lens), the first one's shown; a change sets it on every selected prim of
 /// that type, in the Interactive Edit Session.
-fn main_parameters(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &crate::ice::IceGraphStore, chosen: &[String]) {
+fn main_parameters(
+    ui: &mut egui::Ui,
+    graph: &mut NodeGraphState,
+    subnets: &crate::ice::IceGraphStore,
+    chosen: &[String],
+) {
     if chosen.is_empty() {
         return;
     }
     let eval = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, template: &[crate::ice::Reference]| {
-        subnets.get(sid).map(|sg| sg.evaluate(mesh, template)).unwrap_or_else(|| mesh.clone())
+        subnets
+            .get(sid)
+            .map(|sg| sg.evaluate(mesh, template))
+            .unwrap_or_else(|| mesh.clone())
     };
-    let Some(crate::types::EvalResult::Named(prims)) = graph.evaluate_for_viewport_packed(&eval) else { return };
-    let picked: Vec<&crate::types::Prim> = chosen.iter().filter_map(|c| prims.iter().find(|p| p.path == *c)).collect();
+    let Some(crate::types::EvalResult::Named(prims)) = graph.evaluate_for_viewport_packed(&eval) else {
+        return;
+    };
+    let picked: Vec<&crate::types::Prim> = chosen
+        .iter()
+        .filter_map(|c| prims.iter().find(|p| p.path == *c))
+        .collect();
     let Some(first) = picked.first() else { return };
     use crate::core::edit_primitive::EditKind;
     let kind = EditKind::of(first);
@@ -526,7 +555,11 @@ fn main_parameters(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &crat
         EditKind::Camera => ("Camera", CAMERA_MAIN),
         _ => return,
     };
-    let same: Vec<String> = picked.iter().filter(|p| EditKind::of(p) == kind).map(|p| p.path.clone()).collect();
+    let same: Vec<String> = picked
+        .iter()
+        .filter(|p| EditKind::of(p) == kind)
+        .map(|p| p.path.clone())
+        .collect();
     use crate::core::properties::Value;
     let value = |name: &str| -> Option<Value> {
         match kind {
@@ -548,8 +581,12 @@ fn main_parameters(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &crat
         for row in rows {
             match *row {
                 Main::Float(name, label, min, speed) => {
-                    let Some(Value::Float(mut x)) = value(name) else { continue };
-                    let r = f.row(label, None, |ui| ui.add(egui::DragValue::new(&mut x).speed(speed).range(min..=f32::MAX)));
+                    let Some(Value::Float(mut x)) = value(name) else {
+                        continue;
+                    };
+                    let r = f.row(label, None, |ui| {
+                        ui.add(egui::DragValue::new(&mut x).speed(speed).range(min..=f32::MAX))
+                    });
                     if r.changed() {
                         set.push((name, serde_json::json!(x)));
                     }
@@ -564,7 +601,9 @@ fn main_parameters(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &crat
                     }
                 }
                 Main::Toggle(name, label) => {
-                    let Some(Value::Bool(mut b)) = value(name) else { continue };
+                    let Some(Value::Bool(mut b)) = value(name) else {
+                        continue;
+                    };
                     if f.toggle(label, None, &mut b).changed() {
                         set.push((name, serde_json::json!(b)));
                     }
@@ -573,8 +612,10 @@ fn main_parameters(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &crat
         }
     });
     if !set.is_empty() {
-        let values: Vec<(String, &str, serde_json::Value)> =
-            same.iter().flat_map(|p| set.iter().map(move |(n, v)| (p.clone(), *n, v.clone()))).collect();
+        let values: Vec<(String, &str, serde_json::Value)> = same
+            .iter()
+            .flat_map(|p| set.iter().map(move |(n, v)| (p.clone(), *n, v.clone())))
+            .collect();
         graph.record_edits("Set", &values);
     }
 }

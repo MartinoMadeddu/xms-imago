@@ -15,11 +15,15 @@ pub mod collections;
 /// background, output and progress.
 pub mod command;
 pub mod edit_primitive;
-pub mod interactive_edit_session;
 pub mod human;
 pub mod human_ik;
+/// Image files for Load Image: sequences, reading, colour spaces.
+pub mod image_file;
+/// Image operators' work: merge, colour correct, shuffle, crop, resize, blur.
+pub mod image_ops;
 /// Point instancers: their prototypes' copies made from their points.
 pub mod instancing;
+pub mod interactive_edit_session;
 /// Keys on parameters: animation curves.
 pub mod keys;
 /// Lights: UsdLux's types and values, from `assets/usdlux.json`.
@@ -58,13 +62,9 @@ pub mod uv;
 pub mod variant;
 /// Variables in paths and command lines: `$GDIR`, `$F4`…
 pub mod vars;
-pub mod wrap;
 /// Volumes: OpenVDB files as USD `Volume`s, their grids as fields.
 pub mod volume;
-/// Image files for Load Image: sequences, reading, colour spaces.
-pub mod image_file;
-/// Image operators' work: merge, colour correct, shuffle, crop, resize, blur.
-pub mod image_ops;
+pub mod wrap;
 pub mod xform;
 /// The geometry model of packed primitives, the nodes and ICE: typed attribute
 /// columns per context.

@@ -268,7 +268,12 @@ fn part(p: &Prim, placed: bool) -> (MeshData, Vec<String>, Vec<String>) {
         .flat_map(|g| {
             Context::ALL.into_iter().flat_map(move |ctx| {
                 g.attrs(ctx)
-                    .filter(|(_, a)| matches!(a.column, crate::core::geo::Column::Int(_) | crate::core::geo::Column::Bool(_)))
+                    .filter(|(_, a)| {
+                        matches!(
+                            a.column,
+                            crate::core::geo::Column::Int(_) | crate::core::geo::Column::Bool(_)
+                        )
+                    })
                     .map(|(n, _)| n.to_string())
                     .collect::<Vec<_>>()
             })
@@ -547,7 +552,10 @@ pub fn scene_properties(
         // Its transforms, as Solaris lists them: its own under its parents
         // (and the operator that last set it), its parents', and where it is
         // in the world. Read at the frame shown.
-        if let Some(place) = crate::core::interactive_edit_session::places(prims, std::slice::from_ref(path)).into_iter().next() {
+        if let Some(place) = crate::core::interactive_edit_session::places(prims, std::slice::from_ref(path))
+            .into_iter()
+            .next()
+        {
             let from = match xform_by(graph, view, path, node.map(|(_, t)| t)) {
                 Some(x) => (x.name, Some(x.node)),
                 None => made_here(),
@@ -754,7 +762,11 @@ fn trs_text(p: [[f32; 3]; 3]) -> String {
         let n = |x: f32| {
             let s = format!("{:.3}", x + 0.0);
             let s = s.trim_end_matches('0').trim_end_matches('.');
-            if s == "-0" { "0".to_string() } else { s.to_string() }
+            if s == "-0" {
+                "0".to_string()
+            } else {
+                s.to_string()
+            }
         };
         format!("({}, {}, {})", n(a[0]), n(a[1]), n(a[2]))
     };
@@ -813,9 +825,9 @@ pub fn xform_by(
     let last = upstream(graph, view, |n| {
         after(n)
             && match &n.node_type {
-                NodeType::InteractiveEditSession { steps } => {
-                    steps.iter().any(|s| s.on && s.prims.get(path).is_some_and(|e| moves(e)))
-                }
+                NodeType::InteractiveEditSession { steps } => steps
+                    .iter()
+                    .any(|s| s.on && s.prims.get(path).is_some_and(|e| moves(e))),
                 NodeType::EditPrimitive { edits, .. } => {
                     moves(edits) && crate::core::locations::any_names(&n.locations, path)
                 }
@@ -832,7 +844,14 @@ pub fn xform_by(
                 _ => false,
             }
     });
-    let named = |id: NodeId| graph.nodes.iter().find(|n| n.id == id).map(|n| n.name.clone()).unwrap_or_default();
+    let named = |id: NodeId| {
+        graph
+            .nodes
+            .iter()
+            .find(|n| n.id == id)
+            .map(|n| n.name.clone())
+            .unwrap_or_default()
+    };
     match last {
         Some(n) => Some(XformFrom {
             node: n.id,
@@ -914,7 +933,11 @@ pub fn bound_by(graph: &crate::node_graph::NodeGraphState, view: NodeId, path: &
 
 /// The Material operator upstream of `view` that made the material of this
 /// name. Its id and name.
-pub(crate) fn material_of(graph: &crate::node_graph::NodeGraphState, view: NodeId, name: &str) -> Option<(NodeId, String)> {
+pub(crate) fn material_of(
+    graph: &crate::node_graph::NodeGraphState,
+    view: NodeId,
+    name: &str,
+) -> Option<(NodeId, String)> {
     use crate::types::NodeType;
     upstream(graph, view, |n| {
         matches!(n.node_type, NodeType::Material { .. } | NodeType::MaterialX { .. })
@@ -1250,7 +1273,11 @@ mod tests {
         let local = get(&rows, "Local Transform");
         assert_eq!((local.from.as_str(), local.node), ("Key", Some(light)));
         assert_eq!(local.value, "T(0, 2, 4) R(-30, 0, 0) S(1, 1, 1)");
-        assert_eq!(get(&rows, "Local to World").value, local.value, "nothing above it moves it");
+        assert_eq!(
+            get(&rows, "Local to World").value,
+            local.value,
+            "nothing above it moves it"
+        );
         let x = xform_by(&g, merge, &key, None).unwrap();
         assert!(x.writes, "the light holds its own transform");
 
@@ -1283,17 +1310,30 @@ mod tests {
         g.add_connection(mv2, 0, merge, 0);
         let x = xform_by(&g, merge, &key, None).unwrap();
         assert_eq!((x.node, x.writes), (mv2, false));
-        assert_eq!(get(&props(&g, &key), "Local Transform").value, "T(0, 3, 4) R(-30, 0, 0) S(1, 1, 1)");
+        assert_eq!(
+            get(&props(&g, &key), "Local Transform").value,
+            "T(0, 3, 4) R(-30, 0, 0) S(1, 1, 1)"
+        );
         g.add_connection(light, 0, merge, 0);
 
         // An Interactive Edit Session moving the light: it is what set it last.
-        let session = g.add_node("InteractiveEditSession".into(), NodeType::InteractiveEditSession { steps: vec![] }, egui::pos2(0.0, 300.0));
+        let session = g.add_node(
+            "InteractiveEditSession".into(),
+            NodeType::InteractiveEditSession { steps: vec![] },
+            egui::pos2(0.0, 300.0),
+        );
         g.add_connection(merge, 0, session, 0);
         g.set_view_flag(session);
-        g.record_edits("Move", &[(key.clone(), "translate", serde_json::json!([5.0, 0.0, 0.0]))]);
+        g.record_edits(
+            "Move",
+            &[(key.clone(), "translate", serde_json::json!([5.0, 0.0, 0.0]))],
+        );
         let rows = props(&g, &key);
         let local = get(&rows, "Local Transform");
-        assert_eq!((local.from.as_str(), local.node), ("InteractiveEditSession", Some(session)));
+        assert_eq!(
+            (local.from.as_str(), local.node),
+            ("InteractiveEditSession", Some(session))
+        );
         assert!(local.value.starts_with("T(5, 0, 0)"), "{}", local.value);
         assert!(xform_by(&g, session, &key, None).unwrap().writes);
     }

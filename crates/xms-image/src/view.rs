@@ -426,7 +426,13 @@ fn scrubber(ui: &mut egui::Ui, p: &mut usize, n: usize, width: f32) -> egui::Res
     // The places inset by half the bar, so the ends are reached
     let inset = 3.0;
     let (left, span) = (rect.left() + inset, (rect.width() - 2.0 * inset).max(1.0));
-    let x_of = |i: usize| if n == 0 { left + span } else { left + span * i as f32 / n as f32 };
+    let x_of = |i: usize| {
+        if n == 0 {
+            left + span
+        } else {
+            left + span * i as f32 / n as f32
+        }
+    };
     if let Some(pos) = response.interact_pointer_pos() {
         let q = place(pos.x - left, span, n);
         if q != *p {
@@ -439,10 +445,16 @@ fn scrubber(ui: &mut egui::Ui, p: &mut usize, n: usize, width: f32) -> egui::Res
         let painter = ui.painter();
         let mid = rect.center().y;
         let weak = ui.visuals().widgets.noninteractive.fg_stroke.color;
-        painter.line_segment([egui::pos2(left, mid), egui::pos2(left + span, mid)], egui::Stroke::new(1.0, weak));
+        painter.line_segment(
+            [egui::pos2(left, mid), egui::pos2(left + span, mid)],
+            egui::Stroke::new(1.0, weak),
+        );
         for i in 0..=n {
             let x = x_of(i);
-            painter.line_segment([egui::pos2(x, mid - 3.0), egui::pos2(x, mid + 3.0)], egui::Stroke::new(1.0, weak));
+            painter.line_segment(
+                [egui::pos2(x, mid - 3.0), egui::pos2(x, mid + 3.0)],
+                egui::Stroke::new(1.0, weak),
+            );
         }
         let x = x_of((*p).min(n));
         let bar = egui::Rect::from_center_size(egui::pos2(x, mid), egui::vec2(4.0, height - 4.0));
@@ -535,8 +547,13 @@ pub fn snapshots_bar<F: FnOnce() -> (Arc<Image>, String)>(
         }
         None => {
             let mut name = String::new();
-            ui.add_enabled(false, egui::TextEdit::singleline(&mut name).desired_width(SNAP_FIELD).hint_text("name"))
-                .on_disabled_hover_text("A snapshot's name, when one is shown");
+            ui.add_enabled(
+                false,
+                egui::TextEdit::singleline(&mut name)
+                    .desired_width(SNAP_FIELD)
+                    .hint_text("name"),
+            )
+            .on_disabled_hover_text("A snapshot's name, when one is shown");
         }
     }
     if n > 0 || snap {

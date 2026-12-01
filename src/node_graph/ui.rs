@@ -1401,7 +1401,9 @@ fn draw_node(
         let kept = egui::Id::new(("prims_over", node.id.0));
         let carried = egui::DragAndDrop::payload::<crate::types::DraggedPrims>(ui.ctx());
         let released = ui.input(|i| i.pointer.any_released());
-        let over = ui.input(|i| i.pointer.interact_pos().or(i.pointer.latest_pos())).is_some_and(|p| rect.contains(p));
+        let over = ui
+            .input(|i| i.pointer.interact_pos().or(i.pointer.latest_pos()))
+            .is_some_and(|p| rect.contains(p));
         match (&carried, over) {
             (Some(p), true) => {
                 ui.data_mut(|d| d.insert_temp(kept, p.0.clone()));

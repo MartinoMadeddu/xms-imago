@@ -602,7 +602,10 @@ fn summary(d: &render::Definition) -> Vec<(Status, String)> {
         (in_imago, Some(Found::Yes(s))) => {
             out.push((Status::Ok, s.clone()));
             if in_imago.is_some() {
-                out.push((Status::Bad, format!("{} does not render in Imago here: see Log", d.label)));
+                out.push((
+                    Status::Bad,
+                    format!("{} does not render in Imago here: see Log", d.label),
+                ));
             }
         }
         (None, None) => {}
@@ -621,10 +624,16 @@ fn summary(d: &render::Definition) -> Vec<(Status, String)> {
     }
     let lacks = renderers::lacks(d);
     if !lacks.0.is_empty() || !lacks.1.is_empty() {
-        out.push((Status::Bad, "Your definition lacks some of the built-in one's: see Log".into()));
+        out.push((
+            Status::Bad,
+            "Your definition lacks some of the built-in one's: see Log".into(),
+        ));
     }
     if !renderers::errors().is_empty() {
-        out.push((Status::Bad, "A renderer definition of yours does not read: see Log".into()));
+        out.push((
+            Status::Bad,
+            "A renderer definition of yours does not read: see Log".into(),
+        ));
     }
     out
 }
@@ -643,7 +652,10 @@ fn log_rows(ui: &mut egui::Ui, r: &RendererSettings, def: Option<&Definition>) {
                     let names: Vec<&str> = kept.iter().map(|(k, _)| *k).collect();
                     f.status(
                         Status::Info,
-                        format!("Not in this renderer's definition, kept and written: {}", names.join(", ")),
+                        format!(
+                            "Not in this renderer's definition, kept and written: {}",
+                            names.join(", ")
+                        ),
                     );
                 }
             }

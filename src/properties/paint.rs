@@ -26,7 +26,15 @@ pub fn id_colour(id: i32) -> egui::Color32 {
 }
 
 /// The brush's ops, in the order of their square buttons.
-pub const TOOLS: [Op; 7] = [Op::Add, Op::Subtract, Op::Set, Op::Smooth, Op::Random, Op::Flood, Op::Erase];
+pub const TOOLS: [Op; 7] = [
+    Op::Add,
+    Op::Subtract,
+    Op::Set,
+    Op::Smooth,
+    Op::Random,
+    Op::Flood,
+    Op::Erase,
+];
 
 pub fn icon(op: Op) -> &'static str {
     use crate::icons as i;
@@ -60,7 +68,14 @@ pub fn enabled(op: Op, kind: Option<ChannelKind>) -> bool {
 
 /// A square button: an icon, and its label under it when `label` is
 /// given. Used for the brush in the Parameters and in the Viewer.
-pub fn square(ui: &mut egui::Ui, icon: &str, label: Option<&str>, selected: bool, enabled: bool, size: egui::Vec2) -> egui::Response {
+pub fn square(
+    ui: &mut egui::Ui,
+    icon: &str,
+    label: Option<&str>,
+    selected: bool,
+    enabled: bool,
+    size: egui::Vec2,
+) -> egui::Response {
     let r = ui.add_enabled(enabled, egui::Button::new("").selected(selected).min_size(size));
     let visuals = ui.style().interact_selectable(&r, selected);
     let mut ink = visuals.text_color();
@@ -71,11 +86,29 @@ pub fn square(ui: &mut egui::Ui, icon: &str, label: Option<&str>, selected: bool
     let rect = r.rect;
     match label {
         Some(text) => {
-            p.text(rect.center() - egui::vec2(0.0, 7.0), egui::Align2::CENTER_CENTER, icon, egui::FontId::proportional(16.0), ink);
-            p.text(rect.center_bottom() - egui::vec2(0.0, 4.0), egui::Align2::CENTER_BOTTOM, text, egui::FontId::proportional(10.5), ink);
+            p.text(
+                rect.center() - egui::vec2(0.0, 7.0),
+                egui::Align2::CENTER_CENTER,
+                icon,
+                egui::FontId::proportional(16.0),
+                ink,
+            );
+            p.text(
+                rect.center_bottom() - egui::vec2(0.0, 4.0),
+                egui::Align2::CENTER_BOTTOM,
+                text,
+                egui::FontId::proportional(10.5),
+                ink,
+            );
         }
         None => {
-            p.text(rect.center(), egui::Align2::CENTER_CENTER, icon, egui::FontId::proportional(16.0), ink);
+            p.text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                icon,
+                egui::FontId::proportional(16.0),
+                ink,
+            );
         }
     }
     r
@@ -84,9 +117,16 @@ pub fn square(ui: &mut egui::Ui, icon: &str, label: Option<&str>, selected: bool
 /// The brush's ops as square icon buttons, laid out by the caller's `ui`.
 pub fn tool_buttons(ui: &mut egui::Ui, b: &mut paint::Brush, kind: Option<ChannelKind>, size: egui::Vec2) {
     for op in TOOLS {
-        if square(ui, icon(op), None, paint::brush_on() && b.op == op, enabled(op, kind), size)
-            .on_hover_text(hint(op))
-            .clicked()
+        if square(
+            ui,
+            icon(op),
+            None,
+            paint::brush_on() && b.op == op,
+            enabled(op, kind),
+            size,
+        )
+        .on_hover_text(hint(op))
+        .clicked()
         {
             b.op = op;
             paint::set_brush_on(true);
@@ -98,7 +138,12 @@ pub fn tool_buttons(ui: &mut egui::Ui, b: &mut paint::Brush, kind: Option<Channe
 fn swatch(ui: &mut egui::Ui, id: i32) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(11.0, 11.0), egui::Sense::hover());
     ui.painter().rect_filled(r, 2.0, id_colour(id));
-    ui.painter().rect_stroke(r, 2.0, egui::Stroke::new(1.0, egui::Color32::from_gray(60)), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(
+        r,
+        2.0,
+        egui::Stroke::new(1.0, egui::Color32::from_gray(60)),
+        egui::StrokeKind::Inside,
+    );
 }
 
 pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, data: &mut PaintData) {
@@ -295,20 +340,25 @@ pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, 
         paint::set_brush(b);
     }
 
-    group(ui, "File", Some("The values are kept beside the graph, in a file named by what it holds"), |f| {
-        let points: usize = data.prims.values().map(|p| p.rest.len()).sum();
-        match data.file_name() {
-            Some(name) => {
-                f.value("Painted", format!("{} prims, {points} points", data.prims.len()));
-                f.value("File", name);
+    group(
+        ui,
+        "File",
+        Some("The values are kept beside the graph, in a file named by what it holds"),
+        |f| {
+            let points: usize = data.prims.values().map(|p| p.rest.len()).sum();
+            match data.file_name() {
+                Some(name) => {
+                    f.value("Painted", format!("{} prims, {points} points", data.prims.len()));
+                    f.value("File", name);
+                }
+                None => f.value("Painted", "nothing yet"),
             }
-            None => f.value("Painted", "nothing yet"),
-        }
-        if data.missing {
-            f.status(
-                super::form::Status::Bad,
-                "Its file is not beside the graph: what was painted is lost",
-            );
-        }
-    });
+            if data.missing {
+                f.status(
+                    super::form::Status::Bad,
+                    "Its file is not beside the graph: what was painted is lost",
+                );
+            }
+        },
+    );
 }

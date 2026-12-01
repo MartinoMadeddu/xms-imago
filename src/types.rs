@@ -1163,7 +1163,10 @@ impl NodeType {
         let dome = light.kind == crate::core::light::LightType::Dome;
         NodeType::Light {
             location: crate::core::light::DEFAULT_LOCATION.into(),
-            xform: crate::types::Xform::at(if dome { [0.0; 3] } else { [0.0, 2.0, 4.0] }, if dome { [0.0; 3] } else { [-30.0, 0.0, 0.0] }),
+            xform: crate::types::Xform::at(
+                if dome { [0.0; 3] } else { [0.0, 2.0, 4.0] },
+                if dome { [0.0; 3] } else { [-30.0, 0.0, 0.0] },
+            ),
             light,
         }
     }
@@ -2037,7 +2040,11 @@ impl Default for Xform {
 impl Xform {
     /// At `translate`, turned by `rotate` (degrees), in the default order.
     pub fn at(translate: [f32; 3], rotate: [f32; 3]) -> Self {
-        Xform { translate, rotate, ..Default::default() }
+        Xform {
+            translate,
+            rotate,
+            ..Default::default()
+        }
     }
 
     /// The rotation.
@@ -3203,7 +3210,12 @@ impl PickMode {
                 up.push(path.to_string());
                 up.into_iter()
                     .rev()
-                    .find(|p| matches!(tree.authored(p, "instanceable"), Some(crate::core::properties::Value::Bool(true))))
+                    .find(|p| {
+                        matches!(
+                            tree.authored(p, "instanceable"),
+                            Some(crate::core::properties::Value::Bool(true))
+                        )
+                    })
                     .unwrap_or_else(|| path.to_string())
             }
             PickMode::Model => {
@@ -3416,7 +3428,9 @@ impl SceneHierarchy {
             return;
         };
         // An instance: under its instancer.
-        let prim = crate::core::instancing::instance_path(&path).map_or(path.as_str(), |(i, _)| i).to_string();
+        let prim = crate::core::instancing::instance_path(&path)
+            .map_or(path.as_str(), |(i, _)| i)
+            .to_string();
         let mut above: Vec<String> = vec![];
         let mut at = String::new();
         for part in prim.split('/').filter(|p| !p.is_empty()) {
@@ -3432,7 +3446,11 @@ impl SceneHierarchy {
         let mut stage = false;
         for p in &above {
             self.expanded.insert(p.clone(), true);
-            for o in self.objects.iter_mut().filter(|o| o.key == *p || o.path.as_deref() == Some(p)) {
+            for o in self
+                .objects
+                .iter_mut()
+                .filter(|o| o.key == *p || o.path.as_deref() == Some(p))
+            {
                 if !o.expanded {
                     o.expanded = true;
                     stage |= o.stage_path.is_some();
@@ -4849,7 +4867,10 @@ mod xform_tests {
         let n: NodeType = serde_json::from_str(old).unwrap();
         let (x, scales) = n.xform().unwrap();
         assert!(!scales);
-        assert_eq!((x.translate, x.rotate, x.scale), ([1.0, 2.0, 3.0], [10.0, 20.0, 30.0], [1.0; 3]));
+        assert_eq!(
+            (x.translate, x.rotate, x.scale),
+            ([1.0, 2.0, 3.0], [10.0, 20.0, 30.0], [1.0; 3])
+        );
         let before = crate::node_graph::nodes::transform_matrix(
             Vec3::new(1.0, 2.0, 3.0),
             Vec3::new(10f32.to_radians(), 20f32.to_radians(), 30f32.to_radians()),
@@ -4887,7 +4908,11 @@ mod xform_tests {
         };
         x.scale = [2.0, 1.0, 0.5];
         let want = x.matrix();
-        let mut y = Xform { pivot: x.pivot, order: x.order, ..Default::default() };
+        let mut y = Xform {
+            pivot: x.pivot,
+            order: x.order,
+            ..Default::default()
+        };
         y.set_matrix(want);
         assert!(y.matrix().abs_diff_eq(want, 1e-4), "{y:?}");
         for k in 0..3 {

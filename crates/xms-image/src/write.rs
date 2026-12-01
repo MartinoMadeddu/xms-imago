@@ -13,7 +13,11 @@ pub fn write(img: &Image, path: &Path) -> Result<(), String> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
     if ext == "exr" {
         return write_exr(img, path);
     }
@@ -30,7 +34,11 @@ pub fn write(img: &Image, path: &Path) -> Result<(), String> {
         ::image::Rgba([byte(r, i, 0.0), byte(g, i, 0.0), byte(b, i, 0.0), byte(a, i, 1.0)])
     });
     let out = ::image::DynamicImage::ImageRgba8(rgba);
-    let out = if matches!(ext.as_str(), "jpg" | "jpeg") { ::image::DynamicImage::ImageRgb8(out.to_rgb8()) } else { out };
+    let out = if matches!(ext.as_str(), "jpg" | "jpeg") {
+        ::image::DynamicImage::ImageRgb8(out.to_rgb8())
+    } else {
+        out
+    };
     out.save(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
@@ -45,13 +53,20 @@ fn write_exr(img: &Image, path: &Path) -> Result<(), String> {
         layer_position: Vec2(img.origin.0, img.origin.1),
         ..LayerAttributes::default()
     };
-    let layer = Layer::new((img.width, img.height), attributes, Encoding::SMALL_LOSSLESS, AnyChannels::sort(channels));
+    let layer = Layer::new(
+        (img.width, img.height),
+        attributes,
+        Encoding::SMALL_LOSSLESS,
+        AnyChannels::sort(channels),
+    );
     let mut out = exr::image::Image::from_layer(layer);
     let (fx, fy, fw, fh) = img.frame;
     if fw > 0 && fh > 0 {
         out.attributes.display_window = IntegerBounds::new((fx, fy), (fw, fh));
     }
-    out.write().to_file(path).map_err(|e| format!("{}: {e}", path.display()))
+    out.write()
+        .to_file(path)
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 #[cfg(test)]
@@ -60,13 +75,22 @@ mod tests {
     use crate::image::Channel;
 
     fn image() -> Image {
-        let ch = |name: &str, v: f32| Channel { name: name.into(), values: vec![v; 6] };
+        let ch = |name: &str, v: f32| Channel {
+            name: name.into(),
+            values: vec![v; 6],
+        };
         Image {
             width: 3,
             height: 2,
             origin: (0, 0),
             frame: (0, 0, 3, 2),
-            channels: vec![ch("R", 0.25), ch("G", 0.5), ch("B", 2.0), ch("A", 1.0), ch("depth.Z", 7.5)],
+            channels: vec![
+                ch("R", 0.25),
+                ch("G", 0.5),
+                ch("B", 2.0),
+                ch("A", 1.0),
+                ch("depth.Z", 7.5),
+            ],
         }
     }
 

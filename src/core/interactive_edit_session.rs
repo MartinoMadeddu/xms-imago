@@ -38,7 +38,12 @@ pub fn apply(input: &EvalResult, steps: &[Step]) -> EvalResult {
     let mut out = input.clone();
     for s in steps.iter().filter(|s| s.on) {
         for (path, edits) in &s.prims {
-            out = edit_primitive::edit(&out, std::slice::from_ref(path), EditKind::of_edits(edits.keys()), edits);
+            out = edit_primitive::edit(
+                &out,
+                std::slice::from_ref(path),
+                EditKind::of_edits(edits.keys()),
+                edits,
+            );
         }
     }
     out
@@ -324,11 +329,23 @@ mod tests {
     #[test]
     fn a_light_s_values_are_set() {
         use crate::core::light::{light_prim, Light, LightType};
-        let lamp = light_prim("/lamp", Light::new(LightType::Sphere), crate::types::Placement::One(Mat4::IDENTITY));
+        let lamp = light_prim(
+            "/lamp",
+            Light::new(LightType::Sphere),
+            crate::types::Placement::One(Mat4::IDENTITY),
+        );
         let mut steps = vec![];
-        record(&mut steps, "Set", &[("/lamp".into(), "inputs:intensity", serde_json::json!(7.5))]);
-        let EvalResult::Named(out) = apply(&EvalResult::Named(vec![lamp]), &steps) else { panic!() };
-        assert_eq!(out[0].light.as_deref().unwrap().value("inputs:intensity"), Some(crate::core::properties::Value::Float(7.5)));
+        record(
+            &mut steps,
+            "Set",
+            &[("/lamp".into(), "inputs:intensity", serde_json::json!(7.5))],
+        );
+        let EvalResult::Named(out) = apply(&EvalResult::Named(vec![lamp]), &steps) else {
+            panic!()
+        };
+        assert_eq!(
+            out[0].light.as_deref().unwrap().value("inputs:intensity"),
+            Some(crate::core::properties::Value::Float(7.5))
+        );
     }
-
 }

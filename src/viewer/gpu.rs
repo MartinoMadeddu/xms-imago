@@ -1539,13 +1539,22 @@ impl CallbackTrait for ViewerPaint {
         // The picture is drawn again only when what it is drawn from changed:
         // the window is drawn again for any pane (a graph panned, a field
         // typed in), and a dense wireframe costs a lot to draw for nothing.
-        let fresh = gpu.target.as_ref().is_none_or(|t| t.size != [f.size[0].max(1), f.size[1].max(1)])
+        let fresh = gpu
+            .target
+            .as_ref()
+            .is_none_or(|t| t.size != [f.size[0].max(1), f.size[1].max(1)])
             || gpu.display.view != f.display
             || gpu.generation != f.scene.generation;
         let key = {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
-            for x in f.view_proj.to_cols_array().iter().chain(&f.eye.to_array()).chain(&f.clear) {
+            for x in f
+                .view_proj
+                .to_cols_array()
+                .iter()
+                .chain(&f.eye.to_array())
+                .chain(&f.clear)
+            {
                 x.to_bits().hash(&mut h);
             }
             f.size.hash(&mut h);
@@ -1565,7 +1574,8 @@ impl CallbackTrait for ViewerPaint {
             h.finish()
         };
         // A render coming in, or a capture: drawn every frame.
-        let changing = matches!(f.background, Some(Background::Live(_))) || f.capture.as_ref().is_some_and(|c| c.wanted());
+        let changing =
+            matches!(f.background, Some(Background::Live(_))) || f.capture.as_ref().is_some_and(|c| c.wanted());
         if gpu.warm > 0 {
             gpu.warm -= 1;
         } else if !fresh && !changing && gpu.drawn == Some(key) {

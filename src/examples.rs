@@ -24,7 +24,16 @@ mod rigs;
 use rigs::*;
 
 /// The Examples menu's groups, by type, in order.
-pub const GROUPS: [&str; 8] = ["Modelling", "USD", "ICE", "Paint", "Shading", "Animation", "Rigging", "Rendering"];
+pub const GROUPS: [&str; 8] = [
+    "Modelling",
+    "USD",
+    "ICE",
+    "Paint",
+    "Shading",
+    "Animation",
+    "Rigging",
+    "Rendering",
+];
 
 /// Every example graph: those `shown` are in the Examples menu, the others
 /// are kept (and tested) out of it, to bring back if needed.
@@ -907,7 +916,8 @@ fn delorean_render(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
     use crate::core::render::{CommandSettings, RendererSettings, SceneSettings};
     let car = load_delorean(g);
     // Load USD's Y-up and metres toggle on.
-    if let Some(NodeType::LoadUsd { convert, .. }) = g.nodes.iter_mut().find(|n| n.id == car).map(|n| &mut n.node_type) {
+    if let Some(NodeType::LoadUsd { convert, .. }) = g.nodes.iter_mut().find(|n| n.id == car).map(|n| &mut n.node_type)
+    {
         *convert = true;
     }
     let camera = g.add_node(
@@ -936,7 +946,10 @@ fn delorean_render(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
 
     let mut dome = Light::new(LightType::Dome);
     dome.set("inputs:intensity", Value::Float(0.1));
-    dome.set("inputs:texture:file", Value::Asset(example_files::path(example_files::SKY_HDR)));
+    dome.set(
+        "inputs:texture:file",
+        Value::Asset(example_files::path(example_files::SKY_HDR)),
+    );
     dome.set("inputs:texture:format", Value::Token("latlong".into()));
     let dome = g.add_node("DomeLight".into(), NodeType::light(dome), p(640.0, 120.0));
     let mut rect = Light::new(LightType::Rect);
@@ -2554,7 +2567,11 @@ fn human_limits(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
 /// One Load USD node on a stage example, viewed and selected.
 fn stage(g: &mut NodeGraphState, name: &str, file: &str) -> NodeId {
     crate::graph_io::clear(g);
-    let load = g.add_node(name.into(), NodeType::load_usd(example_files::path(file)), p(180.0, 20.0));
+    let load = g.add_node(
+        name.into(),
+        NodeType::load_usd(example_files::path(file)),
+        p(180.0, 20.0),
+    );
     finish(g, load, load);
     load
 }
@@ -2993,7 +3010,14 @@ fn snippet_guide_deform(g: &mut NodeGraphState, store: &mut IceGraphStore) -> St
     crate::graph_io::clear(g);
     frames(g, 1001, 1050);
     let guides = "/ASSET/groom/pighead/GRM_guide";
-    let rest = load_abc(g, "RestGuides", example_files::GUIDES_REST_ABC, guides, "/restGuides", 40.0);
+    let rest = load_abc(
+        g,
+        "RestGuides",
+        example_files::GUIDES_REST_ABC,
+        guides,
+        "/restGuides",
+        40.0,
+    );
     let anim = load_abc(
         g,
         "AnimatedGuides",
@@ -3484,7 +3508,14 @@ fn ice_guide_deform(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String
         )
     };
     let guides = "/ASSET/groom/pighead/GRM_guide";
-    let rest = load(g, "RestGuides", example_files::GUIDES_REST_ABC, guides, "/restGuides", 40.0);
+    let rest = load(
+        g,
+        "RestGuides",
+        example_files::GUIDES_REST_ABC,
+        guides,
+        "/restGuides",
+        40.0,
+    );
     let anim = load(
         g,
         "AnimatedGuides",
@@ -4158,9 +4189,21 @@ snippet mountain (
             },
             p(300.0, 300.0),
         );
-        let is_pine = add(&mut *sub, IceGraphNodeType::Math { op: xms_ice::Math::Greater }, p(440.0, 300.0));
+        let is_pine = add(
+            &mut *sub,
+            IceGraphNodeType::Math {
+                op: xms_ice::Math::Greater,
+            },
+            p(440.0, 300.0),
+        );
         set(&mut *sub, is_pine, 1, Value::Float(0.5));
-        let index = add(&mut *sub, IceGraphNodeType::Math { op: xms_ice::Math::Select }, p(580.0, 300.0));
+        let index = add(
+            &mut *sub,
+            IceGraphNodeType::Math {
+                op: xms_ice::Math::Select,
+            },
+            p(580.0, 300.0),
+        );
         set(&mut *sub, index, 1, Value::Int(0));
         set(&mut *sub, index, 2, Value::Int(1));
         let library = add(
@@ -4171,7 +4214,11 @@ snippet mountain (
             },
             p(60.0, 420.0),
         );
-        let turn = add(&mut *sub, IceGraphNodeType::RandomOrientation { seed: 3 }, p(300.0, 120.0));
+        let turn = add(
+            &mut *sub,
+            IceGraphNodeType::RandomOrientation { seed: 3 },
+            p(300.0, 120.0),
+        );
         let size = add(&mut *sub, IceGraphNodeType::Random { seed: 9 }, p(300.0, 200.0));
         set(&mut *sub, size, 0, Value::Float(0.8));
         set(&mut *sub, size, 1, Value::Float(1.6));
@@ -4264,9 +4311,16 @@ snippet hills (
     // valley, thinning on the slopes; grass in the middle of it, ferns towards
     // its edges, rocks at them.
     let eval = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
-        store.get(sid).map(|s| s.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+        store
+            .get(sid)
+            .map(|s| s.evaluate(mesh, t))
+            .unwrap_or_else(|| mesh.clone())
     };
-    let channels = vec![Channel::float("density"), Channel::id("biome", &["grass", "fern", "rock"]), Channel::float("biome_weight")];
+    let channels = vec![
+        Channel::float("density"),
+        Channel::id("biome", &["grass", "fern", "rock"]),
+        Channel::float("biome_weight"),
+    ];
     let mut data = PaintData::new("meadow");
     if let Some(crate::types::EvalResult::Named(prims)) = g.eval_node_out(hills, 0, &mut Default::default(), &eval) {
         if let Some(p) = prims.first() {
@@ -4280,14 +4334,30 @@ snippet hills (
             let biome: Vec<f32> = pts
                 .iter()
                 .zip(&density)
-                .map(|(q, d)| if *d > 0.6 { 1.0 } else if *d > 0.3 || q[1] < -1.0 { 2.0 } else { 3.0 })
+                .map(|(q, d)| {
+                    if *d > 0.6 {
+                        1.0
+                    } else if *d > 0.3 || q[1] < -1.0 {
+                        2.0
+                    } else {
+                        3.0
+                    }
+                })
                 .collect();
             *data.values_mut(&p.path, &geo, &channels[0]) = density;
             *data.values_mut(&p.path, &geo, &channels[1]) = biome;
             data.rehash();
         }
     }
-    let paint = g.add_node("Paint".into(), NodeType::Paint { channels, active: 0, data }, p(40.0, 200.0));
+    let paint = g.add_node(
+        "Paint".into(),
+        NodeType::Paint {
+            channels,
+            active: 0,
+            data,
+        },
+        p(40.0, 200.0),
+    );
     g.add_connection(hills, 0, paint, 0);
 
     // The prototypes: grass blades, a fern, a rock.
@@ -4380,7 +4450,13 @@ snippet hills (
             },
             p(300.0, 300.0),
         );
-        let index = add(&mut *sub, IceGraphNodeType::Math { op: xms_ice::Math::Subtract }, p(500.0, 300.0));
+        let index = add(
+            &mut *sub,
+            IceGraphNodeType::Math {
+                op: xms_ice::Math::Subtract,
+            },
+            p(500.0, 300.0),
+        );
         set(&mut *sub, index, 1, Value::Int(1));
         let library = add(
             &mut *sub,
@@ -4390,7 +4466,11 @@ snippet hills (
             },
             p(60.0, 420.0),
         );
-        let turn = add(&mut *sub, IceGraphNodeType::RandomOrientation { seed: 3 }, p(300.0, 120.0));
+        let turn = add(
+            &mut *sub,
+            IceGraphNodeType::RandomOrientation { seed: 3 },
+            p(300.0, 120.0),
+        );
         let size = add(&mut *sub, IceGraphNodeType::Random { seed: 5 }, p(300.0, 200.0));
         set(&mut *sub, size, 0, Value::Float(0.7));
         set(&mut *sub, size, 1, Value::Float(1.3));
@@ -4492,13 +4572,24 @@ mod tests {
             }
         }
         let eval = |sid, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
-            store.get(sid).map(|s| s.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+            store
+                .get(sid)
+                .map(|s| s.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
         };
         let (_, _, scene) = g.evaluate_scene(&eval).unwrap();
-        let crate::types::EvalResult::Named(prims) = scene else { panic!() };
+        let crate::types::EvalResult::Named(prims) = scene else {
+            panic!()
+        };
         let inst = prims.iter().find(|p| p.instancing.is_some()).expect("an instancer");
         let ig = inst.geo.as_ref().unwrap();
-        let idx = ig.attr(Context::Point, "protoIndex").unwrap().column.ints().unwrap().to_vec();
+        let idx = ig
+            .attr(Context::Point, "protoIndex")
+            .unwrap()
+            .column
+            .ints()
+            .unwrap()
+            .to_vec();
         let mut count = [0usize; 6];
         idx.iter().for_each(|i| count[(*i as usize).min(5)] += 1);
         assert_eq!(inst.instancing.as_ref().map(|r| r.len()), Some(5));
@@ -4512,16 +4603,31 @@ mod tests {
         let (mut g, mut store) = (NodeGraphState::default(), IceGraphStore::default());
         super::mountain_forest(&mut g, &mut store);
         let eval = |sid, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
-            store.get(sid).map(|s| s.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+            store
+                .get(sid)
+                .map(|s| s.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
         };
         let (_, _, scene) = g.evaluate_scene(&eval).unwrap();
-        let crate::types::EvalResult::Named(prims) = scene else { panic!() };
+        let crate::types::EvalResult::Named(prims) = scene else {
+            panic!()
+        };
         let inst = prims.iter().find(|p| p.instancing.is_some()).expect("an instancer");
         let ig = inst.geo.as_ref().unwrap();
-        let idx = ig.attr(Context::Point, "protoIndex").unwrap().column.ints().unwrap().to_vec();
+        let idx = ig
+            .attr(Context::Point, "protoIndex")
+            .unwrap()
+            .column
+            .ints()
+            .unwrap()
+            .to_vec();
         let pines = idx.iter().filter(|i| **i == 0).count();
         let stones = idx.iter().filter(|i| **i == 1).count();
-        assert!(pines > 500 && stones > 100, "{pines} pines, {stones} stones of {}", idx.len());
+        assert!(
+            pines > 500 && stones > 100,
+            "{pines} pines, {stones} stones of {}",
+            idx.len()
+        );
     }
 
     /// A graph with a Paint operator saved and opened again: its values in
@@ -4548,8 +4654,15 @@ mod tests {
         crate::graph_io::save(&g, &store, &file).unwrap();
         assert!(dir.join(before.file_name().unwrap()).is_file());
         let json = std::fs::read_to_string(&file).unwrap();
-        assert!(json.len() < 200_000, "the values are not in the graph: {} bytes", json.len());
-        let (mut back, mut back_store) = (crate::node_graph::NodeGraphState::default(), crate::ice::IceGraphStore::default());
+        assert!(
+            json.len() < 200_000,
+            "the values are not in the graph: {} bytes",
+            json.len()
+        );
+        let (mut back, mut back_store) = (
+            crate::node_graph::NodeGraphState::default(),
+            crate::ice::IceGraphStore::default(),
+        );
         crate::graph_io::load(&mut back, &mut back_store, &file).unwrap();
         let after = painted(&back);
         assert_eq!(after.hash, before.hash);
@@ -4567,21 +4680,44 @@ mod tests {
         let mut store = crate::ice::IceGraphStore::default();
         super::paint_meadow(&mut g, &mut store);
         let eval = |sid, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
-            store.get(sid).map(|s| s.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+            store
+                .get(sid)
+                .map(|s| s.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
         };
         let (_, _, scene) = g.evaluate_scene(&eval).unwrap();
-        let crate::types::EvalResult::Named(prims) = scene else { panic!() };
+        let crate::types::EvalResult::Named(prims) = scene else {
+            panic!()
+        };
         let ground = prims.iter().find(|p| p.path == "/terrain/ground").unwrap();
         let geo = ground.geo.as_ref().unwrap();
         let ys = geo.points().iter().map(|q| q[1]);
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(a, b), y| (a.min(y), b.max(y)));
         assert!(hi - lo > 2.0, "the hills are flat: {lo} to {hi}");
-        let density = geo.attr(Context::Point, "density").unwrap().column.floats().unwrap().to_vec();
-        assert!(density.iter().any(|d| *d > 0.9) && density.iter().any(|d| *d < 0.01), "{:?}", density.iter().fold((f32::MAX, f32::MIN), |(a, b), d| (a.min(*d), b.max(*d))));
+        let density = geo
+            .attr(Context::Point, "density")
+            .unwrap()
+            .column
+            .floats()
+            .unwrap()
+            .to_vec();
+        assert!(
+            density.iter().any(|d| *d > 0.9) && density.iter().any(|d| *d < 0.01),
+            "{:?}",
+            density
+                .iter()
+                .fold((f32::MAX, f32::MIN), |(a, b), d| (a.min(*d), b.max(*d)))
+        );
         let inst = prims.iter().find(|p| p.instancing.is_some()).expect("an instancer");
         let ig = inst.geo.as_ref().unwrap();
         assert!(ig.point_count() > 3000, "{} instances", ig.point_count());
-        let idx = ig.attr(Context::Point, "protoIndex").unwrap().column.ints().unwrap().to_vec();
+        let idx = ig
+            .attr(Context::Point, "protoIndex")
+            .unwrap()
+            .column
+            .ints()
+            .unwrap()
+            .to_vec();
         for k in 0..3 {
             assert!(idx.iter().any(|i| *i == k), "prototype {k} used");
         }
@@ -4959,11 +5095,7 @@ mod tests {
 
         for t in EXAMPLES {
             on(format!("example {}", t.name));
-            assert!(
-                !t.shown || GROUPS.contains(&t.group),
-                "{}",
-                t.name
-            );
+            assert!(!t.shown || GROUPS.contains(&t.group), "{}", t.name);
             let mut g = NodeGraphState::default();
             let mut store = IceGraphStore::default();
             // Twice: an example has to replace whatever was there.
@@ -5058,10 +5190,7 @@ mod tests {
     #[test]
     fn the_rigid_hair_example_cooks_without_hanging() {
         let mark = watchdog(std::time::Duration::from_secs(120));
-        let t = EXAMPLES
-            .iter()
-            .find(|t| t.name == "Hair deformed by skin")
-            .unwrap();
+        let t = EXAMPLES.iter().find(|t| t.name == "Hair deformed by skin").unwrap();
         let pool = rayon::ThreadPoolBuilder::new().num_threads(8).build().unwrap();
         pool.install(|| {
             for k in 0..40 {
@@ -5430,21 +5559,9 @@ mod tests {
     #[test]
     fn the_snippet_deformers_carry_as_their_ice_graphs_do() {
         let pairs = [
-            (
-                "Point deformer",
-                "Point deformer (snippets)",
-                "/spheres",
-            ),
-            (
-                "Hair deformed by guides",
-                "Hair deformed by guides (snippets)",
-                "/hair",
-            ),
-            (
-                "Hair deformed by skin",
-                "Hair deformed by skin (snippets)",
-                "/hair",
-            ),
+            ("Point deformer", "Point deformer (snippets)", "/spheres"),
+            ("Hair deformed by guides", "Hair deformed by guides (snippets)", "/hair"),
+            ("Hair deformed by skin", "Hair deformed by skin (snippets)", "/hair"),
         ];
         for (ice, snippet, prim) in pairs {
             let of = |name: &str| -> Vec<Vec3> {
@@ -5552,4 +5669,3 @@ mod tests {
         }
     }
 }
-

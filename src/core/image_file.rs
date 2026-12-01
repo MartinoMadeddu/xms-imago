@@ -49,12 +49,19 @@ fn frame_token(text: &str) -> Option<(usize, usize, usize)> {
                 let close = text[i..].find('}').map(|k| i + k);
                 if let Some(close) = close {
                     let name = &text[i + 2..close];
-                    if let Some(w) = padding(name) { return Some((i, close + 1 - i, w)); }
+                    if let Some(w) = padding(name) {
+                        return Some((i, close + 1 - i, w));
+                    }
                 }
             }
             b'$' => {
-                let n = b[i + 1..].iter().take_while(|c| c.is_ascii_alphanumeric() || **c == b'_').count();
-                if let Some(w) = padding(&text[i + 1..i + 1 + n]) { return Some((i, n + 1, w)); }
+                let n = b[i + 1..]
+                    .iter()
+                    .take_while(|c| c.is_ascii_alphanumeric() || **c == b'_')
+                    .count();
+                if let Some(w) = padding(&text[i + 1..i + 1 + n]) {
+                    return Some((i, n + 1, w));
+                }
             }
             _ => {}
         }
@@ -78,14 +85,22 @@ fn padding(name: &str) -> Option<usize> {
 /// browser's collapsed sequences becomes `$F4` too. Anything else as it is.
 pub fn as_sequence(path: &str) -> String {
     if let Some((at, len, width)) = frame_token(path) {
-        let token = if width == 1 { "$F".to_string() } else { format!("$F{width}") };
+        let token = if width == 1 {
+            "$F".to_string()
+        } else {
+            format!("$F{width}")
+        };
         return format!("{}{token}{}", &path[..at], &path[at + len..]);
     }
     let p = Path::new(path);
-    let (Some(dir), Some(name)) = (p.parent(), p.file_name().and_then(|n| n.to_str())) else { return path.to_string() };
+    let (Some(dir), Some(name)) = (p.parent(), p.file_name().and_then(|n| n.to_str())) else {
+        return path.to_string();
+    };
     // The last run of digits in the name, before its extension.
     let stem_end = name.rfind('.').unwrap_or(name.len());
-    let Some(last) = name[..stem_end].rfind(|c: char| c.is_ascii_digit()) else { return path.to_string() };
+    let Some(last) = name[..stem_end].rfind(|c: char| c.is_ascii_digit()) else {
+        return path.to_string();
+    };
     let first = name[..=last].rfind(|c: char| !c.is_ascii_digit()).map_or(0, |k| k + 1);
     let (head, digits, tail) = (&name[..first], &name[first..=last], &name[last + 1..]);
     let sibling = std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
@@ -94,12 +109,18 @@ pub fn as_sequence(path: &str) -> String {
             && other.starts_with(head)
             && other.ends_with(tail)
             && other.len() > head.len() + tail.len()
-            && other[head.len()..other.len() - tail.len()].bytes().all(|c| c.is_ascii_digit())
+            && other[head.len()..other.len() - tail.len()]
+                .bytes()
+                .all(|c| c.is_ascii_digit())
     });
     if !sibling {
         return path.to_string();
     }
-    let token = if digits.len() == 1 { "$F".to_string() } else { format!("$F{}", digits.len()) };
+    let token = if digits.len() == 1 {
+        "$F".to_string()
+    } else {
+        format!("$F{}", digits.len())
+    };
     dir.join(format!("{head}{token}{tail}")).to_string_lossy().into_owned()
 }
 
@@ -115,26 +136,41 @@ pub fn sequence_range(typed: &str) -> Option<(i64, i64)> {
     let (dir, prefix) = if head.ends_with(std::path::MAIN_SEPARATOR) || head.ends_with('/') {
         (head_path.to_path_buf(), String::new())
     } else {
-        (head_path.parent()?.to_path_buf(), head_path.file_name()?.to_string_lossy().into_owned())
+        (
+            head_path.parent()?.to_path_buf(),
+            head_path.file_name()?.to_string_lossy().into_owned(),
+        )
     };
     // Asked every frame (the panel, the timeline): the folder is listed again
     // only when it changed.
-    type Listed = Vec<((std::path::PathBuf, String, String), Option<SystemTime>, Option<(i64, i64)>)>;
+    type Listed = Vec<(
+        (std::path::PathBuf, String, String),
+        Option<SystemTime>,
+        Option<(i64, i64)>,
+    )>;
     static LISTED: Mutex<Listed> = Mutex::new(Vec::new());
     let changed = std::fs::metadata(&dir).and_then(|m| m.modified()).ok();
     let key = (dir.clone(), prefix.clone(), tail.clone());
     if let Some((_, _, range)) = LISTED.lock().ok()?.iter().find(|(k, t, _)| *k == key && *t == changed) {
         return *range;
     }
-    let frames: Vec<i64> = std::fs::read_dir(&dir).ok()?.flatten().filter_map(|e| {
-        let name = e.file_name().to_string_lossy().into_owned();
-        let middle = name.strip_prefix(prefix.as_str())?.strip_suffix(tail.as_str())?;
-        (!middle.is_empty() && middle.bytes().all(|c| c.is_ascii_digit() || c == b'-')).then(|| middle.parse().ok()).flatten()
-    }).collect();
+    let frames: Vec<i64> = std::fs::read_dir(&dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let middle = name.strip_prefix(prefix.as_str())?.strip_suffix(tail.as_str())?;
+            (!middle.is_empty() && middle.bytes().all(|c| c.is_ascii_digit() || c == b'-'))
+                .then(|| middle.parse().ok())
+                .flatten()
+        })
+        .collect();
     let range = frames.iter().min().zip(frames.iter().max()).map(|(a, b)| (*a, *b));
     if let Ok(mut listed) = LISTED.lock() {
         listed.retain(|(k, _, _)| *k != key);
-        if listed.len() >= 32 { listed.remove(0); }
+        if listed.len() >= 32 {
+            listed.remove(0);
+        }
         listed.push((key, changed, range));
     }
     range
@@ -178,13 +214,19 @@ pub fn colour_space(chosen: &str, path: &str) -> String {
     if !chosen.is_empty() {
         return chosen.to_string();
     }
-    let ext = Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    let ext = Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
     if matches!(ext.as_str(), "exr" | "hdr") {
         return String::new();
     }
     let spaces = crate::colour::Colour::get().spaces();
     let srgb = |s: &&String| s.contains("sRGB") && !s.contains("Display");
-    spaces.iter().find(|s| srgb(s) && (s.contains("Texture") || s.contains("Encoded")))
+    spaces
+        .iter()
+        .find(|s| srgb(s) && (s.contains("Texture") || s.contains("Encoded")))
         .or_else(|| spaces.iter().find(srgb))
         .cloned()
         .unwrap_or_default()
@@ -232,7 +274,9 @@ mod tests {
         let dir = std::env::temp_dir().join("xms_image_file_test");
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("grey.0001.png");
-        image::RgbaImage::from_pixel(4, 2, image::Rgba([128, 128, 128, 255])).save(&file).unwrap();
+        image::RgbaImage::from_pixel(4, 2, image::Rgba([128, 128, 128, 255]))
+            .save(&file)
+            .unwrap();
         let path = path_at(&dir.join("grey.####.png").to_string_lossy(), 1);
         // As stored: 128 of 255, not decoded.
         let a = read(&path).unwrap();

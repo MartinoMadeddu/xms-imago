@@ -264,11 +264,19 @@ mod tests {
         );
     }
 
+    /// The renderer menu's mark for one not on this machine.
+    const NOT_HERE: &str = "   (not found here)";
+
     /// `docs/reference/nodes.json` is what the panels draw now.
     #[test]
     fn the_node_reference_is_what_the_panels_draw() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/reference/nodes.json");
-        let now = serde_json::to_string_pretty(&operators()).unwrap() + "\n";
+        // Whether a renderer is on this machine is the machine's, not the
+        // panel's (and other tests can make Arnold look found)
+        let now = serde_json::to_string_pretty(&operators())
+            .unwrap()
+            .replace(NOT_HERE, "")
+            + "\n";
         if std::env::var_os("XMS_DOCS_UPDATE").is_some() {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(&path, &now).unwrap();

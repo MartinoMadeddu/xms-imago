@@ -10,6 +10,7 @@ mod downloads;
 mod edits;
 mod eframe_app;
 mod example_files;
+mod examples;
 mod examples_stage;
 mod fbx_loader;
 mod fbx_writer;
@@ -44,7 +45,6 @@ mod scene_explorer;
 mod selection_bar;
 mod settings;
 mod strands;
-mod examples;
 mod theme;
 mod timeline;
 mod timings;
@@ -661,7 +661,9 @@ pub(crate) fn draw_ui(
             .exact_size(TOOLS_BAR)
             .resizable(false)
             .frame(bar)
-            .show(root, |ui| fixed(ui, |ui| titled(ui, "Operators", |ui| tools::draw(ui, &mut *graph))));
+            .show(root, |ui| {
+                fixed(ui, |ui| titled(ui, "Operators", |ui| tools::draw(ui, &mut *graph)))
+            });
     }
     if layout.bars.selection {
         egui::Panel::right("selection_bar")
@@ -1003,7 +1005,6 @@ pub(crate) fn draw_ui(
         v.swap_out();
     }
     ctx.data_mut(|d| d.insert_temp(help_id, nav_help));
-
 }
 
 /// The program's mark: two crossing wires with a node at each end, for the X of
@@ -1047,7 +1048,13 @@ fn titled(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
     let top = egui::Rect::from_min_size(all.min, egui::vec2(all.width(), tabs.tab_bar.height));
     let p = ui.painter();
     p.rect_filled(top, 0.0, tabs.tab.active.bg_fill);
-    p.text(top.center(), egui::Align2::CENTER_CENTER, title, egui::FontId::proportional(13.0), tabs.tab.active.text_color);
+    p.text(
+        top.center(),
+        egui::Align2::CENTER_CENTER,
+        title,
+        egui::FontId::proportional(13.0),
+        tabs.tab.active.text_color,
+    );
     let below = egui::Rect::from_min_max(egui::pos2(all.min.x, top.max.y + 4.0), all.max);
     let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(below).layout(*ui.layout()));
     inner.set_clip_rect(below.intersect(ui.clip_rect()));
@@ -2808,7 +2815,13 @@ fn existing_outputs(graph: &NodeGraphState, action: &PanelAction) -> Vec<String>
             .nodes
             .iter()
             .find(|n| n.id == *id)
-            .map(|n| image_frames(graph, n).into_iter().map(|(_, p)| p).filter(|p| std::path::Path::new(p).is_file()).collect())
+            .map(|n| {
+                image_frames(graph, n)
+                    .into_iter()
+                    .map(|(_, p)| p)
+                    .filter(|p| std::path::Path::new(p).is_file())
+                    .collect()
+            })
             .unwrap_or_default(),
         // Rendering writes its layer again, as asked: no question.
         PanelAction::RunCommand(_) | PanelAction::SceneRange(_) => vec![],
@@ -3679,7 +3692,9 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
             let flat = xms_usd::flatten(&over, out);
             let _ = std::fs::remove_file(&over);
             flat?;
-            report.notes.push("Flattened: one file, the stages and the changes composed, no sublayers or references".into());
+            report
+                .notes
+                .push("Flattened: one file, the stages and the changes composed, no sublayers or references".into());
         }
         Ok(report)
     })();
@@ -3689,28 +3704,51 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
 /// The frames a Write Image writes, and the file of each: the scene's, the one
 /// shown, or its own range; `$F4` (or `####`) in the name is the frame.
 fn image_frames(graph: &NodeGraphState, node: &crate::node_graph::GraphNode) -> Vec<(i64, String)> {
-    let NodeType::WriteImage { path, frames, start, end, .. } = &node.node_type else { return vec![] };
+    let NodeType::WriteImage {
+        path,
+        frames,
+        start,
+        end,
+        ..
+    } = &node.node_type
+    else {
+        return vec![];
+    };
     let at: Vec<i64> = match frames {
         types::WriteFrames::Current => vec![graph.frame().round() as i64],
         types::WriteFrames::Scene => (graph.scene.start..=graph.scene.end).collect(),
         types::WriteFrames::Custom => (*start..=*end).collect(),
     };
-    at.into_iter().map(|f| (f, crate::core::image_file::path_at(path, f))).collect()
+    at.into_iter()
+        .map(|f| (f, crate::core::image_file::path_at(path, f)))
+        .collect()
 }
 
 /// Write Image: its input at each of its frames, in the colour space asked
 /// (alpha made straight for an 8-bit file), to its file.
 fn write_image(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
-    let Some(node) = graph.nodes.iter().find(|n| n.id == id) else { return };
-    let NodeType::WriteImage { path, colour, .. } = &node.node_type else { return };
-    let eval = |sid: IceGraphId, mesh: &crate::core::geo::Geo, template: &[crate::ice::Reference]| -> crate::core::geo::Geo {
-        subnets.get(sid).map(|sg| sg.evaluate(mesh, template)).unwrap_or_else(|| mesh.clone())
+    let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
+        return;
     };
+    let NodeType::WriteImage { path, colour, .. } = &node.node_type else {
+        return;
+    };
+    let eval =
+        |sid: IceGraphId, mesh: &crate::core::geo::Geo, template: &[crate::ice::Reference]| -> crate::core::geo::Geo {
+            subnets
+                .get(sid)
+                .map(|sg| sg.evaluate(mesh, template))
+                .unwrap_or_else(|| mesh.clone())
+        };
     let result = (|| {
         if path.trim().is_empty() {
             return Err("No file set".to_string());
         }
-        let (src, out) = node.inputs.first().and_then(|i| i.connected_output).ok_or("Nothing connected")?;
+        let (src, out) = node
+            .inputs
+            .first()
+            .and_then(|i| i.connected_output)
+            .ok_or("Nothing connected")?;
         let frames = image_frames(graph, node);
         if frames.is_empty() {
             return Err("No frames to write: the range ends before it starts".to_string());
@@ -3730,7 +3768,12 @@ fn write_image(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeI
         }
         Ok(match frames.as_slice() {
             [(_, one)] => format!("Written: {one}"),
-            many => format!("Written: {} frames, {} to {}", many.len(), many[0].1, many[many.len() - 1].1),
+            many => format!(
+                "Written: {} frames, {} to {}",
+                many.len(),
+                many[0].1,
+                many[many.len() - 1].1
+            ),
         })
     })();
     crate::core::image_ops::remember(id, result);

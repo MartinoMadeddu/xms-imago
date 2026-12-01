@@ -76,7 +76,12 @@ pub type Held = Option<(NodeId, (Vec3, Quat, Vec3))>;
 fn ice(
     subnets: &crate::ice::IceGraphStore,
 ) -> impl Fn(crate::types::IceGraphId, &crate::core::geo::Geo, &[crate::ice::Reference]) -> crate::core::geo::Geo + '_ {
-    move |sid, mesh, template| subnets.get(sid).map(|sg| sg.evaluate(mesh, template)).unwrap_or_else(|| mesh.clone())
+    move |sid, mesh, template| {
+        subnets
+            .get(sid)
+            .map(|sg| sg.evaluate(mesh, template))
+            .unwrap_or_else(|| mesh.clone())
+    }
 }
 
 pub fn target(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore) -> Option<Target> {
@@ -216,11 +221,14 @@ pub fn scene_places(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore,
     // the handles and the Selection bar ask every frame, and looking prims up
     // goes through the whole scene.
     static KEPT: std::sync::Mutex<Option<(u64, Vec<Place>)>> = std::sync::Mutex::new(None);
-    let key = graph.view_flag.and_then(|v| graph.cook_key(v, graph.view_output)).map(|k| {
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        (k, graph.time.to_bits(), chosen).hash(&mut h);
-        h.finish()
-    });
+    let key = graph
+        .view_flag
+        .and_then(|v| graph.cook_key(v, graph.view_output))
+        .map(|k| {
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            (k, graph.time.to_bits(), chosen).hash(&mut h);
+            h.finish()
+        });
     if let Some(key) = key {
         if let Some((k, places)) = KEPT.lock().unwrap().as_ref() {
             if *k == key {
@@ -306,7 +314,11 @@ pub fn sources(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore, chos
 /// The handles of the prims selected: on the first, its place as the scene
 /// viewed has it. One prim whose operator holds its transform: that
 /// operator's handles, writing into it.
-pub fn session_target(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStore, chosen: &[String]) -> Option<Target> {
+pub fn session_target(
+    graph: &NodeGraphState,
+    subnets: &crate::ice::IceGraphStore,
+    chosen: &[String],
+) -> Option<Target> {
     let places = selected_places(graph, subnets, chosen);
     let first = places.first()?;
     if let ([one], [Some(id)]) = (places.as_slice(), sources(graph, subnets, chosen).as_slice()) {
@@ -324,7 +336,10 @@ pub fn session_target(graph: &NodeGraphState, subnets: &crate::ice::IceGraphStor
     let held: Vec<Held> = places
         .iter()
         .map(|p| {
-            let id = chosen.iter().position(|c| *c == p.path).and_then(|i| ids.get(i).copied().flatten())?;
+            let id = chosen
+                .iter()
+                .position(|c| *c == p.path)
+                .and_then(|i| ids.get(i).copied().flatten())?;
             let n = graph.nodes.iter().find(|n| n.id == id)?;
             let (x, _) = graph.animated_type(n).xform().map(|(x, s)| (*x, s))?;
             Some((id, (Vec3::from(x.translate), x.quat(), Vec3::from(x.scale))))
@@ -574,8 +589,9 @@ pub fn run(
     let size = manip::gizmo_size(view, t.pivot);
     // The handles' axes: the prim's own in Local space (the Selection bar's
     // Global and Local), and always for Scale.
-    let space: crate::selection_bar::Space =
-        ctx.data(|d| d.get_temp(egui::Id::new("selection_bar_space"))).unwrap_or_default();
+    let space: crate::selection_bar::Space = ctx
+        .data(|d| d.get_temp(egui::Id::new("selection_bar_space")))
+        .unwrap_or_default();
     let frame = if used == Tool::Scale || space == crate::selection_bar::Space::Local {
         t.frame
     } else {
@@ -589,8 +605,7 @@ pub fn run(
             *drag = None;
         } else {
             let now = cursor.unwrap_or(d.start);
-            let mut delta =
-                manip::drag_delta(view, d.tool, d.handle, d.pivot, d.size, d.start, now, d.frame, d.middle);
+            let mut delta = manip::drag_delta(view, d.tool, d.handle, d.pivot, d.size, d.start, now, d.frame, d.middle);
             if let (true, Delta::Scale(s)) = (t.uniform, delta) {
                 // One axis pulled scales all three alike.
                 let k = if (s.x - 1.0).abs() > 1e-6 {
@@ -854,7 +869,17 @@ mod tests {
         let size = manip::gizmo_size(&v, t.pivot);
         let from = v.project(t.pivot + Vec3::X * 0.5).unwrap();
         let to = v.project(t.pivot + Vec3::X * 1.0).unwrap();
-        let d = manip::drag_delta(&v, Tool::Move, Handle::Axis(0), t.pivot, size, from, to, Quat::IDENTITY, false);
+        let d = manip::drag_delta(
+            &v,
+            Tool::Move,
+            Handle::Axis(0),
+            t.pivot,
+            size,
+            from,
+            to,
+            Quat::IDENTITY,
+            false,
+        );
         write(&mut g, mv, d, manip::compose(t.base, d));
         let NodeType::Transform {
             translation,
@@ -1047,8 +1072,21 @@ mod tests {
         assert!(t.scales, "a rect light has a size to scale");
         assert!((t.pivot - Vec3::new(0.0, 2.0, 4.0)).length() < 1e-5);
         let d = Delta::Translate(Vec3::X);
-        write(&mut g, t.node, into(t.parents, d), manip::compose(t.base, into(t.parents, d)));
-        let (x, _) = g.nodes.iter().find(|n| n.id == light).unwrap().node_type.xform().map(|(x, s)| (*x, s)).unwrap();
+        write(
+            &mut g,
+            t.node,
+            into(t.parents, d),
+            manip::compose(t.base, into(t.parents, d)),
+        );
+        let (x, _) = g
+            .nodes
+            .iter()
+            .find(|n| n.id == light)
+            .unwrap()
+            .node_type
+            .xform()
+            .map(|(x, s)| (*x, s))
+            .unwrap();
         assert_eq!(x.translate, [1.0, 2.0, 4.0]);
 
         // The bar typing a world rotation: only the rotation changes.
@@ -1062,7 +1100,10 @@ mod tests {
         );
 
         // An Interactive Edit Session holding a move of it: the session's from now on.
-        g.record_edits("Move", &[(path.clone(), "translate", serde_json::json!([0.0, 0.0, 0.0]))]);
+        g.record_edits(
+            "Move",
+            &[(path.clone(), "translate", serde_json::json!([0.0, 0.0, 0.0]))],
+        );
         assert_eq!(sources(&g, &Default::default(), chosen), vec![None]);
         assert_eq!(session_target(&g, &Default::default(), chosen).unwrap().node, SESSION);
     }
@@ -1088,12 +1129,22 @@ mod tests {
             egui::pos2(400.0, 100.0),
         );
         g.add_connection(made, 0, moved, 0);
-        let merge = g.add_node("Merge".into(), NodeType::Merge { mode: Default::default(), inputs: 3 }, egui::pos2(0.0, 300.0));
+        let merge = g.add_node(
+            "Merge".into(),
+            NodeType::Merge {
+                mode: Default::default(),
+                inputs: 3,
+            },
+            egui::pos2(0.0, 300.0),
+        );
         g.add_connection(a, 0, merge, 0);
         g.add_connection(b, 0, merge, 1);
         g.add_connection(moved, 0, merge, 2);
         g.set_view_flag(merge);
-        let chosen: Vec<String> = ["/lights/A", "/lights/B", "/cube"].iter().map(|s| s.to_string()).collect();
+        let chosen: Vec<String> = ["/lights/A", "/lights/B", "/cube"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
         let t = session_target(&g, &Default::default(), &chosen).unwrap();
         assert_eq!(t.node, SESSION);
         let ids: Vec<Option<NodeId>> = t.held.iter().map(|h| h.map(|(id, _)| id)).collect();
@@ -1107,7 +1158,15 @@ mod tests {
             }
         }
         for id in [a, b] {
-            let x = *g.nodes.iter().find(|n| n.id == id).unwrap().node_type.xform().unwrap().0;
+            let x = *g
+                .nodes
+                .iter()
+                .find(|n| n.id == id)
+                .unwrap()
+                .node_type
+                .xform()
+                .unwrap()
+                .0;
             assert_eq!(x.translate, [1.0, 2.0, 4.0]);
         }
     }

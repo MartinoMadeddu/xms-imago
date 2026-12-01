@@ -251,7 +251,10 @@ fn carry(old: &PrimPaint, points: &[[f32; 3]], topology: u64) -> PrimPaint {
         .values
         .iter()
         .map(|(name, v)| {
-            let moved: Vec<f32> = nearest.iter().map(|i| i.and_then(|i| v.get(i).copied()).unwrap_or(0.0)).collect();
+            let moved: Vec<f32> = nearest
+                .iter()
+                .map(|i| i.and_then(|i| v.get(i).copied()).unwrap_or(0.0))
+                .collect();
             (name.clone(), Arc::new(moved))
         })
         .collect();
@@ -428,8 +431,11 @@ pub struct Surface {
 
 impl Surface {
     pub fn new(geo: &Geo, to_world: Mat4) -> Surface {
-        let world: Vec<[f32; 3]> =
-            geo.points().iter().map(|p| to_world.transform_point3(Vec3::from(*p)).to_array()).collect();
+        let world: Vec<[f32; 3]> = geo
+            .points()
+            .iter()
+            .map(|p| to_world.transform_point3(Vec3::from(*p)).to_array())
+            .collect();
         let normals = point_normals(geo, &world);
         let tree = xms_ice::spatial::KdPointTree::build(&world);
         Surface {
@@ -460,7 +466,11 @@ pub fn point_normals(geo: &Geo, world: &[[f32; 3]]) -> Vec<Vec3> {
             for k in 0..c {
                 let a = Vec3::from(world[corners[k] as usize]);
                 let b = Vec3::from(world[corners[(k + 1) % c] as usize]);
-                f += Vec3::new((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y));
+                f += Vec3::new(
+                    (a.y - b.y) * (a.z + b.z),
+                    (a.z - b.z) * (a.x + b.x),
+                    (a.x - b.x) * (a.y + b.y),
+                );
             }
             for &i in corners {
                 n[i as usize] += f;
@@ -630,7 +640,9 @@ pub fn from_bytes(bytes: &[u8]) -> Result<BTreeMap<String, PrimPaint>, String> {
         return Err("not a paint file of Imago's".into());
     }
     let mut raw = vec![];
-    flate2::read::DeflateDecoder::new(&bytes[8..]).read_to_end(&mut raw).map_err(|e| e.to_string())?;
+    flate2::read::DeflateDecoder::new(&bytes[8..])
+        .read_to_end(&mut raw)
+        .map_err(|e| e.to_string())?;
     let mut at = 0usize;
     let bad = || "a paint file cut short".to_string();
     let u64_ = |at: &mut usize| -> Result<u64, String> {
@@ -721,7 +733,10 @@ pub fn read_file(data: &mut PaintData, dir: &std::path::Path) {
         return;
     }
     let name = format!("paint/{}.{:016x}.mcol", data.stem, data.hash);
-    match std::fs::read(dir.join(&name)).map_err(|e| e.to_string()).and_then(|b| from_bytes(&b)) {
+    match std::fs::read(dir.join(&name))
+        .map_err(|e| e.to_string())
+        .and_then(|b| from_bytes(&b))
+    {
         Ok(prims) => {
             data.prims = prims;
             data.missing = false;
@@ -776,7 +791,17 @@ mod tests {
 
         let id = Channel::id("biome", &["grass", "fern"]);
         let mut ids = vec![0.0; g.point_count()];
-        dab(&mut ids, &s, Vec3::new(5.0, 0.0, 5.0), &Brush { op: Op::Set, value: 2.0, ..b }, &id);
+        dab(
+            &mut ids,
+            &s,
+            Vec3::new(5.0, 0.0, 5.0),
+            &Brush {
+                op: Op::Set,
+                value: 2.0,
+                ..b
+            },
+            &id,
+        );
         assert_eq!(at(&ids, 5, 5), 2.0);
         assert!(ids.iter().all(|x| *x == 0.0 || *x == 2.0), "never between");
 
@@ -787,7 +812,13 @@ mod tests {
         dab(&mut w, &side, hit, &Brush { max_slope: 10.0, ..b }, &f);
         assert!(w.iter().all(|x| *x == 0.0));
         let mut w = vec![0.0; g.point_count()];
-        dab(&mut w, &s, Vec3::new(5.0, 0.0, 5.0), &Brush { max_slope: 10.0, ..b }, &f);
+        dab(
+            &mut w,
+            &s,
+            Vec3::new(5.0, 0.0, 5.0),
+            &Brush { max_slope: 10.0, ..b },
+            &f,
+        );
         assert!(at(&w, 5, 5) > 0.9);
     }
 
@@ -859,7 +890,10 @@ mod tests {
             panic!()
         };
         let geo = out[0].geo.as_ref().unwrap();
-        assert_eq!(geo.attr(Context::Point, "density").unwrap().column.floats().unwrap()[4], 0.5);
+        assert_eq!(
+            geo.attr(Context::Point, "density").unwrap().column.floats().unwrap()[4],
+            0.5
+        );
         assert_eq!(geo.attr(Context::Point, "biome").unwrap().column.ints().unwrap()[4], 1);
         assert!(out[1].geo.is_none(), "not painted: untouched");
     }

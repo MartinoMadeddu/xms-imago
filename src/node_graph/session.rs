@@ -28,7 +28,11 @@ impl NodeGraphState {
         let from = self.view_flag?;
         let out = self.view_output;
         let at = self.nodes.iter().find(|n| n.id == from)?.position + egui::vec2(0.0, AFTER);
-        let id = self.add_node("InteractiveEditSession".into(), NodeType::InteractiveEditSession { steps: vec![] }, at);
+        let id = self.add_node(
+            "InteractiveEditSession".into(),
+            NodeType::InteractiveEditSession { steps: vec![] },
+            at,
+        );
         let fed: Vec<Connection> = self
             .connections
             .iter()

@@ -34,8 +34,18 @@ pub fn evaluate_node_type(
         } => Some(shape(location, "/grid", create_grid(*rows, *cols, *size), xform)),
         // A camera: a primitive with no geometry, placed. No scale: it would
         // stretch what it sees.
-        NodeType::Camera { location, xform, camera } => Some(EvalResult::Named(vec![Prim {
-            place: Placement::One(crate::types::Xform { scale: [1.0; 3], ..*xform }.matrix()),
+        NodeType::Camera {
+            location,
+            xform,
+            camera,
+        } => Some(EvalResult::Named(vec![Prim {
+            place: Placement::One(
+                crate::types::Xform {
+                    scale: [1.0; 3],
+                    ..*xform
+                }
+                .matrix(),
+            ),
             camera: Some(Arc::new(camera.clone())),
             ..Prim::new(
                 crate::types::prim_location(location, &crate::types::camera_location()),
@@ -50,8 +60,15 @@ pub fn evaluate_node_type(
             &crate::types::prim_location(location, crate::core::light::DEFAULT_LOCATION),
             light.clone(),
             Placement::One(
-                if crate::core::light::scales(light.kind) { *xform } else { crate::types::Xform { scale: [1.0; 3], ..*xform } }
-                    .matrix(),
+                if crate::core::light::scales(light.kind) {
+                    *xform
+                } else {
+                    crate::types::Xform {
+                        scale: [1.0; 3],
+                        ..*xform
+                    }
+                }
+                .matrix(),
             ),
         )])),
 
@@ -173,7 +190,9 @@ pub fn evaluate_node_type(
         }
         // Without Primitive Locations it names nothing: what comes in goes on.
         NodeType::EditPrimitive { .. } => inputs.first().cloned(),
-        NodeType::InteractiveEditSession { steps } => inputs.first().map(|r| crate::core::interactive_edit_session::apply(r, steps)),
+        NodeType::InteractiveEditSession { steps } => inputs
+            .first()
+            .map(|r| crate::core::interactive_edit_session::apply(r, steps)),
         // Cooked by the graph, with its locations (`core::reparent`).
         NodeType::Reparent { .. } | NodeType::Rename { .. } | NodeType::Duplicate { .. } => inputs.first().cloned(),
         // On the picked primitives, or every one (`core::attribute_edit`).
@@ -471,7 +490,9 @@ pub fn evaluate_node_type(
             let frame = crate::usd_scene::cook_frame().unwrap_or(1.0).round() as i64;
             let file = crate::core::image_file::path_at(path, frame);
             let space = crate::core::image_file::colour_space(colour, &file);
-            crate::core::image_file::read(&file).ok().map(|img| EvalResult::Image(img, space))
+            crate::core::image_file::read(&file)
+                .ok()
+                .map(|img| EvalResult::Image(img, space))
         }
 
         // Mocap tools
@@ -2132,15 +2153,31 @@ fn image_operator(t: &NodeType, inputs: &[EvalResult]) -> Option<Arc<crate::core
             ops::shuffle(first?, second.map(|i| i.as_ref()), sources, to)
         }
         NodeType::DeleteChannels { pattern, keep } => ops::delete_channels(first?, pattern, *keep),
-        NodeType::Crop { x, y, width, height, frame } => ops::crop(first?, (*x, *y, *width as usize, *height as usize), *frame),
-        NodeType::Reformat { width, height, fit, filter } => ops::reformat(first?, *width as usize, *height as usize, *fit, *filter),
-        NodeType::Transform2D { translate, rotate, scale, pivot, filter } => ops::transform(first?, *translate, *rotate, *scale, *pivot, *filter),
+        NodeType::Crop {
+            x,
+            y,
+            width,
+            height,
+            frame,
+        } => ops::crop(first?, (*x, *y, *width as usize, *height as usize), *frame),
+        NodeType::Reformat {
+            width,
+            height,
+            fit,
+            filter,
+        } => ops::reformat(first?, *width as usize, *height as usize, *fit, *filter),
+        NodeType::Transform2D {
+            translate,
+            rotate,
+            scale,
+            pivot,
+            filter,
+        } => ops::transform(first?, *translate, *rotate, *scale, *pivot, *filter),
         NodeType::Blur { size, gaussian } => ops::blur(first?, *size, *gaussian),
         NodeType::Premultiply { undo } => ops::premultiply(first?, *undo),
         _ => return None,
     }))
 }
-
 
 #[cfg(test)]
 mod image_operator_tests {
@@ -2152,26 +2189,53 @@ mod image_operator_tests {
     }
 
     fn red(r: &EvalResult) -> f32 {
-        let EvalResult::Image(img, _) = r else { panic!("an image") };
+        let EvalResult::Image(img, _) = r else {
+            panic!("an image")
+        };
         img.channels.iter().find(|c| c.name == "R").unwrap().values[0]
     }
 
     #[test]
     fn image_operators_cook_from_their_inputs() {
-        let cc = NodeType::ColourCorrect { grade: ops::Grade { exposure: 1.0, ..Default::default() }, layers: String::new() };
+        let cc = NodeType::ColourCorrect {
+            grade: ops::Grade {
+                exposure: 1.0,
+                ..Default::default()
+            },
+            layers: String::new(),
+        };
         let pass = |_: IceGraphId, g: &crate::core::geo::Geo, _: &[crate::ice::Reference]| g.clone();
         let out = evaluate_node_type(&cc, &[flat([0.25, 0.0, 0.0, 1.0])], &pass, 0).unwrap();
         assert_eq!(red(&out), 0.5);
-        let merge = NodeType::ImageMerge { inputs: 2, op: ops::MergeOp::Plus, mix: 1.0, bounds: ops::Bounds::Union };
-        let out = evaluate_node_type(&merge, &[flat([0.25, 0.0, 0.0, 1.0]), flat([0.5, 0.0, 0.0, 1.0])], &pass, 0).unwrap();
+        let merge = NodeType::ImageMerge {
+            inputs: 2,
+            op: ops::MergeOp::Plus,
+            mix: 1.0,
+            bounds: ops::Bounds::Union,
+        };
+        let out = evaluate_node_type(
+            &merge,
+            &[flat([0.25, 0.0, 0.0, 1.0]), flat([0.5, 0.0, 0.0, 1.0])],
+            &pass,
+            0,
+        )
+        .unwrap();
         assert_eq!(red(&out), 0.75);
         // Nothing wired in: nothing out.
         assert!(evaluate_node_type(&cc, &[], &pass, 0).is_none());
         // Write Image passes its image through, the same pixels.
-        let write = NodeType::WriteImage { path: String::new(), colour: String::new(), frames: Default::default(), start: 1, end: 1 };
+        let write = NodeType::WriteImage {
+            path: String::new(),
+            colour: String::new(),
+            frames: Default::default(),
+            start: 1,
+            end: 1,
+        };
         let input = flat([0.3, 0.0, 0.0, 1.0]);
         let out = evaluate_node_type(&write, std::slice::from_ref(&input), &pass, 0).unwrap();
-        let (EvalResult::Image(a, _), EvalResult::Image(b, _)) = (&input, &out) else { panic!() };
+        let (EvalResult::Image(a, _), EvalResult::Image(b, _)) = (&input, &out) else {
+            panic!()
+        };
         assert!(Arc::ptr_eq(a, b));
     }
 }

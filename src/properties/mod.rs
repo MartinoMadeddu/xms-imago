@@ -1,13 +1,13 @@
 pub mod collections;
 pub mod edit_primitive;
-pub mod interactive_edit_session;
 pub mod form;
 pub mod frames;
+pub mod interactive_edit_session;
 pub mod light;
 pub mod light_link;
 pub mod paint;
-pub mod render;
 pub mod rename;
+pub mod render;
 pub mod reparent;
 pub mod rig;
 pub mod ui;

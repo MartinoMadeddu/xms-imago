@@ -49,7 +49,10 @@ pub fn menu<'a, R>(
             ctx.data_mut(|d| d.insert_temp(group, siblings.clone()));
         }
         if response.hovered() && !egui::Popup::is_id_open(&ctx, me) {
-            if let Some(open) = siblings.iter().find(|s| **s != me && egui::Popup::is_id_open(&ctx, **s)) {
+            if let Some(open) = siblings
+                .iter()
+                .find(|s| **s != me && egui::Popup::is_id_open(&ctx, **s))
+            {
                 egui::Popup::close_id(&ctx, *open);
                 egui::Popup::open_id(&ctx, me);
                 ctx.request_repaint();

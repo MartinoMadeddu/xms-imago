@@ -826,11 +826,27 @@ fn backdrop(square: egui::Rect, boxed: Option<egui::Rect>, fill: egui::Color32, 
             egui::Shape::rect_stroke(square, ROUND, stroke, inside),
         ]);
     };
-    let b = egui::Rect::from_min_max(egui::pos2(b.min.x, square.min.y), egui::pos2(b.max.x, b.max.y.max(square.max.y)));
+    let b = egui::Rect::from_min_max(
+        egui::pos2(b.min.x, square.min.y),
+        egui::pos2(b.max.x, b.max.y.max(square.max.y)),
+    );
     // The A rounded on its left only, the box on all but its top left
-    let a_round = egui::CornerRadius { nw: ROUND as u8, sw: ROUND as u8, ne: 0, se: 0 };
-    let b_round = egui::CornerRadius { nw: 0, ne: ROUND as u8, sw: ROUND as u8, se: ROUND as u8 };
-    let bridge = egui::Rect::from_min_max(egui::pos2(square.max.x - 1.0, square.min.y + 1.0), egui::pos2(b.min.x + 1.0, square.max.y - 1.0));
+    let a_round = egui::CornerRadius {
+        nw: ROUND as u8,
+        sw: ROUND as u8,
+        ne: 0,
+        se: 0,
+    };
+    let b_round = egui::CornerRadius {
+        nw: 0,
+        ne: ROUND as u8,
+        sw: ROUND as u8,
+        se: ROUND as u8,
+    };
+    let bridge = egui::Rect::from_min_max(
+        egui::pos2(square.max.x - 1.0, square.min.y + 1.0),
+        egui::pos2(b.min.x + 1.0, square.max.y - 1.0),
+    );
     let (top, bottom) = (square.min.y + 0.5, square.max.y - 0.5);
     egui::Shape::Vec(vec![
         egui::Shape::rect_filled(square, a_round, fill),
@@ -840,8 +856,17 @@ fn backdrop(square: egui::Rect, boxed: Option<egui::Rect>, fill: egui::Color32, 
         // The join: grey over the two edges that meet, its top and bottom
         // edged
         egui::Shape::rect_filled(bridge, 0.0, fill),
-        egui::Shape::line_segment([egui::pos2(square.max.x - 1.0, top), egui::pos2(b.min.x + 1.0, top)], stroke),
-        egui::Shape::line_segment([egui::pos2(square.max.x - 1.0, bottom), egui::pos2(b.min.x + 1.0, bottom)], stroke),
+        egui::Shape::line_segment(
+            [egui::pos2(square.max.x - 1.0, top), egui::pos2(b.min.x + 1.0, top)],
+            stroke,
+        ),
+        egui::Shape::line_segment(
+            [
+                egui::pos2(square.max.x - 1.0, bottom),
+                egui::pos2(b.min.x + 1.0, bottom),
+            ],
+            stroke,
+        ),
     ])
 }
 

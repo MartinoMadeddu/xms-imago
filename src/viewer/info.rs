@@ -89,8 +89,9 @@ pub fn settings(ui: &mut egui::Ui) {
         .on_hover_text("The memory Imago holds (its resident size), as the system counts it");
     ui.checkbox(&mut s.camera, "Camera")
         .on_hover_text("The camera looked through, its focal length and aperture (or the Viewer's own and its field of view), and the frame");
-    ui.checkbox(&mut s.selection, "Selection")
-        .on_hover_text("How many prims are selected, and the meshes, points and triangles in them and what is below them");
+    ui.checkbox(&mut s.selection, "Selection").on_hover_text(
+        "How many prims are selected, and the meshes, points and triangles in them and what is below them",
+    );
     ui.checkbox(&mut s.render, "Render")
         .on_hover_text("While Arnold renders in the Viewer: how it goes (pass, done) and the time since it started");
     if s != before {
@@ -109,7 +110,11 @@ impl Frames {
     pub fn tick(&mut self) -> usize {
         let now = Instant::now();
         self.times.push_back(now);
-        while self.times.front().is_some_and(|t| now.duration_since(*t) > Duration::from_secs(1)) {
+        while self
+            .times
+            .front()
+            .is_some_and(|t| now.duration_since(*t) > Duration::from_secs(1))
+        {
             self.times.pop_front();
         }
         self.times.len()
@@ -194,7 +199,9 @@ pub fn count(prims: &[crate::types::Prim], chosen: &[String]) -> Counted {
         .collect();
     for p in prims {
         let under = set.contains(p.path.as_str())
-            || p.path.match_indices('/').any(|(i, _)| i > 0 && set.contains(&p.path[..i]));
+            || p.path
+                .match_indices('/')
+                .any(|(i, _)| i > 0 && set.contains(&p.path[..i]));
         if under && (p.mesh.num_faces() > 0 || p.mesh.point_count() > 0) {
             c.meshes += 1;
             c.points += p.mesh.point_count();

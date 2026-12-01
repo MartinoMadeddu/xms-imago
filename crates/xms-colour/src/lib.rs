@@ -222,7 +222,11 @@ impl Colour {
         // in the scene's space, through the view chosen; to see them as they
         // are, choose the Raw view too.
         let raw = from.eq_ignore_ascii_case("raw") || from.ends_with("- Raw");
-        let from = if from.is_empty() || raw { self.scene.as_str() } else { from };
+        let from = if from.is_empty() || raw {
+            self.scene.as_str()
+        } else {
+            from
+        };
         self.config
             .get_display_view_processor(from, &v.display, &v.view)
             .map_err(|e| format!("{from} to {} / {}: {e}", v.display, v.view))
@@ -233,7 +237,13 @@ impl Colour {
     /// Read node does. A display space (`sRGB - Display`) comes through the
     /// config's view transform, undone, so it shows as it did.
     pub fn convert(&self, from: &str, to: &str) -> Result<Cpu, String> {
-        let scene = |s: &str| if s.is_empty() { self.scene.clone() } else { s.to_string() };
+        let scene = |s: &str| {
+            if s.is_empty() {
+                self.scene.clone()
+            } else {
+                s.to_string()
+            }
+        };
         let (from, to) = (scene(from), scene(to));
         let p = self
             .config
@@ -374,10 +384,19 @@ mod tests {
             c.cpu(from, v).unwrap().apply(&mut p);
             p[0][0]
         };
-        assert!((through("Raw", &srgb) - through("", &srgb)).abs() < 1e-6, "raw is shown as the scene's colour");
-        assert!((through("Raw", &srgb) - 0.18).abs() > 0.1, "with the view's curve, not as it is");
+        assert!(
+            (through("Raw", &srgb) - through("", &srgb)).abs() < 1e-6,
+            "raw is shown as the scene's colour"
+        );
+        assert!(
+            (through("Raw", &srgb) - 0.18).abs() > 0.1,
+            "with the view's curve, not as it is"
+        );
         let raw_view = c.on_display("sRGB - Display", "Raw");
-        assert!((through("Raw", &raw_view) - 0.18).abs() < 1e-4, "the Raw view shows it as it is");
+        assert!(
+            (through("Raw", &raw_view) - 0.18).abs() < 1e-4,
+            "the Raw view shows it as it is"
+        );
     }
 
     #[test]

@@ -279,7 +279,11 @@ mod tests {
             // An example whose files are fetched on demand, run without
             // them, is skipped, not failed: the baseline holds the numbers
             // with the files there.
-            if !s.missing.is_empty() && s.missing.iter().all(|m| crate::example_files::downloadable(m).is_some()) {
+            if !s.missing.is_empty()
+                && s.missing
+                    .iter()
+                    .all(|m| crate::example_files::downloadable(m).is_some())
+            {
                 lines.push(format!(
                     "SKIPPED  {name}: not downloaded: {} (cargo test --release download_example_files -- --ignored)",
                     s.missing.join(", ")
@@ -291,7 +295,9 @@ mod tests {
                 // and this machine has them: nothing to compare with yet.
                 Some(w)
                     if !w.missing.is_empty()
-                        && w.missing.iter().all(|m| crate::example_files::downloadable(m).is_some())
+                        && w.missing
+                            .iter()
+                            .all(|m| crate::example_files::downloadable(m).is_some())
                         && s.missing.is_empty() =>
                 {
                     lines.push(format!("SKIPPED  {name}: the baseline was written without its downloads ({}); write it again with them to compare", w.missing.join(", ")));

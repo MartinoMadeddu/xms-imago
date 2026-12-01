@@ -185,7 +185,9 @@ fn render(
 ) -> Result<(), String> {
     let first = cook(graph, subnets, scene, *frames.first().ok_or("No frames")?)?;
     // Rray unless the Render Settings name Arnold
-    let rray = !crate::core::render::settings_list(&first).first().is_some_and(|s| s.renderer == "arnold");
+    let rray = !crate::core::render::settings_list(&first)
+        .first()
+        .is_some_and(|s| s.renderer == "arnold");
     let renderer = if rray {
         crate::live::renderer_for("rray").ok_or("Rray does not render in Imago")?
     } else {
@@ -194,11 +196,14 @@ fn render(
     say(&format!("rendering with {}", if rray { "Rray" } else { "Arnold" }));
     // The layer in the temp folder; the products from the scene's folder.
     let outputs = scene.parent().map(Path::to_path_buf);
-    let mut session =
-        crate::live::Session::start(&renderer, &crate::image_viewer::render_dir(), outputs.clone())?;
+    let mut session = crate::live::Session::start(&renderer, &crate::image_viewer::render_dir(), outputs.clone())?;
     for (k, frame) in frames.iter().enumerate() {
         let started = Instant::now();
-        let prims = if k == 0 { first.clone() } else { cook(graph, subnets, scene, *frame)? };
+        let prims = if k == 0 {
+            first.clone()
+        } else {
+            cook(graph, subnets, scene, *frame)?
+        };
         let products = prims.clone();
         let key = (0, (*frame as f64).to_bits());
         // Motion blur: the scene at the shutter's open and close too, the

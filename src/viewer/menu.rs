@@ -56,7 +56,12 @@ fn kind(p: &Prim) -> String {
 
 /// The node `id`'s name.
 fn name_of(graph: &crate::node_graph::NodeGraphState, id: NodeId) -> String {
-    graph.nodes.iter().find(|n| n.id == id).map(|n| n.name.clone()).unwrap_or_default()
+    graph
+        .nodes
+        .iter()
+        .find(|n| n.id == id)
+        .map(|n| n.name.clone())
+        .unwrap_or_default()
 }
 
 /// Select the operator `id`.
@@ -115,7 +120,11 @@ impl Viewer {
         input: &mut ViewerInput,
     ) {
         let eval = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
-            input.subnets.get(sid).map(|sg| sg.evaluate(mesh, t)).unwrap_or_else(|| mesh.clone())
+            input
+                .subnets
+                .get(sid)
+                .map(|sg| sg.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
         };
         if response.secondary_clicked() {
             let origin = Vec2::new(rect.min.x, rect.min.y);
@@ -134,7 +143,10 @@ impl Viewer {
             }
             let ground = at.and_then(|px| {
                 let (o, d) = view.ray(px);
-                (d.y.abs() > 1e-6).then(|| -o.y / d.y).filter(|t| *t > 0.0).map(|t| o + d * t)
+                (d.y.abs() > 1e-6)
+                    .then(|| -o.y / d.y)
+                    .filter(|t| *t > 0.0)
+                    .map(|t| o + d * t)
             });
             self.menu = Opened { prim, ground };
         }
@@ -180,7 +192,10 @@ impl Viewer {
         }
         ui.separator();
 
-        if ui.button(format!("{} Edit Primitive\tShift+Enter", icons::PENCIL_SIMPLE)).clicked() {
+        if ui
+            .button(format!("{} Edit Primitive\tShift+Enter", icons::PENCIL_SIMPLE))
+            .clicked()
+        {
             input.graph.edit_primitives(chosen);
             ui.close();
         }
@@ -188,13 +203,19 @@ impl Viewer {
             let maker = crate::prim_inspector::maker(input.graph, view, &first, tree.as_deref());
             let moved = crate::prim_inspector::xform_by(input.graph, view, &first, tree.as_deref()).map(|x| x.node);
             if let Some(m) = maker {
-                if ui.button(format!("Go to Operator: {}", name_of(input.graph, m))).clicked() {
+                if ui
+                    .button(format!("Go to Operator: {}", name_of(input.graph, m)))
+                    .clicked()
+                {
                     select_node(input.graph, m);
                     ui.close();
                 }
             }
             if let Some(m) = moved.filter(|m| Some(*m) != maker) {
-                if ui.button(format!("Go to what moved it: {}", name_of(input.graph, m))).clicked() {
+                if ui
+                    .button(format!("Go to what moved it: {}", name_of(input.graph, m)))
+                    .clicked()
+                {
                     select_node(input.graph, m);
                     ui.close();
                 }
@@ -205,7 +226,11 @@ impl Viewer {
             bring(crate::layout::Pane::SceneExplorer);
             ui.close();
         }
-        if ui.button("Inspect").on_hover_text("The Primitive Inspector, on what is selected").clicked() {
+        if ui
+            .button("Inspect")
+            .on_hover_text("The Primitive Inspector, on what is selected")
+            .clicked()
+        {
             bring(crate::layout::Pane::PrimInspector);
             ui.close();
         }
@@ -329,7 +354,11 @@ impl Viewer {
         ui.separator();
 
         // Materials: those in the scene to bind, the one it wears.
-        let materials: Vec<String> = prims.iter().filter(|p| p.shading.is_some()).map(|p| p.path.clone()).collect();
+        let materials: Vec<String> = prims
+            .iter()
+            .filter(|p| p.shading.is_some())
+            .map(|p| p.path.clone())
+            .collect();
         ui.add_enabled_ui(!materials.is_empty(), |ui| {
             ui.menu_button("Bind Material", |ui| {
                 for m in &materials {
@@ -370,7 +399,10 @@ impl Viewer {
             ui.close();
         }
         if ui.button("Select All").clicked() {
-            let roots: Vec<String> = all_paths(prims).into_iter().filter(|p| parent_of(p).is_none()).collect();
+            let roots: Vec<String> = all_paths(prims)
+                .into_iter()
+                .filter(|p| parent_of(p).is_none())
+                .collect();
             input.hierarchy.select_boxed(roots, false, false);
             ui.close();
         }
@@ -416,7 +448,10 @@ impl Viewer {
                 ui.close();
             }
             for c in prims.iter().filter(|p| p.camera.is_some()) {
-                if ui.radio(looking.as_deref() == Some(c.path.as_str()), c.path.as_str()).clicked() {
+                if ui
+                    .radio(looking.as_deref() == Some(c.path.as_str()), c.path.as_str())
+                    .clicked()
+                {
                     super::camera::look_through(Some(c.path.clone()));
                     ui.close();
                 }
@@ -465,11 +500,9 @@ impl Viewer {
                     let t = Vec3::from(x.translate) + Vec3::Y * up;
                     x.translate = (at + t).to_array();
                 }
-                let id = input.graph.add_node(
-                    crate::node_graph::ui::default_name(&nt),
-                    nt,
-                    egui::pos2(0.0, 0.0),
-                );
+                let id = input
+                    .graph
+                    .add_node(crate::node_graph::ui::default_name(&nt), nt, egui::pos2(0.0, 0.0));
                 place_beside_view(input.graph, id);
                 into_scene(input.graph, id);
                 ui.close();
@@ -494,8 +527,9 @@ fn place_beside_view(graph: &mut crate::node_graph::NodeGraphState, id: NodeId) 
 /// there is none.
 fn bind(graph: &mut crate::node_graph::NodeGraphState, chosen: &[String], material: &str) {
     let Some(view) = graph.view_flag else { return };
-    let binding = crate::prim_inspector::upstream(graph, view, |n| matches!(n.node_type, NodeType::MaterialBinding { .. }))
-        .map(|n| n.id);
+    let binding =
+        crate::prim_inspector::upstream(graph, view, |n| matches!(n.node_type, NodeType::MaterialBinding { .. }))
+            .map(|n| n.id);
     let id = match binding {
         Some(id) => id,
         None => {
@@ -537,21 +571,43 @@ mod tests {
         let cube = g.add_node("Cube".into(), NodeType::cube(1.0), egui::pos2(0.0, 0.0));
         g.set_view_flag(cube);
         bind(&mut g, &["/cube".to_string()], "/materials/red");
-        let mb = g.nodes.iter().find(|n| matches!(n.node_type, NodeType::MaterialBinding { .. })).unwrap();
+        let mb = g
+            .nodes
+            .iter()
+            .find(|n| matches!(n.node_type, NodeType::MaterialBinding { .. }))
+            .unwrap();
         assert_eq!(mb.locations, vec!["/cube".to_string()]);
-        let NodeType::MaterialBinding { bindings, .. } = &mb.node_type else { panic!() };
-        assert_eq!(bindings, &vec![crate::core::material::BindTo::Path("/materials/red".into())]);
+        let NodeType::MaterialBinding { bindings, .. } = &mb.node_type else {
+            panic!()
+        };
+        assert_eq!(
+            bindings,
+            &vec![crate::core::material::BindTo::Path("/materials/red".into())]
+        );
         assert_eq!(g.view_flag, Some(mb.id), "the flag moved on to it");
         let mb = mb.id;
         // Again: the same node, one more row.
         bind(&mut g, &["/cube".to_string()], "/materials/blue");
-        assert_eq!(g.nodes.iter().filter(|n| matches!(n.node_type, NodeType::MaterialBinding { .. })).count(), 1);
+        assert_eq!(
+            g.nodes
+                .iter()
+                .filter(|n| matches!(n.node_type, NodeType::MaterialBinding { .. }))
+                .count(),
+            1
+        );
         assert_eq!(g.nodes.iter().find(|n| n.id == mb).unwrap().locations.len(), 2);
 
-        let light = g.add_node("Key".into(), NodeType::light(crate::core::light::Light::point()), egui::pos2(0.0, 0.0));
+        let light = g.add_node(
+            "Key".into(),
+            NodeType::light(crate::core::light::Light::point()),
+            egui::pos2(0.0, 0.0),
+        );
         into_scene(&mut g, light);
         let view = g.view_flag.unwrap();
-        assert!(matches!(g.nodes.iter().find(|n| n.id == view).unwrap().node_type, NodeType::Merge { .. }));
+        assert!(matches!(
+            g.nodes.iter().find(|n| n.id == view).unwrap().node_type,
+            NodeType::Merge { .. }
+        ));
         assert!(g.connections.iter().any(|c| c.from_node == light && c.to_node == view));
         assert!(g.connections.iter().any(|c| c.from_node == mb && c.to_node == view));
     }

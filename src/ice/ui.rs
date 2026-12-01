@@ -1,5 +1,5 @@
-use crate::hold_menu::HoldCombo;
 use super::{IceGraph, IceGraphNode};
+use crate::hold_menu::HoldCombo;
 use crate::types::{ConnectionId, IceGraphNodeType, NodeId};
 use std::collections::HashSet;
 
