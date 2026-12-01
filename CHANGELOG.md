@@ -8,13 +8,25 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- Rray: a smooth low-poly mesh (Imago's Sphere) no longer looks faceted
-  along its shadow edge (Rray 0.3.9, the shadow terminator).
+- Node reference: a page for every operator of the Add menu (118) and every
+  ICE node (95), with its inputs, outputs and every parameter by tab and
+  group, its type, default and tooltip, and the choices it is shown after.
+  Made from the program: a test draws every panel and fails when
+  `docs/reference/` no longer matches.
+- Pages: Welcome, Download and install, Menus (every item), Keyboard and
+  mouse (every key), Command line and environment (options, environment
+  variables, the settings folder's files).
+- Rray renders AOVs (Rray 0.3.7): diffuse, specular, transmission, SSS,
+  coat, sheen, direct, indirect, emission, background, diffuse albedo, P,
+  N, rest P and Z. Tick them in the Render Settings' AOVs; the Image
+  Viewer lists them when the render finishes. They add up to the beauty.
 
 ### Changed
 
+- The Paint operator is now Paint Attribute (what it makes: point
+  attributes). Files saved with Paint still open.
 - The Viewer's A and its Attributes box are one grey shape, rounded as
   before; the box sits 8 px off the buttons under the A, its spacing as
   before. The A and light buttons are exactly square, one size (the bulb's
@@ -37,9 +49,6 @@ version's heading when you tag it.
   button under it no longer moves. Both buttons are the same square.
 - The Viewer's snapshot bar, open, is half the Viewer's width and keeps it
   between the active render and a snapshot.
-
-### Changed
-
 - The build scripts (`build.sh`, `build-macos.sh`, `build.bat`/`build.ps1`)
   install whatever the build needs and is missing every time, then build:
   no `--deps` to ask for it (still taken). Rust is brought up to date only
@@ -53,20 +62,10 @@ version's heading when you tag it.
   above it, a search over every page. The magazine page is gone; the
   downloads are on Download and install.
 
-### Added
+### Fixed
 
-- Node reference: a page for every operator of the Add menu (118) and every
-  ICE node (95), with its inputs, outputs and every parameter by tab and
-  group, its type, default and tooltip, and the choices it is shown after.
-  Made from the program: a test draws every panel and fails when
-  `docs/reference/` no longer matches.
-- Pages: Welcome, Download and install, Menus (every item), Keyboard and
-  mouse (every key), Command line and environment (options, environment
-  variables, the settings folder's files).
-- Rray renders AOVs (Rray 0.3.7): diffuse, specular, transmission, SSS,
-  coat, sheen, direct, indirect, emission, background, diffuse albedo, P,
-  N, rest P and Z. Tick them in the Render Settings' AOVs; the Image
-  Viewer lists them when the render finishes. They add up to the beauty.
+- Rray: a smooth low-poly mesh (Imago's Sphere) no longer looks faceted
+  along its shadow edge (Rray 0.3.9, the shadow terminator).
 
 ## [0.5.8] - 2026-11-30
 

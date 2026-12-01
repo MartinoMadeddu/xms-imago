@@ -80,7 +80,7 @@ fn selected_paint(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, 
     let id = graph.selected_node?;
     let n = graph.nodes.iter().find(|n| n.id == id)?;
     match &n.node_type {
-        NodeType::Paint { channels, active, .. } if !n.bypassed => Some((id, channels.clone(), *active)),
+        NodeType::PaintAttribute { channels, active, .. } if !n.bypassed => Some((id, channels.clone(), *active)),
         _ => None,
     }
 }
@@ -90,7 +90,7 @@ pub fn show(graph: &crate::node_graph::NodeGraphState, stroke: Option<&Stroke>) 
     let (id, channels, active) = selected_paint(graph)?;
     let channel = channels.get(active)?;
     let n = graph.nodes.iter().find(|n| n.id == id)?;
-    let NodeType::Paint { data, .. } = &n.node_type else {
+    let NodeType::PaintAttribute { data, .. } = &n.node_type else {
         return None;
     };
     let mut prims: HashMap<String, Arc<Vec<f32>>> = data
@@ -394,7 +394,7 @@ impl Viewer {
             .iter()
             .find(|x| x.id == id)
             .and_then(|x| match &x.node_type {
-                NodeType::Paint { data, .. } => data
+                NodeType::PaintAttribute { data, .. } => data
                     .prims
                     .get(&t.path)
                     .filter(|p| p.topology == paint::topology_hash(&t.geo) && p.rest.len() == n)
@@ -445,7 +445,7 @@ impl Viewer {
         };
         let (path, geo) = (t.path.clone(), t.geo.clone());
         if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-            if let NodeType::Paint { data, .. } = &mut n.node_type {
+            if let NodeType::PaintAttribute { data, .. } = &mut n.node_type {
                 *data.values_mut(&path, &geo, channel) = (*values).clone();
                 data.rehash();
                 crate::history::note_edit(format!("{}: {} {} on {path}", n.name, verb, channel.name));

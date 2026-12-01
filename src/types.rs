@@ -358,8 +358,9 @@ pub enum NodeType {
     },
     /// Values painted on prims' points in the Viewer, put on its output as
     /// point attributes, one per channel (`core::paint`). The values are kept
-    /// in their own file beside the graph.
-    Paint {
+    /// in their own file beside the graph. Was `Paint`.
+    #[serde(alias = "Paint")]
+    PaintAttribute {
         channels: Vec<crate::core::paint::Channel>,
         /// The channel the brush paints and the Viewer shows.
         #[serde(default)]
@@ -1087,7 +1088,7 @@ impl NodeType {
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0);
         let stem = format!("paint_{:08x}", (now ^ (now >> 32)) as u32);
-        NodeType::Paint {
+        NodeType::PaintAttribute {
             channels: vec![Channel::float("density")],
             active: 0,
             data: PaintData::new(&stem),
@@ -1327,7 +1328,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Tangents { .. } => crate::icons::ARROWS_HORIZONTAL,
         NodeType::Collection { .. } => crate::icons::SELECTION_ALL,
         NodeType::LightLinker { .. } => crate::icons::FLASHLIGHT,
-        NodeType::Paint { .. } => crate::icons::PAINT_BRUSH,
+        NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1435,7 +1436,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Tangents { .. } => "Tangents",
         NodeType::Collection { .. } => "Collection",
         NodeType::LightLinker { .. } => "Light Linker",
-        NodeType::Paint { .. } => "Paint",
+        NodeType::PaintAttribute { .. } => "Paint Attribute",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

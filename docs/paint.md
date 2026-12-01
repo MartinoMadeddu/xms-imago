@@ -1,6 +1,6 @@
 # Paint
 
-**Partly built.** The Paint operator in point mode, its brush and its file
+**Partly built.** The Paint Attribute operator in point mode, its brush and its file
 are in Imago (0.5.3); Mesh Colors and the rest below are planned. Written 10
 November 2026 from Martino's brief; updated 27 November 2026: environment
 work first (density and IDs for scatters), one brush shared with
@@ -11,7 +11,7 @@ Mesh Colors are Cem Yuksel's work, with John Keyser and Donald H. House: see
 
 ## What it is for
 
-A Paint operator and its brush: values painted on geometry in the Viewer,
+A Paint Attribute operator and its brush: values painted on geometry in the Viewer,
 read by whatever samples the surface. Environment work, scatters, groom,
 crowds and deformers read the same painted map at their own positions
 (scatter points, curve roots, crowd agents): one map, several readers.
@@ -69,7 +69,7 @@ the Scatter Session's, later sculpting. What it does (hit, falloff, symmetry,
 strokes, undo, what it shows) is written once, so all of them are as fast.
 
 - **Speed:** while a stroke is painted, only the painted values and their
-  colours in the Viewer change, on the GPU; nothing below the Paint operator
+  colours in the Viewer change, on the GPU; nothing below the Paint Attribute operator
   cooks. What reads the paint (a scatter, a groom) cooks when the stroke ends,
   or, as an option, at a few frames a second while it is painted.
 - **Hit:** a ray against the triangle BVH.
@@ -94,7 +94,7 @@ strokes, undo, what it shows) is written once, so all of them are as fast.
   the cursor.
 - **Undo:** each stroke's changes, kept in memory.
 
-## The Paint operator
+## The Paint Attribute operator
 
 - Its result is the geometry with the attribute: an operator like any
   other, its output an override.
@@ -109,7 +109,7 @@ strokes, undo, what it shows) is written once, so all of them are as fast.
 
 ## Its file
 
-One file per Paint operator, holding all its channels:
+One file per Paint Attribute operator, holding all its channels:
 
 - **`.mcol`:** `XMSMCOL1`, then deflate (`flate2`, fast level): per prim,
   the topology hash, the points at rest (for carrying values over) and each
@@ -175,7 +175,7 @@ ICE** (File > Examples > Paint) is this:
   orientation and scale; Instancer to `/scatter/meadow`. The meadow cooks
   again when a stroke ends.
 - **Surface Masks** (later): slope, height, curvature, cavity, noise,
-  distance to a curve, as ICE compounds; attributes a Paint channel can be
+  distance to a curve, as ICE compounds; attributes a Paint Attribute channel can be
   laid over.
 - **Placing by hand** (later, open): brushes to place, move, rotate, scale
   and delete instances, keeping its edits when the ICE graph upstream

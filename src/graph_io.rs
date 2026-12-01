@@ -542,7 +542,7 @@ pub fn save(graph: &NodeGraphState, subnets: &IceGraphStore, path: &Path) -> Res
     // What Paint operators painted, beside it first: the graph names them.
     let dir = path.parent().unwrap_or(Path::new("."));
     for n in &graph.nodes {
-        if let crate::types::NodeType::Paint { data, .. } = &n.node_type {
+        if let crate::types::NodeType::PaintAttribute { data, .. } = &n.node_type {
             crate::core::paint::write_file(data, dir).map_err(|e| format!("{}'s paint: {e}", n.name))?;
         }
     }
@@ -553,7 +553,7 @@ pub fn save(graph: &NodeGraphState, subnets: &IceGraphStore, path: &Path) -> Res
         .nodes
         .iter()
         .filter_map(|n| match &n.node_type {
-            crate::types::NodeType::Paint { data, .. } => Some(data),
+            crate::types::NodeType::PaintAttribute { data, .. } => Some(data),
             _ => None,
         })
         .collect();
@@ -564,7 +564,7 @@ pub fn save(graph: &NodeGraphState, subnets: &IceGraphStore, path: &Path) -> Res
 /// What Paint operators painted, read from beside the graph file in `dir`.
 pub fn read_paint(graph: &mut NodeGraphState, dir: &Path) {
     for n in &mut graph.nodes {
-        if let crate::types::NodeType::Paint { data, .. } = &mut n.node_type {
+        if let crate::types::NodeType::PaintAttribute { data, .. } = &mut n.node_type {
             crate::core::paint::read_file(data, dir);
         }
     }

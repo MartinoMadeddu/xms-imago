@@ -400,7 +400,7 @@ override Translate, Rotate or Scale alone. World axes only, no snapping yet.
 
 ### Paint
 
-With a Paint operator selected (and not bypassed), the Viewer shows its
+With a Paint Attribute operator selected (and not bypassed), the Viewer shows its
 active channel on the prims it paints: a float as a heat map (grey for 0,
 through red and orange, to pale yellow for 1), an ID in its palette
 colours. The left button paints with the brush set in its Parameters (Add,
@@ -410,7 +410,7 @@ Hold Shift to smooth while painting (float channels); hold B and drag
 with the left button to size the brush. Over the Viewer, Q, W, E and R
 pick Select, Move, Rotate and Scale (shown in the Selection bar) whatever
 is selected, and turn the brush off; B or a brush button turns it on
-again, as does selecting a Paint operator. Flood is a brush
+again, as does selecting a Paint Attribute operator. Flood is a brush
 too: a click fills the prim under it with the Value. The brush's tools are
 also a column of square buttons at the Viewer's left, under the A, the
 same brush as the Parameters' buttons. Only the

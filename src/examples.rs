@@ -4350,8 +4350,8 @@ snippet hills (
         }
     }
     let paint = g.add_node(
-        "Paint".into(),
-        NodeType::Paint {
+        "Paint_Attribute".into(),
+        NodeType::PaintAttribute {
             channels,
             active: 0,
             data,
@@ -4548,7 +4548,7 @@ mod tests {
         let mut store = crate::ice::IceGraphStore::default();
         super::paint_meadow(&mut g, &mut store);
         for n in &mut g.nodes {
-            if let crate::types::NodeType::Paint { data, .. } = &mut n.node_type {
+            if let crate::types::NodeType::PaintAttribute { data, .. } = &mut n.node_type {
                 let p = data.prims.values_mut().next().unwrap();
                 let v = std::sync::Arc::make_mut(p.values.get_mut("biome").unwrap());
                 for (i, x) in v.iter_mut().enumerate() {
@@ -4641,7 +4641,7 @@ mod tests {
             g.nodes
                 .iter()
                 .find_map(|n| match &n.node_type {
-                    crate::types::NodeType::Paint { data, .. } => Some(data.clone()),
+                    crate::types::NodeType::PaintAttribute { data, .. } => Some(data.clone()),
                     _ => None,
                 })
                 .unwrap()

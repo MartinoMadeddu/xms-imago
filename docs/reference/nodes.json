@@ -6458,7 +6458,7 @@
   },
   {
     "category": "Paint",
-    "name": "Paint",
+    "name": "Paint Attribute",
     "description": "Values painted on the prims' points in the Viewer, a point attribute per channel: a float (density, weights) or an ID (biomes, variants). Read by ICE, written to USD as primvars",
     "inputs": [
       "Scene"
@@ -6489,7 +6489,7 @@
         "label": "Name",
         "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
         "kind": "Text",
-        "value": "Paint",
+        "value": "Paint_Attribute",
         "when": []
       },
       {
