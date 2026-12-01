@@ -1021,3 +1021,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 01/12/2026: Rray hair (Rray 0.3.10, chiang_hair_bsdf) and the hair_combined AOV in Rray's Render Settings. (Martino)
 - 01/12/2026: Rray subsurface random walk (Rray 0.3.11): Subsurface Walk setting, open-mesh warning in the log. (Martino)
 - 01/12/2026: Node references out of CI (ignored tests, written by hand before a release). (Martino)
+- 01/12/2026: Release 0.5.10. (Martino)

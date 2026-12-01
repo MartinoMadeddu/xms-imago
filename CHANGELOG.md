@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-01
+
 ### Changed
 
 - The node and ICE node references are no longer checked in CI (every
