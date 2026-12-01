@@ -6885,6 +6885,19 @@
         ],
         "group": "Sampling",
         "group_hint": "",
+        "label": "Subsurface Walk",
+        "hint": "Subsurface by random walk: light goes into the mesh and comes out elsewhere (closed meshes). Off: a diffuse lobe of its colour, faster and flatter.\n\nrray:subsurfaceWalk",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Sampling",
+        "group_hint": "",
         "label": "Dome Samples",
         "hint": "Samples of the dome light at each hit.\n\nrray:envLightSamples",
         "kind": "Number",

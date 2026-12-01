@@ -10,6 +10,10 @@ version's heading when you tag it.
 
 ### Added
 
+- Rray renders subsurface by random walk (Rray 0.3.11): light goes into
+  a closed mesh and comes out elsewhere. An open mesh shades as diffuse,
+  with a warning in the log. Subsurface Walk (Render Settings, Rray) off:
+  the old diffuse look, faster.
 - Rray renders hair (Rray 0.3.10): a MaterialX `chiang_hair_bsdf` material
   on curves. New Rray AOV: Hair Combined, all the hair's light (the beauty
   minus it, the hair's shading gone).

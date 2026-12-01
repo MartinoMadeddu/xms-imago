@@ -11,6 +11,8 @@
       "group": "Sampling", "label": "Bounces", "help": "How many times a ray may bounce." },
     { "name": "rray:lightSamples", "type": "int", "default": 1, "min": 1, "max": 64,
       "group": "Sampling", "label": "Light Samples", "help": "Samples of the lights at each hit." },
+    { "name": "rray:subsurfaceWalk", "type": "bool", "default": true,
+      "group": "Sampling", "label": "Subsurface Walk", "help": "Subsurface by random walk: light goes into the mesh and comes out elsewhere (closed meshes). Off: a diffuse lobe of its colour, faster and flatter." },
     { "name": "rray:envLightSamples", "type": "int", "default": 1, "min": 1, "max": 64,
       "group": "Sampling", "label": "Dome Samples", "help": "Samples of the dome light at each hit." },
     { "name": "rray:sampler", "type": "token", "default": "zsobol4d", "choices": ["zsobol4d", "zsobol", "random"],

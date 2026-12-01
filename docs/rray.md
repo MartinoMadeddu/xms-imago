@@ -48,7 +48,12 @@ What was missing for Imago, and where it stands:
   ACEScg.
 - **Hair:** done (Rray 0.3.10): MaterialX `chiang_hair_bsdf` on curves, and
   the `hair_combined` AOV (the beauty minus it: the hair's shading gone).
-- **Left:** displacement, subsurface random walk (next; see Rray's
+- **Subsurface:** done (Rray 0.3.11): random walk inside closed meshes;
+  open ones shade as diffuse with a warning in the log. Subsurface Walk in
+  Rray's Render Settings turns it off.
+- **Later:** hair sampling faster and better, a hair bounce count of its own
+  (as 3Delight's); Dwivedi-guided walks for skin.
+- **Left:** displacement (see Rray's
   `limitations.md`).
 - **openusd:** one fork. Rray builds on Imago's `openusd` 0.8 (branch
   `xms`). Imago's own crate still uses `openusd` 0.1.4 from crates.io in

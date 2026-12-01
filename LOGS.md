@@ -1019,3 +1019,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 01/12/2026: Paint operator renamed Paint Attribute (serde alias Paint). (Martino)
 - 01/12/2026: Release 0.5.9. (Martino)
 - 01/12/2026: Rray hair (Rray 0.3.10, chiang_hair_bsdf) and the hair_combined AOV in Rray's Render Settings. (Martino)
+- 01/12/2026: Rray subsurface random walk (Rray 0.3.11): Subsurface Walk setting, open-mesh warning in the log. (Martino)

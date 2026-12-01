@@ -565,6 +565,12 @@ impl Renderer for Rray {
                                     out.height,
                                     self.started.elapsed().as_secs_f64()
                                 )));
+                                if out.counters.sss_lost > 0 {
+                                    self.events.push(Event::Log(format!(
+                                        "Rray: warning: {} subsurface walks found no way out of their mesh (open, or a single sheet): those points are shaded as diffuse",
+                                        out.counters.sss_lost
+                                    )));
+                                }
                                 self.events.push(Event::Finished);
                             }
                         }
