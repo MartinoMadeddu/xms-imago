@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-01
+
 ### Added
 
 - Node reference: a page for every operator of the Add menu (118) and every
