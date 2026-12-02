@@ -789,8 +789,13 @@ pub fn changes(before: &[Prim], now: &[Prim], axes: Mat4) -> Vec<Edit> {
     }
     let was: HashMap<&str, &Prim> = before.iter().map(|p| (p.path.as_str(), p)).collect();
     let mut edits = vec![];
+    // Stage trees compared, by pair: once each, not once a prim
+    let mut stages = HashMap::new();
     for p in now {
-        match was.get(p.path.as_str()).and_then(|b| prim_changes(b, p, axes)) {
+        match was
+            .get(p.path.as_str())
+            .and_then(|b| prim_changes(b, p, axes, &mut stages))
+        {
             Some(e) => edits.extend(e),
             None => return structure(),
         }
@@ -817,7 +822,44 @@ fn shared<T>(a: &Option<Arc<T>>, b: &Option<Arc<T>>) -> bool {
 }
 
 /// `p`'s edits since `b`; `None` for a change of structure.
-fn prim_changes(b: &Prim, p: &Prim, axes: Mat4) -> Option<Vec<Edit>> {
+/// Two stage trees the same: shared, else equal in what a load reads
+/// (SetAttribute and Edit Primitive make a new tree each cook, equal when
+/// their values are: moving a light above them reloaded the whole scene).
+fn same_stage(
+    a: &Option<Arc<crate::usd_scene::StageTree>>,
+    b: &Option<Arc<crate::usd_scene::StageTree>>,
+    known: &mut HashMap<(usize, usize), bool>,
+) -> bool {
+    let (a, b) = match (a, b) {
+        (Some(a), Some(b)) => (a, b),
+        (None, None) => return true,
+        _ => return false,
+    };
+    if Arc::ptr_eq(a, b) {
+        return true;
+    }
+    *known
+        .entry((Arc::as_ptr(a) as usize, Arc::as_ptr(b) as usize))
+        .or_insert_with(|| {
+            a.source == b.source
+                && a.root == b.root
+                && a.up_axis == b.up_axis
+                && a.meters_per_unit == b.meters_per_unit
+                && a.time_codes_per_second == b.time_codes_per_second
+                && a.opinions == b.opinions
+                && a.arc == b.arc
+                && a.render_settings == b.render_settings
+                && a.moves == b.moves
+                && a.made == b.made
+                && a.convert == b.convert
+                && a.variants == b.variants
+                && a.mask == b.mask
+                && a.nodes.len() == b.nodes.len()
+                && a.nodes.iter().zip(&b.nodes).all(|(x, y)| x.path == y.path)
+        })
+}
+
+fn prim_changes(b: &Prim, p: &Prim, axes: Mat4, stages: &mut HashMap<(usize, usize), bool>) -> Option<Vec<Edit>> {
     let mut out = vec![];
     let mut edit = |change| {
         out.push(Edit {
@@ -828,7 +870,7 @@ fn prim_changes(b: &Prim, p: &Prim, axes: Mat4) -> Option<Vec<Edit>> {
     // What only a load changes.
     if b.purpose != p.purpose
         || b.material != p.material
-        || !shared(&b.stage, &p.stage)
+        || !same_stage(&b.stage, &p.stage, stages)
         || !same(&b.instancing, &p.instancing)
         || !shared(&b.instanced_by, &p.instanced_by)
         || b.above != p.above
@@ -1572,5 +1614,23 @@ mod tests {
                 change: Change::Attributes(vec![("inputs:intensity".into(), Value::Float(4.0))]),
             }]
         );
+    }
+
+    /// A stage's prims beside a light moved above SetAttribute: their stage
+    /// tree is made anew each cook, equal: only the light's move (it was a
+    /// load of the whole scene).
+    #[test]
+    fn an_equal_stage_tree_made_anew_is_no_load() {
+        let tree = Arc::new(crate::usd_scene::StageTree::default());
+        let mut file_prim = light("/file/lamp", 1.0);
+        file_prim.stage = Some(tree.clone());
+        let before = vec![file_prim.clone(), light("/lights/key", 1.0)];
+        let mut again = file_prim;
+        again.stage = Some(Arc::new((*tree).clone()));
+        let mut moved = light("/lights/key", 1.0);
+        moved.place = Placement::One(Mat4::from_translation(glam::Vec3::X));
+        let edits = changes(&before, &[again, moved], Mat4::IDENTITY);
+        assert_eq!(edits.len(), 1, "{edits:?}");
+        assert!(matches!(edits[0].change, Change::Transform(_)), "{edits:?}");
     }
 }

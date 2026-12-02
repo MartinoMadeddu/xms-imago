@@ -32,6 +32,13 @@ version's heading when you tag it.
 - The build scripts start Imago after the build (`--no-run` not to;
   `--run` is still taken).
 
+### Fixed
+
+- IPR (Rray and Arnold): a light moved or changed from its operator, with
+  a SetAttribute or Edit Primitive on a file below it, reloaded the whole
+  scene: their stage tree is made anew each cook. Equal trees are now the
+  same: only the light's edit goes.
+
 ## [0.5.10] - 2026-12-01
 
 ### Changed
