@@ -821,6 +821,11 @@ fn shared<T>(a: &Option<Arc<T>>, b: &Option<Arc<T>>) -> bool {
     }
 }
 
+/// Nothing in it: no vertices, faces, points or primvars.
+fn no_mesh(m: &crate::types::MeshData) -> bool {
+    m.vertices.is_empty() && m.indices.is_empty() && m.points.is_empty() && m.primvars.is_empty()
+}
+
 /// `p`'s edits since `b`; `None` for a change of structure.
 /// Two stage trees the same: shared, else equal in what a load reads
 /// (SetAttribute and Edit Primitive make a new tree each cook, equal when
@@ -900,7 +905,10 @@ fn prim_changes(b: &Prim, p: &Prim, axes: Mat4, stages: &mut HashMap<(usize, usi
         for c in geometry_changes(before, p.geo.as_deref()?)? {
             edit(c);
         }
-    } else if !bare && p.geo.is_none() && !Arc::ptr_eq(&b.mesh, &p.mesh) {
+    } else if !bare && p.geo.is_none() && !Arc::ptr_eq(&b.mesh, &p.mesh) && !(no_mesh(&b.mesh) && no_mesh(&p.mesh)) {
+        // A mesh made anew; an empty one is no change (the Xform or Scope
+        // an operator makes each cook: Collection's holder, a group, a
+        // location's parents; it reloaded the whole scene)
         return None;
     }
     if !Arc::ptr_eq(&b.props, &p.props) && b.props != p.props {
@@ -1632,5 +1640,17 @@ mod tests {
         let edits = changes(&before, &[again, moved], Mat4::IDENTITY);
         assert_eq!(edits.len(), 1, "{edits:?}");
         assert!(matches!(edits[0].change, Change::Transform(_)), "{edits:?}");
+    }
+
+    /// The Scope an operator makes again each cook (Collection's holder):
+    /// its empty mesh new, no load.
+    #[test]
+    fn an_empty_prim_made_anew_is_no_load() {
+        let mut holder = light("/collections", 1.0);
+        holder.light = None;
+        let before = vec![holder.clone()];
+        let mut again = holder;
+        again.mesh = Arc::new(crate::types::MeshData::default());
+        assert!(changes(&before, &[again], Mat4::IDENTITY).is_empty());
     }
 }

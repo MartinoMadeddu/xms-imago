@@ -38,6 +38,9 @@ version's heading when you tag it.
   a SetAttribute or Edit Primitive on a file below it, reloaded the whole
   scene: their stage tree is made anew each cook. Equal trees are now the
   same: only the light's edit goes.
+- IPR: an empty Xform or Scope an operator makes again each cook (the
+  Collection operator's holder, a group, a location's parents) no longer
+  reloads the whole scene on every upstream change.
 
 ## [0.5.10] - 2026-12-01
 
