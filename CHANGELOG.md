@@ -8,6 +8,14 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Light tool: with one light selected, square buttons at the Viewer's left
+  place it by a click on a surface: Specular (its highlight there), Diffuse
+  (along the normal), Aim (turned to it). A drag slides the point; Shift
+  and a drag sets the distance. Into the light's operator, or a file's
+  light into the Interactive Edit Session.
+
 ### Changed
 
 - An operator dragged into the Viewer goes after the one shown (the view

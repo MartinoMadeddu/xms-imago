@@ -1032,3 +1032,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: Release 0.5.11. (Martino)
 - 02/12/2026: An operator dragged into the Viewer goes after the one shown; one with no input (light, camera, Cube) is merged with it by a new Merge, shown (NodeGraphState::add_after_shown). (Martino)
 - 02/12/2026: Light operator: optional input, in line (input merged with the light, as Merge Primitives). (Martino)
+- 02/12/2026: Light tool in the Viewer (viewer/light_tool.rs): Specular, Diffuse, Aim placement by a click on a surface (pick::surface_at). (Martino)

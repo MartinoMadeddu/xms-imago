@@ -356,6 +356,23 @@ scene and over a render (Arnold or Rray), so they can be seen and picked
 without leaving the render. On to start with; off, the lights are neither drawn
 nor picked.
 
+### Light tool
+
+With one light selected, a column of square buttons under the light bulb
+places it by a click on a surface, as Solaris' light placement does:
+
+- **Specular**: the light's highlight on the point clicked (the light on the
+  view ray reflected about the surface).
+- **Diffuse**: the light along the surface's normal, lighting the point the
+  most.
+- **Aim**: the light where it is, turned to the point.
+
+The light keeps its distance to the point. A drag slides the point over the
+surface; Shift and a drag up or down moves the light nearer or further.
+Clicked again, a button is off; Q, W, E or R too. A light an operator made is
+moved in that operator (its Translate and Rotate), a file's in the
+Interactive Edit Session.
+
 ### Display Attribute
 
 **A**, at the Viewer's top left under its bar, draws attributes over the prims,

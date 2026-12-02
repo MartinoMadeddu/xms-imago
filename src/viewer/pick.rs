@@ -220,6 +220,47 @@ pub fn prim_at_drawn(
     best.map(|(_, p, copy)| copy_path(p, copy_points(p).as_deref(), copy))
 }
 
+/// The nearest surface under `pixel`: the point hit, and the surface's normal
+/// there, facing the camera. Meshes only, by their triangles.
+pub(super) fn surface_at(view: &PickView, pixel: Vec2, prims: &[Prim]) -> Option<(Vec3, Vec3)> {
+    let (o, d) = view.ray(pixel);
+    let d = d.normalize_or_zero();
+    let mut best: Option<(f32, Vec3, Vec3)> = None;
+    for p in prims.iter().filter(|p| !p.mesh.indices.is_empty()) {
+        let Some(local) = bounds::local_bounds(&p.mesh) else {
+            continue;
+        };
+        let v = |i: u32| Vec3::from_array(p.mesh.vertices[i as usize]);
+        for m in matrices(p) {
+            if ray_box(o, d, bounds::moved_bounds(local, m)).is_none() {
+                continue;
+            }
+            let inv = m.inverse();
+            let (lo, ld) = (inv.transform_point3(o), inv.transform_vector3(d));
+            for tri in p.mesh.indices.chunks_exact(3) {
+                let (a, b, c) = (v(tri[0]), v(tri[1]), v(tri[2]));
+                let Some(t) = ray_triangle(lo, ld, a, b, c) else {
+                    continue;
+                };
+                let at = m.transform_point3(lo + ld * t);
+                let dist = (at - o).dot(d);
+                if dist <= 0.0 || best.is_some_and(|b| dist >= b.0) {
+                    continue;
+                }
+                let mut n = inv
+                    .transpose()
+                    .transform_vector3((b - a).cross(c - a))
+                    .normalize_or_zero();
+                if n.dot(d) > 0.0 {
+                    n = -n;
+                }
+                best = Some((dist, at, n));
+            }
+        }
+    }
+    best.map(|(_, p, n)| (p, n))
+}
+
 /// Where `p`'s copies are: its placements, or where it is.
 fn matrices(p: &Prim) -> &[Mat4] {
     if p.place.is_placed() {

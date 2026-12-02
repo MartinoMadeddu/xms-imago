@@ -15,6 +15,7 @@ mod edit;
 pub mod gizmo;
 pub(crate) mod gpu;
 pub mod info;
+pub mod light_tool;
 pub mod menu;
 pub mod movie;
 mod occlusion;
@@ -138,6 +139,8 @@ pub struct Viewer {
     frame_request: Option<bool>,
     /// Painting with a Paint operator selected.
     paint: paint::State,
+    /// The Light tool, with one light selected.
+    light: light_tool::State,
     /// Where the left button went down over the Viewer, for a click that picks
     /// a primitive (a drag is not a click).
     press: Option<egui::Pos2>,
@@ -382,6 +385,9 @@ impl Viewer {
             // A Paint operator selected: the left button is the brush's.
             let brushing = self.paint(ui.ctx(), rect, &view, &mut input, free, &mut overlay);
             let free = free && !brushing;
+            // A light placed by a click: the left button is the Light tool's.
+            let placing = self.light_tool(ui.ctx(), rect, &view, &mut input, free);
+            let free = free && !placing;
             // The middle button is the camera's in some styles (Blender's),
             // and with the navigation keys in all.
             let middle_free = over
@@ -509,6 +515,8 @@ impl Viewer {
         let under_attributes = self.lights_button(ui.ctx(), rect, under_attributes);
         // The brush's tools under it, while a Paint operator is selected.
         paint::toolbar(ui.ctx(), rect, self.slot, under_attributes, input.graph);
+        // The Light tool's, while one light is selected.
+        light_tool::toolbar(ui.ctx(), rect, self.slot, under_attributes, self.light.on);
         // How the render goes (or why it stopped), else what the triangle
         // budget drew as boxes, at the bottom left, over the snapshots bar.
         let note = self
