@@ -3,7 +3,7 @@
 //! as under Bevy (`modelling::pick_system`, `overlay_system`), on egui's input
 //! and the Viewer's own lines.
 //!
-//! Click replaces the selection, Ctrl adds, Shift removes; dragging draws a
+//! Click replaces the selection, Shift adds, Ctrl removes; dragging draws a
 //! box. Alt (or whatever the navigation style takes the left button with) is
 //! left to the camera. Q, W, E, R switch between select, move, rotate and
 //! scale; dragging a manipulator handle writes a Transform operation. Delete
@@ -314,9 +314,9 @@ pub fn run(
                         .collect()
                 };
                 let picked = poly::widen_pick(&stage.mesh, level, picked);
-                let mode = if ctrl {
+                let mode = if shift {
                     PickMode::Add
-                } else if shift {
+                } else if ctrl {
                     PickMode::Remove
                 } else {
                     PickMode::Replace

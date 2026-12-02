@@ -1,7 +1,7 @@
 //! Clicking a primitive in the Viewer selects it, as clicking an object in any
 //! 3D program does. The selection is the Scene Explorer's: the same rows light
-//! up there, the Primitive Inspector shows the prim, and Ctrl adds or takes
-//! away as a click on a row does. The selected primitives are outlined by their
+//! up there, the Primitive Inspector shows the prim. Shift adds, Ctrl takes
+//! away. The selected primitives are outlined by their
 //! bounds, so what is chosen can be seen.
 //!
 //! The pick is a ray through the pixel against the primitives at the view flag:

@@ -332,10 +332,10 @@ the scene on the GPU again, so a second one costs that memory twice.
   (4 million at most). Both are off whenever Imago starts.
 - **🎥** at the top lists the scene's cameras to look through; navigating
   leaves the camera where it is.
-- **Click** a primitive to select it (Shift+click adds, Ctrl+click adds or
-  takes away). One an operator made (a light, a camera, a shape) selects that
+- **Click** a primitive to select it (Shift+click adds, Ctrl+click takes
+  away, as Houdini, Maya and XSI). One an operator made (a light, a camera, a shape) selects that
   operator in the Node Graph too. **Drag a box** to
-  select every primitive it touches, behind others too (Ctrl adds, Shift
+  select every primitive it touches, behind others too (Shift adds, Ctrl
   takes away). Curves and points are picked by their lines, the pointer near
   one, as lights and cameras are. F frames the selection,
   A everything (F frames the prims selected, and those below them). A

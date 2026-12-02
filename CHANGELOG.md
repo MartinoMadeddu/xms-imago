@@ -18,8 +18,9 @@ version's heading when you tag it.
 
 ### Changed
 
-- Viewer: Shift+click adds a prim to the selection (Ctrl+click still adds
-  or takes away). A prim an operator made (a light, a camera, a shape)
+- Viewer and Edit Poly: Shift adds to the selection, Ctrl takes away, a
+  click and a box alike, as Houdini, Maya and XSI (were Ctrl adds, Shift
+  takes away). A prim an operator made (a light, a camera, a shape)
   selected in the Viewer selects that operator in the Node Graph too.
 - Light tool: a click on a light or a camera nearer than any surface
   selects it, the tool still on.

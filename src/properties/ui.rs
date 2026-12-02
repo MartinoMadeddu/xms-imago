@@ -3206,7 +3206,7 @@ fn selection_rows(f: &mut Rows, sel: &mut PolySelection, mesh: Option<&PolyMesh>
     };
     if f.choice(
         "Source",
-        Some("Picked: click or drag a box in the Viewer, Ctrl adds, Shift removes"),
+        Some("Picked: click or drag a box in the Viewer, Shift adds, Ctrl removes"),
         &mut src,
         &[
             (Src::Picked, "Picked"),

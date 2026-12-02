@@ -23,7 +23,7 @@ Sources:
 | By normal | Polygons facing within an angle of a direction |
 | In box | Components inside an axis-aligned box |
 
-In the Viewer: click replaces the selection, Ctrl adds, Shift removes, dragging
+In the Viewer: click replaces the selection, Shift adds, Ctrl removes, dragging
 draws a box. Only the side facing the camera can be picked.
 
 Modifiers: Grow, Shrink, Invert, Clear. At Edge level, Loop and Ring extend the

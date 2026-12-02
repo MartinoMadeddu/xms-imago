@@ -598,9 +598,9 @@ impl Viewer {
         }
     }
 
-    /// A click on a primitive selects it in the Scene Explorer (Ctrl adds or
-    /// takes away, a click on nothing clears); a box dragged selects what it
-    /// touches (Ctrl adds, Shift takes away). The selected primitives are
+    /// A click on a primitive selects it in the Scene Explorer (Shift adds,
+    /// Ctrl takes away, a click on nothing clears); a box dragged selects what
+    /// it touches (the same). The selected primitives are
     /// outlined by their bounds. Not while an Edit Poly node is selected, whose
     /// clicks and boxes pick components, nor on a handle.
     /// The square button under the Attributes one: the lights drawn, in the
@@ -704,20 +704,21 @@ impl Viewer {
                             .filter(|p| seen.insert(p.clone()))
                             .collect();
                     }
-                    input.hierarchy.select_boxed(paths, ctrl, shift);
+                    input.hierarchy.select_boxed(paths, shift, ctrl);
                     select_makers(input);
                     ctx.request_repaint();
                 } else if free {
                     match pick::prim_at_drawn(view, Vec2::new(end.x, end.y) - origin, &prims, &self.scene.standins) {
                         Some(path) => {
                             let path = input.hierarchy.pick.picked(&path, &prims);
-                            // Shift adds, Ctrl adds or takes away.
-                            if shift && !ctrl {
-                                if !input.hierarchy.selected_paths().contains(&path) {
+                            // Shift adds, Ctrl takes away (as Houdini, Maya, XSI).
+                            let has = input.hierarchy.selected_paths().contains(&path);
+                            if shift || ctrl {
+                                if has == ctrl {
                                     input.hierarchy.click(&path, true, false, &[]);
                                 }
                             } else {
-                                input.hierarchy.click(&path, ctrl, false, &[]);
+                                input.hierarchy.click(&path, false, false, &[]);
                             }
                         }
                         None => {

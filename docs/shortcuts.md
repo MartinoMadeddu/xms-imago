@@ -41,8 +41,9 @@ zooms.
 | E | Rotate tool |
 | R | Scale tool |
 | Click | Select a prim |
-| Ctrl+click | Add a prim to the selection |
-| Drag a box | Select every prim it touches, behind others too; Ctrl adds, Shift takes away |
+| Shift+click | Add a prim to the selection |
+| Ctrl+click | Take a prim from the selection |
+| Drag a box | Select every prim it touches, behind others too; Shift adds, Ctrl takes away |
 | Middle-button drag, with Move, Rotate or Scale | Moves by the handle last dragged, anywhere in the Viewer (not in the Blender style, whose middle button is the camera's) |
 | Shift+Enter | An Edit Primitive on the selected prims |
 | Right-click, without dragging | The Viewer's menu. See [Menus](menus.md#the-viewers-menus) |
@@ -55,8 +56,8 @@ nothing while a navigation key (Ctrl, Alt, Cmd, Space or S) is held.
 | Key or mouse | Does |
 |---|---|
 | Click | Replaces the selection |
-| Ctrl+click | Adds to it |
-| Shift+click | Takes away from it |
+| Shift+click | Adds to it |
+| Ctrl+click | Takes away from it |
 | Q, W, E, R | Select, Move, Rotate, Scale |
 | Delete | Adds a Delete operation on the selection: it and the polygons that use it go |
 
