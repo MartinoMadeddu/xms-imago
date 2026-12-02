@@ -94,8 +94,9 @@ Timeline, History and Image Viewer.
   - **Main Parameters**: the few values of the selected prims' type most
     often changed, the first one's shown: a light's Intensity, Exposure,
     Colour and Normalize; a camera's Focal Length, f-Stop and Focus
-    Distance. A change sets it on every selected prim of that type, into
-    the Interactive Edit Session. Other types show none.
+    Distance. A change sets it on every selected prim of that type: on
+    the Light or Camera operator that made it, as a move does; a file's
+    prims into the Interactive Edit Session. Other types show none.
   - **Edit**: Edit Selected (an Edit Primitive naming them, as Enter in the
     Scene Explorer, or Shift+Enter over the Viewer), Hide, Show and
     Deactivate (into the Interactive Edit Session).

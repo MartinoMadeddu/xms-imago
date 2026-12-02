@@ -576,7 +576,7 @@ fn main_parameters(
         }
     };
     let mut set: Vec<(&'static str, serde_json::Value)> = vec![];
-    let hint = format!("The {} values most often changed, of {}: a change goes into the Interactive Edit Session, for every selected {}", title.to_lowercase(), same.first().cloned().unwrap_or_default(), title.to_lowercase());
+    let hint = format!("The {} values most often changed, of {}: a change goes to the operator that made each selected {} (a file's: into the Interactive Edit Session)", title.to_lowercase(), same.first().cloned().unwrap_or_default(), title.to_lowercase());
     group(ui, "Main Parameters", Some(&hint), |f| {
         for row in rows {
             match *row {
@@ -612,10 +612,73 @@ fn main_parameters(
         }
     });
     if !set.is_empty() {
-        let values: Vec<(String, &str, serde_json::Value)> = same
+        // A light or camera an operator here made: set on that operator (as a
+        // move is). The rest (a file's): the Interactive Edit Session.
+        let ids = crate::viewer::gizmo::sources(graph, subnets, &same);
+        let mut rest = vec![];
+        for (k, path) in same.iter().enumerate() {
+            match ids.get(k).copied().flatten() {
+                Some(id) if set_on_operator(graph, id, &set) => {}
+                _ => rest.push(path.clone()),
+            }
+        }
+        let values: Vec<(String, &str, serde_json::Value)> = rest
             .iter()
             .flat_map(|p| set.iter().map(move |(n, v)| (p.clone(), *n, v.clone())))
             .collect();
-        graph.record_edits("Set", &values);
+        if !values.is_empty() {
+            graph.record_edits("Set", &values);
+        }
     }
+}
+
+/// Main Parameters' `set` on the Light or Camera operator `id`; false if it
+/// is neither (then the session takes them).
+fn set_on_operator(
+    graph: &mut NodeGraphState,
+    id: crate::types::NodeId,
+    set: &[(&'static str, serde_json::Value)],
+) -> bool {
+    use crate::core::properties::Value;
+    use crate::types::NodeType;
+    let ours = graph
+        .nodes
+        .iter()
+        .find(|n| n.id == id)
+        .is_some_and(|n| matches!(n.node_type, NodeType::Light { .. } | NodeType::Camera { .. }));
+    if !ours {
+        return false;
+    }
+    let f = |v: &serde_json::Value| v.as_f64().map(|x| x as f32);
+    let rgb = |v: &serde_json::Value| -> Option<[f32; 3]> {
+        let a = v.as_array()?;
+        Some([f(a.first()?)?, f(a.get(1)?)?, f(a.get(2)?)?])
+    };
+    graph.edit_animated(id, |node_type| match node_type {
+        NodeType::Light { light, .. } => {
+            for (name, v) in set {
+                let value = match *name {
+                    "inputs:color" => rgb(v).map(Value::Color3f),
+                    "inputs:normalize" => v.as_bool().map(Value::Bool),
+                    _ => f(v).map(Value::Float),
+                };
+                if let Some(value) = value {
+                    light.values.insert(name.to_string(), value);
+                }
+            }
+        }
+        NodeType::Camera { camera, .. } => {
+            for (name, v) in set {
+                let Some(x) = f(v) else { continue };
+                match *name {
+                    "focalLength" => camera.focal_length = x,
+                    "fStop" => camera.f_stop = x,
+                    "focusDistance" => camera.focus_distance = x,
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    });
+    true
 }

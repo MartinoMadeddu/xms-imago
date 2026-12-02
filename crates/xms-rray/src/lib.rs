@@ -202,14 +202,17 @@ impl Rray {
         };
         let underlay = self.under.as_ref().map(|(uw, uh, px)| (*uw, *uh, px.as_slice()));
         let raw = settings.mode != render::RenderMode::Shaded;
-        let image = Arc::new(ProgressImage::new(
-            width,
-            height,
-            bucket,
-            if stage == Stage::Final { underlay } else { None },
-            self.pool.current_num_threads(),
-            raw,
-        ));
+        let image = Arc::new(
+            ProgressImage::new(
+                width,
+                height,
+                bucket,
+                if stage == Stage::Final { underlay } else { None },
+                self.pool.current_num_threads(),
+                raw,
+            )
+            .ordered(settings.bucket_order),
+        );
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         self.progress.store(0, Ordering::Relaxed);
         let job = RenderJob {
@@ -254,9 +257,11 @@ impl Rray {
     }
 
     /// The image shown now, to go under the next render.
+    /// Only once a pass has covered the frame: a pass cut short is a patchwork
+    /// of new buckets over older ones, which would pile up under the next.
     fn keep_shown(&mut self) {
         if let Some(r) = &self.running {
-            if r.stage == Stage::Final {
+            if r.stage == Stage::Final && self.progress.load(Ordering::Relaxed) >= 1 {
                 if let Ok(px) = r.image.linear.lock() {
                     self.under = Some((r.image.width, r.image.height, px.clone()));
                 }

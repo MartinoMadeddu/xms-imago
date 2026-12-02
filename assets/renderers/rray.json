@@ -25,6 +25,8 @@
       "group": "Sampling", "label": "Transmissive Shadows", "help": "Glass and thin surfaces let light through their shadows." },
     { "name": "rray:progressive", "type": "bool", "default": true,
       "group": "Sampling", "label": "Progressive", "help": "Interactive renders (the Viewer, IPR) in passes of more samples, 1, 2, 4, … each in big buckets from the centre. Off: buckets at full samples." },
+    { "name": "rray:bucketOrder", "type": "token", "default": "random", "choices": ["random", "spiral"],
+      "group": "Sampling", "label": "Bucket Order", "help": "The order buckets render in: random (a pass cut short by a change is spread over the frame) or a spiral from the centre." },
     { "name": "rray:defaultLight", "type": "bool", "default": true,
       "group": "Lighting", "label": "Default Light", "help": "A sun and sky light a scene with no lights. Any light turns them off. Off: never, black without lights." },
     { "name": "rray:motionBlur", "type": "bool", "default": true,

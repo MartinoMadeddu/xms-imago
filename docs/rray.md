@@ -264,8 +264,10 @@ standalone renderer. In order:
 2. **Progressive sampling.** Done, as Arnold's IPR: no fast preview; a quick
    pass with the full integrator at 1 sample, smaller while slow (half to a
    sixteenth), skipped once the full size is quick enough; then passes of 1,
-   2, 4, … samples, each in 64-pixel spiral buckets from the centre over the
-   last image (moving, the centre updates first, nothing goes black). The
+   2, 4, … samples, each in 64-pixel buckets over the last image whose first
+   pass finished (nothing goes black), in random order (**Bucket Order**,
+   `rray:bucketOrder`; or a spiral from the centre), so a pass cut short
+   by a change is spread over the frame. The
    **Progressive** setting (`rray:progressive`, on) turns it off: buckets at
    full samples. Renders that are not interactive keep buckets. **Restart
    IPR** in the Viewer's renderer menu renders again from the start.

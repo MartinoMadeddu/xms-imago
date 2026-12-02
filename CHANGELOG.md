@@ -34,6 +34,14 @@ version's heading when you tag it.
 
 ### Fixed
 
+- Selection Tool: Main Parameters of a light or camera an operator made
+  go on that operator (as a move does), not into an Interactive Edit
+  Session. A file's prims still go into the session.
+- Rray IPR: a pass cut short no longer goes under the next one, so old
+  buckets don't pile up while orbiting. Buckets render in random order
+  (Bucket Order, `rray:bucketOrder`; spiral still there). Needs Rray
+  0.3.13.
+
 - IPR (Rray and Arnold): a light moved or changed from its operator, with
   a SetAttribute or Edit Primitive on a file below it, reloaded the whole
   scene: their stage tree is made anew each cook. Equal trees are now the
