@@ -44,8 +44,9 @@ pub struct State {
     /// One light selected: the buttons show.
     pub on: bool,
     pub drag: Option<Drag>,
-    /// A press on a light or a camera (nearer than any surface): the click
-    /// is left to selection, until the button is let go.
+    /// A press on a light or a camera (nearer than any surface) or on
+    /// nothing: left to selection (a click or a box), until the button is let
+    /// go.
     pub giving: bool,
 }
 
@@ -180,13 +181,20 @@ impl Viewer {
             .filter(|p| p.light.is_none() && p.camera.is_none())
             .collect();
         if pressed && free {
-            if let Some((p, _)) = pick::surface_at(view, pixel, &surfaces) {
-                self.light.drag = Some(Drag {
-                    path: path.clone(),
-                    distance: (light_at - p).length().max(1e-3),
-                    from: light_at,
-                    last_y: pixel.y,
-                });
+            match pick::surface_at(view, pixel, &surfaces) {
+                Some((p, _)) => {
+                    self.light.drag = Some(Drag {
+                        path: path.clone(),
+                        distance: (light_at - p).length().max(1e-3),
+                        from: light_at,
+                        last_y: pixel.y,
+                    })
+                }
+                // On nothing: a click or a box selects, as with the handles.
+                None => {
+                    self.light.giving = true;
+                    return false;
+                }
             }
         }
         let Some(drag) = self.light.drag.as_mut().filter(|d| d.path == path) else {

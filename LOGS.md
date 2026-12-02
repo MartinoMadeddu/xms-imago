@@ -1034,3 +1034,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: Light operator: optional input, in line (input merged with the light, as Merge Primitives). (Martino)
 - 02/12/2026: Light tool in the Viewer (viewer/light_tool.rs): Specular, Diffuse, Aim placement by a click on a surface (pick::surface_at). (Martino)
 - 02/12/2026: Viewer and Edit Poly: Shift adds, Ctrl takes away (click and box); prims an operator made select it in the Node Graph (select_makers); Light tool leaves clicks on lights and cameras to selection. (Martino)
+- 02/12/2026: Light tool: a press on nothing gives way to selection, so a box selects. (Martino)

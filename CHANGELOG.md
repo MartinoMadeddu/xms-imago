@@ -22,8 +22,8 @@ version's heading when you tag it.
   click and a box alike, as Houdini, Maya and XSI (were Ctrl adds, Shift
   takes away). A prim an operator made (a light, a camera, a shape)
   selected in the Viewer selects that operator in the Node Graph too.
-- Light tool: a click on a light or a camera nearer than any surface
-  selects it, the tool still on.
+- Light tool: a press on a light or a camera nearer than any surface, or
+  on nothing, selects as usual (a click or a box), the tool still on.
 - An operator dragged into the Viewer goes after the one shown (the view
   flag's), not the selected one, in line. One with no input (a camera, a
   Cube) is merged with it by a new Merge, which is shown: it is in the

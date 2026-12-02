@@ -371,8 +371,9 @@ places it by a click on a surface, as Solaris' light placement does:
 
 The light keeps its distance to the point. A drag slides the point over the
 surface; Shift and a drag up or down moves the light nearer or further.
-Clicked again, a button is off; Q, W, E or R too. A light or a camera
-nearer than any surface is selected by a click as usual. A light an operator made is
+Clicked again, a button is off; Q, W, E or R too. A press on a light or a
+camera nearer than any surface, or on nothing, selects as usual: a click or
+a box. A light an operator made is
 moved in that operator (its Translate and Rotate), a file's in the
 Interactive Edit Session.
 
