@@ -785,11 +785,23 @@ pub enum NodeType {
     RangeOfMotion {
         settings: crate::core::rig::rom::RomSettings,
     },
-    /// The Base's topology fitted onto the Scan, R3DS Wrap's way, its
-    /// landmarks found (`core::wrap`).
+    /// The Base's topology fitted onto the Scan, R3DS Wrap's way, through
+    /// the landmarks wired in (`core::wrap`).
     Wrap {
         #[serde(default)]
         settings: crate::core::wrap::WrapSettings,
+    },
+    /// Pairs of points, a point of the Base and its place on the Scan: found
+    /// by shape, set or corrected in the Viewer, the two drawn side by side
+    /// (`core::wrap`).
+    WrapLandmarks {
+        #[serde(default)]
+        settings: crate::core::wrap::LandmarkSettings,
+    },
+    /// The Scan moved, turned and scaled onto the Base by the landmarks.
+    AlignScan {
+        #[serde(default)]
+        settings: crate::core::wrap::AlignSettings,
     },
     /// The geometry skinned at the playhead, smoothed, its detail kept.
     DeltaMush {
@@ -1383,6 +1395,8 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::RangeOfMotion { .. } => crate::icons::PERSON_SIMPLE_TAI_CHI,
         NodeType::DeltaMush { .. } => crate::icons::DROP,
         NodeType::Wrap { .. } => crate::icons::TARGET,
+        NodeType::WrapLandmarks { .. } => crate::icons::MAP_PIN,
+        NodeType::AlignScan { .. } => crate::icons::ARROWS_OUT,
         NodeType::BakeWeights { .. } => crate::icons::FIRE,
         NodeType::RigidBind { .. } => crate::icons::NUT,
         NodeType::RigidSkin => crate::icons::CAR_SIMPLE,
@@ -1506,6 +1520,8 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::RangeOfMotion { .. } => "Range of Motion",
         NodeType::DeltaMush { .. } => "Delta Mush",
         NodeType::Wrap { .. } => "Wrap",
+        NodeType::WrapLandmarks { .. } => "Wrap Landmarks",
+        NodeType::AlignScan { .. } => "Align Scan",
         NodeType::BakeWeights { .. } => "Bake Weights",
         NodeType::RigidBind { .. } => "Rigid Bind",
         NodeType::RigidSkin => "Rigid Skin",

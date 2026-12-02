@@ -595,7 +595,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
     };
     // What reaches a rig operator, and what it gives.
     let rig_in = super::rig::rig_in(graph, sel_id);
-    // Which of a Wrap node's inputs are wired.
+    // What reaches a Wrap, Wrap Landmarks or Align Scan node.
     let wrap_in = super::wrap::wrap_in(graph, sel_id);
     // What reaches a Body Collide node: its clip and its collider.
     let collide_in = match graph.nodes.iter().find(|n| n.id == sel_id).map(|n| &n.node_type) {
@@ -1683,7 +1683,9 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         }),
         NodeType::Characterize { picks } => characterize(ui, picks, &anim.input),
         NodeType::Ragdoll { settings, view, limits } => body_collide(ui, settings, view, limits, &collide_in),
-        NodeType::Wrap { settings } => super::wrap::panel(ui, settings, wrap_in),
+        NodeType::Wrap { settings } => super::wrap::panel(ui, settings, &wrap_in),
+        NodeType::WrapLandmarks { settings } => super::wrap::landmarks_panel(ui, settings, &wrap_in),
+        NodeType::AlignScan { settings } => super::wrap::align_panel(ui, settings, &wrap_in),
         t @ (NodeType::RigGuide { .. }
         | NodeType::BuildSkeleton { .. }
         | NodeType::HardBind

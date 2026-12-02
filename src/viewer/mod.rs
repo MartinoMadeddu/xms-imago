@@ -15,6 +15,7 @@ mod edit;
 pub mod gizmo;
 pub(crate) mod gpu;
 pub mod info;
+pub mod landmarks;
 pub mod light_tool;
 pub mod menu;
 pub mod movie;
@@ -141,6 +142,8 @@ pub struct Viewer {
     paint: paint::State,
     /// The Light tool, with one light selected.
     light: light_tool::State,
+    /// Wrap Landmarks' pairs being set (`landmarks`).
+    marks: landmarks::State,
     /// Where the left button went down over the Viewer, for a click that picks
     /// a primitive (a drag is not a click).
     press: Option<egui::Pos2>,
@@ -388,6 +391,9 @@ impl Viewer {
             // A light placed by a click: the left button is the Light tool's.
             let placing = self.light_tool(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !placing;
+            // A Wrap Landmarks node selected: the left button sets its pairs.
+            let marking = self.landmarks(ui.ctx(), rect, &view, &mut input, free);
+            let free = free && !marking;
             // The middle button is the camera's in some styles (Blender's),
             // and with the navigation keys in all.
             let middle_free = over
@@ -472,6 +478,7 @@ impl Viewer {
             gpu::ViewerPaint(frame),
         ));
         self.origin_label(ui, rect, view_proj);
+        self.draw_landmarks(ui, rect);
         let labels_note = attributes::draw_labels(
             ui,
             rect,

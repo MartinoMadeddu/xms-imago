@@ -1,23 +1,21 @@
-//! Wrap: a base mesh's topology fitted onto a scan, as R3DS Wrap does it, with
-//! the landmarks found rather than clicked.
+//! Wrap: a base mesh's topology fitted onto a scan, as R3DS Wrap does it, in
+//! three operators.
 //!
-//! 1. **Aligned.** The base is moved, turned and scaled onto the scan as a
-//!    whole: centres, sizes and principal axes matched (each way the axes can
-//!    point is tried, and the base's own orientation is kept when it fits
-//!    nearly as well), then refined by closest points (similarity ICP).
-//! 2. **Landmarks.** Points spread evenly over the base (farthest point
-//!    sampling, from the point farthest from its centre), each paired with the
-//!    nearest point of the scan. Any of them can be moved in the Viewer, or a
-//!    base point of one's own added: a moved landmark is where that base point
-//!    goes, whatever is nearest.
-//! 3. **Warped.** The base bent smoothly through every landmark (a radial
-//!    basis function, r, with an affine part), so moved landmarks carry the
-//!    surface around them.
-//! 4. **Fitted.** Passes of closest points on the scan, the pull smoothed over
-//!    the base's own surface: very smooth at first (Stiffness), less at each
-//!    pass, the last ones following the scan's detail (Detail). Points farther
-//!    than Reach from the scan, or facing away from it, are carried by their
-//!    neighbours; landmarks stay where they are.
+//! 1. **Wrap Landmarks.** Pairs of points: a point of the Base and the place
+//!    on the Scan it goes to. Found by shape (the Base aligned onto the Scan
+//!    as a whole for the search only, points spread evenly over it, each
+//!    paired with the nearest place on the Scan), set by hand in the Viewer,
+//!    or found and then corrected there.
+//! 2. **Align Scan.** The Scan moved, turned and scaled onto the Base by the
+//!    landmarks (a similarity, least squares): the Base stays where it is
+//!    and at its size.
+//! 3. **Wrap.** The Base bent through the landmarks (a radial basis
+//!    function, r, with an affine part), then passes of closest points on
+//!    the Scan, the pull smoothed over the Base's own surface: very smooth at
+//!    first (Stiffness), less at each pass, the last ones following the
+//!    scan's detail (Detail). Points farther than Reach from the scan, or
+//!    facing away from it, are carried by their neighbours; landmarks stay
+//!    where they are.
 //!
 //! Everything is in the world: the base where it is drawn, the scan likewise.
 //! The result has the base's topology, texture coordinates and every other
@@ -33,19 +31,9 @@ use xms_ice::spatial::{closest_on_triangle, Aabb, Bvh, KdPointTree};
 
 use crate::types::MeshData;
 
-/// A landmark moved in the Viewer: base point `vertex` goes to `at` on the
-/// scan (the world).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Moved {
-    pub vertex: u32,
-    pub at: [f32; 3],
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WrapSettings {
-    /// How many landmarks are found, spread over the base.
-    pub landmarks: u32,
     /// Fitting passes.
     pub iterations: u32,
     /// How smooth the first passes keep the base (0 to 1): 1, the base bends
@@ -56,32 +44,36 @@ pub struct WrapSettings {
     /// Base points farther than this from the scan are carried by their
     /// neighbours rather than pulled; 0: no limit. In the scene's units.
     pub reach: f32,
-    /// Landmarks moved by hand, by base point.
-    pub moved: Vec<Moved>,
-    /// The landmark the Viewer's handle is on, by base point.
-    pub selected: Option<u32>,
+    /// The Base moved, turned and scaled onto the Scan first, and landmarks
+    /// found when none come in: Wrap as it was before Wrap Landmarks and
+    /// Align Scan. On in graphs saved then, off for a new Wrap.
+    #[serde(default = "saved_before")]
+    pub align: bool,
+    /// With `align` and no landmarks coming in: how many are found.
+    pub landmarks: u32,
+}
+
+fn saved_before() -> bool {
+    true
 }
 
 impl Default for WrapSettings {
     fn default() -> Self {
         WrapSettings {
-            landmarks: 32,
             iterations: 12,
             stiffness: 0.8,
             detail: 0.9,
             reach: 0.0,
-            moved: vec![],
-            selected: None,
+            align: false,
+            landmarks: 32,
         }
     }
 }
 
 impl WrapSettings {
-    /// What the fit depends on: everything but which landmark is selected.
+    /// What the fit depends on.
     pub fn key(&self) -> String {
-        let mut s = self.clone();
-        s.selected = None;
-        serde_json::to_string(&s).unwrap_or_default()
+        serde_json::to_string(self).unwrap_or_default()
     }
 }
 
@@ -94,7 +86,7 @@ pub struct Landmark {
     pub from: Vec3,
     /// Where it goes on the scan.
     pub at: Vec3,
-    /// Moved by hand (or added): not found.
+    /// Came in (Wrap Landmarks), not found by Wrap itself.
     pub moved: bool,
     /// How far the fitted point ended from `at`.
     pub error: f32,
@@ -250,9 +242,36 @@ fn axes_of(cov: [[f64; 3]; 3]) -> (Mat3, f64) {
 /// The similarity (scale, rotation, translation) best taking `a` onto `b`,
 /// pairs in order: Umeyama's, the rotation by Horn's quaternion.
 fn similarity(a: &[Vec3], b: &[Vec3]) -> Mat4 {
+    best_fit(a, b, true)
+}
+
+/// The move, turn and (when `scaled`) uniform scale best taking `a` onto `b`,
+/// pairs in order, least squares. One pair: a move. Two: the move, the turn
+/// of one's span onto the other's and the ratio of their lengths.
+pub fn best_fit(a: &[Vec3], b: &[Vec3], scaled: bool) -> Mat4 {
     let n = a.len().min(b.len());
-    if n < 3 {
+    if n == 0 {
         return Mat4::IDENTITY;
+    }
+    if n < 3 {
+        let (ca, cb) = (
+            a[..n].iter().sum::<Vec3>() / n as f32,
+            b[..n].iter().sum::<Vec3>() / n as f32,
+        );
+        let (mut r, mut k) = (Quat::IDENTITY, 1.0);
+        if n == 2 {
+            let (da, db) = (a[1] - a[0], b[1] - b[0]);
+            if da.length() > 1e-12 && db.length() > 1e-12 {
+                r = Quat::from_rotation_arc(da.normalize(), db.normalize());
+                if scaled {
+                    k = db.length() / da.length();
+                }
+            }
+        }
+        return Mat4::from_translation(cb)
+            * Mat4::from_quat(r)
+            * Mat4::from_scale(Vec3::splat(k))
+            * Mat4::from_translation(-ca);
     }
     let (ca, _) = moments(&a[..n]);
     let (cb, _) = moments(&b[..n]);
@@ -284,7 +303,13 @@ fn similarity(a: &[Vec3], b: &[Vec3]) -> Mat4 {
     for k in 0..n {
         ry += (q * (a[k] - ca)).as_dvec3().dot((b[k] - cb).as_dvec3());
     }
-    let s = if aa > 0.0 { (ry / aa).max(1e-6) as f32 } else { 1.0 };
+    let s = if !scaled {
+        1.0
+    } else if aa > 0.0 {
+        (ry / aa).max(1e-6) as f32
+    } else {
+        1.0
+    };
     Mat4::from_translation(cb) * Mat4::from_quat(q) * Mat4::from_scale(Vec3::splat(s)) * Mat4::from_translation(-ca)
 }
 
@@ -670,7 +695,9 @@ fn smooth(d: &mut Vec<Vec3>, weight: &[f32], w: &Welded, pinned: &[Option<Vec3>]
 // ---------------------------------------------------------------- the wrap
 
 /// The base's topology fitted onto the scan. Both in the world.
-pub fn wrap(base: &MeshData, scan_mesh: &MeshData, s: &WrapSettings) -> Fit {
+/// The Base fitted onto the Scan, `pins` (a Base point, where it goes) kept:
+/// the landmarks.
+pub fn wrap(base: &MeshData, scan_mesh: &MeshData, pins: &[(u32, Vec3)], s: &WrapSettings) -> Fit {
     let w = weld(base);
     let original: Vec<Vec3> = w.first.iter().map(|&i| Vec3::from(base.vertices[i as usize])).collect();
     let scan = Scan::new(scan_mesh);
@@ -683,38 +710,39 @@ pub fn wrap(base: &MeshData, scan_mesh: &MeshData, s: &WrapSettings) -> Fit {
     }
     let scan_vertices: Vec<Vec3> = scan_mesh.vertices.iter().map(|v| Vec3::from(*v)).collect();
 
-    // 1. As a whole.
-    let m = align(&original, &scan, &scan_vertices);
+    // 1. As a whole, only as Wrap was before Align Scan.
+    let m = if s.align {
+        align(&original, &scan, &scan_vertices)
+    } else {
+        Mat4::IDENTITY
+    };
     let aligned: Vec<Vec3> = original.iter().map(|p| m.transform_point3(*p)).collect();
 
-    // 2. Landmarks: found, then the moved ones over them (by base point).
-    let moved_at: HashMap<u32, Vec3> = s
-        .moved
-        .iter()
-        .filter(|mv| (mv.vertex as usize) < w.of.len())
-        .map(|mv| (w.of[mv.vertex as usize], Vec3::from(mv.at)))
-        .collect();
-    let mut chosen: Vec<u32> = spread(&aligned, s.landmarks.min(512) as usize);
-    for &v in moved_at.keys() {
-        if !chosen.contains(&v) {
-            chosen.push(v);
+    // 2. Landmarks: those that came in (by welded point, the last of a
+    // point's kept); else, as before, found.
+    let mut pinned: Vec<(u32, Vec3)> = vec![];
+    for &(v, at) in pins {
+        if let Some(&k) = w.of.get(v as usize) {
+            pinned.retain(|p| p.0 != k);
+            pinned.push((k, at));
         }
     }
-    let mut landmarks: Vec<Landmark> = chosen
+    let came_in = !pinned.is_empty();
+    if !came_in && s.align {
+        for v in spread(&aligned, s.landmarks.min(512) as usize) {
+            if let Some((at, _)) = scan.closest(aligned[v as usize], 0.0) {
+                pinned.push((v, at));
+            }
+        }
+    }
+    let mut landmarks: Vec<Landmark> = pinned
         .iter()
-        .filter_map(|&v| {
-            let from = aligned[v as usize];
-            let (at, moved) = match moved_at.get(&v) {
-                Some(at) => (*at, true),
-                None => (scan.closest(from, 0.0)?.0, false),
-            };
-            Some(Landmark {
-                vertex: w.first[v as usize],
-                from,
-                at,
-                moved,
-                error: 0.0,
-            })
+        .map(|&(v, at)| Landmark {
+            vertex: w.first[v as usize],
+            from: aligned[v as usize],
+            at,
+            moved: came_in,
+            error: 0.0,
         })
         .collect();
 
@@ -844,11 +872,11 @@ fn mesh_hash(m: &MeshData) -> u64 {
 type Kept = Vec<((u64, u64, String), Arc<Fit>)>;
 static KEPT: Mutex<Kept> = Mutex::new(Vec::new());
 
-/// `wrap`, kept for the last few bases, scans and settings: the Viewer, the
-/// Parameters and the handles all ask for the same fit. The lock is never
-/// held while fitting (the fit runs on rayon).
-pub fn wrap_cached(base: &MeshData, scan: &MeshData, s: &WrapSettings) -> Arc<Fit> {
-    let key = (mesh_hash(base), mesh_hash(scan), s.key());
+/// `wrap`, kept for the last few bases, scans, landmarks and settings: the
+/// Viewer and the Parameters ask for the same fit. The lock is never held
+/// while fitting (the fit runs on rayon).
+pub fn wrap_cached(base: &MeshData, scan: &MeshData, pins: &[(u32, Vec3)], s: &WrapSettings) -> Arc<Fit> {
+    let key = (mesh_hash(base), mesh_hash(scan), format!("{}{pins:?}", s.key()));
     if let Some(f) = KEPT
         .lock()
         .ok()
@@ -856,7 +884,7 @@ pub fn wrap_cached(base: &MeshData, scan: &MeshData, s: &WrapSettings) -> Arc<Fi
     {
         return f;
     }
-    let fit = Arc::new(wrap(base, scan, s));
+    let fit = Arc::new(wrap(base, scan, pins, s));
     if let Ok(mut k) = KEPT.lock() {
         k.retain(|(kk, _)| *kk != key);
         if k.len() >= 4 {
@@ -868,15 +896,276 @@ pub fn wrap_cached(base: &MeshData, scan: &MeshData, s: &WrapSettings) -> Arc<Fi
 }
 
 /// The fit last made with these settings, whatever its meshes: what the
-/// Parameters and the Viewer's handle show for a Wrap node, as its cook left
-/// it.
+/// Parameters show for a Wrap node, as its cook left it.
 pub fn latest(s: &WrapSettings) -> Option<Arc<Fit>> {
     let key = s.key();
     let k = KEPT.lock().ok()?;
     k.iter()
         .rev()
-        .find(|((_, _, kk), _)| *kk == key)
+        .find(|((_, _, kk), _)| kk.starts_with(&key))
         .map(|(_, f)| f.clone())
+}
+
+// ---------------------------------------------------------------- landmarks
+
+/// A landmark: a point of the Base (`base`, its number in the mesh as it
+/// comes in) and the place on the Scan it goes to (`scan`, where the scan
+/// comes in).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pair {
+    pub base: u32,
+    pub scan: [f32; 3],
+    /// Placed or moved by hand, not found.
+    #[serde(default)]
+    pub by_hand: bool,
+}
+
+/// Wrap Landmarks' settings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LandmarkSettings {
+    /// While no pair is set: `count` pairs found by shape.
+    pub detect: bool,
+    pub count: u32,
+    /// The pairs, in order: a pair's number is its place, from 1. Empty with
+    /// `detect`: the pairs found. The first edit keeps those found here.
+    pub pairs: Vec<Pair>,
+    /// The pair selected, in the Viewer and the list, by its place.
+    pub selected: Option<usize>,
+}
+
+impl Default for LandmarkSettings {
+    fn default() -> Self {
+        LandmarkSettings {
+            detect: true,
+            count: 12,
+            pairs: vec![],
+            selected: None,
+        }
+    }
+}
+
+impl LandmarkSettings {
+    /// What the landmarks depend on: everything but the selection.
+    pub fn key(&self) -> String {
+        let mut s = self.clone();
+        s.selected = None;
+        serde_json::to_string(&s).unwrap_or_default()
+    }
+
+    /// The pairs to edit: those found kept first, when none were set.
+    pub fn editable(&mut self, found: &[Pair]) -> &mut Vec<Pair> {
+        if self.pairs.is_empty() && self.detect {
+            self.pairs = found.to_vec();
+        }
+        &mut self.pairs
+    }
+}
+
+/// `count` pairs found by shape: the Base aligned onto the Scan as a whole
+/// (for the search only), points spread evenly over it, each paired with the
+/// nearest place on the Scan.
+pub fn detect(base: &MeshData, scan_mesh: &MeshData, count: u32) -> Vec<Pair> {
+    let w = weld(base);
+    let original: Vec<Vec3> = w.first.iter().map(|&i| Vec3::from(base.vertices[i as usize])).collect();
+    let scan = Scan::new(scan_mesh);
+    if original.is_empty() || scan.is_empty() || count == 0 {
+        return vec![];
+    }
+    let scan_vertices: Vec<Vec3> = scan_mesh.vertices.iter().map(|v| Vec3::from(*v)).collect();
+    let m = align(&original, &scan, &scan_vertices);
+    let aligned: Vec<Vec3> = original.iter().map(|p| m.transform_point3(*p)).collect();
+    // Only where the two agree: the Base's points near the Scan, facing as
+    // it does there (not a neck's end over a bust's shoulders, nor a scalp
+    // under hair).
+    let n = normals(base, &w, &aligned);
+    let near: Vec<Option<(Vec3, f32, f32)>> = aligned
+        .par_iter()
+        .zip(n.par_iter())
+        .map(|(p, nb)| scan.closest(*p, 0.0).map(|(q, nq)| (q, q.distance(*p), nb.dot(nq))))
+        .collect();
+    let mut gaps: Vec<f32> = near.iter().flatten().map(|x| x.1).collect();
+    gaps.sort_by(f32::total_cmp);
+    let typical = gaps.get(gaps.len() / 2).copied().unwrap_or(0.0);
+    let agree: Vec<u32> = (0..aligned.len() as u32)
+        .filter(|&v| near[v as usize].is_some_and(|(_, d, facing)| d <= typical * 2.0 + 1e-9 && facing > 0.7))
+        .collect();
+    let candidates: Vec<Vec3> = agree.iter().map(|&v| aligned[v as usize]).collect();
+    spread(&candidates, count.min(512) as usize)
+        .into_iter()
+        .filter_map(|k| {
+            let v = agree[k as usize];
+            let (at, _, _) = near[v as usize]?;
+            Some(Pair {
+                base: w.first[v as usize],
+                scan: at.to_array(),
+                by_hand: false,
+            })
+        })
+        .collect()
+}
+
+/// The landmarks of a Wrap Landmarks node: its pairs (those naming a point
+/// the Base has), and whether they were found.
+#[derive(Clone, Debug)]
+pub struct Resolved {
+    pub pairs: Vec<Pair>,
+    pub found: bool,
+}
+
+type KeptPairs = Vec<((u64, u64, String), Arc<Resolved>)>;
+static KEPT_PAIRS: Mutex<KeptPairs> = Mutex::new(Vec::new());
+
+/// The pairs of `s` on these meshes, those found kept for the last few.
+pub fn resolve(base: &MeshData, scan: &MeshData, s: &LandmarkSettings) -> Arc<Resolved> {
+    let key = (mesh_hash(base), mesh_hash(scan), s.key());
+    if let Some(r) = KEPT_PAIRS
+        .lock()
+        .ok()
+        .and_then(|k| k.iter().find(|(kk, _)| *kk == key).map(|(_, r)| r.clone()))
+    {
+        return r;
+    }
+    let found = s.pairs.is_empty() && s.detect;
+    let pairs = if found {
+        detect(base, scan, s.count)
+    } else {
+        s.pairs
+            .iter()
+            .filter(|p| (p.base as usize) < base.vertices.len())
+            .cloned()
+            .collect()
+    };
+    let r = Arc::new(Resolved { pairs, found });
+    if let Ok(mut k) = KEPT_PAIRS.lock() {
+        k.retain(|(kk, _)| *kk != key);
+        if k.len() >= 8 {
+            k.remove(0);
+        }
+        k.push((key, r.clone()));
+    }
+    r
+}
+
+/// Where the Viewer draws the Scan beside the Base while landmarks are
+/// edited: the size of the Base, to its right, a quarter of the Base's width
+/// between them. Only drawn so; nothing moves.
+pub fn side_by_side(base: &MeshData, scan: &MeshData) -> Mat4 {
+    let bounds = |m: &MeshData| {
+        m.vertices
+            .iter()
+            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
+                (lo.min(Vec3::from(*v)), hi.max(Vec3::from(*v)))
+            })
+    };
+    if base.vertices.is_empty() || scan.vertices.is_empty() {
+        return Mat4::IDENTITY;
+    }
+    let (blo, bhi) = bounds(base);
+    let (slo, shi) = bounds(scan);
+    let (bs, ss) = (bhi - blo, shi - slo);
+    let k = if ss.length() > 1e-12 {
+        bs.length() / ss.length()
+    } else {
+        1.0
+    };
+    let bc = (blo + bhi) * 0.5;
+    let sc = (slo + shi) * 0.5;
+    let at = bc + Vec3::X * (bs.x * 0.5 + bs.x.max(bs.y) * 0.25 + ss.x * k * 0.5);
+    Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(k)) * Mat4::from_translation(-sc)
+}
+
+/// Align Scan's settings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlignSettings {
+    /// Scaled to the Base's size, not only moved and turned.
+    pub scale: bool,
+}
+
+impl Default for AlignSettings {
+    fn default() -> Self {
+        AlignSettings { scale: true }
+    }
+}
+
+/// Names of the landmarks' attributes, on the points of the prim Wrap
+/// Landmarks puts out (its points are the places on the Scan).
+pub const BASE_POINT: &str = "basePoint";
+pub const BASE_P: &str = "baseP";
+pub const NUMBER: &str = "landmark";
+
+/// The landmarks (Base point, its position, the place on the Scan) as a
+/// points prim at `path`: a point at each place on the Scan, with its Base
+/// point's number and position, and its own number.
+pub fn landmarks_prim(path: &str, pairs: &[(u32, Vec3, Vec3)]) -> crate::types::Prim {
+    use crate::core::geo::{Attr, Column, Context, Geo, Role};
+    let mut geo = Geo::from_points(pairs.iter().map(|p| p.2.to_array()).collect());
+    let ints = |v: Vec<i32>| Attr::new(Column::Int(Arc::new(v)), Role::None);
+    geo.set(
+        Context::Point,
+        BASE_POINT,
+        ints(pairs.iter().map(|p| p.0 as i32).collect()),
+    );
+    geo.set(Context::Point, NUMBER, ints((1..=pairs.len() as i32).collect()));
+    geo.set(
+        Context::Point,
+        BASE_P,
+        Attr::new(
+            Column::Vec3(Arc::new(pairs.iter().map(|p| p.1.to_array()).collect())),
+            Role::Point,
+        ),
+    );
+    let mesh = crate::core::geo_mesh::GeoMesh::to_mesh(&geo);
+    crate::types::Prim {
+        geo: Some(Arc::new(geo)),
+        ..crate::types::Prim::new(path.into(), mesh)
+    }
+}
+
+/// The landmarks coming in on a wire: (Base point, its position, the place on
+/// the Scan), from the prim Wrap Landmarks or Align Scan put out.
+pub fn landmarks_of(r: &crate::types::EvalResult) -> Vec<(u32, Vec3, Vec3)> {
+    use crate::core::geo::Context;
+    let crate::types::EvalResult::Named(prims) = r else {
+        return vec![];
+    };
+    for p in prims {
+        let Some(geo) = &p.geo else { continue };
+        let (Some(v), Some(at)) = (
+            geo.attr(Context::Point, BASE_POINT).and_then(|a| a.column.ints()),
+            geo.attr(Context::Point, BASE_P).and_then(|a| a.column.vec3s()),
+        ) else {
+            continue;
+        };
+        let m = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
+        return geo
+            .points()
+            .iter()
+            .zip(v)
+            .zip(at)
+            .map(|((q, v), b)| (*v as u32, Vec3::from(*b), m.transform_point3(Vec3::from(*q))))
+            .collect();
+    }
+    vec![]
+}
+
+/// Align Scan: the move, turn and (with `scaled`) scale taking the places on
+/// the Scan onto their Base points, least squares, and how far they are
+/// apart on average before and after.
+pub fn scan_onto_base(landmarks: &[(u32, Vec3, Vec3)], scaled: bool) -> (Mat4, f32, f32) {
+    let a: Vec<Vec3> = landmarks.iter().map(|l| l.2).collect();
+    let b: Vec<Vec3> = landmarks.iter().map(|l| l.1).collect();
+    let m = best_fit(&a, &b, scaled);
+    let n = landmarks.len().max(1) as f32;
+    let before = a.iter().zip(&b).map(|(p, q)| p.distance(*q)).sum::<f32>() / n;
+    let after = a
+        .iter()
+        .zip(&b)
+        .map(|(p, q)| m.transform_point3(*p).distance(*q))
+        .sum::<f32>()
+        / n;
+    (m, before, after)
 }
 
 /// The landmarks drawn: a point at each on the scan, and a line from where its
@@ -926,24 +1215,39 @@ mod tests {
         }
     }
 
-    /// A sphere wraps onto a squashed, moved, bigger sphere: aligned, then
-    /// every point on the scan, its topology kept.
+    fn bounds(m: &MeshData) -> (Vec3, Vec3) {
+        m.vertices
+            .iter()
+            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
+                (lo.min(Vec3::from(*v)), hi.max(Vec3::from(*v)))
+            })
+    }
+
+    fn moved(m: &MeshData, x: Mat4) -> MeshData {
+        let mut m = m.clone();
+        for v in &mut m.vertices {
+            *v = x.transform_point3(Vec3::from(*v)).to_array();
+        }
+        m
+    }
+
+    /// Wrap as it was (Move Base onto Scan, saved graphs): a sphere wraps
+    /// onto a squashed, moved, bigger sphere, aligned, then every point on
+    /// the scan, its topology kept.
     #[test]
     fn a_sphere_wraps_onto_an_ellipsoid() {
         let base = sphere(0.5, Vec3::ZERO, Vec3::ONE);
         let scan = sphere(1.0, Vec3::new(3.0, 1.0, -2.0), Vec3::new(1.4, 0.8, 1.0));
-        let fit = wrap(&base, &scan, &WrapSettings::default());
+        let s = WrapSettings {
+            align: true,
+            ..Default::default()
+        };
+        let fit = wrap(&base, &scan, &[], &s);
         assert_eq!(fit.mesh.vertices.len(), base.vertices.len());
         assert_eq!(fit.mesh.indices, base.indices);
         assert_eq!(fit.landmarks.len(), 32);
         assert!(fit.mean_error < 0.01, "mean error {}", fit.mean_error);
-        let (lo, hi) = fit
-            .mesh
-            .vertices
-            .iter()
-            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
-                (lo.min(Vec3::from(*v)), hi.max(Vec3::from(*v)))
-            });
+        let (lo, hi) = bounds(&fit.mesh);
         let c = (lo + hi) * 0.5;
         assert!(c.distance(Vec3::new(3.0, 1.0, -2.0)) < 0.02, "centre {c}");
         assert!(
@@ -951,6 +1255,70 @@ mod tests {
             "size {}",
             hi - lo
         );
+    }
+
+    /// The three steps: landmarks found between a base and a scan moved,
+    /// turned and three times bigger; the scan aligned onto the base by
+    /// them (the base stays where it is, at its size); the base wrapped onto
+    /// the aligned scan.
+    #[test]
+    fn landmarks_align_the_scan_onto_the_base_then_wrap() {
+        let base = sphere(0.5, Vec3::ZERO, Vec3::new(1.0, 1.3, 0.9));
+        let x = Mat4::from_scale_rotation_translation(
+            Vec3::splat(3.0),
+            Quat::from_rotation_y(0.4),
+            Vec3::new(5.0, 2.0, -1.0),
+        );
+        let scan = moved(&sphere(0.5, Vec3::ZERO, Vec3::new(1.05, 1.25, 0.9)), x);
+        let found = resolve(&base, &scan, &LandmarkSettings::default());
+        assert!(found.found);
+        assert_eq!(found.pairs.len(), 12);
+        let marks: Vec<(u32, Vec3, Vec3)> = found
+            .pairs
+            .iter()
+            .map(|p| (p.base, Vec3::from(base.vertices[p.base as usize]), Vec3::from(p.scan)))
+            .collect();
+        let (m, before, after) = scan_onto_base(&marks, true);
+        assert!(after < before * 0.1, "{before} -> {after}");
+        let aligned = moved(&scan, m);
+        let (lo, hi) = bounds(&aligned);
+        assert!(((lo + hi) * 0.5).length() < 0.05, "{lo} {hi}");
+        assert!(((hi - lo).y - 1.25).abs() < 0.08, "{lo} {hi}");
+        let pins: Vec<(u32, Vec3)> = marks.iter().map(|l| (l.0, m.transform_point3(l.2))).collect();
+        let fit = wrap(&base, &aligned, &pins, &WrapSettings::default());
+        assert!(fit.mean_error < 0.01, "mean error {}", fit.mean_error);
+        let (lo, hi) = bounds(&fit.mesh);
+        assert!(((lo + hi) * 0.5).length() < 0.05, "{lo} {hi}");
+    }
+
+    /// Rigid: no scale. Two pairs: the span turned and scaled onto the other.
+    #[test]
+    fn best_fit_rigid_and_with_two_pairs() {
+        let a = [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z];
+        let b: Vec<Vec3> = a.iter().map(|p| *p * 2.0 + Vec3::ONE).collect();
+        let rigid = best_fit(&a, &b, false);
+        let (s, _, _) = rigid.to_scale_rotation_translation();
+        assert!((s - Vec3::ONE).length() < 1e-4, "{s}");
+        let two = best_fit(&a[..2], &[Vec3::ZERO, Vec3::Y * 3.0], true);
+        assert!(two.transform_point3(Vec3::X).distance(Vec3::Y * 3.0) < 1e-4);
+        assert!(two.transform_point3(Vec3::ZERO).length() < 1e-4);
+    }
+
+    /// The landmarks prim carries its pairs through a wire.
+    #[test]
+    fn landmarks_go_through_a_prim() {
+        let base = sphere(0.5, Vec3::ZERO, Vec3::ONE);
+        let b = |i: usize| Vec3::from(base.vertices[i]);
+        let pairs = vec![
+            (3u32, b(3), Vec3::new(1.0, 2.0, 3.0)),
+            (7, b(7), Vec3::new(-1.0, 0.0, 0.5)),
+        ];
+        let r = crate::types::EvalResult::Named(vec![landmarks_prim("/landmarks", &pairs)]);
+        let back = landmarks_of(&r);
+        assert_eq!(back.len(), 2);
+        assert_eq!(back[1].0, 7);
+        assert_eq!(back[1].1, Vec3::from(base.vertices[7]));
+        assert_eq!(back[1].2, Vec3::new(-1.0, 0.0, 0.5));
     }
 
     /// A head onto a bust: the base is fitted onto the part of the scan it
@@ -964,7 +1332,11 @@ mod tests {
         let n = scan.vertices.len() as u32;
         scan.vertices.extend(&shoulders.vertices);
         scan.indices.extend(shoulders.indices.iter().map(|i| i + n));
-        let fit = wrap(&base, &scan, &WrapSettings::default());
+        let s = WrapSettings {
+            align: true,
+            ..Default::default()
+        };
+        let fit = wrap(&base, &scan, &[], &s);
         let (lo, hi) = fit
             .mesh
             .vertices
@@ -976,19 +1348,12 @@ mod tests {
         assert!((hi.x - lo.x) < 1.2, "{lo} {hi}");
     }
 
-    /// A moved landmark is where its base point goes.
+    /// A landmark is where its base point goes.
     #[test]
-    fn a_moved_landmark_is_kept() {
+    fn a_landmark_is_kept() {
         let base = sphere(0.5, Vec3::ZERO, Vec3::ONE);
         let scan = sphere(1.0, Vec3::ZERO, Vec3::ONE);
-        let s = WrapSettings {
-            moved: vec![Moved {
-                vertex: 5,
-                at: [0.0, 1.2, 0.0],
-            }],
-            ..Default::default()
-        };
-        let fit = wrap(&base, &scan, &s);
+        let fit = wrap(&base, &scan, &[(5, Vec3::new(0.0, 1.2, 0.0))], &WrapSettings::default());
         let v = Vec3::from(fit.mesh.vertices[5]);
         assert!(v.distance(Vec3::new(0.0, 1.2, 0.0)) < 1e-4, "{v}");
         assert!(fit

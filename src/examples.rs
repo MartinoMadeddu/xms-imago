@@ -123,7 +123,7 @@ pub const EXAMPLES: &[Example] = &[
     Example { shown: false, group: "Modelling", name: "Edit Poly: bolt", build: bolt,
         hint: "Chamfer, slice, hinge, outline and vertex extrude: the second set of Edit Poly operations" },
     Example { shown: true, group: "Modelling", name: "Wrap: a base head onto a scan", build: wrap_head_onto_scan,
-        hint: "A clean base head's topology fitted onto a bust scan, as R3DS Wrap does, its 32 landmarks found: aligned onto the part of the scan it matches, warped through them, then pulled onto the scan in passes. Select Wrap, pick a landmark in its list and move it in the Viewer" },
+        hint: "A clean base head's topology fitted onto a bust scan, as R3DS Wrap does: Wrap Landmarks (found, corrected side by side in the Viewer), Align Scan (the scan onto the base), Wrap" },
     Example { shown: true, group: "Modelling", name: "Edit UV islands", build: uv_edit,
         hint: "A box unwrapped, then islands moved, turned and scaled in a UV Edit node" },
     Example { shown: false, group: "USD", name: "USD: heavy model", build: usd_heavy,
@@ -2938,8 +2938,8 @@ fn frames(g: &mut NodeGraphState, start: i64, end: i64) {
     };
 }
 
-/// Wrap: a base head's topology fitted onto a bust scan, its landmarks
-/// found.
+/// Wrap: a base head's topology fitted onto a bust scan, in three steps:
+/// landmarks, the scan aligned onto the base by them, the base wrapped.
 fn wrap_head_onto_scan(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String {
     crate::graph_io::clear(g);
     let scan = load_abc(g, "Scan", example_files::WRAP_SCAN_USD, "", "/scan", 240.0);
@@ -2951,17 +2951,36 @@ fn wrap_head_onto_scan(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> St
         "/base",
         40.0,
     );
+    let marks = g.add_node(
+        "WrapLandmarks".into(),
+        NodeType::WrapLandmarks {
+            settings: Default::default(),
+        },
+        p(140.0, 140.0),
+    );
+    let align = g.add_node(
+        "AlignScan".into(),
+        NodeType::AlignScan {
+            settings: Default::default(),
+        },
+        p(240.0, 240.0),
+    );
     let wrap = g.add_node(
         "Wrap".into(),
         NodeType::Wrap {
             settings: Default::default(),
         },
-        p(140.0, 140.0),
+        p(140.0, 340.0),
     );
+    g.add_connection(base, 0, marks, 0);
+    g.add_connection(scan, 0, marks, 1);
+    g.add_connection(scan, 0, align, 0);
+    g.add_connection(marks, 0, align, 1);
     g.add_connection(base, 0, wrap, 0);
-    g.add_connection(scan, 0, wrap, 1);
-    finish(g, wrap, wrap);
-    "Wrap: a base head's topology (Base, a clean head and neck of 6,422 points) fitted onto a bust scan (Scan, 120,000 triangles with its hair, shoulders and colour), as R3DS Wrap does it, with the landmarks found rather than clicked: the head is aligned onto the part of the bust it matches (its own orientation, sized and set against the top of the scan, then closest points both ways), 32 landmarks are spread over it and paired with the nearest points of the scan, the head is warped through them, then pulled onto the scan in passes, smoothed less at each. The second output shows the landmarks. Select Wrap and pick one in its list: the Viewer's handle moves it, and the fit follows. Both files are USD stages, drawn as boxes until opened in the Scene Explorer (or with Show all geometry ticked).".into()
+    g.add_connection(align, 0, wrap, 1);
+    g.add_connection(align, 1, wrap, 2);
+    finish(g, wrap, marks);
+    "Wrap: a base head's topology (Base, a clean head and neck of 6,422 points) fitted onto a bust scan (Scan, 120,000 triangles with its hair, shoulders and colour), as R3DS Wrap does it, in three operators. WrapLandmarks pairs 12 points of the Base with their places on the Scan, found by shape; selected, the Viewer shows the two side by side with the pairs numbered: drag a number to correct it, click the Base then the Scan to add one, Delete to take one away, or Clear and set them all by hand. AlignScan moves, turns and scales the Scan onto the Base by them: the Base stays where it is, at its size. Wrap bends the Base through the landmarks and pulls it onto the aligned Scan in passes, smoothed less at each. Both files are USD stages, drawn as boxes until opened in the Scene Explorer (or with Show all geometry ticked).".into()
 }
 
 /// `ice_binding_alembic` in two ISnippets: Capture binds each sphere point to

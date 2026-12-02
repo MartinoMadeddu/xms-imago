@@ -971,7 +971,9 @@
     "category": "File",
     "name": "Load USD",
     "description": "A USD file, as primitives: sublayered, or its default prim referenced or payloaded at a Primitive Location",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -2676,7 +2678,7 @@
         "group": "Selection",
         "group_hint": "The selection the next operation uses, built in the Viewer or by rule",
         "label": "Source",
-        "hint": "Picked: click or drag a box in the Viewer, Ctrl adds, Shift removes",
+        "hint": "Picked: click or drag a box in the Viewer, Shift adds, Ctrl removes",
         "kind": "One of: Picked, All, By normal, In box",
         "value": "Picked",
         "when": []
@@ -2805,11 +2807,127 @@
   },
   {
     "category": "Modify",
-    "name": "Wrap",
-    "description": "The Base's topology fitted onto the Scan, as R3DS Wrap does, its landmarks found for you: move any of them in the Viewer",
+    "name": "Wrap Landmarks",
+    "description": "Pairs of points, a point of the Base and its place on the Scan, for Align Scan and Wrap: found by shape, or set and corrected in the Viewer, the two side by side",
     "inputs": [
       "Base",
       "Scan"
+    ],
+    "outputs": [
+      "Landmarks"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Wrap Landmarks",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Wrap_Landmarks",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Find",
+        "group_hint": "Found by shape while none are set: the Base aligned onto the Scan for the search only, points spread evenly over it, each paired with the nearest place on the Scan. The first change in the Viewer or the list keeps them, to correct",
+        "label": "Find by Shape",
+        "hint": "Off: none are found, every pair is set by hand in the Viewer",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Find",
+        "group_hint": "Found by shape while none are set: the Base aligned onto the Scan for the search only, points spread evenly over it, each paired with the nearest place on the Scan. The first change in the Viewer or the list keeps them, to correct",
+        "label": "Count",
+        "hint": "How many are found: a few are enough to align the Scan, more hold more of the Base in place when wrapping",
+        "kind": "Whole number, 1 to 512",
+        "value": "12",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Modify",
+    "name": "Align Scan",
+    "description": "The Scan moved, turned and scaled onto the Base by the landmarks: the Base stays where it is, at its size",
+    "inputs": [
+      "Scan",
+      "Landmarks"
+    ],
+    "outputs": [
+      "Scan",
+      "Landmarks"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Align Scan",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Align_Scan",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Align",
+        "group_hint": "The Scan moved, turned and scaled so its landmarks lie on their Base points, as closely as they all can (least squares): the Base stays where it is, at its size",
+        "label": "Scale",
+        "hint": "Scaled to the Base's size as well; off, only moved and turned",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Modify",
+    "name": "Wrap",
+    "description": "The Base's topology fitted onto the Scan, as R3DS Wrap does, through the landmarks wired in",
+    "inputs": [
+      "Base",
+      "Scan",
+      "Landmarks"
     ],
     "outputs": [
       "Wrapped",
@@ -2846,19 +2964,7 @@
           "Parameters"
         ],
         "group": "Fit",
-        "group_hint": "Aligned as a whole, warped through the landmarks, then pulled onto the scan in passes, smoothed less at each",
-        "label": "Landmarks",
-        "hint": "How many are found, spread evenly over the Base, each paired with the nearest point of the Scan once aligned",
-        "kind": "Whole number, 0 to 512",
-        "value": "32",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters"
-        ],
-        "group": "Fit",
-        "group_hint": "Aligned as a whole, warped through the landmarks, then pulled onto the scan in passes, smoothed less at each",
+        "group_hint": "Bent through the landmarks, then pulled onto the scan in passes, smoothed less at each",
         "label": "Passes",
         "hint": "Passes of fitting: more follow the scan more closely, slower",
         "kind": "Whole number, 1 to 50",
@@ -2870,7 +2976,7 @@
           "Parameters"
         ],
         "group": "Fit",
-        "group_hint": "Aligned as a whole, warped through the landmarks, then pulled onto the scan in passes, smoothed less at each",
+        "group_hint": "Bent through the landmarks, then pulled onto the scan in passes, smoothed less at each",
         "label": "Stiffness",
         "hint": "How smooth the first passes keep the Base: 1, it bends as a whole at first; 0, every point goes its own way from the start",
         "kind": "Number, 0 to 1",
@@ -2882,7 +2988,7 @@
           "Parameters"
         ],
         "group": "Fit",
-        "group_hint": "Aligned as a whole, warped through the landmarks, then pulled onto the scan in passes, smoothed less at each",
+        "group_hint": "Bent through the landmarks, then pulled onto the scan in passes, smoothed less at each",
         "label": "Detail",
         "hint": "How closely the last passes follow the Scan: 1, onto it",
         "kind": "Number, 0 to 1",
@@ -2894,11 +3000,23 @@
           "Parameters"
         ],
         "group": "Fit",
-        "group_hint": "Aligned as a whole, warped through the landmarks, then pulled onto the scan in passes, smoothed less at each",
+        "group_hint": "Bent through the landmarks, then pulled onto the scan in passes, smoothed less at each",
         "label": "Reach",
         "hint": "Base points farther than this from the Scan are carried by their neighbours rather than pulled onto it; 0: no limit",
         "kind": "Number",
         "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Fit",
+        "group_hint": "Bent through the landmarks, then pulled onto the scan in passes, smoothed less at each",
+        "label": "Move Base onto Scan",
+        "hint": "As Wrap did before Wrap Landmarks and Align Scan (graphs saved then have it on): the Base moved, turned and scaled onto the Scan first, and, with no landmarks wired, landmarks found. Off, the Base stays where it is, at its size",
+        "kind": "On or off",
+        "value": "Off",
         "when": []
       }
     ]
@@ -4547,7 +4665,9 @@
     "category": "Lights",
     "name": "Dome Light",
     "description": "Light from every direction, from an environment image (an HDR): the sky and everything around",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -4823,7 +4943,9 @@
     "category": "Lights",
     "name": "Rect Light",
     "description": "A rectangle that emits from one side, along its -Z: a softbox, a window",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -5099,7 +5221,9 @@
     "category": "Lights",
     "name": "Point Light",
     "description": "A point: light from one place in every direction (a sphere light treated as a point)",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -5363,7 +5487,9 @@
     "category": "Lights",
     "name": "Sphere Light",
     "description": "A sphere that emits from its surface: a bulb",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -5627,7 +5753,9 @@
     "category": "Lights",
     "name": "Disk Light",
     "description": "A disk that emits from one side, along its -Z: a spot's lens",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -5879,7 +6007,9 @@
     "category": "Lights",
     "name": "Cylinder Light",
     "description": "A cylinder along its X: a tube",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -6155,7 +6285,9 @@
     "category": "Lights",
     "name": "Distant Light",
     "description": "Parallel light from far away, along its -Z: the sun",
-    "inputs": [],
+    "inputs": [
+      "Scene"
+    ],
     "outputs": [
       "Scene"
     ],
@@ -6484,7 +6616,7 @@
     "parameters": [
       {
         "tabs": [],
-        "group": "  Paint",
+        "group": "  Paint Attribute",
         "group_hint": "",
         "label": "Name",
         "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
@@ -6967,6 +7099,45 @@
         "hint": "Interactive renders (the Viewer, IPR) in passes of more samples, 1, 2, 4, … each in big buckets from the centre. Off: buckets at full samples.\n\nrray:progressive",
         "kind": "On or off",
         "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Sampling",
+        "group_hint": "",
+        "label": "Bucket Order",
+        "hint": "The order buckets render in: random (a pass cut short by a change is spread over the frame) or a spiral from the centre.\n\nrray:bucketOrder",
+        "kind": "One of: random, spiral",
+        "value": "random",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Subdivision",
+        "group_hint": "",
+        "label": "Subdivision Pixels",
+        "hint": "Raster-space subdivision: each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). 0: off, each mesh at its own level. Chosen once when the render or IPR starts; restart the IPR to choose again.\n\nrray:subdivPixels",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Subdivision",
+        "group_hint": "",
+        "label": "Dicing Camera",
+        "hint": "The camera (its prim path) Subdivision Pixels measures from. Empty: the render camera, as it is when the render or IPR starts.\n\nrray:dicingCamera",
+        "kind": "Text",
+        "value": "",
         "when": []
       },
       {

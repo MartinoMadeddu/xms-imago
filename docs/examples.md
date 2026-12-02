@@ -24,7 +24,7 @@ bring back if needed (`shown` in `src/examples.rs`).
 | Edit Poly: sea mine | Eleven operations with three rounds of subdivision: about ten thousand polygons from one cube |
 | UV: unwrap the sea mine | Conformal (LSCM) unwrap of ten thousand polygons. Open the UV Editor pane to see the charts |
 | UV: UDIM tiles | A body and two hands made of separate pieces, unwrapped over three UDIM tiles: each hand keeps its fingers on its own tile |
-| Wrap: a base head onto a scan | A clean base head's topology fitted onto a bust scan (`examples/wrap/`), its 32 landmarks found: aligned onto the part of the scan it matches, warped through them, pulled onto the scan in passes. Select Wrap, pick a landmark and move it in the Viewer. See [Wrap](wrap.md) |
+| Wrap: a base head onto a scan | A clean base head's topology fitted onto a bust scan (`examples/wrap/`), as R3DS Wrap does: Wrap Landmarks (found, corrected side by side in the Viewer), Align Scan (the scan onto the base), Wrap. See [Wrap](wrap.md) |
 | Edit UV islands | A box unwrapped, then islands moved, turned and scaled in a UV Edit node |
 | Attributes: normals, tangents, UVs | A cube and a ball: hard normals and tangents made, an attribute renamed and one deleted; then one mesh (Unpack), unwrapped, its UVs moved (UV Transform) |
 

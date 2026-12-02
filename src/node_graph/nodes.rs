@@ -8,6 +8,35 @@ use std::sync::Arc;
 /// `EvalResult` — either a single merged mesh or a list of named prims.
 /// `output` is the index of the output socket being asked for. Only nodes with
 /// several outputs look at it.
+/// Moved by `m`. Packed primitives: the picked ones, or every one when none
+/// is, each staying a primitive of its own; placed ones move their
+/// placements (the shared mesh is not copied), the others their points.
+pub fn moved_by(r: &EvalResult, m: glam::Mat4) -> EvalResult {
+    match r {
+        EvalResult::Named(prims) => {
+            let all = !prims.iter().any(|p| p.picked);
+            EvalResult::Named(
+                prims
+                    .iter()
+                    .map(|p| match &p.place {
+                        _ if !all && !p.picked => p.clone(),
+                        Placement::InPlace => Prim {
+                            mesh: Arc::new(place_mesh(&p.mesh, &m)),
+                            geo: None,
+                            ..p.clone()
+                        },
+                        placed => Prim {
+                            place: placed.moved(m),
+                            ..p.clone()
+                        },
+                    })
+                    .collect(),
+            )
+        }
+        other => other.map_mesh(|mesh| place_mesh(&mesh, &m)),
+    }
+}
+
 pub fn evaluate_node_type(
     node_type: &NodeType,
     inputs: &[EvalResult],
@@ -292,31 +321,7 @@ pub fn evaluate_node_type(
                     let x = transform_about(*translation, *rotation, s, *pivot, *order);
                     anim::memo(&format!("{node_type:?}"), Some(clip), || Some(clip.moved(x))).map(EvalResult::Anim)
                 }
-                // Packed primitives: the picked ones move, or every one when
-                // none is, each staying a primitive of its own. Placed ones
-                // move their placements (the shared mesh is not copied); the
-                // others their points.
-                EvalResult::Named(prims) => {
-                    let all = !prims.iter().any(|p| p.picked);
-                    Some(EvalResult::Named(
-                        prims
-                            .iter()
-                            .map(|p| match &p.place {
-                                _ if !all && !p.picked => p.clone(),
-                                Placement::InPlace => Prim {
-                                    mesh: Arc::new(place_mesh(&p.mesh, &m)),
-                                    geo: None,
-                                    ..p.clone()
-                                },
-                                placed => Prim {
-                                    place: placed.moved(m),
-                                    ..p.clone()
-                                },
-                            })
-                            .collect(),
-                    ))
-                }
-                other => Some(other.map_mesh(|mesh| place_mesh(&mesh, &m))),
+                other => Some(moved_by(other, m)),
             }
         }),
 
@@ -686,12 +691,52 @@ pub fn evaluate_node_type(
             let base = inputs.first()?;
             let scan = inputs.get(1).map(|r| r.shared_mesh()).filter(|m| !m.indices.is_empty());
             let Some(scan) = scan else { return Some(base.clone()) };
+            let pins: Vec<(u32, Vec3)> = inputs
+                .get(2)
+                .map(crate::core::wrap::landmarks_of)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(v, _, at)| (v, at))
+                .collect();
             Some(match output {
                 1 => {
-                    let fit = crate::core::wrap::wrap_cached(&base.work_mesh(), &scan, settings);
+                    let fit = crate::core::wrap::wrap_cached(&base.work_mesh(), &scan, &pins, settings);
                     EvalResult::Single(crate::core::wrap::landmark_mesh(&fit))
                 }
-                _ => base.map_mesh(|m| crate::core::wrap::wrap_cached(&m, &scan, settings).mesh.clone()),
+                _ => base.map_mesh(|m| crate::core::wrap::wrap_cached(&m, &scan, &pins, settings).mesh.clone()),
+            })
+        }
+        // A points prim: a point at each place on the Scan, its Base point's
+        // number and position on it.
+        NodeType::WrapLandmarks { settings } => {
+            let base = inputs.first().map(|r| r.work_mesh()).unwrap_or_default();
+            let scan = inputs.get(1).map(|r| r.shared_mesh()).unwrap_or_default();
+            let marks: Vec<(u32, Vec3, Vec3)> = if base.vertices.is_empty() || scan.indices.is_empty() {
+                vec![]
+            } else {
+                crate::core::wrap::resolve(&base, &scan, settings)
+                    .pairs
+                    .iter()
+                    .map(|p| (p.base, Vec3::from(base.vertices[p.base as usize]), Vec3::from(p.scan)))
+                    .collect()
+            };
+            Some(EvalResult::Named(vec![crate::core::wrap::landmarks_prim(
+                "/landmarks",
+                &marks,
+            )]))
+        }
+        // The Scan moved onto the Base, and the landmarks with it.
+        NodeType::AlignScan { settings } => {
+            let scan = inputs.first()?;
+            let marks = inputs.get(1).map(crate::core::wrap::landmarks_of).unwrap_or_default();
+            let (m, _, _) = crate::core::wrap::scan_onto_base(&marks, settings.scale);
+            Some(match output {
+                1 => {
+                    let moved: Vec<(u32, Vec3, Vec3)> =
+                        marks.iter().map(|l| (l.0, l.1, m.transform_point3(l.2))).collect();
+                    EvalResult::Named(vec![crate::core::wrap::landmarks_prim("/landmarks", &moved)])
+                }
+                _ => moved_by(scan, m),
             })
         }
 

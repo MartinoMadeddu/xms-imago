@@ -148,9 +148,15 @@ Viewer is almost always easier than typing a number for it.
 - Ask the program for what it already knows: a skeleton's parts are read from
   its names, the user only sets what could not be read. A prefix every bone
   shares (`Skeleton 001_`) says nothing and is left out.
-- Landmarks are found, not clicked: Wrap pairs points of the base and the scan
-  itself, and the user moves only those it got wrong, with the Viewer's
-  handle. (Simon)
+- Landmarks are found, then corrected: Wrap Landmarks pairs points of the base
+  and the scan itself, and the user moves only those it got wrong, or clears
+  them and sets every pair by hand. The two meshes are drawn side by side
+  while it is selected, each pair numbered on both with a dotted line between,
+  as Houdini draws them: click the base then the scan to add one, drag a
+  number to slide it. (Simon)
+- A step is an operator: Wrap is Wrap Landmarks, Align Scan and Wrap, not one
+  node with everything in it. The scan is aligned onto the base, never the
+  base onto the scan: the base keeps its place and size. (Simon)
 
 ## The same words for the same things
 

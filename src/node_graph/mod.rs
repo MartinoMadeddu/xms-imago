@@ -876,7 +876,12 @@ impl NodeGraphState {
             NodeType::DeltaMush { .. } | NodeType::BakeWeights { .. } => {
                 (vec![i("Geometry"), i("Rest"), i("Clip")], vec![o("Geometry")])
             }
-            NodeType::Wrap { .. } => (vec![i("Base"), i("Scan")], vec![o("Wrapped"), o("Landmarks")]),
+            NodeType::Wrap { .. } => (
+                vec![i("Base"), i("Scan"), i("Landmarks")],
+                vec![o("Wrapped"), o("Landmarks")],
+            ),
+            NodeType::WrapLandmarks { .. } => (vec![i("Base"), i("Scan")], vec![o("Landmarks")]),
+            NodeType::AlignScan { .. } => (vec![i("Scan"), i("Landmarks")], vec![o("Scan"), o("Landmarks")]),
             NodeType::UvUnwrap { .. } | NodeType::UvTransform { .. } | NodeType::UvEdit { .. } => {
                 (vec![i("Scene")], vec![o("Scene")])
             }
@@ -1916,8 +1921,8 @@ impl NodeGraphState {
             // being built, and which operation is open, change only what the
             // Viewer shows: picking polygons cooks nothing again.
             NodeType::EditPoly { ops, .. } => ("EditPoly", serde_json::to_string(ops).ok()?).hash(&mut h),
-            // Which landmark the handle is on changes only the Viewer.
-            NodeType::Wrap { settings } => ("Wrap", settings.key()).hash(&mut h),
+            // Which landmark is selected changes only the Viewer.
+            NodeType::WrapLandmarks { settings } => ("WrapLandmarks", settings.key()).hash(&mut h),
             // Text with variables reads what they are: its name for $OPNAME
             // (the others change the revision).
             other => {

@@ -40,7 +40,8 @@ indented under another sits under it.
 
 - [Edit Poly](edit-poly.md): polygon modelling in one node
 - [Wrap](wrap.md): one mesh's topology fitted onto another's shape, as R3DS
-  Wrap does, its landmarks found rather than clicked
+  Wrap does: landmarks found or set side by side, the scan aligned, the base
+  wrapped
 - [UV](uv.md): unwrapping, island editing, the UV Editor pane
 - [Paint](paint.md): painting attributes on geometry, read in ICE for
   scatters, groom, crowds and deformers

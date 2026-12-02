@@ -8,6 +8,24 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Wrap Landmarks: pairs of points, a point of the Base and its place on the
+  Scan, found by shape (where the two meshes agree) or set by hand. Selected,
+  the Viewer draws the Base and the Scan side by side, each pair numbered on
+  both with a dotted line between: click the Base then the Scan to add a
+  pair, drag a number to slide it, Delete to take one away, Esc to drop one
+  begun. Find Again and Clear in its parameters.
+- Align Scan: the Scan moved, turned and (Scale) scaled onto the Base by the
+  landmarks, least squares. The Base keeps its place and size.
+
+### Changed
+
+- Wrap takes a Landmarks input and fits the Base where it is onto the
+  aligned Scan; it no longer moves the Base onto the Scan or edits landmarks
+  in the Viewer. Move Base onto Scan (on in graphs saved before) does it as
+  it did. The example is now Wrap Landmarks, Align Scan and Wrap.
+
 ## [0.5.13] - 2026-12-02
 
 ### Added

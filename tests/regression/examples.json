@@ -1086,6 +1086,19 @@
     "cameras": 0,
     "cook_ms": 19
   },
+  "Rray: displacement": {
+    "nodes": 9,
+    "viewed": "RenderSettings",
+    "output": 0,
+    "kind": "prims",
+    "prims": 7,
+    "copies": 7,
+    "points": 129,
+    "triangles": 212,
+    "materials": 1,
+    "cameras": 0,
+    "cook_ms": 0
+  },
   "Shapes": {
     "nodes": 7,
     "viewed": "MergeFloor",
@@ -1317,7 +1330,7 @@
     "cook_ms": 31
   },
   "Wrap: a base head onto a scan": {
-    "nodes": 3,
+    "nodes": 5,
     "viewed": "Wrap",
     "output": 0,
     "kind": "prims",
@@ -1327,6 +1340,6 @@
     "triangles": 10112,
     "materials": 1,
     "cameras": 0,
-    "cook_ms": 969
+    "cook_ms": 1326
   }
 }
