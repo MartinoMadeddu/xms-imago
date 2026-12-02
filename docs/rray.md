@@ -287,8 +287,16 @@ standalone renderer. In order:
    is C++; a pure-Rust one or an optional one is to find out).
 4. **Native edits** (step 4 above).
 5. Then as scenes need them: the **hair BSDF** (Groom), subsurface,
-   MaterialX nodes, displacement, mesh lights, UsdSkel, volumes, and
-   **Paint's Mesh Colors** read as they are, not baked.
+   MaterialX nodes, mesh lights, UsdSkel, volumes, and **Paint's Mesh
+   Colors** read as they are, not baked.
+6. **Displacement: done** (Rray 0.3.15, decided 2 December 2026). The
+   material's displacement (MaterialX float or vector, UsdPreviewSurface)
+   moves the vertices after subdivision. **Subdivision Pixels**
+   (`rray:subdivPixels`, 0 off) sets each subdivision mesh's level from its
+   size on screen, from the **Dicing Camera** (`rray:dicingCamera`) or the
+   render camera. Levels are chosen once when a render or IPR starts and
+   kept while the camera moves; restarting the IPR chooses again. Per-face
+   dicing (micropolygons) only if per-mesh levels prove too coarse.
 
 ## Decisions to take
 

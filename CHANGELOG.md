@@ -10,6 +10,10 @@ version's heading when you tag it.
 
 ### Added
 
+- Rray displacement and raster-space subdivision (Rray 0.3.15): Render
+  Settings' Subdivision Pixels (`rray:subdivPixels`) and Dicing Camera
+  (`rray:dicingCamera`). See docs/rray.md.
+- docs/python-api.md: the Python API plan, agreed, for later.
 - Load USD in line: an optional input. Load USDs in Sublayer mode wired one
   to the next are one layer stack (the lowest strongest), composed by
   openusd from a root layer in memory: model, shaders and overrides compose
