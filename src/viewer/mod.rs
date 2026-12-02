@@ -705,7 +705,7 @@ impl Viewer {
                             .collect();
                     }
                     input.hierarchy.select_boxed(paths, shift, ctrl);
-                    select_makers(input);
+                    select_makers(input, &prims);
                     ctx.request_repaint();
                 } else if free {
                     match pick::prim_at_drawn(view, Vec2::new(end.x, end.y) - origin, &prims, &self.scene.standins) {
@@ -727,7 +727,7 @@ impl Viewer {
                             }
                         }
                     }
-                    select_makers(input);
+                    select_makers(input, &prims);
                     ctx.request_repaint();
                 }
             }
@@ -1072,10 +1072,21 @@ impl Viewer {
                 let picked = prims
                     .iter()
                     .filter(|p| attributes::in_scope(attributes::Scope::Selected, &p.path, selected));
-                for (lo, hi) in picked.filter_map(crate::viewport::bounds::world_bounds) {
-                    points.extend([lo, hi]);
+                for p in picked {
+                    match crate::viewport::bounds::world_bounds(p) {
+                        Some((lo, hi)) => points.extend([lo, hi]),
+                        // A light or a camera: its drawn shape; else where it is.
+                        None => {
+                            let lines = pick::glyph_lines(p);
+                            if lines.is_empty() {
+                                points.extend(p.place.matrices().iter().map(|m| m.w_axis.truncate()));
+                            } else {
+                                points.extend(lines.iter().flatten().copied());
+                            }
+                        }
+                    }
                 }
-                target = camera::bounds_of(points.into_iter());
+                target = camera::bounds_of(points.into_iter()).map(|(c, r)| (c, r.max(0.5)));
             }
         }
         if target.is_none() {
@@ -1286,20 +1297,52 @@ pub fn square_button(ui: &mut egui::Ui, b: egui::Button) -> egui::Response {
     .inner
 }
 
-/// The operators that made the prims selected in the Viewer (a light, a
-/// camera, a shape), selected in the Node Graph too, so both agree. Prims no
-/// operator made (a file's) leave the Node Graph's selection as it is.
-fn select_makers(input: &mut ViewerInput) {
+/// The operators that made the prims selected in the Viewer (a Load USD for
+/// a stage's prim, a light, a camera, a shape), selected in the Node Graph too,
+/// so both agree. Prims no operator is known to have made leave the Node
+/// Graph's selection as it is, and so does an operator with a Viewer tool of
+/// its own selected (Paint Attribute, Edit Poly, UV Edit, Wrap): picking prims
+/// does not take the tool away.
+fn select_makers(input: &mut ViewerInput, prims: &[crate::types::Prim]) {
+    use crate::types::NodeType;
     let Some(view) = input.graph.view_flag else {
         return;
     };
+    let tool = input
+        .graph
+        .selected_node
+        .and_then(|id| input.graph.nodes.iter().find(|n| n.id == id))
+        .is_some_and(|n| {
+            matches!(
+                n.node_type,
+                NodeType::PaintAttribute { .. }
+                    | NodeType::EditPoly { .. }
+                    | NodeType::UvEdit { .. }
+                    | NodeType::Wrap { .. }
+            )
+        });
+    if tool {
+        return;
+    }
     let paths = input.hierarchy.selected_paths();
     if paths.len() > 64 {
         return;
     }
     let mut ids: Vec<crate::types::NodeId> = vec![];
     for p in paths {
-        if let Some(id) = crate::prim_inspector::made_by(input.graph, view, p) {
+        // A stage's prim (a group of it too): its tree.
+        let tree = prims
+            .iter()
+            .find(|q| &q.path == p)
+            .and_then(|q| q.stage.clone())
+            .or_else(|| {
+                prims
+                    .iter()
+                    .filter_map(|q| q.stage.as_ref())
+                    .find(|t| t.nodes.iter().any(|n| &n.path == p))
+                    .cloned()
+            });
+        if let Some(id) = crate::prim_inspector::maker(input.graph, view, p, tree.as_deref()) {
             if !ids.contains(&id) {
                 ids.push(id);
             }

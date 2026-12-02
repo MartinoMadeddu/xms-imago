@@ -996,9 +996,11 @@ pub(crate) fn load_of(
     tree: &crate::usd_scene::StageTree,
 ) -> Option<NodeId> {
     use crate::types::NodeType;
+    // By its file: the stage's source is the path it was read by (the
+    // strongest of a stack), so nothing is read again to find it.
     let reads = |n: &crate::node_graph::GraphNode| {
-        matches!(&n.node_type, NodeType::LoadUsd { path, convert, mask, payloads, .. }
-        if crate::usd_scene::load_cached_with(&crate::core::vars::expand(path.trim(), &[]), *convert, &Default::default(), mask, payloads).is_ok_and(|s| s.tree.source == tree.source))
+        matches!(&n.node_type, NodeType::LoadUsd { path, .. }
+        if std::path::PathBuf::from(crate::core::vars::expand(path.trim(), &[])) == tree.source)
     };
     upstream(graph, view, reads)
         .or_else(|| upstream(graph, view, |n| matches!(n.node_type, NodeType::LoadUsd { .. })))

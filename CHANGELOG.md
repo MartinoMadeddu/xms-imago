@@ -16,6 +16,20 @@ version's heading when you tag it.
   as USD has them, each file read once. Write USD writes them as
   `subLayers`. Anything else wired in is merged with the stage.
 
+### Changed
+
+- A prim selected in the Viewer selects the operator that made it, of any
+  kind: a Load USD for a file's prim too, not only lights, cameras and
+  shapes. Not while Paint Attribute, Edit Poly, UV Edit or Wrap is
+  selected, so their tools stay.
+
+### Fixed
+
+- F frames a selected light or camera (by its drawn shape); it framed
+  nothing.
+- Finding a file's prim's Load USD read its file again for a stack's
+  strongest: now by path, nothing read.
+
 ## [0.5.12] - 2026-12-02
 
 ### Added

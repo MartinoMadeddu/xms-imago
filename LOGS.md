@@ -1037,3 +1037,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: Light tool: a press on nothing gives way to selection, so a box selects. (Martino)
 - 02/12/2026: Release 0.5.12. (Martino)
 - 02/12/2026: Load USD in line: input; Sublayer chains composed as one layer stack (xms-usd SceneOptions::under, an anonymous root naming them; NodeGraphState::stacked_under; StageTree::under, written as subLayers); otherwise merged. (Martino)
+- 02/12/2026: F frames lights and cameras; Viewer selection selects any prim's maker (Load USD too), not while a Viewer-tool operator is selected; load_of by path, no re-read. (Martino)
