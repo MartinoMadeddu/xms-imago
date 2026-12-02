@@ -178,6 +178,19 @@ Load USD's **Mode** says how the file comes into the scene, as in USD:
 - The Scene Explorer lists the stage at its new paths; Set Attribute, Material
   Binding and every Prims Location tab name it by them.
 
+**In line.** Load USD has an optional input. Load USDs in Sublayer mode wired
+straight one to the next are one layer stack, as Solaris' Sublayer nodes:
+the lowest is the strongest, so a model, then its shaders, then overrides
+compose as USD composes them (an `over` on the model's prims applies, a
+shader file's `material:binding` lands on its meshes). The stack is opened
+once, its root a layer in memory naming the files (nothing written); the
+Load USDs above are not read on their own unless shown. Up axis, unit and
+time codes are the weakest file's (the model's). Write USD writes the files
+as `subLayers`, strongest first. Anything else wired in (a Light, a Cube, a
+Set Attribute between two Load USDs), or a Reference or Payload: what comes
+in, with the stage merged over it, as a Merge of primitives (an `over` in
+the file does not reach a prim Imago made). Unwired, as before.
+
 **Population Mask**, as USD's: rows of prim paths (typed, or dropped from the
 Scene Explorer). Only the prims at those paths, what is below them, and the
 prims above them (as their parents, without their other children) are read;

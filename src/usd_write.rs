@@ -569,9 +569,11 @@ fn specs_in(
         up_axis: scene.up_axis.token(),
         meters_per_unit: scene.meters_per_unit,
         rate: scene.fps(),
+        // A stack (Load USDs in line): its files, strongest first.
         sublayers: sublayered
             .iter()
-            .map(|t| format!("@{}@", relative(&t.source, dir).display()))
+            .flat_map(|t| std::iter::once(&t.source).chain(t.under.iter()))
+            .map(|f| format!("@{}@", relative(f, dir).display()))
             .collect(),
     };
     // Collections, on the prims holding them: each one's API schema and its

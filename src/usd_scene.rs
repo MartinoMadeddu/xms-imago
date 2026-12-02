@@ -162,6 +162,9 @@ pub struct StageTree {
     /// The file the stage was read from, and its up axis and unit: what an
     /// override layer sublayers, and corrects to the scene's.
     pub source: std::path::PathBuf,
+    /// Files under `source`, weaker in this order: Load USDs in line, one
+    /// layer stack. Written as sublayers after it.
+    pub under: Vec<std::path::PathBuf>,
     pub up_axis: String,
     pub meters_per_unit: Option<f64>,
     /// Its time codes a second (`timeCodesPerSecond`): Imago reads it at
@@ -1248,6 +1251,21 @@ fn load_phased(
     render: bool,
     boxes: impl FnOnce(UsdScene),
 ) -> Result<UsdScene, String> {
+    load_phased_over(path, &[], convert, variants, mask, payloads, render, boxes)
+}
+
+/// `load_phased`, the file over `under` as one layer stack.
+#[allow(clippy::too_many_arguments)]
+fn load_phased_over(
+    path: &Path,
+    under: &[String],
+    convert: bool,
+    variants: &Variants,
+    mask: &[String],
+    payloads: &Payloads,
+    render: bool,
+    boxes: impl FnOnce(UsdScene),
+) -> Result<UsdScene, String> {
     let mut _t = crate::timings::span(format!("usd: load {}", path.display()));
     if !path.exists() {
         return Err(format!("{} not found", path.display()));
@@ -1274,6 +1292,7 @@ fn load_phased(
         tree.variants = variants.clone();
         tree.mask = mask.to_vec();
         tree.payloads = payloads.clone();
+        tree.under = under.iter().map(std::path::PathBuf::from).collect();
     };
     let composed = crate::usd_stage::read_phased(
         &layer,
@@ -1282,6 +1301,7 @@ fn load_phased(
         mask,
         payloads,
         render,
+        under,
         |mut first| {
             first.base_dir = base_dir.clone();
             as_read(&mut first.tree);
@@ -1387,7 +1407,15 @@ enum Known {
 
 /// How a file is read: turned to Y-up and metres, the variants chosen, the
 /// population mask, its render meshes read (`render_meshes`), its payloads.
-type Way = (bool, Variants, Vec<String>, bool, Payloads);
+/// How a file is read; the last: the files under it, in line, with their times.
+type Way = (
+    bool,
+    Variants,
+    Vec<String>,
+    bool,
+    Payloads,
+    Vec<(String, Option<std::time::SystemTime>)>,
+);
 
 /// A file, when it was last changed, how it is read (`Way`), and what is
 /// known of it.
@@ -1506,7 +1534,7 @@ pub fn animated(path: &str, convert: bool) -> bool {
     let Ok(cache) = CACHE.lock() else { return false };
     cache
         .iter()
-        .filter(|(p, _, (c, _, _, _, _), _)| p == path && *c == convert)
+        .filter(|(p, _, (c, _, _, _, _, u), _)| p == path && *c == convert && u.is_empty())
         .any(|(_, _, _, k)| {
             k.lock()
                 .is_ok_and(|k| matches!(&*k, Known::Done(Ok(s)) if s.timed.is_some()))
@@ -1572,7 +1600,9 @@ pub fn reading(path: &str, convert: bool) -> Option<&'static str> {
         .lock()
         .ok()?
         .iter()
-        .find(|(p, _, (c, v, _, r, _), _)| *p == path && *c == convert && v.is_empty() && *r == render_meshes())
+        .find(|(p, _, (c, v, _, r, _, u), _)| {
+            *p == path && *c == convert && v.is_empty() && u.is_empty() && *r == render_meshes()
+        })
         .map(|(_, _, _, k)| k.clone())?;
     let known = known.lock().ok()?;
     match *known {
@@ -1612,6 +1642,19 @@ pub fn load_cached_with(
     mask: &[String],
     payloads: &Payloads,
 ) -> Result<Arc<UsdScene>, String> {
+    load_cached_over(path, &[], convert, variants, mask, payloads)
+}
+
+/// `load_cached_with`, the file over `under` (weaker in this order) as one
+/// layer stack: Load USDs in line.
+pub fn load_cached_over(
+    path: &str,
+    under: &[String],
+    convert: bool,
+    variants: &Variants,
+    mask: &[String],
+    payloads: &Payloads,
+) -> Result<Arc<UsdScene>, String> {
     let path = std::path::PathBuf::from(path);
     let stamp = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
     let mask: Vec<String> = mask
@@ -1619,7 +1662,18 @@ pub fn load_cached_with(
         .map(|m| m.trim().to_string())
         .filter(|m| !m.is_empty())
         .collect();
-    let way = (convert, variants.clone(), mask, render_meshes(), payloads.clone());
+    let under: Vec<(String, Option<std::time::SystemTime>)> = under
+        .iter()
+        .map(|u| (u.clone(), std::fs::metadata(u).and_then(|m| m.modified()).ok()))
+        .collect();
+    let way = (
+        convert,
+        variants.clone(),
+        mask,
+        render_meshes(),
+        payloads.clone(),
+        under,
+    );
     let known = {
         let Ok(mut cache) = CACHE.lock() else {
             return Err("The stage cache is unavailable".into());
@@ -1632,7 +1686,8 @@ pub fn load_cached_with(
                 // back is instant until the file changes. One without its
                 // render meshes goes once they are read: never needed again.
                 cache.retain(|(p, s, w, _)| {
-                    let without = way.3 && !w.3 && (&w.0, &w.1, &w.2, &w.4) == (&way.0, &way.1, &way.2, &way.4);
+                    let without =
+                        way.3 && !w.3 && (&w.0, &w.1, &w.2, &w.4, &w.5) == (&way.0, &way.1, &way.2, &way.4, &way.5);
                     !(*p == path && (*s != stamp || without))
                 });
                 if cache.len() >= 6 {
@@ -1662,11 +1717,12 @@ pub fn load_cached_with(
 #[cfg(not(test))]
 fn read_in_background(
     path: std::path::PathBuf,
-    (convert, variants, mask, render, payloads): Way,
+    (convert, variants, mask, render, payloads, under): Way,
     known: Arc<Mutex<Known>>,
 ) {
     std::thread::spawn(move || {
-        let full = load_phased(&path, convert, &variants, &mask, &payloads, render, |boxes| {
+        let under: Vec<String> = under.into_iter().map(|u| u.0).collect();
+        let full = load_phased_over(&path, &under, convert, &variants, &mask, &payloads, render, |boxes| {
             if let Ok(mut k) = known.lock() {
                 if matches!(*k, Known::Reading) {
                     *k = Known::Boxes(Arc::new(boxes));
@@ -1684,10 +1740,11 @@ fn read_in_background(
 #[cfg(test)]
 fn read_in_background(
     path: std::path::PathBuf,
-    (convert, variants, mask, render, payloads): Way,
+    (convert, variants, mask, render, payloads, under): Way,
     known: Arc<Mutex<Known>>,
 ) {
-    let full = load_phased(&path, convert, &variants, &mask, &payloads, render, |_| {}).map(Arc::new);
+    let under: Vec<String> = under.into_iter().map(|u| u.0).collect();
+    let full = load_phased_over(&path, &under, convert, &variants, &mask, &payloads, render, |_| {}).map(Arc::new);
     if let Ok(mut k) = known.lock() {
         *k = Known::Done(full);
     }

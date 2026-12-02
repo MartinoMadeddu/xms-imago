@@ -696,10 +696,11 @@ impl NodeGraphState {
         match t {
             // A scene passes from operator to operator: what makes one gives a
             // Scene, what works on one takes a Scene and gives a Scene.
-            NodeType::CreateCube { .. }
-            | NodeType::CreateSphere { .. }
-            | NodeType::CreateGrid { .. }
-            | NodeType::LoadUsd { .. } => (vec![], vec![o("Scene")]),
+            NodeType::CreateCube { .. } | NodeType::CreateSphere { .. } | NodeType::CreateGrid { .. } => {
+                (vec![], vec![o("Scene")])
+            }
+            // In line when wired: over the Load USDs above it, one layer stack.
+            NodeType::LoadUsd { .. } => (vec![i("Scene")], vec![o("Scene")]),
             NodeType::LoadFbxMesh { .. } => (vec![], vec![o("Mesh")]),
             NodeType::LoadImage { .. } | NodeType::Constant { .. } => (vec![], vec![o("Image")]),
             // B, then the images laid over it: A, A2, A3…, one kept free.
@@ -1294,6 +1295,47 @@ impl NodeGraphState {
         self.selected_node = Some(id);
         self.selected_nodes = vec![id];
         id
+    }
+
+    /// For a Load USD in Sublayer mode wired straight to others (bypassed ones
+    /// passed over): their files, weaker in order down the chain. `None` when
+    /// it is not wired, or something else is in the chain (then what comes
+    /// in is merged with its stage).
+    fn stacked_under(&self, node: &GraphNode, node_type: &NodeType) -> Option<Vec<String>> {
+        use crate::usd_scene::LoadMode;
+        if node.bypassed
+            || !matches!(node_type, NodeType::LoadUsd { mode: LoadMode::Sublayer, path, .. } if !path.trim().is_empty())
+        {
+            return None;
+        }
+        let mut at = node.inputs.first()?.connected_output.map(|(src, _)| src)?;
+        let mut under = vec![];
+        let mut seen = std::collections::HashSet::new();
+        loop {
+            if !seen.insert(at) {
+                return None;
+            }
+            let n = self.nodes.iter().find(|n| n.id == at)?;
+            if !n.bypassed {
+                let NodeType::LoadUsd {
+                    mode: LoadMode::Sublayer,
+                    path,
+                    ..
+                } = &n.node_type
+                else {
+                    return None;
+                };
+                let path = crate::core::vars::expand(path.trim(), &[]);
+                if !path.is_empty() {
+                    under.push(path);
+                }
+            }
+            match n.inputs.first().and_then(|i| i.connected_output) {
+                Some((src, _)) => at = src,
+                None => break,
+            }
+        }
+        (!under.is_empty()).then_some(under)
     }
 
     pub fn set_view_flag(&mut self, node_id: NodeId) {
@@ -2074,6 +2116,43 @@ impl NodeGraphState {
             let _operator = self.reading(node);
             let result = self.cook_compound(node, node_type, output, cache, eval_subnet);
             self.cook_times.put(id, started.elapsed().as_secs_f64() * 1000.0);
+            if own {
+                cache.insert((id, output), result.clone());
+            }
+            return result;
+        }
+
+        // Load USD over Load USDs (Sublayer, wired straight one to the next):
+        // one layer stack, those above not cooked, each file read once.
+        if let Some(under) = self.stacked_under(node, node_type) {
+            let NodeType::LoadUsd {
+                path,
+                mode,
+                location,
+                prim,
+                convert,
+                mask,
+                payloads,
+            } = node_type
+            else {
+                unreachable!()
+            };
+            let path = crate::core::vars::expand(path.trim(), &[]);
+            let frame = self.node_frame(node);
+            let result = crate::usd_scene::cooking_at(frame, self.scene.fps(), || {
+                nodes::load_stage_over(
+                    &path,
+                    &under,
+                    *convert,
+                    &Default::default(),
+                    mask,
+                    payloads,
+                    *mode,
+                    location,
+                    prim,
+                )
+                .map(EvalResult::Named)
+            });
             if own {
                 cache.insert((id, output), result.clone());
             }

@@ -117,7 +117,7 @@ pub fn evaluate_node_type(
             }
             // `$GDIR/usd/street.usda`: its variables put in.
             let path = crate::core::vars::expand(path.trim(), &[]);
-            load_stage(
+            let own = load_stage(
                 &path,
                 *convert,
                 &Default::default(),
@@ -127,7 +127,22 @@ pub fn evaluate_node_type(
                 location,
                 prim,
             )
-            .map(EvalResult::Named)
+            .map(EvalResult::Named);
+            // Wired to something not a Load USD (or a Reference): what comes
+            // in, with the stage merged over it, as a Merge of primitives.
+            match (inputs.first(), own) {
+                (Some(first), Some(own)) => evaluate_node_type(
+                    &NodeType::Merge {
+                        mode: MergeMode::Primitives,
+                        inputs: 2,
+                    },
+                    &[first.clone(), own],
+                    eval_subnet,
+                    0,
+                ),
+                (Some(first), None) => Some(first.clone()),
+                (None, own) => own,
+            }
         }
 
         NodeType::PickPrims { pattern } => inputs.first().map(|r| match r {
@@ -857,7 +872,24 @@ pub fn load_stage(
     location: &str,
     prim: &str,
 ) -> Option<Vec<Prim>> {
-    let scene = crate::usd_scene::load_cached_with(path, convert, variants, mask, payloads).ok()?;
+    load_stage_over(path, &[], convert, variants, mask, payloads, mode, location, prim)
+}
+
+/// `load_stage`, the file over `under` (weaker in this order): one layer
+/// stack, Load USDs in line.
+#[allow(clippy::too_many_arguments)]
+pub fn load_stage_over(
+    path: &str,
+    under: &[String],
+    convert: bool,
+    variants: &crate::usd_scene::Variants,
+    mask: &[String],
+    payloads: &crate::usd_scene::Payloads,
+    mode: crate::usd_scene::LoadMode,
+    location: &str,
+    prim: &str,
+) -> Option<Vec<Prim>> {
+    let scene = crate::usd_scene::load_cached_over(path, under, convert, variants, mask, payloads).ok()?;
     let scene = match crate::usd_scene::cook_time(scene.tree.time_codes_per_second.or(scene.time.map(|t| t.2))) {
         Some(t) => crate::usd_scene::at_frame(&scene, t),
         None => scene,

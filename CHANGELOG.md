@@ -8,6 +8,14 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Load USD in line: an optional input. Load USDs in Sublayer mode wired one
+  to the next are one layer stack (the lowest strongest), composed by
+  openusd from a root layer in memory: model, shaders and overrides compose
+  as USD has them, each file read once. Write USD writes them as
+  `subLayers`. Anything else wired in is merged with the stage.
+
 ## [0.5.12] - 2026-12-02
 
 ### Added

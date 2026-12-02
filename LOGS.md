@@ -1036,3 +1036,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: Viewer and Edit Poly: Shift adds, Ctrl takes away (click and box); prims an operator made select it in the Node Graph (select_makers); Light tool leaves clicks on lights and cameras to selection. (Martino)
 - 02/12/2026: Light tool: a press on nothing gives way to selection, so a box selects. (Martino)
 - 02/12/2026: Release 0.5.12. (Martino)
+- 02/12/2026: Load USD in line: input; Sublayer chains composed as one layer stack (xms-usd SceneOptions::under, an anonymous root naming them; NodeGraphState::stacked_under; StageTree::under, written as subLayers); otherwise merged. (Martino)

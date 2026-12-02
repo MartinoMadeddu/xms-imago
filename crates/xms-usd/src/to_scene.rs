@@ -55,6 +55,10 @@ pub struct SceneOptions {
     /// A layer composed over the stage, strongest (its session layer): the
     /// variants chosen in Imago.
     pub session_layer: Option<String>,
+    /// Files under the stage's, weaker in this order: the stage is the file
+    /// and these as one layer stack (Load USDs in line), its root an
+    /// in-memory layer naming them, nothing written.
+    pub under: Vec<String>,
     /// A population mask, as USD's `UsdStagePopulationMask`: only the prims at
     /// these paths, what is below them and the prims above them (as their
     /// parents, without their other children) are translated. Empty: every
@@ -127,6 +131,7 @@ impl Default for SceneOptions {
             load_rules: vec![],
             all_samples: false,
             session_layer: None,
+            under: vec![],
             mask: vec![],
         }
     }
@@ -142,7 +147,11 @@ fn open(path: &str, opts: &SceneOptions) -> Result<Stage, String> {
     if opts.load_none {
         builder = builder.load(openusd::usd::InitialLoadSet::LoadNone);
     }
-    let stage = builder.open(path).map_err(|e| format!("Failed to open stage: {e}"))?;
+    let stage = if opts.under.is_empty() {
+        builder.open(path).map_err(|e| format!("Failed to open stage: {e}"))?
+    } else {
+        stacked(builder, path, &opts.under)?
+    };
     for (at, load) in &opts.load_rules {
         let done = if *load {
             stage.load(at.as_str(), openusd::usd::LoadPolicy::WithDescendants)
@@ -150,6 +159,42 @@ fn open(path: &str, opts: &SceneOptions) -> Result<Stage, String> {
             stage.unload(at.as_str())
         };
         done.map_err(|e| format!("Payload rule {at}: {e}"))?;
+    }
+    Ok(stage)
+}
+
+/// `path` over `under` as one layer stack: an in-memory root layer whose
+/// `subLayers` name them, strongest first, openusd opening each file as it
+/// does any sublayer. Up axis, unit and time codes, which a stage reads from
+/// its root, from the weakest file that has them (the model's).
+fn stacked(builder: openusd::usd::StageBuilder, path: &str, under: &[String]) -> Result<Stage, String> {
+    let mut root = openusd::sdf::Layer::new_anonymous("xms_stack.usda");
+    let names: Vec<String> = std::iter::once(path.to_string()).chain(under.iter().cloned()).collect();
+    root.edit(|l| {
+        l.pseudo_root_mut()?.set_sublayers(names);
+        Ok(())
+    })
+    .map_err(|e| format!("Stack: {e}"))?;
+    let stage = builder
+        .open_layer(root)
+        .map_err(|e| format!("Failed to open stage: {e}"))?;
+    let layers = stage.layer_stack();
+    for field in [
+        "upAxis",
+        "metersPerUnit",
+        "timeCodesPerSecond",
+        "framesPerSecond",
+        "startTimeCode",
+        "endTimeCode",
+    ] {
+        let found = layers.iter().skip(1).rev().find_map(|id| {
+            let layer = stage.layer(id)?;
+            let root = layer.pseudo_root()?;
+            root.field(field).ok().flatten()
+        });
+        if let Some(v) = found {
+            let _ = stage.set_stage_metadata(field, v);
+        }
     }
     Ok(stage)
 }
