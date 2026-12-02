@@ -1040,3 +1040,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: F frames lights and cameras; Viewer selection selects any prim's maker (Load USD too), not while a Viewer-tool operator is selected; load_of by path, no re-read. (Martino)
 - 02/12/2026: Rray 0.3.15 (displacement, raster-space subdivision): rray.json Subdivision Pixels, Dicing Camera; docs/python-api.md, the agreed Python API plan. (Martino)
 - 02/12/2026: Example Rray: displacement (examples/textures/checker.png, make_checker.py); Renderer::through gives the Viewer's view before a load, xms-rray dices from it once per IPR (Rray 0.3.17). (Martino)
+- 02/12/2026: Release 0.5.13. (Martino)

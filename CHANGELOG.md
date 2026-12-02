@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.13] - 2026-12-02
+
 ### Added
 
 - Rendering example "Rray: displacement": a cube subdivided into a ball,
