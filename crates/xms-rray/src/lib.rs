@@ -73,6 +73,10 @@ pub struct Rray {
     scale: f32,
     /// Interactive.
     ipr: bool,
+    /// The view meshes were diced from, kept for the session: the first view
+    /// given before a load (an IPR keeps its dicing while the camera moves,
+    /// and through reloads, until it starts again).
+    diced: Option<rray_usd::DicingView>,
     /// The final render in passes, not buckets (interactive, Progressive on).
     progressive: bool,
     /// This render has a quick pass.
@@ -113,6 +117,7 @@ impl Rray {
             pending: false,
             scale: QUICK,
             ipr: false,
+            diced: None,
             progressive: false,
             quick: false,
             passes: 0,
@@ -381,10 +386,17 @@ impl Renderer for Rray {
         self.stop();
         self.under = under;
         let t = Instant::now();
+        if self.diced.is_none() {
+            self.diced = self.through.as_ref().map(|v| rray_usd::DicingView {
+                eye: [v.matrix[3][0] as f64, v.matrix[3][1] as f64, v.matrix[3][2] as f64],
+                pixels_per_unit: v.size[0].max(1) as f64 / (2.0 * (v.fov.to_radians() as f64 * 0.5).tan().max(1e-6)),
+            });
+        }
         let options = SessionOptions {
             time: Some(frame),
             // IPR: the scene kept, edits applied in memory
             live: self.interactive,
+            dicing_view: self.diced,
             ..SessionOptions::default()
         };
         let mut log = vec![];
@@ -454,6 +466,13 @@ impl Renderer for Rray {
             Change::View(_) => true,
             Change::Structure | Change::Frame(_) => false,
             _ => self.session.as_ref().is_some_and(|s| s.is_live()),
+        }
+    }
+
+    fn through(&mut self, view: Option<&xms_render::View>) {
+        if let Some(v) = view {
+            self.through = Some(*v);
+            self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
         }
     }
 

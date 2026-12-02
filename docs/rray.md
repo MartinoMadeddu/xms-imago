@@ -293,8 +293,9 @@ standalone renderer. In order:
    material's displacement (MaterialX float or vector, UsdPreviewSurface)
    moves the vertices after subdivision. **Subdivision Pixels**
    (`rray:subdivPixels`, 0 off) sets each subdivision mesh's level from its
-   size on screen, from the **Dicing Camera** (`rray:dicingCamera`) or the
-   render camera. Levels are chosen once when a render or IPR starts and
+   size on screen, from the **Dicing Camera** (`rray:dicingCamera`), else
+   the Viewer's view when the IPR starts (given to Rray before it loads),
+   else the render camera. Levels are chosen once when a render or IPR starts and
    kept while the camera moves; restarting the IPR chooses again. Per-face
    dicing (micropolygons) only if per-mesh levels prove too coarse.
 

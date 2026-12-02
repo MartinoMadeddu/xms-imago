@@ -159,6 +159,10 @@ pub trait Renderer {
     /// Whether the next load is for an interactive render (IPR), told before
     /// it: a renderer may keep more then, to take edits live.
     fn interactive(&mut self, _ipr: bool) {}
+    /// The view the next load is seen through (the Viewer's), told before it:
+    /// a renderer may build for it (Rray dices subdivision from it). It is
+    /// given again as an edit once loaded.
+    fn through(&mut self, _view: Option<&View>) {}
     /// Start rendering what is loaded, or again after edits: `progressive`,
     /// in passes from few samples up (IPR); else once, each bucket finished at
     /// the samples the Render Settings give.

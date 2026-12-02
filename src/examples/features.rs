@@ -1049,3 +1049,125 @@ pub(super) fn ice_twist(g: &mut NodeGraphState, store: &mut IceGraphStore) -> St
     finish(g, op, op);
     "ICE: rotations, matrices and arrays. A tall box relaxed (Near Points, Count an Integer: Get Data at the Points, Array Average, Array Size), twisted about Y by its height (Rotation from Axis and Angle, from a 2D Vector and the operator's Twist, a Parameter), leaned (Rotation from Euler Angles, after a Rotation constant), tapered by a Ramp, moved by a frame (a 4D Vector's XYZ and W; a Matrix constant times Compose Matrix; Decompose Matrix's origin), switched on by a Boolean (If), and coloured by a Colour Ramp into displayColor. The twist is a compound: double-click it for its Compound Inputs and Output. Set Twist in the operator's parameters.".into()
 }
+
+// Rray
+
+/// A cube subdivided into a ball and displaced by the checker image through
+/// a MaterialX displacement, under the sky, Rray dicing it in raster space.
+pub(super) fn rray_displacement(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
+    use crate::core::light::{Light, LightType};
+    use crate::core::properties::{SetContext, Value as P};
+    use crate::core::set_attribute::SetRow;
+    use crate::types::Xform;
+    use xms_matx::{Graph, Value};
+    crate::graph_io::clear(g);
+    let lib = crate::materialx::lib();
+    let f = |x: f32| Value::Floats(vec![x]);
+
+    let cube = g.add_node(
+        "Cube".into(),
+        NodeType::CreateCube {
+            size: 2.0,
+            location: "/root/ball".into(),
+            xform: Xform::at([0.0, 1.0, 0.0], [0.0, 30.0, 0.0]),
+        },
+        p(40.0, 20.0),
+    );
+    let uv = g.add_node(
+        "UVUnwrap".into(),
+        NodeType::UvUnwrap {
+            method: crate::core::uv::UvMethod::Box,
+            angle: 66.0,
+            margin: 0.02,
+            axis: 1,
+            tiles: 1,
+        },
+        p(40.0, 100.0),
+    );
+    let subd = g.add_node(
+        "SubD".into(),
+        NodeType::SetAttribute {
+            rows: vec![SetRow {
+                context: SetContext::Property,
+                name: "subdivisionScheme".into(),
+                value: P::Token("catmullClark".into()),
+                keys: vec![],
+            }],
+        },
+        p(40.0, 180.0),
+    );
+    located(g, subd, &["/root/ball"]);
+    let floor = g.add_node("Floor".into(), NodeType::grid(10, 10, 12.0), p(240.0, 20.0));
+    let mut sky = Light::new(LightType::Dome);
+    sky.set(
+        "inputs:texture:file",
+        P::Asset(example_files::path(example_files::SKY_HDR)),
+    );
+    sky.set("inputs:texture:format", P::Token("latlong".into()));
+    let sky = g.add_node("Sky".into(), NodeType::light(sky), p(440.0, 20.0));
+    let scene = merge(g, "Merge", &[subd, floor, sky], p(240.0, 260.0));
+
+    // The material: an OpenPBR surface, and the checker into a displacement.
+    let mut graph = Graph::new();
+    let surface = graph
+        .add(lib, "open_pbr_surface", [0.0, 0.0])
+        .expect("open_pbr_surface is in the library");
+    let material = graph
+        .add(lib, "surfacematerial", [320.0, 0.0])
+        .expect("surfacematerial is in the library");
+    graph
+        .connect(lib, surface, "out", material, "surfaceshader")
+        .expect("a surface shader goes into a material");
+    graph.set_value(surface, "base_color", Value::Floats(vec![0.8, 0.78, 0.74]));
+    graph.set_value(surface, "specular_roughness", f(0.35));
+    let image = graph.push(
+        "checker".into(),
+        "image".into(),
+        "ND_image_float".into(),
+        [-320.0, 220.0],
+    );
+    graph.set_value(
+        image,
+        "file",
+        Value::String(example_files::path(example_files::CHECKER_PNG)),
+    );
+    let displacement = graph
+        .add(lib, "displacement", [0.0, 220.0])
+        .expect("displacement is in the library");
+    graph
+        .connect(lib, image, "out", displacement, "displacement")
+        .expect("a float goes into a displacement");
+    graph.set_value(displacement, "scale", f(0.08));
+    graph
+        .connect(lib, displacement, "out", material, "displacementshader")
+        .expect("a displacement goes into a material");
+    let checker = g.add_node("CheckerDisplace".into(), NodeType::MaterialX { graph }, p(40.0, 340.0));
+    let bind = g.add_node(
+        "MaterialBinding".into(),
+        NodeType::MaterialBinding {
+            library: "/root/materials".into(),
+            inputs: 2,
+            bindings: vec![],
+            options: vec![],
+        },
+        p(240.0, 340.0),
+    );
+    located(g, bind, &["/root/ball"]);
+    g.add_connection(cube, 0, uv, 0);
+    g.add_connection(uv, 0, subd, 0);
+    g.add_connection(scene, 0, bind, 0);
+    g.add_connection(checker, 0, bind, 1);
+
+    // Rray dices in raster space: faces about 2 pixels across, from the
+    // Viewer's view when the IPR starts.
+    let mut renderer = crate::core::render::RendererSettings::default();
+    renderer.values.insert("rray:subdivPixels".into(), P::Float(2.0));
+    let settings = g.add_node(
+        "RenderSettings".into(),
+        NodeType::RenderSettings { renderer },
+        p(240.0, 420.0),
+    );
+    g.add_connection(bind, 0, settings, 0);
+    finish(g, settings, checker);
+    "Rray: displacement. A cube, box-unwrapped and tagged Catmull-Clark (SubD), becomes a ball; CheckerDisplace, a MaterialX material, wires the checker image into a displacement node (scale 0.08) and that into the material's displacementshader. Render Settings' Subdivision Pixels is 2: Rray subdivides the ball until its faces are about 2 pixels across, seen from the Viewer when the IPR starts (restart it after zooming in for more detail). Switch the Viewer to Rray.".into()
+}

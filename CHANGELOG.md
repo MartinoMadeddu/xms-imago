@@ -10,6 +10,14 @@ version's heading when you tag it.
 
 ### Added
 
+- Rendering example "Rray: displacement": a cube subdivided into a ball,
+  displaced by a checker through a MaterialX displacement, diced in
+  raster space. `examples/textures/checker.png` (made by
+  `make_checker.py`) ships with the examples.
+- Rray dices from the Viewer's view when no Dicing Camera is named: a
+  renderer is told the view before it loads (`Renderer::through`), and
+  Rray keeps that view for the IPR session (Rray 0.3.17).
+
 - Rray displacement and raster-space subdivision (Rray 0.3.15): Render
   Settings' Subdivision Pixels (`rray:subdivPixels`) and Dicing Camera
   (`rray:dicingCamera`). See docs/rray.md.

@@ -19,6 +19,9 @@ pub const DELOREAN_USD: &str = "DeLorean.usdz";
 /// A sky, 256 by 128, latitude-longitude: a blue zenith, a warm horizon, a sun
 /// 35 degrees up. Made for the program (`hdri/README.md`).
 pub const SKY_HDR: &str = "hdri/sky.hdr";
+/// A grey checker, 512 square, 8 by 8 squares with soft edges, for
+/// displacement and UV checks. Made for the program (`textures/README.md`).
+pub const CHECKER_PNG: &str = "textures/checker.png";
 
 /// The take and the set of the Ragdoll example, in the program's own compact
 /// formats: as FBX they are too large for the repository.

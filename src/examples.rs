@@ -210,6 +210,8 @@ pub const EXAMPLES: &[Example] = &[
         hint: "The test walk slowed, another sped up backwards, blended one into the other" },
     Example { shown: true, group: "Rendering", name: "Lights and light linking", build: lights,
         hint: "Point, sphere, disk, cylinder and distant lights on three shapes, two links in a Light Linker, Render Commons, Render Settings and Render Variables" },
+    Example { shown: true, group: "Rendering", name: "Rray: displacement", build: features::rray_displacement,
+        hint: "A cube subdivided into a ball, displaced by a checker image through a MaterialX displacement node, under the sky; Rray dices it in raster space (Subdivision Pixels in Render Settings). Switch the Viewer to Rray" },
     Example { shown: true, group: "Rendering", name: "Compositing: a slate", build: image_slate,
         hint: "Every image operator: the sky loaded, reformatted and graded, a card cropped, blurred, moved and merged over it, a matte shuffled into a layer and deleted, written as EXR and PNG" },
 ];
