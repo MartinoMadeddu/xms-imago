@@ -1028,3 +1028,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 01/12/2026: IPR: equal stage trees made anew by SetAttribute / Edit Primitive no longer reload the scene (light edits from its operator fast again). (Martino)
 - 02/12/2026: IPR: an empty prim made anew each cook (Collection's holder, groups) no longer reloads the scene. (Martino)
 - 02/12/2026: Selection Tool: Main Parameters of a light or camera set on its Light / Camera operator, not the Interactive Edit Session; Rray IPR: only a finished pass goes under the next render, Bucket Order (random, default; spiral), Rray 0.3.13. (Martino)
+- 02/12/2026: Rray IPR: the quick pass always runs (full size when quick), so orbiting a light scene no longer lags and ghosts. (Martino)

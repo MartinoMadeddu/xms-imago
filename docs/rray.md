@@ -263,7 +263,7 @@ standalone renderer. In order:
    far clipping.
 2. **Progressive sampling.** Done, as Arnold's IPR: no fast preview; a quick
    pass with the full integrator at 1 sample, smaller while slow (half to a
-   sixteenth), skipped once the full size is quick enough; then passes of 1,
+   sixteenth), up to the full size when quick, always run; then passes of 1,
    2, 4, … samples, each in 64-pixel buckets over the last image whose first
    pass finished (nothing goes black), in random order (**Bucket Order**,
    `rray:bucketOrder`; or a spiral from the centre), so a pass cut short

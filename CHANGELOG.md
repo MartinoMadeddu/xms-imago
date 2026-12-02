@@ -41,7 +41,10 @@ version's heading when you tag it.
   buckets don't pile up while orbiting. Buckets render in random order
   (Bucket Order, `rray:bucketOrder`; spiral still there). Needs Rray
   0.3.13.
-
+- Rray IPR: orbiting a light scene (a small object, much background) lagged
+  and ghosted: the quick pass was skipped once full size was quick, and the
+  final's first pass, cut short each move, left the old image under it. The
+  quick pass now always runs.
 - IPR (Rray and Arnold): a light moved or changed from its operator, with
   a SetAttribute or Edit Primitive on a file below it, reloaded the whole
   scene: their stage tree is made anew each cook. Equal trees are now the

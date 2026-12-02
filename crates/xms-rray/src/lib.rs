@@ -5,7 +5,7 @@
 //! Step 1 of `docs/rray.md`: every edit loads the layer again (nothing is
 //! applied live). Interactive renders, as Arnold's: a quick pass first, the
 //! full render at 1 sample but smaller while that is slow (a heavy scene, the
-//! camera moving), skipped when the full size is quick enough; then, with
+//! camera moving), up to the full size when that is quick; then, with
 //! Progressive on (`rray:progressive`), passes of more samples each (1, 2, 4,
 //! … the settings' samples), each pass in big spiral buckets from the centre
 //! over the last image. Progressive off, or a render that is not interactive:
@@ -28,8 +28,7 @@ const BEAUTY: &str = "RGBA";
 /// The size without RenderSettings saying.
 const SIZE: (usize, usize) = (1280, 720);
 /// The quick pass's size, of the render's: half to start, smaller while it
-/// takes long, down to a sixteenth; at full size it is skipped (the final
-/// render's first pass is as quick).
+/// takes long, down to a sixteenth; up to full size when quick.
 const QUICK: f32 = 0.5;
 const QUICK_SMALLEST: f32 = 1.0 / 16.0;
 /// A quick pass should take about this long, to keep up with the camera.
@@ -439,7 +438,10 @@ impl Renderer for Rray {
         self.started = Instant::now();
         self.ipr = progressive;
         self.progressive = progressive && self.session.as_ref().is_some_and(|s| Self::settings(s).progressive);
-        self.quick = progressive && self.scale < 1.0;
+        // Always, even at full size: a whole frame shown at once keeps up with
+        // the camera (the final's first pass, cut short, would leave the old
+        // image under it).
+        self.quick = progressive;
         self.start(if self.quick { Stage::Quick } else { Stage::Final })
     }
 
