@@ -332,7 +332,9 @@ the scene on the GPU again, so a second one costs that memory twice.
   (4 million at most). Both are off whenever Imago starts.
 - **🎥** at the top lists the scene's cameras to look through; navigating
   leaves the camera where it is.
-- **Click** a primitive to select it (Ctrl+click adds); **drag a box** to
+- **Click** a primitive to select it (Shift+click adds, Ctrl+click adds or
+  takes away). One an operator made (a light, a camera, a shape) selects that
+  operator in the Node Graph too. **Drag a box** to
   select every primitive it touches, behind others too (Ctrl adds, Shift
   takes away). Curves and points are picked by their lines, the pointer near
   one, as lights and cameras are. F frames the selection,
@@ -369,7 +371,8 @@ places it by a click on a surface, as Solaris' light placement does:
 
 The light keeps its distance to the point. A drag slides the point over the
 surface; Shift and a drag up or down moves the light nearer or further.
-Clicked again, a button is off; Q, W, E or R too. A light an operator made is
+Clicked again, a button is off; Q, W, E or R too. A light or a camera
+nearer than any surface is selected by a click as usual. A light an operator made is
 moved in that operator (its Translate and Rotate), a file's in the
 Interactive Edit Session.
 

@@ -705,19 +705,28 @@ impl Viewer {
                             .collect();
                     }
                     input.hierarchy.select_boxed(paths, ctrl, shift);
+                    select_makers(input);
                     ctx.request_repaint();
                 } else if free {
                     match pick::prim_at_drawn(view, Vec2::new(end.x, end.y) - origin, &prims, &self.scene.standins) {
                         Some(path) => {
                             let path = input.hierarchy.pick.picked(&path, &prims);
-                            input.hierarchy.click(&path, ctrl, false, &[])
+                            // Shift adds, Ctrl adds or takes away.
+                            if shift && !ctrl {
+                                if !input.hierarchy.selected_paths().contains(&path) {
+                                    input.hierarchy.click(&path, true, false, &[]);
+                                }
+                            } else {
+                                input.hierarchy.click(&path, ctrl, false, &[]);
+                            }
                         }
                         None => {
-                            if !ctrl {
+                            if !ctrl && !shift {
                                 input.hierarchy.clear_selection()
                             }
                         }
                     }
+                    select_makers(input);
                     ctx.request_repaint();
                 }
             }
@@ -1274,4 +1283,30 @@ pub fn square_button(ui: &mut egui::Ui, b: egui::Button) -> egui::Response {
         ui.add_sized(SQUARE, b.min_size(SQUARE))
     })
     .inner
+}
+
+/// The operators that made the prims selected in the Viewer (a light, a
+/// camera, a shape), selected in the Node Graph too, so both agree. Prims no
+/// operator made (a file's) leave the Node Graph's selection as it is.
+fn select_makers(input: &mut ViewerInput) {
+    let Some(view) = input.graph.view_flag else {
+        return;
+    };
+    let paths = input.hierarchy.selected_paths();
+    if paths.len() > 64 {
+        return;
+    }
+    let mut ids: Vec<crate::types::NodeId> = vec![];
+    for p in paths {
+        if let Some(id) = crate::prim_inspector::made_by(input.graph, view, p) {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+    }
+    if let Some(last) = ids.last().copied() {
+        input.graph.selected_node = Some(last);
+        input.graph.selected_nodes = ids;
+        input.graph.selected_connection = None;
+    }
 }

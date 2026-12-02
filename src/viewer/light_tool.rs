@@ -44,6 +44,9 @@ pub struct State {
     /// One light selected: the buttons show.
     pub on: bool,
     pub drag: Option<Drag>,
+    /// A press on a light or a camera (nearer than any surface): the click
+    /// is left to selection, until the button is let go.
+    pub giving: bool,
 }
 
 /// A press on a surface, held.
@@ -132,14 +135,22 @@ impl Viewer {
             self.light.drag = None;
             return false;
         }
-        let (pos, pressed, down, shift) = ctx.input(|i| {
+        let (pos, pressed, down, released, shift) = ctx.input(|i| {
             (
                 i.pointer.hover_pos(),
                 i.pointer.button_pressed(egui::PointerButton::Primary),
                 i.pointer.button_down(egui::PointerButton::Primary),
+                i.pointer.button_released(egui::PointerButton::Primary),
                 i.modifiers.shift,
             )
         });
+        if self.light.giving {
+            if !down && !released {
+                self.light.giving = false;
+            } else {
+                return false;
+            }
+        }
         if !down {
             self.light.drag = None;
         }
@@ -151,6 +162,19 @@ impl Viewer {
         };
         let now = world(&place);
         let (_, _, light_at) = now.to_scale_rotation_translation();
+        // A light or a camera in front: picked as usual, not placed on.
+        if pressed && free {
+            let lit = self.lights_hidden;
+            let picked = pick::prim_at_drawn(view, pixel, &prims, &self.scene.standins);
+            let glyph = picked
+                .and_then(|q| prims.iter().find(|p| p.path == q))
+                .is_some_and(|p| (p.light.is_some() && !lit) || p.camera.is_some());
+            if glyph {
+                self.light.giving = true;
+                self.light.drag = None;
+                return false;
+            }
+        }
         let surfaces: Vec<Prim> = prims
             .into_iter()
             .filter(|p| p.light.is_none() && p.camera.is_none())

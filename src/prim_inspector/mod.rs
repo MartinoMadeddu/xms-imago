@@ -1020,7 +1020,7 @@ pub fn maker(
 }
 
 /// The operator upstream of `view` that made the primitive at `path` itself.
-fn made_by(graph: &crate::node_graph::NodeGraphState, view: NodeId, path: &str) -> Option<NodeId> {
+pub(crate) fn made_by(graph: &crate::node_graph::NodeGraphState, view: NodeId, path: &str) -> Option<NodeId> {
     shape_where(graph, view, |p| p == path)
 }
 
