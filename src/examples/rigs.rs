@@ -286,7 +286,33 @@ pub(super) fn rig_human_leg(g: &mut NodeGraphState, subnets: &mut IceGraphStore)
         ],
         None,
     );
-    format!("Rig: human leg. A spine and the left leg on the example character: thigh, calf, foot, ball, two twist joints per bone, the knee's pole and the heel kept for a control rig. The rest of the body goes to the spine. Skin plays the range of motion with baked weights: press Space.{}", missing_examples())
+    // The thigh's region grown down the leg and its boundary with the hips
+    // tilted, before the weights are baked.
+    let named = |g: &NodeGraphState, name: &str| g.nodes.iter().find(|n| n.name == name).map(|n| n.id);
+    if let (Some(hard), Some(build), Some(mush), Some(bake)) = (
+        named(g, "HardBind"),
+        named(g, "Skeleton"),
+        named(g, "DeltaMush"),
+        named(g, "BakeWeights"),
+    ) {
+        let envelope = g.add_node(
+            "Envelope".into(),
+            NodeType::Envelope {
+                edits: vec![crate::core::rig::bind::EnvelopeEdit {
+                    joint: "thigh_l".into(),
+                    shift: -0.05,
+                    tilt: [0.0, 10.0],
+                    grow: 0.01,
+                }],
+            },
+            p(40.0, 780.0),
+        );
+        g.add_connection(hard, 0, envelope, 0);
+        g.add_connection(build, 0, envelope, 1);
+        g.add_connection(envelope, 0, mush, 0);
+        g.add_connection(envelope, 0, bake, 0);
+    }
+    format!("Rig: human leg. A spine and the left leg on the example character: thigh, calf, foot, ball, two twist joints per bone, the knee's pole and the heel kept for a control rig. The rest of the body goes to the spine. Envelope moves where the thigh's region meets the hips' before the weights are baked: select it and view it to see the regions. Skin plays the range of motion with baked weights: press Space.{}", missing_examples())
 }
 
 pub(super) fn rig_human_arm(g: &mut NodeGraphState, subnets: &mut IceGraphStore) -> String {

@@ -12,6 +12,19 @@
     "cameras": 0,
     "cook_ms": 57
   },
+  "Attributes: normals, tangents, UVs": {
+    "nodes": 11,
+    "viewed": "DeleteAttribute",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 633,
+    "triangles": 1164,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 1
+  },
   "Body Collide: into the car": {
     "nodes": 4,
     "viewed": "BodyCollide",
@@ -135,6 +148,19 @@
       ]
     },
     "cook_ms": 0
+  },
+  "Compositing: a slate": {
+    "nodes": 15,
+    "viewed": "WritePNG",
+    "output": 0,
+    "kind": "image",
+    "prims": 0,
+    "copies": 0,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 393
   },
   "Composition: a street": {
     "nodes": 1,
@@ -392,6 +418,45 @@
     "cameras": 0,
     "cook_ms": 5
   },
+  "ICE: logic and conversions": {
+    "nodes": 2,
+    "viewed": "Planet",
+    "output": 0,
+    "kind": "prims",
+    "prims": 1,
+    "copies": 1,
+    "points": 16641,
+    "triangles": 32768,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 14
+  },
+  "ICE: noise and maths": {
+    "nodes": 2,
+    "viewed": "Terrain",
+    "output": 0,
+    "kind": "prims",
+    "prims": 1,
+    "copies": 1,
+    "points": 14641,
+    "triangles": 28800,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 8
+  },
+  "ICE: rotations, matrices and arrays": {
+    "nodes": 4,
+    "viewed": "Twist",
+    "output": 0,
+    "kind": "prims",
+    "prims": 1,
+    "copies": 1,
+    "points": 1538,
+    "triangles": 3072,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 2
+  },
   "Instancing": {
     "nodes": 7,
     "viewed": "Instancing",
@@ -431,6 +496,19 @@
     "cameras": 0,
     "cook_ms": 1
   },
+  "Lights and light linking": {
+    "nodes": 13,
+    "viewed": "RenderVariables",
+    "output": 0,
+    "kind": "prims",
+    "prims": 13,
+    "copies": 13,
+    "points": 1218,
+    "triangles": 2260,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 0
+  },
   "Load FBX: what a file holds": {
     "nodes": 1,
     "viewed": "Studio",
@@ -441,6 +519,19 @@
     "points": 12,
     "triangles": 14,
     "materials": 2,
+    "cameras": 0,
+    "cook_ms": 0
+  },
+  "Load VDB: a level-set sphere": {
+    "nodes": 2,
+    "viewed": "Place",
+    "output": 0,
+    "kind": "prims",
+    "prims": 1,
+    "copies": 1,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
     "cameras": 0,
     "cook_ms": 0
   },
@@ -669,6 +760,19 @@
     "cameras": 0,
     "cook_ms": 12
   },
+  "Organise: copies, names, parents, collections": {
+    "nodes": 14,
+    "viewed": "WriteUSD",
+    "output": 0,
+    "kind": "prims",
+    "prims": 8,
+    "copies": 8,
+    "points": 3254,
+    "triangles": 5972,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 0
+  },
   "Point deformer": {
     "nodes": 6,
     "viewed": "Result",
@@ -870,7 +974,7 @@
     "cook_ms": 501
   },
   "Rig: human leg": {
-    "nodes": 9,
+    "nodes": 10,
     "viewed": "Skin",
     "output": 0,
     "kind": "clip",
@@ -1058,6 +1162,30 @@
     },
     "cook_ms": 0
   },
+  "Time Warp and Blend": {
+    "nodes": 5,
+    "viewed": "Blend",
+    "output": 0,
+    "kind": "clip",
+    "prims": 0,
+    "copies": 0,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
+    "cameras": 0,
+    "clip": {
+      "frames": 299,
+      "joints": 19,
+      "rate": "30/1",
+      "skin": 0,
+      "hips_end": [
+        0.0,
+        0.969,
+        0.0
+      ]
+    },
+    "cook_ms": 0
+  },
   "USD import": {
     "nodes": 4,
     "viewed": "Merge",
@@ -1188,17 +1316,17 @@
     "cameras": 0,
     "cook_ms": 31
   },
-  "Wrap: a sphere onto a head": {
+  "Wrap: a base head onto a scan": {
     "nodes": 3,
     "viewed": "Wrap",
     "output": 0,
     "kind": "prims",
     "prims": 1,
     "copies": 1,
-    "points": 2401,
-    "triangles": 4608,
-    "materials": 0,
+    "points": 6422,
+    "triangles": 10112,
+    "materials": 1,
     "cameras": 0,
-    "cook_ms": 357
+    "cook_ms": 969
   }
 }

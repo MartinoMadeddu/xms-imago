@@ -7,8 +7,8 @@ before it fits. Imago finds them: it aligns the two meshes, spreads landmarks
 over the base and pairs each one with the scan. You only move the ones it got
 wrong, with the Viewer's handle.
 
-![Wrap: a sphere onto the pig's head, its 32 landmarks (orange), the first
-on the Move handle](xms_wrap.png)
+![Wrap: a base head fitted onto a bust scan, its 32 landmarks
+(orange)](xms_wrap.png)
 
 ## Inputs and outputs
 
@@ -23,10 +23,14 @@ Without a Scan, the Base goes through as it is.
 
 ## How it fits
 
-1. **Aligned.** The Base is moved, turned and scaled onto the Scan as a whole.
-   Their centres, sizes and principal axes are matched (each of the four ways
-   the axes can point is tried, and the Base's own orientation is kept when it
-   fits nearly as well), then refined by closest points.
+1. **Aligned.** The Base is moved, turned and scaled onto the Scan, or onto
+   the part of it the Base is: a head onto a bust with its shoulders and hair.
+   Tried: the Base's own orientation, and each of the four ways its principal
+   axes can meet the Scan's; each at the Scan's size, and at smaller sizes set
+   against the top of the Scan. Each is refined by closest points both ways
+   (Base to Scan, and the Scan around the Base to the Base), the worst fifth
+   of the pairs left out, and scored for its size. The Base's own orientation
+   is kept when it fits nearly as well as the best.
 2. **Landmarks.** The number set in **Landmarks** are spread evenly over the
    Base, each paired with the nearest point of the Scan.
 3. **Warped.** The Base is bent smoothly through every landmark, so a moved
@@ -36,7 +40,12 @@ Without a Scan, the Base goes through as it is.
    passes are very smooth (**Stiffness**), each later pass less so, and the
    last ones follow the Scan's detail (**Detail**). Points farther than
    **Reach** from the Scan, or facing away from it, are carried by their
-   neighbours. Landmarks stay where they are.
+   neighbours (they take their neighbours' pull rather than holding them
+   back). Landmarks stay where they are.
+5. **Onto the Scan.** Twice, each point is eased towards the middle of its
+   neighbours along the surface, so its polygons keep their shape rather
+   than fold into the Scan's creases, then put onto the Scan as much as
+   **Detail** says, where the Scan faces the same way.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -61,9 +70,23 @@ many are found keeps them.
 ## Speed
 
 The fit runs when the node cooks, and is kept for the last few inputs and
-settings: selecting a landmark does not fit again. The example (a sphere of
-2,401 points onto the pig's head, 12 passes) fits in about 0.4 seconds on two
-cores.
+settings: selecting a landmark does not fit again. The example (a head of
+6,422 points onto a scan of 120,000 triangles, 12 passes) fits in about 0.9
+seconds on two cores.
+
+## The example
+
+**Wrap: a base head onto a scan** (File > Examples > Modelling) loads two
+files from `examples/wrap/`:
+
+- `base_head.usdz`: DEGUIDER's Male Head Base mesh (Sketchfab, CC BY 4.0),
+  its head prim only, without the eyes.
+- `head_scan.usdz`: a bust scan with hair, shoulders and colour, made with
+  Hitem3D, cut down to 120,000 triangles and a 2048 square colour map.
+
+Both are USD stages: the Viewer draws each as its box until it is opened in
+the Scene Explorer, or **Show all geometry** is ticked. The hair is fitted as
+a surface (the Base has none), so the back of the head follows the bun.
 
 ## Not done
 

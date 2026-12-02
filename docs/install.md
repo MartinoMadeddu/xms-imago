@@ -68,18 +68,18 @@ into `examples/`.
 ```
 git clone https://github.com/MartinoMadeddu/xms-imago
 cd xms-imago
-./build.sh --run          # Linux
-./build-macos.sh --run    # macOS
-build.bat --run           # Windows
+./build.sh          # Linux
+./build-macos.sh    # macOS
+build.bat           # Windows
 ```
 
 Each script installs whatever the build needs and is missing, every time,
-then builds: nothing to set up first.
+builds, and starts Imago: nothing to set up first, nothing to add.
 
 | Option | Does |
 |---|---|
+| `--no-run` | Builds, without starting Imago |
 | `--no-build` | Only installs what is missing, without building |
-| `--run` | Starts Imago when the build is done |
 | `--debug` | A debug build (`target/debug`) rather than a release build (`target/release`) |
 
 | Platform | What it installs when missing |

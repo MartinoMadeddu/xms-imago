@@ -43,6 +43,15 @@ pub const ELEPHANT_USDC: &str = "usd/elephant/SoC-ElephantWithMonochord.usdc";
 /// Martino's pig's head from Houdini, as Alembic: at rest, animated (frames
 /// 1001 to 1025 at 25 fps), and spheres scattered over it.
 pub const PIG_REST_ABC: &str = "alembic/pighead_rest.abc";
+/// Wrap's example: a base head (DEGUIDER's Male Head Base mesh, from
+/// Sketchfab, CC BY 4.0), its head prim without the eyes, and a bust scan
+/// (Simon Legrand's, made with Hitem3D, decimated to 120,000 triangles, its
+/// colour 2048 square).
+pub const WRAP_BASE_USD: &str = "wrap/base_head.usdz";
+pub const WRAP_BASE_PRIM: &str = "/scene/Meshes/Sketchfab_model/root/GLTF_SceneRootNode/Head_5";
+pub const WRAP_SCAN_USD: &str = "wrap/head_scan.usdz";
+/// A level-set sphere, an OpenVDB file: the Load VDB example's.
+pub const SPHERE_VDB: &str = "vdb/sphere.vdb";
 pub const PIG_ANIM_ABC: &str = "alembic/pighead_anim.abc";
 pub const PIG_SPHERES_ABC: &str = "alembic/pighead_spheres.abc";
 /// Martino's groom over it from Houdini: guides at rest and animated (frames

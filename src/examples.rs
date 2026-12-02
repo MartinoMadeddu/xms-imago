@@ -20,7 +20,9 @@ pub struct Example {
     pub build: fn(&mut NodeGraphState, &mut IceGraphStore) -> String,
 }
 
+mod features;
 mod rigs;
+use features::*;
 use rigs::*;
 
 /// The Examples menu's groups, by type, in order.
@@ -54,7 +56,7 @@ pub const EXAMPLES: &[Example] = &[
         hint: "Two CC0 models from the USD Working Group's assets: the PolyHaven teapot with its materials, and the mini car kit's vehicles, merged. Files that ship with the program" },
     Example { shown: true, group: "USD", name: "Edit Primitive", build: edit_primitive,
         hint: "The Cameras scene edited after it is made: the Front camera's lens overridden to 85 mm, and the /set group moved back, its shapes with it. Each Edit Primitive's form shows its prim's values; the overridden ones are marked" },
-    Example { shown: false, group: "ICE", name: "Instancing", build: ice_instancing,
+    Example { shown: true, group: "ICE", name: "Instancing", build: ice_instancing,
         hint: "Cubes, spheres and the DeLorean scattered on a grid by an ICE graph: Scatter on Surface, Get Reference twice joined by Concatenate Arrays, Random Orientation and Random Value into an Instancer" },
     Example { shown: true, group: "ICE", name: "Instancing: trees on a mountain", build: mountain_forest,
         hint: "A mountain made in ISL, and pines and stones scattered on it in ICE: pines below the tree line and on gentle slopes, stones above it" },
@@ -106,7 +108,7 @@ pub const EXAMPLES: &[Example] = &[
         hint: "A subdivided cube pushed onto a sphere by an ICE graph. Select the ICE node and press the down arrow to go inside, the up arrow to come back" },
     Example { shown: false, group: "ICE", name: "Cage deform by near points", build: ice_cage_deform,
         hint: "A sphere inside a cube carried by the cube's points, a cage deformer in two ICE operators: CageCapture stores, once, each sphere point's 8 nearest cage points and their weights as lists (Near Points into Set Data); CageDeform reads them every frame (Get Array Data), the cage points at rest and moved at those Indices (Get Data), and moves the point by their moves. Move the cage's points in MoveCorner (Edit Poly) and the sphere follows smoothly" },
-    Example { shown: false, group: "ICE", name: "Snippets: stick to a surface", build: snippet_stick,
+    Example { shown: true, group: "ICE", name: "Snippets: stick to a surface", build: snippet_stick,
         hint: "A subdivided cube stuck onto a squashed sphere wired into Reference 1: a Snippet operator with closest_point_on_surface(), its ground a geometry parameter (its References)" },
     Example { shown: false, group: "Basics", name: "Shapes", build: primitives,
         hint: "Cube, sphere and grid, each moved with a Transform and joined with Merge" },
@@ -120,41 +122,41 @@ pub const EXAMPLES: &[Example] = &[
         hint: "Two cubes joined with Bridge, the selection made by a box rule" },
     Example { shown: false, group: "Modelling", name: "Edit Poly: bolt", build: bolt,
         hint: "Chamfer, slice, hinge, outline and vertex extrude: the second set of Edit Poly operations" },
-    Example { shown: true, group: "Modelling", name: "Wrap: a sphere onto a head", build: wrap_sphere_onto_head,
-        hint: "A sphere's topology fitted onto the pig's head, as R3DS Wrap does, its 32 landmarks found: aligned as a whole, warped through them, then pulled onto the head in passes. Select Wrap, pick a landmark in its list and move it in the Viewer" },
-    Example { shown: false, group: "UV", name: "Edit UV islands", build: uv_edit,
+    Example { shown: true, group: "Modelling", name: "Wrap: a base head onto a scan", build: wrap_head_onto_scan,
+        hint: "A clean base head's topology fitted onto a bust scan, as R3DS Wrap does, its 32 landmarks found: aligned onto the part of the scan it matches, warped through them, then pulled onto the scan in passes. Select Wrap, pick a landmark in its list and move it in the Viewer" },
+    Example { shown: true, group: "Modelling", name: "Edit UV islands", build: uv_edit,
         hint: "A box unwrapped, then islands moved, turned and scaled in a UV Edit node" },
     Example { shown: false, group: "USD", name: "USD: heavy model", build: usd_heavy,
         hint: "A 460,000 triangle model as 43 primitives. Select the Load USD node for its materials and textures; open the UV Editor for its UVs" },
-    Example { shown: false, group: "USD", name: "USD: pick and edit", build: usd_pick,
+    Example { shown: true, group: "USD", name: "USD: pick and edit", build: usd_pick,
         hint: "One wheel picked out of the model and moved. Only the picked primitive goes through the Transform and Edit Poly nodes" },
     Example { shown: false, group: "USD", name: "Open assets: carbon frame bike (download)", build: open_bike,
         hint: "A 135,648-triangle bike with 31 materials, CC BY-SA, fetched into the examples folder when the example opens, with its licence shown first" },
     Example { shown: false, group: "USD", name: "Open assets: elephant with monochord (download)", build: open_elephant,
         hint: "A small textured model from Songs of Cultures, CC BY-SA, fetched into the examples folder when the example opens" },
-    Example { shown: false, group: "USD", name: "USD: prune", build: usd_prune,
+    Example { shown: true, group: "USD", name: "USD: prune", build: usd_prune,
         hint: "The model cut down to its wheels and callipers with a path pattern" },
-    Example { shown: false, group: "USD stages", name: "USD: set attribute", build: usd_set_attribute,
+    Example { shown: true, group: "USD", name: "USD: set attribute", build: usd_set_attribute,
         hint: "Values set on prims: the wheels made invisible, the model's root made a component asset. Add a Write USD node to see them written" },
     Example { shown: false, group: "USD stages", name: "Cameras", build: cameras,
         hint: "Three shapes and two cameras, one perspective, one orthographic from above. Choose one in the Viewer's camera menu to look through it" },
     Example { shown: false, group: "USD stages", name: "USD: material binding", build: usd_material_binding,
         hint: "Two Material operators wired into a Material Binding: car paint on the whole model, chrome on the wheels (the later row wins). Textured mode shows them" },
-    Example { shown: false, group: "Animation & Mocap", name: "Local Animation and Merge Animation", build: local_animation,
+    Example { shown: true, group: "Animation", name: "Local Animation and Merge Animation", build: local_animation,
         hint: "Two animations on frames of their own, merged as they are and lined up in time" },
-    Example { shown: false, group: "Animation & Mocap", name: "Clip basics", build: clip_basics,
+    Example { shown: true, group: "Animation", name: "Clip basics", build: clip_basics,
         hint: "Test clip renamed, trimmed, retimed and given a start timecode. Select each node to see the timeline follow" },
     Example { shown: false, group: "Animation & Mocap", name: "FBX import", build: fbx_import,
         hint: "A real two-character mocap take loaded from FBX" },
-    Example { shown: false, group: "Animation & Mocap", name: "T-pose and export", build: tpose,
+    Example { shown: true, group: "Animation", name: "T-pose and export", build: tpose,
         hint: "Auto T-pose, a manual fix, proxy skin and Write FBX" },
     Example { shown: false, group: "Animation & Mocap", name: "Retarget", build: retarget,
         hint: "A character of the example take driving the test skeleton, which rests in another pose" },
-    Example { shown: false, group: "Animation & Mocap", name: "Body Collide: into the car", build: body_collide,
+    Example { shown: true, group: "Animation", name: "Body Collide: into the car", build: body_collide,
         hint: "A captured actor walks through a car and sits in it for six minutes, kept out of the seat, the floor and himself. Opens solved" },
-    Example { shown: false, group: "Animation & Mocap", name: "Body Collide: obstacle course", build: body_collide_course,
+    Example { shown: true, group: "Animation", name: "Body Collide: obstacle course", build: body_collide_course,
         hint: "The first 20 seconds of the car take on a course of boxes, each one a case the solver handles: a kerb, a pole, a wall, a door walked through, a seat and a ledge. Opens solved" },
-    Example { shown: false, group: "Animation & Mocap", name: "Mocap split (example takes)", build: mocap_example,
+    Example { shown: true, group: "Animation", name: "Mocap split (example takes)", build: mocap_example,
         hint: "The mocap split graph, pointed at the example folder with a two-character take" },
     Example { shown: false, group: "Animation & Mocap", name: "Mocap split", build: mocap_blank,
         hint: "Folder of takes, split per character, animation and skinned T-pose written per character" },
@@ -164,34 +166,52 @@ pub const EXAMPLES: &[Example] = &[
         hint: "A CC0 mocap clip on the Mixamo skeleton (ComeHere1, 93 frames) retargeted onto the 342-joint character. The other clips of the pack are fetched when an example asks for one" },
     Example { shown: false, group: "FBX and characters", name: "Novasci clip: thumbs up (download)", build: novasci_download,
         hint: "A clip of the pack that is not in the repository: the program offers to fetch it, saying where from and under which licence" },
-    Example { shown: false, group: "FBX and characters", name: "Capture and Skin", build: capture_skin,
+    Example { shown: true, group: "Animation", name: "Capture and Skin", build: capture_skin,
         hint: "The character's mesh weighted again by proximity to its bones, and its skin put on the retargeted take by joint name" },
     Example { shown: false, group: "FBX and characters", name: "Mocap folder: retarget, skin, collide, write", build: mocap_pipeline,
         hint: "A folder of raw takes, each actor placed and retargeted onto a skinned character, kept out of the set by Body Collide, and written as skinned FBX. Write FBX with All files solves and writes every take" },
-    Example { shown: false, group: "FBX and characters", name: "Human Limits", build: human_limits,
+    Example { shown: true, group: "Animation", name: "Human Limits", build: human_limits,
         hint: "An elbow turned the wrong way by Fix Pose, put back by the Body Collide node's human pass" },
-    Example { shown: false, group: "Rigging", name: "Rig: human leg", build: rig_human_leg,
-        hint: "A spine and the left leg on the example character's mesh, hard bound, put through its range of motion, weights baked, played by Skin" },
-    Example { shown: false, group: "Rigging", name: "Rig: human arm and hand", build: rig_human_arm,
+    Example { shown: true, group: "Rigging", name: "Rig: human leg", build: rig_human_leg,
+        hint: "A spine and the left leg on the example character's mesh, hard bound, the thigh's region moved (Envelope), put through its range of motion, weights baked, played by Skin" },
+    Example { shown: true, group: "Rigging", name: "Rig: human arm and hand", build: rig_human_arm,
         hint: "A spine, the left arm and the left hand with five fingers on the example character's mesh, with baked weights" },
-    Example { shown: false, group: "Rigging", name: "Rig: spine and neck", build: rig_human_spine,
+    Example { shown: true, group: "Rigging", name: "Rig: spine and neck", build: rig_human_spine,
         hint: "Five spine joints, two neck joints and the head on the example character's mesh, with baked weights" },
-    Example { shown: false, group: "Rigging", name: "Rig: tractor (mini car kit)", build: rig_tractor,
+    Example { shown: true, group: "Rigging", name: "Rig: tractor (mini car kit)", build: rig_tractor,
         hint: "The mini car kit's tractor: a body, four wheels of two sizes (the fronts steer) and its shovel on a hinge, fitted to the kit's primitives" },
-    Example { shown: false, group: "Rigging", name: "Rig: aeroplane", build: rig_aeroplane,
+    Example { shown: true, group: "Rigging", name: "Rig: aeroplane", build: rig_aeroplane,
         hint: "Ailerons, flaps, elevators, a rudder, a three-bladed propeller with pitch and folding landing gear, on Rig Proxy's shapes" },
-    Example { shown: false, group: "Rigging", name: "Rig: helicopter", build: rig_helicopter,
+    Example { shown: true, group: "Rigging", name: "Rig: helicopter", build: rig_helicopter,
         hint: "A four-bladed main rotor and a two-bladed tail rotor, spinning, blades pitching, on Rig Proxy's shapes" },
-    Example { shown: false, group: "Rigging", name: "Rig: tank", build: rig_tank,
+    Example { shown: true, group: "Rigging", name: "Rig: tank", build: rig_tank,
         hint: "A turret, a gun, five road wheels a side and two treads of 64 links that run round with the wheels, on Rig Proxy's shapes" },
-    Example { shown: false, group: "Rigging", name: "Rig: gears and a piston", build: rig_machine,
+    Example { shown: true, group: "Rigging", name: "Rig: gears and a piston", build: rig_machine,
         hint: "Three meshing gears, each turning the other way by the ratio of their radii, and a piston's rod sliding through its stroke" },
-    Example { shown: false, group: "Rigging", name: "Rig: robot arm", build: rig_robot_arm,
+    Example { shown: true, group: "Rigging", name: "Rig: robot arm", build: rig_robot_arm,
         hint: "Six axes, a turntable, three hinges within their limits, a flange and a gripper, on Rig Proxy's shapes" },
-    Example { shown: false, group: "Rigging", name: "Rig: quadruped", build: rig_quadruped,
+    Example { shown: true, group: "Rigging", name: "Rig: quadruped", build: rig_quadruped,
         hint: "A horse-sized animal: spine, neck, head and tail chains and four five-joint legs, on Rig Proxy's shapes" },
-    Example { shown: false, group: "Rigging", name: "Rig: tentacle", build: rig_tentacle,
+    Example { shown: true, group: "Rigging", name: "Rig: tentacle", build: rig_tentacle,
         hint: "A chain of sixteen joints along a curve, sweeping and curling" },
+    Example { shown: true, group: "Modelling", name: "Attributes: normals, tangents, UVs", build: attributes,
+        hint: "A cube and a ball: hard normals and tangents made, an attribute renamed and one deleted; then one mesh (Unpack), unwrapped, its UVs moved (UV Transform)" },
+    Example { shown: true, group: "USD", name: "Organise: copies, names, parents, collections", build: organise_scene,
+        hint: "Duplicate, Rename, Reparent, Collection, Interactive Edit Session, Set Variable, Layer Break, Pass Through, a Placeholder and a compound, on a small set written by Write USD" },
+    Example { shown: true, group: "USD", name: "Load VDB: a level-set sphere", build: volume,
+        hint: "An OpenVDB file as a USD Volume: its grids listed, its box drawn" },
+    Example { shown: true, group: "ICE", name: "ICE: noise and maths", build: ice_terrain,
+        hint: "A grid made a terraced island: Perlin, Simplex and Cell Noise, Distance, Sine, Cosine, Exponential, Negate, Power, Square Root, Floor, Minimum, Maximum" },
+    Example { shown: true, group: "ICE", name: "ICE: logic and conversions", build: ice_planet,
+        hint: "A sphere banded and grooved by tests on latitude and longitude: comparisons, And, Or, Not, If, To Integer, To Float, To Vector, Modulo, Round, Ceiling, Sign" },
+    Example { shown: true, group: "ICE", name: "ICE: rotations, matrices and arrays", build: ice_twist,
+        hint: "A tower relaxed by Near Points and Array Average, twisted (Rotation from Axis and Angle, Euler Angles), tapered by a Ramp, moved by a matrix, coloured by a Colour Ramp; every constant type, a Parameter and a compound" },
+    Example { shown: true, group: "Animation", name: "Time Warp and Blend", build: time_warp_blend,
+        hint: "The test walk slowed, another sped up backwards, blended one into the other" },
+    Example { shown: true, group: "Rendering", name: "Lights and light linking", build: lights,
+        hint: "Point, sphere, disk, cylinder and distant lights on three shapes, two links in a Light Linker, Render Commons, Render Settings and Render Variables" },
+    Example { shown: true, group: "Rendering", name: "Compositing: a slate", build: image_slate,
+        hint: "Every image operator: the sky loaded, reformatted and graded, a card cropped, blurred, moved and merged over it, a matte shuffled into a layer and deleted, written as EXR and PNG" },
 ];
 
 impl Example {
@@ -2916,12 +2936,19 @@ fn frames(g: &mut NodeGraphState, start: i64, end: i64) {
     };
 }
 
-/// Wrap: a sphere's topology fitted onto the pig's head at rest, its
-/// landmarks found.
-fn wrap_sphere_onto_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String {
+/// Wrap: a base head's topology fitted onto a bust scan, its landmarks
+/// found.
+fn wrap_head_onto_scan(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String {
     crate::graph_io::clear(g);
-    let scan = load_abc(g, "Scan", example_files::PIG_REST_ABC, "", "/scan", 240.0);
-    let base = g.add_node("Base".into(), NodeType::sphere(0.5, 48), p(40.0, 20.0));
+    let scan = load_abc(g, "Scan", example_files::WRAP_SCAN_USD, "", "/scan", 240.0);
+    let base = load_abc(
+        g,
+        "Base",
+        example_files::WRAP_BASE_USD,
+        example_files::WRAP_BASE_PRIM,
+        "/base",
+        40.0,
+    );
     let wrap = g.add_node(
         "Wrap".into(),
         NodeType::Wrap {
@@ -2932,7 +2959,7 @@ fn wrap_sphere_onto_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> 
     g.add_connection(base, 0, wrap, 0);
     g.add_connection(scan, 0, wrap, 1);
     finish(g, wrap, wrap);
-    "Wrap: a sphere's topology (Base) fitted onto the pig's head at rest (Scan, an Alembic cache from Houdini loaded as USD), as R3DS Wrap does it, with the landmarks found rather than clicked: the sphere is aligned onto the head as a whole (centres, sizes, principal axes, then closest points), 32 landmarks are spread over it and paired with the nearest points of the head, the sphere is warped through them, then pulled onto the head in passes, smoothed less at each. The second output shows the landmarks. Select Wrap and pick one in its list: the Viewer's handle moves it, and the fit follows.".into()
+    "Wrap: a base head's topology (Base, a clean head and neck of 6,422 points) fitted onto a bust scan (Scan, 120,000 triangles with its hair, shoulders and colour), as R3DS Wrap does it, with the landmarks found rather than clicked: the head is aligned onto the part of the bust it matches (its own orientation, sized and set against the top of the scan, then closest points both ways), 32 landmarks are spread over it and paired with the nearest points of the scan, the head is warped through them, then pulled onto the scan in passes, smoothed less at each. The second output shows the landmarks. Select Wrap and pick one in its list: the Viewer's handle moves it, and the fit follows. Both files are USD stages, drawn as boxes until opened in the Scene Explorer (or with Show all geometry ticked).".into()
 }
 
 /// `ice_binding_alembic` in two ISnippets: Capture binds each sphere point to
@@ -5069,12 +5096,19 @@ mod tests {
 
     /// How many points a result has, counted, not merged: a scene of
     /// instances merged into one mesh is millions of points.
+    /// Points, or what stands for them: a volume's grids, an image's pixels.
     fn points_of(r: crate::types::EvalResult) -> usize {
         match r {
             crate::types::EvalResult::Named(prims) => prims
                 .iter()
-                .map(|p| p.mesh.vertices.len() + p.mesh.points.len() + p.mesh.curve_points.len())
+                .map(|p| {
+                    p.mesh.vertices.len()
+                        + p.mesh.points.len()
+                        + p.mesh.curve_points.len()
+                        + p.volume.as_ref().map_or(0, |v| v.grids.len())
+                })
                 .sum(),
+            crate::types::EvalResult::Image(img, _) => img.width * img.height,
             r => {
                 let m = r.into_mesh();
                 m.vertices.len() + m.points.len() + m.curve_points.len()

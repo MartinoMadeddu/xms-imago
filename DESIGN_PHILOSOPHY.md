@@ -59,8 +59,10 @@ delivered. Then:
 - Opening a file or a template asks whether to add it to the scene or open it as
   new.
 - Nodes copy as text, so they paste across windows and sessions.
-- Each feature comes with a template and its demo files in `examples/`; a model
-  too big for the repository is downloaded when asked.
+- Each feature comes with an example in File > Examples and its demo files in
+  `examples/`: every operator and every ICE node is in one shown in the menu,
+  and a new one comes with its example. A model too big for the repository is
+  downloaded when asked.
 - A node not built yet is a Placeholder: named inputs and outputs, a
   description, data passing through. A saved graph is how a new node is asked
   for.

@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-# Builds Imago on Linux: ./build.sh [--debug] [--run] [--no-build]
+# Builds and starts Imago on Linux: ./build.sh [--debug] [--no-run] [--no-build]
 # Whatever the build needs and is missing is installed first, every time, nothing to ask for: a C compiler,
 # pkg-config, curl, the ALSA, udev, X11 and xkbcommon-x11 development files and ffmpeg (apt, dnf or pacman,
 # with sudo), and Rust with rustup (brought up to date when older than Imago needs).
 #   --debug     debug build (target/debug) instead of release (target/release)
-#   --run       start Imago when the build is done
+#   --no-run    build, but do not start Imago
 #   --no-build  only install what is missing (site/build.sh uses it)
-# --deps, from before everything was installed by itself, is still taken and does nothing more.
+# --deps and --run, from before everything was installed and Imago started by itself, are still taken.
 # Imago is pure Rust: cargo fetches and builds everything else. Export Movie needs ffmpeg on the PATH.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 [ "$(uname -s)" = Linux ] || { echo "This is the Linux build; on macOS use ./build-macos.sh"; exit 1; }
 
-RUN=0 BUILD=1 PROFILE=release
+RUN=1 BUILD=1 PROFILE=release
 for a in "$@"; do
   case "$a" in
     --deps) ;;
     --debug) PROFILE=debug ;;
-    --run) RUN=1 ;;
+    --run) ;;
+    --no-run) RUN=0 ;;
     --no-build) BUILD=0 ;;
     \#*) break ;; # the rest of a line pasted with its comment: zsh passes "# ..." on as arguments
     *) echo "unknown option $a"; exit 1 ;;

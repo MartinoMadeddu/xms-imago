@@ -9,7 +9,10 @@
 | `alembic/pighead_*.abc`, `alembic/groom_*.abc` | Martino Madeddu, written from Houdini | Same as the program |
 | `mocap/novasci/*.fbx` | J. Beardmore (Novasci), FreeMotionPack1 (https://github.com/J-Beardmore/FreeMotionPack1) | CC0 1.0 (public domain) |
 | `usd/teapot/` | USD Working Group assets (https://github.com/usd-wg/assets); Fancy Teapot from PolyHaven's Tea Set by James Ray Cook, Jurita Burger and Rico Cilliers | CC0 (public domain) |
+| `wrap/base_head.usdz` | DEGUIDER (https://sketchfab.com/DEGUIDER), Male Head Base mesh (https://sketchfab.com/3d-models/male-head-base-mesh-6a480c4603cd4768b615393e93dbd7d0), exported from Sketchfab | CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/): credit the author |
+| `wrap/head_scan.usdz` | Simon Legrand, made with Hitem3D, cut down to 120,000 triangles | Not stated |
 | `usd/mini_car_kit/` | RYStorm, through the USD Working Group assets | CC0 (public domain) |
+| `vdb/sphere.vdb` | OxidePicturesAlliance, test data of the vdb crate (https://github.com/OxidePicturesAlliance/vdb, `tests/data/sphere.vdb`) | MIT (https://opensource.org/license/mit): keep the copyright notice, "Copyright (c) 2026 OxidePicturesAlliance" |
 
 The motion capture take in `takes/` and the files in `ragdoll/` are Simon
 Legrand's, described in `docs/templates.md` and `ragdoll/README.md`.

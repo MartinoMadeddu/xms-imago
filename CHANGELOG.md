@@ -8,6 +8,30 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- An example for every operator and every ICE node in File > Examples:
+  Attributes: normals, tangents, UVs; Organise: copies, names, parents,
+  collections; Load VDB: a level-set sphere (`examples/vdb/sphere.vdb`);
+  ICE: noise and maths; ICE: logic and conversions; ICE: rotations,
+  matrices and arrays; Time Warp and Blend; Lights and light linking;
+  Compositing: a slate. Rig: human leg has an Envelope. 25 examples kept out
+  of the menu are back in it: the USD prims operators, clip basics, T-pose
+  and export, Body Collide, Capture and Skin, Human Limits, every rig,
+  Instancing, Snippets: stick to a surface, Edit UV islands.
+
+### Changed
+
+- Wrap fits onto the part of the scan the base is (a head onto a bust with
+  its shoulders and hair), not only onto a whole scan: aligned in its own
+  orientation or by principal axes, at the scan's size and smaller against
+  its top, refined by closest points both ways. Its pull is smoothed by
+  weight and its last steps keep polygons from folding into the scan's
+  creases. Its example is now Wrap: a base head onto a scan
+  (`examples/wrap/`); the sphere onto the pig's head is gone.
+- The build scripts start Imago after the build (`--no-run` not to;
+  `--run` is still taken).
+
 ## [0.5.10] - 2026-12-01
 
 ### Changed

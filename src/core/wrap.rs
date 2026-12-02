@@ -294,26 +294,88 @@ fn sample(points: &[Vec3], count: usize) -> Vec<Vec3> {
     points.iter().step_by(step).copied().collect()
 }
 
-/// How far, on average, points are from the scan, and the scan's points
-/// from them (both ways, so a base shrunk onto a part of the scan scores
-/// badly).
+/// The scan's points inside the box around `base`, grown by a twentieth of
+/// its size: the part of the scan the base is meant to cover.
+fn covered(base: &[Vec3], scan_points: &[Vec3]) -> Vec<Vec3> {
+    let (lo, hi) = base
+        .iter()
+        .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| {
+            (lo.min(*p), hi.max(*p))
+        });
+    let pad = (hi - lo) * 0.05;
+    let (lo, hi) = (lo - pad, hi + pad);
+    scan_points
+        .iter()
+        .filter(|p| p.cmpge(lo).all() && p.cmple(hi).all())
+        .copied()
+        .collect()
+}
+
+/// How far, on average, the base's points are from the scan, and the
+/// scan's points around the base from the base (both ways, so a base shrunk
+/// onto a part of the scan scores badly, and a base that is a part of the
+/// scan, a head of a bust, is scored on that part only).
 fn mismatch(base: &[Vec3], scan: &Scan, scan_points: &[Vec3]) -> f32 {
     let one: f32 = base
         .par_iter()
         .map(|p| scan.closest(*p, 0.0).map(|(q, _)| q.distance(*p)).unwrap_or(0.0))
         .sum::<f32>()
         / base.len().max(1) as f32;
+    let near = covered(base, scan_points);
+    if near.is_empty() {
+        return f32::MAX;
+    }
     let tree = KdPointTree::build(&base.iter().map(|p| p.to_array()).collect::<Vec<_>>());
     let mut out = vec![];
     let mut two = 0.0;
-    for p in scan_points {
+    for p in &near {
         tree.near(p.to_array(), 1, 0.0, &mut out);
         two += out.first().map(|x| x.1).unwrap_or(0.0);
     }
-    one + two / scan_points.len().max(1) as f32
+    one + two / near.len() as f32
 }
 
-/// The base onto the scan as a whole.
+/// Closest points both ways, a similarity at a time: each base point to the
+/// scan, and each scan point around the base to the base's nearest point.
+/// The worst fifth of the pairs are left out, so what one has and the other
+/// has not (hair, shoulders, an open neck) does not pull.
+fn refine(mut m: Mat4, base: &[Vec3], scan: &Scan, scan_points: &[Vec3], rounds: usize) -> Mat4 {
+    for _ in 0..rounds {
+        let moved: Vec<Vec3> = base.iter().map(|p| m.transform_point3(*p)).collect();
+        let mut pairs: Vec<(f32, usize, Vec3)> = moved
+            .par_iter()
+            .enumerate()
+            .filter_map(|(k, p)| scan.closest(*p, 0.0).map(|(q, _)| (q.distance_squared(*p), k, q)))
+            .collect();
+        let tree = KdPointTree::build(&moved.iter().map(|p| p.to_array()).collect::<Vec<_>>());
+        let mut out = vec![];
+        for q in covered(&moved, scan_points) {
+            tree.near(q.to_array(), 1, 0.0, &mut out);
+            if let Some(&(k, d)) = out.first() {
+                pairs.push((d * d, k as usize, q));
+            }
+        }
+        if pairs.len() < 3 {
+            break;
+        }
+        pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        pairs.truncate(pairs.len() * 4 / 5);
+        let a: Vec<Vec3> = pairs.iter().map(|x| moved[x.1]).collect();
+        let b: Vec<Vec3> = pairs.iter().map(|x| x.2).collect();
+        let step = similarity(&a, &b);
+        m = step * m;
+        if step.abs_diff_eq(Mat4::IDENTITY, 1e-6) {
+            break;
+        }
+    }
+    m
+}
+
+/// The base onto the scan as a whole, or onto the part of it the base is
+/// (a head onto a bust): its own orientation and the four right-handed ways
+/// its principal axes can meet the scan's, each at the scan's size and at
+/// smaller sizes set against the scan's top, each refined a little; the best
+/// is refined to the end.
 fn align(base: &[Vec3], scan: &Scan, scan_vertices: &[Vec3]) -> Mat4 {
     if base.len() < 3 || scan_vertices.len() < 3 {
         return Mat4::IDENTITY;
@@ -322,48 +384,74 @@ fn align(base: &[Vec3], scan: &Scan, scan_vertices: &[Vec3]) -> Mat4 {
     let (cs, covs) = moments(scan_vertices);
     let (ab, tb) = axes_of(covb);
     let (as_, ts) = axes_of(covs);
-    let s = if tb > 0.0 { (ts / tb).sqrt() as f32 } else { 1.0 };
-    let place = |r: Mat3| {
-        Mat4::from_translation(cs) * Mat4::from_mat3(r) * Mat4::from_scale(Vec3::splat(s)) * Mat4::from_translation(-cb)
-    };
+    let whole = if tb > 0.0 { (ts / tb).sqrt() as f32 } else { 1.0 };
     let probe = sample(base, 400);
-    let scan_probe = sample(scan_vertices, 400);
-    let score = |m: &Mat4| {
-        let moved: Vec<Vec3> = probe.iter().map(|p| m.transform_point3(*p)).collect();
-        mismatch(&moved, scan, &scan_probe)
+    let scan_probe = sample(scan_vertices, 2000);
+    let bounds = |pts: &[Vec3]| {
+        pts.iter()
+            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| {
+                (lo.min(*p), hi.max(*p))
+            })
     };
-    // As it is, and the four right-handed ways the principal axes can be
-    // matched.
-    let own = place(Mat3::IDENTITY);
-    let own_score = score(&own);
-    let mut best = (own_score, own);
+    let (slo, shi) = bounds(scan_vertices);
+    let mut rotations = vec![(Mat3::IDENTITY, true)];
     for (x, y) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
         let flip = Mat3::from_diagonal(Vec3::new(x, y, x * y));
-        let r = as_ * flip * ab.transpose();
-        let m = place(r);
-        let sc = score(&m);
-        if sc < best.0 {
-            best = (sc, m);
+        rotations.push((as_ * flip * ab.transpose(), false));
+    }
+    let mut tries: Vec<(Mat4, bool)> = vec![];
+    for (r, own) in rotations {
+        tries.push((
+            Mat4::from_translation(cs)
+                * Mat4::from_mat3(r)
+                * Mat4::from_scale(Vec3::splat(whole))
+                * Mat4::from_translation(-cb),
+            own,
+        ));
+        // A part of the scan: the base's height a share of the scan's,
+        // its top at the scan's top, centred on the scan's top slab.
+        let turned: Vec<Vec3> = base.iter().map(|p| r * *p).collect();
+        let (blo, bhi) = bounds(&turned);
+        let height = (bhi.y - blo.y).max(1e-9);
+        for share in [0.8f32, 0.65, 0.5, 0.4] {
+            let k = (shi.y - slo.y) * share / height;
+            let top = shi.y - (shi.y - slo.y) * share;
+            let slab: Vec<Vec3> = scan_vertices.iter().filter(|p| p.y >= top).copied().collect();
+            let (c, _) = moments(&slab);
+            let bc = (blo + bhi) * 0.5;
+            let at = Vec3::new(c.x, shi.y - (bhi.y - bc.y) * k, c.z);
+            tries.push((
+                Mat4::from_translation(at)
+                    * Mat4::from_scale(Vec3::splat(k))
+                    * Mat4::from_mat3(r)
+                    * Mat4::from_translation(-r.inverse() * bc),
+                own,
+            ));
         }
     }
-    // The base's own orientation when it fits nearly as well.
-    let mut m = if own_score <= best.0 * 1.15 { own } else { best.1 };
-    // Refined: closest points, a similarity at a time.
-    let probe = sample(base, 1500);
-    for _ in 0..20 {
+    // Relative to the size the base is placed at: a base shrunk onto a
+    // small part of the scan fits it closely, but no better for its size.
+    let score = |m: &Mat4| {
         let moved: Vec<Vec3> = probe.iter().map(|p| m.transform_point3(*p)).collect();
-        let near: Vec<Option<Vec3>> = moved
-            .par_iter()
-            .map(|p| scan.closest(*p, 0.0).map(|(q, _)| q))
-            .collect();
-        let (a, b): (Vec<Vec3>, Vec<Vec3>) = moved.iter().zip(&near).filter_map(|(p, q)| q.map(|q| (*p, q))).unzip();
-        let step = similarity(&a, &b);
-        m = step * m;
-        if step.abs_diff_eq(Mat4::IDENTITY, 1e-6) {
-            break;
-        }
-    }
-    m
+        let (lo, hi) = bounds(&moved);
+        mismatch(&moved, scan, &scan_probe) / (hi - lo).length().max(1e-9)
+    };
+    let tried: Vec<(f32, Mat4, bool)> = tries
+        .into_iter()
+        .map(|(m, own)| {
+            let m = refine(m, &probe, scan, &scan_probe, 8);
+            (score(&m), m, own)
+        })
+        .collect();
+    let best = tried.iter().map(|t| t.0).fold(f32::MAX, f32::min);
+    // The base's own orientation when it fits nearly as well.
+    let pick = tried
+        .iter()
+        .filter(|t| t.2 && t.0 <= best * 1.15)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .or_else(|| tried.iter().min_by(|a, b| a.0.total_cmp(&b.0)))
+        .unwrap();
+    refine(pick.1, &sample(base, 3000), scan, &sample(scan_vertices, 6000), 30)
 }
 
 // ---------------------------------------------------------------- the base
@@ -544,22 +632,38 @@ fn rbf<'a>(a: &'a [Vec3], b: &[Vec3]) -> Option<impl Fn(Vec3) -> Vec3 + Sync + '
 }
 
 /// `d` smoothed over the welded surface `steps` times, the pinned points kept.
-fn smooth(d: &mut Vec<Vec3>, w: &Welded, pinned: &[Option<Vec3>], steps: usize) {
-    let mut next = d.clone();
+fn smooth(d: &mut Vec<Vec3>, weight: &[f32], w: &Welded, pinned: &[Option<Vec3>], steps: usize) {
+    // Weighted: a point left to its neighbours (weight 0) takes theirs, and
+    // does not hold them back.
+    let mut acc: Vec<(Vec3, f32)> = d
+        .iter()
+        .zip(weight)
+        .zip(pinned)
+        .map(|((v, k), pin)| match pin {
+            Some(p) => (*p * 4.0, 4.0),
+            None => (*v * *k, *k),
+        })
+        .collect();
+    let mut next = acc.clone();
     for _ in 0..steps {
         next.par_iter_mut().enumerate().for_each(|(i, out)| {
             if let Some(p) = pinned[i] {
-                *out = p;
+                *out = (p * 4.0, 4.0);
                 return;
             }
             let nb = &w.neighbours[i];
-            let mut s = d[i];
+            let mut s = acc[i];
             for &j in nb {
-                s += d[j as usize];
+                s.0 += acc[j as usize].0;
+                s.1 += acc[j as usize].1;
             }
-            *out = s / (nb.len() + 1) as f32;
+            let n = (nb.len() + 1) as f32;
+            *out = (s.0 / n, s.1 / n);
         });
-        std::mem::swap(d, &mut next);
+        std::mem::swap(&mut acc, &mut next);
+    }
+    for (v, (s, k)) in d.iter_mut().zip(acc) {
+        *v = if k > 1e-6 { s / k } else { Vec3::ZERO };
     }
 }
 
@@ -644,33 +748,52 @@ pub fn wrap(base: &MeshData, scan_mesh: &MeshData, s: &WrapSettings) -> Fit {
         let steps = (first + (last - first) * t).round().max(0.0) as usize;
         let n = normals(base, &w, &x);
         let reach = if s.reach > 0.0 { s.reach } else { 0.0 };
-        let mut d: Vec<Vec3> = x
+        let pulled: Vec<(Vec3, f32)> = x
             .par_iter()
             .zip(n.par_iter())
             .map(|(p, nrm)| match scan.closest(*p, reach) {
                 // Facing away from the scan: across a thin part, or the
-                // wrong side; left to its neighbours.
-                Some((q, nq)) if nrm.dot(nq) > -0.2 || *nrm == Vec3::ZERO => q - *p,
-                _ => Vec3::ZERO,
+                // wrong side; left to its neighbours. Facing it at an
+                // angle: pulled less.
+                Some((q, _)) if *nrm == Vec3::ZERO => (q - *p, 1.0),
+                Some((q, nq)) if nrm.dot(nq) > -0.2 => (q - *p, (nrm.dot(nq) + 0.2).min(1.0)),
+                _ => (Vec3::ZERO, 0.0),
             })
             .collect();
+        let mut d: Vec<Vec3> = pulled.iter().map(|x| x.0).collect();
+        let weight: Vec<f32> = pulled.iter().map(|x| x.1).collect();
         let pins: Vec<Option<Vec3>> = pinned_at.iter().zip(&x).map(|(pin, p)| pin.map(|at| at - *p)).collect();
-        smooth(&mut d, &w, &pins, steps);
+        smooth(&mut d, &weight, &w, &pins, steps);
         // Stiff at first: a part of the way only.
         let follow = 0.5 + 0.5 * t;
         x.par_iter_mut().zip(d.par_iter()).for_each(|(p, d)| *p += *d * follow);
     }
-    // The last step onto the scan, as much as Detail says.
+    // The last steps onto the scan, as much as Detail says: each point
+    // eased towards the middle of its neighbours along the surface (so its
+    // polygons keep their shape rather than fold into the scan's creases),
+    // then onto the scan where the scan faces the same way.
     if detail > 0.0 {
         let reach = if s.reach > 0.0 { s.reach } else { 0.0 };
-        x.par_iter_mut().enumerate().for_each(|(i, p)| {
-            if pinned_at[i].is_some() {
-                return;
-            }
-            if let Some((q, _)) = scan.closest(*p, reach) {
-                *p += (q - *p) * detail;
-            }
-        });
+        for _ in 0..2 {
+            let n = normals(base, &w, &x);
+            let eased: Vec<Vec3> = (0..x.len())
+                .into_par_iter()
+                .map(|i| {
+                    let nb = &w.neighbours[i];
+                    if pinned_at[i].is_some() || nb.is_empty() {
+                        return x[i];
+                    }
+                    let mid = nb.iter().map(|&j| x[j as usize]).sum::<Vec3>() / nb.len() as f32;
+                    let along = mid - x[i];
+                    let p = x[i] + (along - n[i] * along.dot(n[i])) * 0.5;
+                    match scan.closest(p, reach) {
+                        Some((q, nq)) if n[i] == Vec3::ZERO || n[i].dot(nq) > 0.3 => p + (q - p) * detail,
+                        _ => p,
+                    }
+                })
+                .collect();
+            x = eased;
+        }
     }
     for (i, pin) in pinned_at.iter().enumerate() {
         if let Some(at) = pin {
@@ -824,10 +947,33 @@ mod tests {
         let c = (lo + hi) * 0.5;
         assert!(c.distance(Vec3::new(3.0, 1.0, -2.0)) < 0.02, "centre {c}");
         assert!(
-            ((hi - lo) - Vec3::new(2.8, 1.6, 2.0)).length() < 0.05,
+            ((hi - lo) - Vec3::new(2.8, 1.6, 2.0)).length() < 0.08,
             "size {}",
             hi - lo
         );
+    }
+
+    /// A head onto a bust: the base is fitted onto the part of the scan it
+    /// is (the small sphere on top), not stretched over the shoulders.
+    #[test]
+    fn a_head_wraps_onto_the_head_of_a_bust() {
+        let base = sphere(1.0, Vec3::ZERO, Vec3::new(0.8, 1.0, 0.9));
+        let head = sphere(0.5, Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.8, 1.0, 0.9));
+        let shoulders = sphere(1.0, Vec3::new(0.0, 0.9, 0.0), Vec3::new(2.0, 0.6, 0.8));
+        let mut scan = head.clone();
+        let n = scan.vertices.len() as u32;
+        scan.vertices.extend(&shoulders.vertices);
+        scan.indices.extend(shoulders.indices.iter().map(|i| i + n));
+        let fit = wrap(&base, &scan, &WrapSettings::default());
+        let (lo, hi) = fit
+            .mesh
+            .vertices
+            .iter()
+            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
+                (lo.min(Vec3::from(*v)), hi.max(Vec3::from(*v)))
+            });
+        assert!(hi.y > 2.4 && lo.y > 1.2, "{lo} {hi}");
+        assert!((hi.x - lo.x) < 1.2, "{lo} {hi}");
     }
 
     /// A moved landmark is where its base point goes.

@@ -1,21 +1,22 @@
-# Builds Imago on Windows: .\build.ps1 [--debug] [--run] [--no-build]   (-Debug, -Run and -NoBuild work too)
+# Builds and starts Imago on Windows: .\build.ps1 [--debug] [--no-run] [--no-build]   (-Debug, -NoRun and -NoBuild work too)
 # Whatever the build needs and is missing is installed first with winget, every time, nothing to ask for:
 # Visual Studio 2022 Build Tools with the C++ workload, Rust with rustup (brought up to date when older than
 # Imago needs) and ffmpeg.
 #   --debug     debug build (target\debug) instead of release (target\release)
-#   --run       start Imago when the build is done
+#   --no-run    build, but do not start Imago
 #   --no-build  only install what is missing
-# --deps, from before everything was installed by itself, is still taken and does nothing more.
+# --deps and --run, from before everything was installed and Imago started by itself, are still taken.
 # Imago is pure Rust: cargo fetches and builds everything else. Export Movie needs ffmpeg on the PATH.
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-$run = $false; $build = $true; $buildProfile = "release"
+$run = $true; $build = $true; $buildProfile = "release"
 foreach ($a in $args) {
     switch -Regex ($a) {
         '^-{1,2}deps$'              { }
         '^-{1,2}debug$'             { $buildProfile = "debug" }
-        '^-{1,2}run$'               { $run = $true }
+        '^-{1,2}run$'               { }
+        '^-{1,2}no-?run$'           { $run = $false }
         '^-{1,2}no-?build$'         { $build = $false }
         default                     { throw "unknown option $a" }
     }
