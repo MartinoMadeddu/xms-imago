@@ -63,7 +63,8 @@ Timeline, History and Image Viewer.
   dropped on a wire (which lights), goes into it, as a node dragged there
   with Shift does. Drag it **into the Viewer** (outlined while over it): it
   is added after the operator shown (the view flag's), its first input
-  wired; one with no input (a light, a camera, a Cube) is merged with it
+  wired (a light goes in line); one with no input (a camera, a Cube) is
+  merged with it
   by a new Merge, shown, so it is in the scene at once. **Click** one: it is added after the selected operator,
   fed by it and feeding what it fed, the view flag passed on where it was
   (an operator with no input, a Cube, goes beside it, on its own; with

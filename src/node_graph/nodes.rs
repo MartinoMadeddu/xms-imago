@@ -56,21 +56,37 @@ pub fn evaluate_node_type(
         // A light: a primitive with no geometry, placed.
         // Its size is its own (width, height, radius); a scale scales it
         // too, as USD has it. A dome and a distant light have no size.
-        NodeType::Light { location, xform, light } => Some(EvalResult::Named(vec![crate::core::light::light_prim(
-            &crate::types::prim_location(location, crate::core::light::DEFAULT_LOCATION),
-            light.clone(),
-            Placement::One(
-                if crate::core::light::scales(light.kind) {
-                    *xform
-                } else {
-                    crate::types::Xform {
-                        scale: [1.0; 3],
-                        ..*xform
+        // Wired: what comes in, and the light, as a Merge of primitives (the
+        // light the stronger on the same path).
+        NodeType::Light { location, xform, light } => {
+            let made = EvalResult::Named(vec![crate::core::light::light_prim(
+                &crate::types::prim_location(location, crate::core::light::DEFAULT_LOCATION),
+                light.clone(),
+                Placement::One(
+                    if crate::core::light::scales(light.kind) {
+                        *xform
+                    } else {
+                        crate::types::Xform {
+                            scale: [1.0; 3],
+                            ..*xform
+                        }
                     }
-                }
-                .matrix(),
-            ),
-        )])),
+                    .matrix(),
+                ),
+            )]);
+            match inputs.first() {
+                Some(first) => evaluate_node_type(
+                    &NodeType::Merge {
+                        mode: MergeMode::Primitives,
+                        inputs: 2,
+                    },
+                    &[first.clone(), made],
+                    eval_subnet,
+                    0,
+                ),
+                None => Some(made),
+            }
+        }
 
         // A volume: the grids of the file of the frame cooked, no geometry.
         NodeType::LoadVdb { path, location } => {

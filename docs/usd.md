@@ -818,7 +818,10 @@ Sphere, Disk, Cylinder, Distant (a point light is a sphere light with **Treat as
 Point** on, as USD has it: UsdLux has no point light of its own). The add menu's
 **Lights** category has an entry for each, the same operator set to that type:
 Dome Light, Rect Light, Point Light… Changing its Type keeps the values both
-types have, and its Primitive Location.
+types have, and its Primitive Location. Its input is optional: wired, it
+passes on what comes in with the light added (as a Merge of primitives, the
+light the stronger on the same path), so lights go in line; unwired, it
+makes the light alone.
 
 - **Primitive Location**: `/lights/$OPNAME`, under `/lights` and named after the
   operator (`/lights/DomeLight` for a new Dome Light), whatever its type.

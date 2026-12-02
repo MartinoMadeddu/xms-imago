@@ -11,9 +11,12 @@ version's heading when you tag it.
 ### Changed
 
 - An operator dragged into the Viewer goes after the one shown (the view
-  flag's), not the selected one. One with no input (a light, a camera, a
+  flag's), not the selected one, in line. One with no input (a camera, a
   Cube) is merged with it by a new Merge, which is shown: it is in the
   scene at once, ready to move.
+- The Light operator has an optional input: wired, it passes on what comes
+  in with the light added, so lights go in line instead of into a Merge.
+  Unwired, as before.
 
 ## [0.5.11] - 2026-12-02
 

@@ -1031,3 +1031,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: Rray IPR: the quick pass always runs (full size when quick), so orbiting a light scene no longer lags and ghosts. (Martino)
 - 02/12/2026: Release 0.5.11. (Martino)
 - 02/12/2026: An operator dragged into the Viewer goes after the one shown; one with no input (light, camera, Cube) is merged with it by a new Merge, shown (NodeGraphState::add_after_shown). (Martino)
+- 02/12/2026: Light operator: optional input, in line (input merged with the light, as Merge Primitives). (Martino)

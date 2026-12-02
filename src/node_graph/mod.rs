@@ -765,7 +765,9 @@ impl NodeGraphState {
                 vec![o("Scene")],
             ),
             NodeType::Material { .. } | NodeType::MaterialX { .. } => (vec![], vec![o("Material")]),
-            NodeType::Camera { .. } | NodeType::Light { .. } | NodeType::LoadVdb { .. } => (vec![], vec![o("Scene")]),
+            // A light: in line when wired (what comes in, and the light).
+            NodeType::Light { .. } => (vec![i("Scene")], vec![o("Scene")]),
+            NodeType::Camera { .. } | NodeType::LoadVdb { .. } => (vec![], vec![o("Scene")]),
             NodeType::RenderCommons { .. }
             | NodeType::RenderSettings { .. }
             | NodeType::RenderVariables { .. }
