@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-02
+
 ### Added
 
 - An example for every operator and every ICE node in File > Examples:
