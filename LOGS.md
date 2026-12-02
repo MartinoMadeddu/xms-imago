@@ -1030,3 +1030,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 02/12/2026: Selection Tool: Main Parameters of a light or camera set on its Light / Camera operator, not the Interactive Edit Session; Rray IPR: only a finished pass goes under the next render, Bucket Order (random, default; spiral), Rray 0.3.13. (Martino)
 - 02/12/2026: Rray IPR: the quick pass always runs (full size when quick), so orbiting a light scene no longer lags and ghosts. (Martino)
 - 02/12/2026: Release 0.5.11. (Martino)
+- 02/12/2026: An operator dragged into the Viewer goes after the one shown; one with no input (light, camera, Cube) is merged with it by a new Merge, shown (NodeGraphState::add_after_shown). (Martino)

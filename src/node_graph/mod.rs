@@ -1240,13 +1240,58 @@ impl NodeGraphState {
         id
     }
 
-    /// As `add_after_selected`, and with nothing selected after the operator
-    /// shown (the view flag's): an operator dropped in the Viewer.
+    /// An operator dropped in the Viewer: after the operator shown (the view
+    /// flag's). One with no input (a light, a camera, a primitive) is merged
+    /// with it by a new Merge, which is then shown: it is in the scene at once.
     pub fn add_after_shown(&mut self, node_type: NodeType) -> NodeId {
-        if self.selected_node.is_none() {
+        if self.view_flag.is_some() {
             self.selected_node = self.view_flag;
         }
-        self.add_after_selected(node_type)
+        let shown = self
+            .view_flag
+            .and_then(|v| self.nodes.iter().find(|n| n.id == v))
+            .filter(|n| !n.outputs.is_empty())
+            .map(|n| (n.id, n.position));
+        let id = self.add_after_selected(node_type);
+        let source = self
+            .nodes
+            .iter()
+            .find(|n| n.id == id)
+            .is_some_and(|n| n.inputs.is_empty() && !n.outputs.is_empty());
+        let Some((from, at)) = shown.filter(|_| source) else {
+            return id;
+        };
+        let merge = self.add_node(
+            "Merge".into(),
+            NodeType::Merge {
+                mode: Default::default(),
+                inputs: 2,
+            },
+            at + egui::vec2(0.0, AFTER),
+        );
+        // What the shown one fed, the Merge feeds, moved down out of its way.
+        let fed: Vec<Connection> = self
+            .connections
+            .iter()
+            .filter(|c| c.from_node == from && c.from_output == 0)
+            .cloned()
+            .collect();
+        for c in &fed {
+            self.remove_connection(c.id);
+            self.add_connection(merge, 0, c.to_node, c.to_input);
+            if let Some(n) = self.nodes.iter_mut().find(|n| n.id == c.to_node) {
+                if n.position.y < at.y + 2.0 * AFTER {
+                    n.position.y += AFTER;
+                }
+            }
+        }
+        self.add_connection(from, 0, merge, 0);
+        self.add_connection(id, 0, merge, 1);
+        self.keep_an_input_free(merge);
+        self.set_view_flag(merge);
+        self.selected_node = Some(id);
+        self.selected_nodes = vec![id];
+        id
     }
 
     pub fn set_view_flag(&mut self, node_id: NodeId) {

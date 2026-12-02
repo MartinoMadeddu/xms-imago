@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+
+- An operator dragged into the Viewer goes after the one shown (the view
+  flag's), not the selected one. One with no input (a light, a camera, a
+  Cube) is merged with it by a new Merge, which is shown: it is in the
+  scene at once, ready to move.
+
 ## [0.5.11] - 2026-12-02
 
 ### Added
