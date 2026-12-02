@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-02
+
 ### Added
 
 - Light tool: with one light selected, square buttons at the Viewer's left
