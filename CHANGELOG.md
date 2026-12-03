@@ -8,15 +8,16 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.15] - 2026-12-03
+
 ### Added
 
 - Rray's Render Settings: Bucket Size, Texture Footprint, Texture Cache
-  (MB), Max Level
-  (subdivision cap), Curves (off: hair, fur, grass left out) and Threads
-  (0: every core but one), as its command line has them (Rray 0.3.20,
-  0.3.21). Max
-  Level and Curves are read when the render or IPR starts; Threads rebuilds
-  the IPR's threads when it changes.
+  (MB), Max Level (subdivision cap), Curves (off: hair, fur, grass left
+  out) and Threads (0: every core but one), as its command line has them
+  (Rray 0.3.20, 0.3.21). Max Level and Curves are read when the render or
+  IPR starts; Threads rebuilds the IPR's threads when it changes.
+- docs/reference/nodes.json made again: Geometry Render Settings in it.
 
 - Geometry Render Settings operator (Render): renderers' settings per prim,
   a tab each, Rray first then Arnold, as Solaris' Render Geometry Settings.

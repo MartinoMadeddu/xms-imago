@@ -7109,9 +7109,9 @@
         "group": "Sampling",
         "group_hint": "",
         "label": "Bucket Order",
-        "hint": "The order buckets render in: random (a pass cut short by a change is spread over the frame) or a spiral from the centre.\n\nrray:bucketOrder",
-        "kind": "One of: random, spiral",
-        "value": "random",
+        "hint": "The order buckets render in: a spiral from the centre (the default), or random (a pass cut short by a change is spread over the frame).\n\nrray:bucketOrder",
+        "kind": "One of: spiral, random",
+        "value": "spiral",
         "when": []
       },
       {
@@ -7119,12 +7119,25 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Subdivision",
+        "group": "Sampling",
+        "group_hint": "",
+        "label": "Bucket Size",
+        "hint": "Buckets' size in pixels for final renders (an IPR's progressive passes use at least 64).\n\nrray:bucketSize",
+        "kind": "Number",
+        "value": "32",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Global Override",
         "group_hint": "",
         "label": "Subdivision Pixels",
-        "hint": "Raster-space subdivision: each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). 0: off, each mesh at its own level. Chosen once when the render or IPR starts; restart the IPR to choose again.\n\nrray:subdivPixels",
-        "kind": "Number",
-        "value": "0",
+        "hint": "Ticked: over every prim's own Subdivision Pixels (set per prim with Geometry Render Settings), each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). Off, the default: each prim's own settings apply. Chosen once when the render or IPR starts; restart the IPR to choose again.\n\nrray:subdivPixels\nDefault: 2",
+        "kind": "On or off",
+        "value": "Off",
         "when": []
       },
       {
@@ -7135,9 +7148,22 @@
         "group": "Subdivision",
         "group_hint": "",
         "label": "Dicing Camera",
-        "hint": "The camera (its prim path) Subdivision Pixels measures from. Empty: the render camera, as it is when the render or IPR starts.\n\nrray:dicingCamera",
+        "hint": "The camera (its prim path) Subdivision Pixels measures from, the prims' and the global override's. Empty: the Viewer's view when the IPR starts, else the render camera.\n\nrray:dicingCamera",
         "kind": "Text",
         "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Subdivision",
+        "group_hint": "",
+        "label": "Max Level",
+        "hint": "The most a mesh is subdivided by its own or the automatic level (Subdivision Pixels go up to 6 past it). 0: nothing is subdivided. Read when the render or IPR starts.\n\nrray:subdivMax",
+        "kind": "Number",
+        "value": "3",
         "when": []
       },
       {
@@ -7200,7 +7226,59 @@
         "group": "Filter",
         "group_hint": "",
         "label": "Filter Width",
-        "hint": "The filter's width in pixels (0: the filter's own).\n\nrray:filterWidth",
+        "hint": "The filter's width in pixels: box's own is 1, Mitchell's 4 (set 4 with Mitchell). 0: the filter's own.\n\nrray:filterWidth",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Textures",
+        "group_hint": "",
+        "label": "Texture Footprint",
+        "hint": "How wide a texture lookup is at camera hits, in pixels: smaller is sharper, slower and noisier; larger is softer.\n\nrray:textureFootprint",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Textures",
+        "group_hint": "",
+        "label": "Texture Cache (MB)",
+        "hint": "The texture tile cache's budget in MB: tiled EXRs and .tx files are read a tile at a time, up to this, the least used dropped first. Larger: fewer reads again on big scenes; smaller: less memory.\n\nrray:textureCache",
+        "kind": "Number",
+        "value": "2048",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Geometry",
+        "group_hint": "",
+        "label": "Curves",
+        "hint": "Off: BasisCurves (hair, fur, grass) are left out when the scene is read, for a quicker render without them. Read when the render or IPR starts.\n\nrray:curves",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "System",
+        "group_hint": "",
+        "label": "Threads",
+        "hint": "Threads Rray renders on. 0: every core but one, so Imago stays responsive.\n\nrray:threads",
         "kind": "Number",
         "value": "0",
         "when": []
@@ -7392,6 +7470,108 @@
         "group_hint": "",
         "label": "Add",
         "hint": "An empty RenderVar, or a renderer's standard AOV filled in",
+        "kind": "Buttons",
+        "value": "",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Render",
+    "name": "Geometry Render Settings",
+    "description": "Renderers' settings per prim, a tab each (Rray, Arnold): subdivision, displacement, visibility… on the prims its Prims Location names. Tick a setting to set it",
+    "inputs": [
+      "Scene"
+    ],
+    "outputs": [
+      "Scene"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Prims Location",
+            "The primitives this operator works on. Drop prims from the Scene Explorer here"
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Geometry Render Settings",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Geometry_Render_Settings",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Subdivision",
+        "group_hint": "",
+        "label": "Scheme",
+        "hint": "USD's subdivision scheme, which Rray reads: a catmullClark mesh is subdivided (at Level, or by Subdivision Pixels in Render Settings, else about 20,000 faces); none renders the cage as it is.\n\nsubdivisionScheme\nDefault: catmullClark",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Subdivision",
+        "group_hint": "",
+        "label": "Pixels",
+        "hint": "Raster-space subdivision: the level chosen so the faces are about this many pixels across, seen from the dicing camera (Render Settings' Dicing Camera, else the Viewer when the IPR starts), up to level 6; in place of Level. 0: off. Render Settings' Global Override, when on, is over it.\n\nprimvars:rray:subdivPixels\nDefault: 2",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Subdivision",
+        "group_hint": "",
+        "label": "Level",
+        "hint": "How many times a subdivision mesh is subdivided, past the automatic level (Render Settings' cap still applies; Subdivision Pixels, when on, takes its place).\n\nprimvars:rray:subdivLevel\nDefault: 2",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Shadows",
+        "group_hint": "",
+        "label": "Opaque Shadows",
+        "hint": "On: the prim casts solid shadows even with a transmissive material (glass, water). Off: light passes through it as its material lets it. Inherited by the prims below.\n\nprimvars:rray:opaque\nDefault: true",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Set",
+        "group_hint": "",
+        "label": "Clear",
+        "hint": "Untick every setting of this renderer",
         "kind": "Buttons",
         "value": "",
         "when": []
