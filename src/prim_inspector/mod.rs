@@ -142,13 +142,16 @@ fn attribute_names(prim: Option<&Prim>, mesh: &MeshData, names: &mut [BTreeSet<S
     let geo = prim.and_then(|p| p.geo.as_deref());
     match geo.filter(|g| g.point_count() == mesh.point_count()) {
         Some(g) => {
+            // A polygon mesh's UVs are listed per corner; curves' and points'
+            // where they are, by their own name.
+            let polygons = matches!(g.topology, crate::core::geo::Topology::Mesh { .. });
             for ctx in Context::ALL {
                 for (name, _) in g.attrs(ctx) {
-                    // Named as the tabs name them: UVs are listed per corner.
+                    // Named as the tabs name them.
                     let (name, ctx) = match name {
                         POINTS => ("P", ctx),
                         NORMALS => ("N", ctx),
-                        n if UV_NAMES.contains(&n) => ("uv", Context::Corner),
+                        n if polygons && UV_NAMES.contains(&n) => ("uv", Context::Corner),
                         n => (n, ctx),
                     };
                     names[slot(ctx)].insert(name.to_string());

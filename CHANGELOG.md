@@ -8,6 +8,10 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- Primitive Inspector: curves' and points' UVs are listed where they
+  are, by name (they were counted as Corner but not shown).
+
 ## [0.5.15] - 2026-12-03
 
 ### Added

@@ -46,13 +46,17 @@ impl GeoMesh for Geo {
         // Free points' widths are the view's own (`MeshData::widths`); curves'
         // are a primvar like any other, so the Primitive Inspector lists them.
         let own_widths = matches!(self.topology, Topology::Points);
+        // A polygon mesh's UVs are the view's own (`MeshData::uvs`, per
+        // corner); curves' and points' are primvars like any other, so the
+        // Primitive Inspector lists them where they are.
+        let own_uvs = matches!(self.topology, Topology::Mesh { .. });
         let mut out = vec![];
         for ctx in Context::ALL {
             for (name, attr) in self.attrs(ctx) {
                 // A list per element (ICE's stored lists) is not one row each.
                 if matches!(name, POINTS | NORMALS)
                     || (name == WIDTHS && own_widths)
-                    || UV_NAMES.contains(&name)
+                    || (own_uvs && UV_NAMES.contains(&name))
                     || attr.is_list()
                 {
                     continue;
