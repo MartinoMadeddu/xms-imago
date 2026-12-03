@@ -620,6 +620,10 @@ pub struct Param {
     /// (Arnold's clamp, 1e30 for none), shown as 0 for "off".
     #[serde(default)]
     pub unset_at: Option<f64>,
+    /// Off until ticked: a tick beside its value, which is written only then
+    /// (Rray's Global Override: off, the prims' own settings apply).
+    #[serde(default)]
+    pub optional: bool,
 }
 
 impl Param {
@@ -947,6 +951,7 @@ impl RendererSettings {
         let listed = def
             .params
             .iter()
+            .filter(|p| !p.optional || self.values.contains_key(&p.name))
             .map(|p| (p, self.value(p)))
             .filter(|(p, v)| {
                 let x = match v {

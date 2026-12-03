@@ -1047,3 +1047,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 03/12/2026: Look Through a light moved to the Light tool (eye button), camera menu cameras only; Node Graph selection selects the prims operators made (select_made_prims, prim_inspector::made_path). (Martino)
 - 03/12/2026: Geometry Render Settings operator (NodeType::GeometryRenderSettings, core::render::geometry_rows, properties::render::geometry_rows); Definition::geometry; rray.json and arnold.json geometry lists. (Martino)
 - 03/12/2026: Rray Subdivision Pixels per prim (geometry list) and a Global Override in Render Settings (Rray 0.3.18); Geometry Render Settings rows one line, greyed until ticked; example and its baseline (10 nodes). (Martino)
+- 03/12/2026: Per-prim Subdivision Pixels read by Rray IPR (Rray 0.3.19: arrays of one); Param::optional and the Global Override tick; ticked_row with form::check and choice_widget. (Martino)

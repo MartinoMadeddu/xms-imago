@@ -33,10 +33,19 @@ version's heading when you tag it.
   it moved to a Global Override group, off by default, over every prim's
   own (Rray 0.3.18). The Rray: displacement example sets it per prim.
 - Geometry Render Settings: each value beside its tick, greyed out until
-  ticked.
+  ticked, with Render Settings' ticks and choices.
+- Render Settings: a definition's setting may be `optional`: a tick beside
+  its value, written only while ticked. Rray's Global Override Subdivision
+  Pixels is one (off by default, 2 when ticked).
 - openusd 0.1.4 is gone: the fallback root-layer reader (`usd_scene.rs`,
   `usda_text.rs`, `usd_loader.rs`) reads through Imago's openusd 0.8
   (`xms_usd::openusd`), as everything else does. One openusd, one version.
+
+### Fixed
+
+- Rray IPR ignored Subdivision Pixels set per prim: Imago writes a
+  constant primvar as an array of one, which Rray did not read (Rray
+  0.3.19).
 
 ## [0.5.14] - 2026-12-03
 

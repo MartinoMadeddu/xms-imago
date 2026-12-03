@@ -723,8 +723,13 @@ pub fn settings_rows(ui: &mut egui::Ui, r: &mut RendererSettings, def: Option<&D
     extra_rows(ui, title, hint, r.extras_mut(), Some(ns.as_str()), &[]);
 }
 
-/// One setting of a definition: changed values are kept, defaults are not.
+/// One setting of a definition: changed values are kept, defaults are not;
+/// an optional one is kept while ticked.
 fn param_row(f: &mut Rows, r: &mut RendererSettings, p: &Param) {
+    if p.optional {
+        ticked_row(f, &mut r.values, p);
+        return;
+    }
     let mut v = r.value(p);
     let before = v.clone();
     let mut hint = String::new();
@@ -1400,7 +1405,7 @@ pub fn geometry_rows(ui: &mut egui::Ui, values: &mut std::collections::BTreeMap<
     for g in groups {
         group(ui, if g.is_empty() { "Settings" } else { g }, None, |f| {
             for p in def.geometry.iter().filter(|p| p.group == g) {
-                geometry_row(f, values, p);
+                ticked_row(f, values, p);
             }
         });
     }
@@ -1427,8 +1432,10 @@ pub fn geometry_rows(ui: &mut egui::Ui, values: &mut std::collections::BTreeMap<
     });
 }
 
-/// One setting per prim: a tick (set or not) and its value.
-fn geometry_row(f: &mut Rows, values: &mut std::collections::BTreeMap<String, Value>, p: &Param) {
+/// A setting with a tick: set (kept in `values`) only while ticked, its value
+/// beside the tick, greyed out until then. Geometry Render Settings' rows,
+/// and a definition's optional settings.
+fn ticked_row(f: &mut Rows, values: &mut std::collections::BTreeMap<String, Value>, p: &Param) {
     let mut on = values.contains_key(&p.name);
     let mut v = values.get(&p.name).cloned().unwrap_or_else(|| p.default_value());
     let before = v.clone();
@@ -1446,20 +1453,19 @@ fn geometry_row(f: &mut Rows, values: &mut std::collections::BTreeMap<String, Va
     f.row(p.shown(), Some(hint.as_str()), |ui| {
         // The tick, then its value on the same line, greyed until ticked.
         ui.horizontal(|ui| {
-            ui.checkbox(&mut on, "")
-                .on_hover_text("Set on the prims named; unticked, left as they are");
+            form::check(ui, &mut on).on_hover_text("On: set; off: left as it is");
             ui.add_enabled_ui(on, |ui| match &mut v {
                 Value::Token(t) if !p.choices.is_empty() => {
-                    egui::ComboBox::from_id_salt(("geometry_choice", &p.name))
-                        .selected_text(t.clone())
-                        .show_ui(ui, |ui| {
-                            for c in &p.choices {
-                                ui.selectable_value(t, c.clone(), c);
-                            }
-                        });
+                    let current = t.clone();
+                    let mut choices: Vec<(String, &str)> = p.choices.iter().map(|c| (c.clone(), c.as_str())).collect();
+                    if !p.choices.contains(&current) {
+                        choices.push((current.clone(), current.as_str()));
+                    }
+                    let id = ui.id().with(("ticked_choice", &p.name));
+                    form::choice_widget(ui, id, t, &choices);
                 }
                 Value::Bool(b) => {
-                    ui.checkbox(b, if *b { "On" } else { "Off" });
+                    form::check(ui, b);
                 }
                 other => {
                     value_field(ui, other, p.min.zip(p.max));

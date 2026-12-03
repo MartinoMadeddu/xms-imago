@@ -294,7 +294,8 @@ standalone renderer. In order:
    subdivision mesh's level from its size on screen: per prim with Geometry
    Render Settings' Rray tab (`primvars:rray:subdivPixels`, inherited
    below), or for every prim with Render Settings' **Global Override**
-   (`rray:subdivPixels`, 0 off by default, over the prims' own). Both
+   (`rray:subdivPixels`, ticked to turn it on, off by default; over the
+   prims' own). Both
    measure from the **Dicing Camera** (`rray:dicingCamera`), else the
    Viewer's view when the IPR starts (given to Rray before it loads), else
    the render camera. Levels are chosen once when a render or IPR starts and

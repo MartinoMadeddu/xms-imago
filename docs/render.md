@@ -127,7 +127,9 @@ has no standard AOVs: add them with Render Variables.
 
 A renderer is a JSON file: its name, label and namespace, its settings, its
 settings per prim (`geometry`, for Geometry Render Settings) and its standard
-AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)).
+AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)). A
+setting with `"optional": true` has a tick beside its value: written only
+while ticked (Rray's Global Override).
 
 - **Built in:** Arnold's is compiled into Imago
   (`assets/renderers/arnold.json`): it matches its version and cannot go
@@ -247,7 +249,7 @@ renderer whose definition lists some (Rray first, then Arnold), their groups
 (Subdivision, Displacement, Visibility, Shape, Volume…) and rows.
 
 - **Tick a setting to set it:** its value is beside the tick, greyed out
-  until it is ticked. Unticked, the prims keep what they have (the file's,
+  until it is ticked (the ticks and choices are Render Settings' own). Unticked, the prims keep what they have (the file's,
   or the renderer's default).
 - **On the prims its Prims Location names** (a group names its own prim; the
   values reach those below as primvars do), else the picked prims, else every
