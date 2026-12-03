@@ -378,7 +378,7 @@ impl Viewer {
                 }
             }
         }
-        if prim.is_some_and(|p| p.camera.is_some()) && ui.button("Look Through").clicked() {
+        if prim.is_some_and(crate::core::camera::Camera::seeable) && ui.button("Look Through").clicked() {
             super::camera::look_through(Some(first.clone()));
             ui.close();
         }
@@ -447,7 +447,7 @@ impl Viewer {
                 super::camera::look_through(None);
                 ui.close();
             }
-            for c in prims.iter().filter(|p| p.camera.is_some()) {
+            for c in prims.iter().filter(|p| crate::core::camera::Camera::seeable(p)) {
                 if ui
                     .radio(looking.as_deref() == Some(c.path.as_str()), c.path.as_str())
                     .clicked()

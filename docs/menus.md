@@ -90,7 +90,7 @@ flag, P pinned). See [Panes](interface.md#panes).
 |---|---|
 | ? | Shows or hides the navigation keys of the current style, over the Viewer |
 | Display mode (Hidden Lines, Wireframe, Shaded, Textured) | How meshes are drawn, per Viewer. **Wireframe on Shaded**: the polygons' edges over Shaded and Textured. **Points**: every point as a dot, hidden behind what is in front |
-| Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera of the scene to look through. Navigating leaves the camera where it was |
+| Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera or light of the scene to look through. Navigating leaves a camera where it was; it moves a light |
 | Movie | **Export Movie**: Codec (H.264, H.265), Size (Viewer size, 1280 wide (720p), 1920 wide (1080p), 3840 wide (UHD)), Quality (High, Medium, Small file), then **Export Movie…**, which asks where. While a movie is made: its progress and **Stop**, which keeps the frames so far. See [Export Movie](interface.md#export-movie) |
 
 ### Top right
@@ -123,7 +123,7 @@ selected, then opens:
 | Move Pivot > To Centre, To Bottom | The pivot to the centre or the bottom of the prim's box, the prim staying put. For a prim whose operator holds its transform |
 | Bind Material > *material* | Binds a material of the scene: a row of the Material Binding upstream, one put in when there is none |
 | Go to Material: *name* | Selects the operator of the material bound |
-| Look Through | For a camera: the Viewer looks through it |
+| Look Through | For a camera or a light (not a dome): the Viewer looks through it |
 | Light Links | For a light: brings the Light Linker to the front |
 | Frame Selected (F) | Brings the selection into view |
 

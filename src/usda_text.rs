@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use openusd::sdf::{self, Value};
+use xms_usd::openusd::{sdf, vt::Value};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Tok {
@@ -215,12 +215,12 @@ fn typed(kind: &str, any: &Any) -> Value {
         "token" | "string" => {
             let s = text(any);
             return if array {
-                Value::TokenVec(s)
+                Value::TokenVec(s.into_iter().map(Into::into).collect())
             } else {
-                Value::Token(s.into_iter().next().unwrap_or_default())
+                Value::Token(s.into_iter().next().unwrap_or_default().into())
             };
         }
-        "asset" => return Value::AssetPath(text(any).into_iter().next().unwrap_or_default()),
+        "asset" => return Value::AssetPath(text(any).into_iter().next().unwrap_or_default().into()),
         "bool" => {
             let truth = |a: &Any| match a {
                 Any::Num(n) => *n != 0.0,
@@ -244,24 +244,46 @@ fn typed(kind: &str, any: &Any) -> Value {
             Value::Int(n.first().copied().unwrap_or(0.0) as i32)
         };
     }
+    // Fixed widths, short ones filled with zeros.
+    fn fill<const N: usize>(n: &[f64]) -> [f64; N] {
+        std::array::from_fn(|i| n.get(i).copied().unwrap_or(0.0))
+    }
+    fn each<const N: usize>(n: &[f64]) -> Vec<[f64; N]> {
+        n.chunks(N).map(fill::<N>).collect()
+    }
+    use xms_usd::openusd::gf;
     if base.starts_with("matrix4") {
-        return Value::Matrix4d(n);
+        return Value::Matrix4d(gf::Mat4d(fill(&n)));
     }
     if base.starts_with("matrix3") {
-        return Value::Matrix3d(n);
+        return Value::Matrix3d(gf::Mat3d(fill(&n)));
     }
     if base.starts_with("matrix2") {
-        return Value::Matrix2d(n);
+        return Value::Matrix2d(gf::Mat2d(fill(&n)));
     }
+    // Quaternions: the real part first, as written.
+    let quat = |q: [f64; 4]| gf::Quatd {
+        w: q[0],
+        x: q[1],
+        y: q[2],
+        z: q[3],
+    };
     if base.starts_with("quat") {
-        return Value::Quatd(n);
+        return if array {
+            Value::QuatdVec(each::<4>(&n).into_iter().map(quat).collect())
+        } else {
+            Value::Quatd(quat(fill(&n)))
+        };
     }
     // Tuples: the width is the digit in the type name (float3, point3f, texCoord2f, color4f).
-    match base.chars().rev().find(|c| c.is_ascii_digit()) {
-        Some('2') => Value::Vec2d(n),
-        Some('3') => Value::Vec3d(n),
-        Some('4') => Value::Vec4d(n),
-        _ if array => Value::DoubleVec(n),
+    match (base.chars().rev().find(|c| c.is_ascii_digit()), array) {
+        (Some('2'), true) => Value::Vec2dVec(each::<2>(&n).into_iter().map(Into::into).collect()),
+        (Some('3'), true) => Value::Vec3dVec(each::<3>(&n).into_iter().map(Into::into).collect()),
+        (Some('4'), true) => Value::Vec4dVec(each::<4>(&n).into_iter().map(Into::into).collect()),
+        (Some('2'), false) => Value::Vec2d(fill::<2>(&n).into()),
+        (Some('3'), false) => Value::Vec3d(fill::<3>(&n).into()),
+        (Some('4'), false) => Value::Vec4d(fill::<4>(&n).into()),
+        (_, true) => Value::DoubleVec(n),
         _ => Value::Double(n.first().copied().unwrap_or(0.0)),
     }
 }
@@ -269,10 +291,7 @@ fn typed(kind: &str, any: &Any) -> Value {
 fn path_list(any: &Any) -> Value {
     let mut s = vec![];
     any.strings(&mut s);
-    let mut op = sdf::PathListOp::default();
-    op.explicit = true;
-    op.explicit_items = s.iter().filter_map(|p| sdf::path(p).ok()).collect();
-    Value::PathListOp(op)
+    Value::PathListOp(sdf::PathListOp::explicit(s.iter().filter_map(|p| sdf::path(p).ok())))
 }
 
 type Fields = HashMap<String, Value>;
@@ -332,6 +351,7 @@ impl Parser {
             .or_insert_with(|| Value::TokenVec(vec![]))
         {
             Value::TokenVec(v) => {
+                let item = item.into();
                 if !v.contains(&item) {
                     v.push(item)
                 }
@@ -445,7 +465,7 @@ impl Parser {
             format!("{parent}/{name}")
         };
         self.push(parent, "primChildren", name);
-        self.set(&path, "typeName", Value::Token(kind));
+        self.set(&path, "typeName", Value::Token(kind.into()));
         let meta = self.metadata();
         let mut chosen: HashMap<String, String> = HashMap::new();
         for (key, value) in &meta {
@@ -458,7 +478,7 @@ impl Parser {
                         }
                     }
                 }
-                (_, v) => self.set(&path, key, Value::Token(v.text().unwrap_or_default())),
+                (_, v) => self.set(&path, key, Value::Token(v.text().unwrap_or_default().into())),
             }
         }
         if self.eat('{') {
@@ -572,7 +592,7 @@ impl Parser {
         let spec = format!("{prim}.{name}");
         self.push(prim, "properties", name.clone());
         if !kind.is_empty() {
-            self.set(&spec, "typeName", Value::Token(kind.clone()));
+            self.set(&spec, "typeName", Value::Token(kind.clone().into()));
         }
         if self.eat('=') {
             let any = self.value();
@@ -596,7 +616,7 @@ impl Parser {
         }
         for (key, value) in self.metadata() {
             if let Some(text) = value.text() {
-                self.set(&spec, &key, Value::Token(text));
+                self.set(&spec, &key, Value::Token(text.into()));
             }
         }
     }
@@ -613,7 +633,7 @@ pub fn parse(src: &str) -> TextLayer {
     for (key, value) in p.metadata() {
         let v = match &value {
             Any::Num(n) => Value::Double(*n),
-            other => Value::Token(other.text().unwrap_or_default()),
+            other => Value::Token(other.text().unwrap_or_default().into()),
         };
         p.set("/", &key, v);
     }
@@ -669,44 +689,46 @@ lines"""
 }
 "#,
         );
-        assert!(matches!(layer.get("/", "upAxis"), Some(Value::Token(s)) if s == "Z"));
+        assert!(matches!(layer.get("/", "upAxis"), Some(Value::Token(s)) if s.as_str() == "Z"));
         assert!(matches!(layer.get("/", "metersPerUnit"), Some(Value::Double(v)) if v == 0.01));
-        assert!(matches!(layer.get("/", "primChildren"), Some(Value::TokenVec(v)) if v == vec!["root".to_string()]));
-        assert!(matches!(layer.get("/root", "typeName"), Some(Value::Token(s)) if s == "Xform"));
+        assert!(
+            matches!(layer.get("/", "primChildren"), Some(Value::TokenVec(v)) if v.len() == 1 && v[0].as_str() == "root")
+        );
+        assert!(matches!(layer.get("/root", "typeName"), Some(Value::Token(s)) if s.as_str() == "Xform"));
         assert!(layer.get("/root", "references").is_some());
         assert!(
-            matches!(layer.get("/root.xformOp:translate", "default"), Some(Value::Vec3d(v)) if v == vec![1.0, 2.5, -30.0])
+            matches!(layer.get("/root.xformOp:translate", "default"), Some(Value::Vec3d(v)) if <[f64; 3]>::from(v) == [1.0, 2.5, -30.0])
         );
         assert!(
-            matches!(layer.get("/root.xformOpOrder", "default"), Some(Value::TokenVec(v)) if v.len() == 2 && v[1].starts_with("!invert!"))
+            matches!(layer.get("/root.xformOpOrder", "default"), Some(Value::TokenVec(v)) if v.len() == 2 && v[1].as_str().starts_with("!invert!"))
         );
-        assert!(
-            matches!(layer.get("/root.xformOp:transform", "default"), Some(Value::Matrix4d(v)) if v.len() == 16 && v[12] == 4.0)
-        );
+        assert!(matches!(layer.get("/root.xformOp:transform", "default"), Some(Value::Matrix4d(v)) if v.0[12] == 4.0));
         assert!(matches!(layer.get("/root/geo.faceVertexCounts", "default"), Some(Value::IntVec(v)) if v == vec![3]));
-        assert!(matches!(layer.get("/root/geo.points", "default"), Some(Value::Vec3d(v)) if v.len() == 9));
-        assert!(matches!(layer.get("/root/geo.primvars:st", "default"), Some(Value::Vec2d(v)) if v.len() == 4));
+        assert!(matches!(layer.get("/root/geo.points", "default"), Some(Value::Vec3dVec(v)) if v.len() == 3));
+        assert!(matches!(layer.get("/root/geo.primvars:st", "default"), Some(Value::Vec2dVec(v)) if v.len() == 2));
         assert!(
-            matches!(layer.get("/root/geo.primvars:st", "interpolation"), Some(Value::Token(s)) if s == "faceVarying")
+            matches!(layer.get("/root/geo.primvars:st", "interpolation"), Some(Value::Token(s)) if s.as_str() == "faceVarying")
         );
         assert!(
             matches!(layer.get("/root/geo.xformOp:rotateXYZ", "timeSamples"), Some(Value::TimeSamples(s)) if s.len() == 2 && s[1].0 == 24.0)
         );
         assert!(
-            matches!(layer.get("/root/geo.material:binding", "targetPaths"), Some(Value::PathListOp(op)) if op.explicit_items.len() == 1)
+            matches!(layer.get("/root/geo.material:binding", "targetPaths"), Some(Value::PathListOp(op)) if op.explicit_items().len() == 1)
         );
         assert!(matches!(
             layer.get("/root/geo.inputs:diffuseColor", "connectionPaths"),
             Some(Value::PathListOp(_))
         ));
-        assert!(matches!(layer.get("/root/geo.inputs:file", "default"), Some(Value::AssetPath(s)) if s == "tex/a.png"));
+        assert!(
+            matches!(layer.get("/root/geo.inputs:file", "default"), Some(Value::AssetPath(s)) if s.authored_path == "tex/a.png")
+        );
         assert!(matches!(
             layer.get("/root/geo.doubleSided", "default"),
             Some(Value::Bool(true))
         ));
-        assert!(matches!(layer.get("/root/geo.note", "default"), Some(Value::Token(s)) if s.contains('\n')));
-        let props = match layer.get("/root/geo", "properties") {
-            Some(Value::TokenVec(v)) => v,
+        assert!(matches!(layer.get("/root/geo.note", "default"), Some(Value::Token(s)) if s.as_str().contains('\n')));
+        let props: Vec<String> = match layer.get("/root/geo", "properties") {
+            Some(Value::TokenVec(v)) => v.iter().map(|t| t.as_str().to_string()).collect(),
             _ => vec![],
         };
         assert!(
@@ -739,16 +761,16 @@ def Xform "prop" (
 }
 "#;
         let layer = parse(text);
-        let kids = match layer.get("/prop", "primChildren") {
-            Some(Value::TokenVec(v)) => v,
+        let kids: Vec<String> = match layer.get("/prop", "primChildren") {
+            Some(Value::TokenVec(v)) => v.iter().map(|t| t.as_str().to_string()).collect(),
             _ => vec![],
         };
         assert_eq!(kids, vec!["big_geo".to_string(), "always".to_string()]);
         assert!(matches!(layer.get("/prop.radius", "default"), Some(Value::Double(v)) if v == 5.0));
         // No selection: the first variant.
         let layer = parse(&text.replace("string size = \"big\"", ""));
-        let kids = match layer.get("/prop", "primChildren") {
-            Some(Value::TokenVec(v)) => v,
+        let kids: Vec<String> = match layer.get("/prop", "primChildren") {
+            Some(Value::TokenVec(v)) => v.iter().map(|t| t.as_str().to_string()).collect(),
             _ => vec![],
         };
         assert_eq!(kids, vec!["small_geo".to_string(), "always".to_string()]);

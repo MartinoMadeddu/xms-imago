@@ -160,6 +160,11 @@ pub struct Viewer {
     /// The Viewer's own camera from before it looked through one: back to it
     /// when Perspective is chosen again.
     saved: Option<camera::Camera>,
+    /// Looking through a light and navigating: the light follows the
+    /// Viewer's camera (its path); the camera is shown until it is let go.
+    driving: Option<String>,
+    /// The light was moved by navigating this frame.
+    drove: bool,
     /// A movie being exported.
     movie: Option<movie::Job>,
     /// Rendered: how the render goes, or why it stopped (until it is chosen
@@ -264,6 +269,7 @@ impl Viewer {
         self.follow_look_through();
         self.navigate(ui.ctx(), rect, &input.nav, input.playback);
         self.frame_keys(ui.ctx(), rect, &input);
+        self.drive_light(&mut input);
 
         // Export Movie: the playhead on the movie's next frame, before the
         // scene is built for it. Not while textures are still loading.
@@ -325,6 +331,9 @@ impl Viewer {
         // Through a camera of the scene, or the Viewer's own.
         let looking = self.looking();
         let (view_proj, eye) = match &looking {
+            // A light being moved by navigating: the Viewer's camera, ahead
+            // of the light's next cook.
+            Some(_) if self.driving.is_some() => (self.camera.view_proj(aspect), self.camera.eye),
             Some((_, world, cam)) => (cam.view_proj(*world, aspect), world.w_axis.truncate()),
             None => (self.camera.view_proj(aspect), self.camera.eye),
         };
@@ -955,6 +964,7 @@ impl Viewer {
         if now == self.looked {
             return;
         }
+        self.driving = None;
         match (&self.looked, &now) {
             (None, Some(_)) => self.saved = Some(self.camera),
             (Some(_), None) => {
@@ -970,8 +980,17 @@ impl Viewer {
     /// Navigating or framing leaves the camera looked through: the Viewer's own
     /// takes its place, where it was, its field of view and its focus distance
     /// (or five metres) to turn about.
+    /// Through a light, it is not left: the Viewer's camera takes the light's
+    /// place and the light follows it (`drive_light`).
     fn leave_camera(&mut self, aspect: f32) {
-        let Some((_, world, cam)) = self.looking() else { return };
+        let Some((path, world, cam)) = self.looking() else {
+            return;
+        };
+        let light = self.scene.lights_seen.contains(&path);
+        if light && self.driving.as_deref() == Some(path.as_str()) {
+            self.drove = true;
+            return;
+        }
         let (at, forward, _, unit) = crate::core::camera::frame(world);
         let dist = if cam.focus_distance > 0.0 {
             cam.focus_distance * unit
@@ -983,9 +1002,31 @@ impl Viewer {
             target: at + forward * dist,
             fov: cam.fov(aspect),
         };
+        if light {
+            self.driving = Some(path);
+            self.drove = true;
+            return;
+        }
         camera::look_through(None);
         self.looked = None;
         self.saved = None;
+    }
+
+    /// The light looked through, moved where navigating put the Viewer's
+    /// camera, aimed along it.
+    fn drive_light(&mut self, input: &mut ViewerInput) {
+        if !std::mem::take(&mut self.drove) {
+            // Let go: the light as cooked is shown again.
+            if !self.drag.active {
+                self.driving = None;
+            }
+            return;
+        }
+        let Some(path) = self.driving.clone() else { return };
+        let places = gizmo::scene_places(input.graph, input.subnets, std::slice::from_ref(&path));
+        let Some(place) = places.first() else { return };
+        let (eye, target) = (self.camera.eye, self.camera.target);
+        light_tool::place_light(input, &path, place, eye, light_tool::aim(eye, target));
     }
 
     /// "0,0,0" at the origin, while it is inside the Viewer.

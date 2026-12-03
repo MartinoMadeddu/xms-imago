@@ -43,8 +43,6 @@ eframe = { version = "0.36", default-features = false, features = ["default_font
 bytemuck = "1"
 # Making a big stage's geometry on every core.
 rayon = "1"
-# Pure-Rust OpenUSD: .usda/.usdc/.usdz with composition
-openusd = "0.1.4"
 ufbx = "0.11"
 # OpenVDB files read in Rust: their grids' names, types and bounds (no voxels
 # yet). Pinned to a commit: the crate is young and not on crates.io.

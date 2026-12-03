@@ -9,7 +9,7 @@ source = "git+https://github.com/OxidePicturesAlliance/vdb?rev=88639ae15514a2f2f
 dependencies = [
  "flate2",
  "half",
- "lz4_flex 0.14.0",
+ "lz4_flex",
  "num-traits",
  "rayon",
  "thiserror 1.0.69",
@@ -103,12 +103,6 @@ checksum = "819e7219dbd41043ac279b19830f2efc897156490d7fd6ea916720117ee66311"
 dependencies = [
  "libc",
 ]
-
-[[package]]
-name = "anyhow"
-version = "1.0.102"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
 
 [[package]]
 name = "approx"
@@ -1793,15 +1787,6 @@ dependencies = [
 
 [[package]]
 name = "lz4_flex"
-version = "0.11.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "373f5eceeeab7925e0c1098212f2fbc4d416adec9d35051a6ab251e824c1854a"
-dependencies = [
- "twox-hash",
-]
-
-[[package]]
-name = "lz4_flex"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ecbdfe44b1bd960b68170b417450a628c43f7cf56bb3c5317e61cb230ee7f226"
@@ -2425,20 +2410,6 @@ checksum = "d05e27ee213611ffe7d6348b942e8f942b37114c00cc03cec254295a4a17852e"
 
 [[package]]
 name = "openusd"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6816e53fb7a8c783acb647bf9fdfc99b5b6f707bbdb223292070716892c8eb7d"
-dependencies = [
- "anyhow",
- "bytemuck",
- "half",
- "lz4_flex 0.11.6",
- "num-traits",
- "strum 0.26.3",
-]
-
-[[package]]
-name = "openusd"
 version = "0.8.0"
 source = "git+https://github.com/MartinoMadeddu/openusd?branch=xms#3639dffeab6f71d7c4402612946da38145fad0ef"
 dependencies = [
@@ -2447,11 +2418,11 @@ dependencies = [
  "derive_more",
  "half",
  "logos",
- "lz4_flex 0.14.0",
+ "lz4_flex",
  "num-traits",
  "regex-lite",
  "rustc-hash 2.1.1",
- "strum 0.28.0",
+ "strum",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
  "zip",
@@ -2973,7 +2944,7 @@ version = "0.3.17"
 source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
 dependencies = [
  "nalgebra",
- "openusd 0.8.0",
+ "openusd",
  "rayon",
  "rray-color",
  "rray-mtlx",
@@ -3396,33 +3367,11 @@ dependencies = [
 
 [[package]]
 name = "strum"
-version = "0.26.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fec0f0aef304996cf250b31b5a10dee7980c85da9d759361292b8bca5a18f06"
-dependencies = [
- "strum_macros 0.26.4",
-]
-
-[[package]]
-name = "strum"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd"
 dependencies = [
- "strum_macros 0.28.0",
-]
-
-[[package]]
-name = "strum_macros"
-version = "0.26.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c6bee85a5a24955dc440386795aa378cd9cf82acd5f764469152d2270e581be"
-dependencies = [
- "heck",
- "proc-macro2",
- "quote",
- "rustversion",
- "syn 2.0.117",
+ "strum_macros",
 ]
 
 [[package]]
@@ -4767,7 +4716,6 @@ dependencies = [
  "glam 0.27.0",
  "image",
  "libc",
- "openusd 0.1.4",
  "rayon",
  "regex",
  "serde",
@@ -4816,7 +4764,7 @@ name = "xms-usd"
 version = "0.5.14"
 dependencies = [
  "nalgebra",
- "openusd 0.8.0",
+ "openusd",
  "rayon",
  "rustc-hash 2.1.1",
  "xms-alembic",

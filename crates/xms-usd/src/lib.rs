@@ -46,3 +46,4 @@ pub use to_scene::{translate, translate_phased, translate_stage, SceneOptions, T
 use values::*;
 
 type M4 = Matrix4<f64>;
+pub use openusd;

@@ -714,8 +714,8 @@ fn triangulate(counts: &[usize], indices: &[usize]) -> Vec<usize> {
 // USDC BINARY LOADER
 
 fn load_usdc_meshes(path: &Path) -> UsdResult<Vec<(String, MeshData)>> {
-    use openusd::sdf::{self, Value};
-    use openusd::usdc::read_file;
+    use xms_usd::openusd::usdc::read_file;
+    use xms_usd::openusd::{sdf, vt::Value};
 
     let mut data = read_file(path).map_err(|e| UsdError::Parse(e.to_string()))?;
 
@@ -724,9 +724,12 @@ fn load_usdc_meshes(path: &Path) -> UsdResult<Vec<(String, MeshData)>> {
 
     while let Some((parent, parent_xform)) = queue.pop() {
         let children: Vec<String> = data
-            .get(&parent, "primChildren")
+            .field(&parent, "primChildren")
             .ok()
-            .and_then(|v| v.into_owned().try_as_token_vec())
+            .and_then(|v| match v.into_owned() {
+                Value::TokenVec(t) => Some(t.iter().map(|t| t.as_str().to_string()).collect()),
+                _ => None,
+            })
             .unwrap_or_default();
 
         for child_name in children {
@@ -744,7 +747,7 @@ fn load_usdc_meshes(path: &Path) -> UsdResult<Vec<(String, MeshData)>> {
             let world = parent_xform * local;
 
             let type_name = data
-                .get(&child_path, "typeName")
+                .field(&child_path, "typeName")
                 .ok()
                 .and_then(|v| v.into_owned().try_as_token());
 
@@ -759,13 +762,13 @@ fn load_usdc_meshes(path: &Path) -> UsdResult<Vec<(String, MeshData)>> {
 
     for (mesh_path, world_xform) in mesh_paths {
         let prop_path = |prop: &str| -> Option<sdf::Path> { sdf::path(&format!("{mesh_path}.{prop}")).ok() };
-        let mut get_default = |prop: &str| -> Option<Value> {
+        let get_default = |prop: &str| -> Option<Value> {
             let pp = prop_path(prop)?;
-            data.get(&pp, "default").ok().map(|v| v.into_owned())
+            data.field(&pp, "default").ok().map(|v| v.into_owned())
         };
 
         let points: Vec<[f32; 3]> = match get_default("points") {
-            Some(Value::Vec3f(flat)) => flat.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(),
+            Some(Value::Vec3fVec(points)) => points.into_iter().map(<[f32; 3]>::from).collect(),
             _ => continue,
         };
         let fv_counts: Vec<usize> = match get_default("faceVertexCounts") {
@@ -795,8 +798,11 @@ fn load_usdc_meshes(path: &Path) -> UsdResult<Vec<(String, MeshData)>> {
 }
 
 /// Read xformOp properties off a usdc prim and return its local Mat4.
-fn usdc_collect_xform(data: &mut Box<dyn openusd::sdf::AbstractData>, path: &openusd::sdf::Path) -> Mat4 {
-    use openusd::sdf::Value;
+fn usdc_collect_xform(
+    data: &mut Box<dyn xms_usd::openusd::sdf::AbstractData>,
+    path: &xms_usd::openusd::sdf::Path,
+) -> Mat4 {
+    use xms_usd::openusd::vt::Value;
 
     let mut translate = None::<[f64; 3]>;
     let mut scale = None::<[f64; 3]>;
@@ -811,10 +817,10 @@ fn usdc_collect_xform(data: &mut Box<dyn openusd::sdf::AbstractData>, path: &ope
     ];
 
     for prop in prop_names {
-        let Ok(pp) = openusd::sdf::path(&format!("{path}.{prop}")) else {
+        let Ok(pp) = xms_usd::openusd::sdf::path(&format!("{path}.{prop}")) else {
             continue;
         };
-        let Ok(val) = data.get(&pp, "default") else { continue };
+        let Ok(val) = data.field(&pp, "default") else { continue };
         match (prop, val.into_owned()) {
             ("xformOp:translate", Value::Vec3d(v)) => {
                 translate = Some([v[0], v[1], v[2]]);
@@ -825,11 +831,12 @@ fn usdc_collect_xform(data: &mut Box<dyn openusd::sdf::AbstractData>, path: &ope
             ("xformOp:scale", Value::Vec3f(v)) => {
                 scale = Some([v[0] as f64, v[1] as f64, v[2] as f64]);
             }
+            // Real part first, as USD writes it
             ("xformOp:orient", Value::Quatf(v)) => {
-                orient = Some([v[0] as f64, v[1] as f64, v[2] as f64, v[3] as f64]);
+                orient = Some([v.w as f64, v.x as f64, v.y as f64, v.z as f64]);
             }
             ("xformOp:transform", Value::Matrix4d(v)) => {
-                matrix = Some(v.iter().map(|&x| x as f64).collect());
+                matrix = Some(v.0.to_vec());
             }
             _ => {}
         }

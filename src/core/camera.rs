@@ -120,6 +120,32 @@ impl Camera {
         }
     }
 
+    /// A light seen as a camera, to look through it: a square gate as wide
+    /// as a spot's cone (its whole angle), else 90 degrees.
+    pub fn of_light(light: &crate::core::light::Light) -> Camera {
+        use crate::core::properties::Value;
+        let half = match light.value("inputs:shaping:cone:angle") {
+            Some(Value::Float(a)) if a < 89.0 => a.max(1.0),
+            Some(Value::Double(a)) if a < 89.0 => (a as f32).max(1.0),
+            _ => 45.0,
+        };
+        Camera {
+            focal_length: 12.0 / half.to_radians().tan(),
+            horizontal_aperture: 24.0,
+            vertical_aperture: 24.0,
+            ..Default::default()
+        }
+    }
+
+    /// Whether a prim can be looked through: a camera, or a light that has a
+    /// place and a direction (not a dome).
+    pub fn seeable(p: &crate::types::Prim) -> bool {
+        p.camera.is_some()
+            || p.light
+                .as_ref()
+                .is_some_and(|l| l.kind != crate::core::light::LightType::Dome)
+    }
+
     /// The vertical field of view, in radians, of a view `aspect` wide that
     /// shows its whole gate.
     pub fn fov(&self, aspect: f32) -> f32 {

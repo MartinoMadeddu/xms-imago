@@ -180,8 +180,11 @@ pub struct Scene {
     /// The lights' shapes: drawn when the Viewer's lights button is on (over
     /// the scene, or over a render).
     pub light_lines: Vec<f32>,
-    /// The cameras of the scene, to look through: path, placement, lens.
+    /// The cameras of the scene, and its lights (not domes), to look
+    /// through: path, placement (a light's unscaled), lens.
     pub cameras: Vec<(String, Mat4, crate::core::camera::Camera)>,
+    /// Which of `cameras` are lights.
+    pub lights_seen: std::collections::HashSet<String>,
     /// Changes whenever the scene does: the GPU uploads again only then.
     pub generation: u64,
     /// The prims drawn as their box or their origin (by their draw mode, or
@@ -691,6 +694,20 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 let c = ink(crate::theme::c(225, 215, 140));
                 [c[0], c[1], c[2], 1.0]
             };
+            for p in prims.iter().filter(|p| !crate::core::properties::invisible(p)) {
+                let (Some(l), Some(world)) = (&p.light, p.place.matrices().first()) else {
+                    continue;
+                };
+                if l.kind != crate::core::light::LightType::Dome {
+                    s.lights_seen.insert(p.path.clone());
+                    let (_, r, t) = world.to_scale_rotation_translation();
+                    s.cameras.push((
+                        p.path.clone(),
+                        Mat4::from_rotation_translation(r, t),
+                        crate::core::camera::Camera::of_light(l),
+                    ));
+                }
+            }
             for p in prims.iter().filter(|p| !crate::core::properties::invisible(p)) {
                 let (Some(c), Some(world)) = (&p.camera, p.place.matrices().first()) else {
                     continue;

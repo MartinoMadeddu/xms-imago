@@ -17,7 +17,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use glam::{Mat4, Quat, Vec3};
-use openusd::sdf::{self, AbstractData, Value};
+use xms_usd::openusd::{sdf, sdf::AbstractData, vt::Value};
 
 use crate::types::MeshData;
 
@@ -588,25 +588,57 @@ impl UsdScene {
 // Reading values
 
 fn floats(v: &Value) -> Option<Vec<f64>> {
+    // gf's vectors, quaternions (real part first) and matrices are plain
+    // arrays of their numbers.
+    fn f<T: bytemuck::Pod>(a: &[T]) -> Vec<f64> {
+        bytemuck::cast_slice::<T, f32>(a).iter().map(|x| *x as f64).collect()
+    }
+    fn d<T: bytemuck::Pod>(a: &[T]) -> Vec<f64> {
+        bytemuck::cast_slice::<T, f64>(a).to_vec()
+    }
+    fn h<T: bytemuck::Pod>(a: &[T]) -> Vec<f64> {
+        bytemuck::cast_slice::<T, u16>(a)
+            .iter()
+            .map(|b| xms_usd::openusd::gf::f16::from_bits(*b).to_f64())
+            .collect()
+    }
+    use std::slice::from_ref as one;
     Some(match v {
         Value::Float(x) => vec![*x as f64],
         Value::Double(x) => vec![*x],
         Value::Half(x) => vec![x.to_f64()],
         Value::Int(x) => vec![*x as f64],
-        Value::FloatVec(a) | Value::Vec2f(a) | Value::Vec3f(a) | Value::Vec4f(a) | Value::Quatf(a) => {
-            a.iter().map(|x| *x as f64).collect()
-        }
-        Value::DoubleVec(a)
-        | Value::Vec2d(a)
-        | Value::Vec3d(a)
-        | Value::Vec4d(a)
-        | Value::Quatd(a)
-        | Value::Matrix2d(a)
-        | Value::Matrix3d(a)
-        | Value::Matrix4d(a) => a.clone(),
-        Value::HalfVec(a) | Value::Vec2h(a) | Value::Vec3h(a) | Value::Vec4h(a) | Value::Quath(a) => {
-            a.iter().map(|x| x.to_f64()).collect()
-        }
+        Value::FloatVec(a) => f(a),
+        Value::Vec2f(x) => f(one(x)),
+        Value::Vec3f(x) => f(one(x)),
+        Value::Vec4f(x) => f(one(x)),
+        Value::Quatf(x) => f(one(x)),
+        Value::Vec2fVec(a) => f(a),
+        Value::Vec3fVec(a) => f(a),
+        Value::Vec4fVec(a) => f(a),
+        Value::QuatfVec(a) => f(a),
+        Value::DoubleVec(a) => a.clone(),
+        Value::Vec2d(x) => d(one(x)),
+        Value::Vec3d(x) => d(one(x)),
+        Value::Vec4d(x) => d(one(x)),
+        Value::Quatd(x) => d(one(x)),
+        Value::Matrix2d(x) => d(one(x)),
+        Value::Matrix3d(x) => d(one(x)),
+        Value::Matrix4d(x) => d(one(x)),
+        Value::Vec2dVec(a) => d(a),
+        Value::Vec3dVec(a) => d(a),
+        Value::Vec4dVec(a) => d(a),
+        Value::QuatdVec(a) => d(a),
+        Value::Matrix4dVec(a) => d(a),
+        Value::HalfVec(a) => a.iter().map(|x| x.to_f64()).collect(),
+        Value::Vec2h(x) => h(one(x)),
+        Value::Vec3h(x) => h(one(x)),
+        Value::Vec4h(x) => h(one(x)),
+        Value::Quath(x) => h(one(x)),
+        Value::Vec2hVec(a) => h(a),
+        Value::Vec3hVec(a) => h(a),
+        Value::Vec4hVec(a) => h(a),
+        Value::QuathVec(a) => h(a),
         _ => return None,
     })
 }
@@ -623,14 +655,17 @@ fn ints(v: &Value) -> Option<Vec<usize>> {
 
 fn token(v: &Value) -> Option<String> {
     match v {
-        Value::Token(s) | Value::String(s) | Value::AssetPath(s) => Some(s.clone()),
+        Value::Token(s) => Some(s.as_str().to_string()),
+        Value::String(s) => Some(s.clone()),
+        Value::AssetPath(a) => Some(a.authored_path.clone()),
         _ => None,
     }
 }
 
 fn tokens(v: &Value) -> Option<Vec<String>> {
     match v {
-        Value::TokenVec(a) | Value::StringVec(a) => Some(a.clone()),
+        Value::TokenVec(a) => Some(a.iter().map(|t| t.as_str().to_string()).collect()),
+        Value::StringVec(a) => Some(a.clone()),
         _ => None,
     }
 }
@@ -656,7 +691,7 @@ impl Reader {
                 } else {
                     sdf::path(path).ok()?
                 };
-                data.get(&p, field).ok().map(|v| v.into_owned())
+                data.field(&p, field).ok().map(|v| v.into_owned())
             }
         }
     }
@@ -690,11 +725,11 @@ impl Reader {
     fn target(&mut self, prim: &str, name: &str, field: &str) -> Option<String> {
         match self.field(&format!("{prim}.{name}"), field)? {
             Value::PathListOp(op) => op
-                .explicit_items
+                .explicit_items()
                 .iter()
-                .chain(&op.prepended_items)
-                .chain(&op.appended_items)
-                .chain(&op.added_items)
+                .chain(op.prepended_items())
+                .chain(op.appended_items())
+                .chain(op.added_items())
                 .next()
                 .map(|p| p.to_string()),
             _ => None,
@@ -1220,7 +1255,7 @@ fn open(path: &Path) -> Result<Layer, String> {
         .is_ok()
         && &head == b"PXR-USDC";
     if binary {
-        openusd::usdc::read_file(path)
+        xms_usd::openusd::usdc::read_file(path)
             .map(Layer::Binary)
             .map_err(|e| e.to_string())
     } else {

@@ -76,7 +76,7 @@ fn world(p: &crate::core::interactive_edit_session::Place) -> Mat4 {
 }
 
 /// A turn that points -Z (where a light shines) from `at` to `to`.
-fn aim(at: Vec3, to: Vec3) -> Quat {
+pub(super) fn aim(at: Vec3, to: Vec3) -> Quat {
     let d = (to - at).normalize_or_zero();
     if d == Vec3::ZERO {
         return Quat::IDENTITY;
@@ -216,42 +216,55 @@ impl Viewer {
             Mode::Diffuse => p + n * drag.distance,
             _ => drag.from,
         };
-        let turn = aim(at, p);
-        // In the light's parents' space, its own scale kept.
-        let (_, _, s) = gizmo::trs(&place);
-        let local = place.parents.inverse() * Mat4::from_rotation_translation(turn, at);
-        let (_, r, t) = local.to_scale_rotation_translation();
-        let (t0, r0, _) = gizmo::trs(&place);
-        if (t - t0).length_squared() < 1e-12 && r.angle_between(r0) < 1e-6 {
-            return true;
+        if place_light(input, &path, &place, at, aim(at, p)) {
+            ctx.request_repaint();
         }
-        match gizmo::sources(input.graph, input.subnets, std::slice::from_ref(&path))
-            .first()
-            .copied()
-            .flatten()
-        {
-            Some(id) => {
-                gizmo::write(input.graph, id, Delta::Translate(Vec3::ZERO), (t, r, s));
-                gizmo::write(input.graph, id, Delta::Rotate(Quat::IDENTITY), (t, r, s));
-            }
-            None => {
-                let (x, y, z) = r.to_euler(EulerRot::XYZ);
-                input.graph.record_edits(
-                    "Place Light",
-                    &[
-                        (path.clone(), "translate", serde_json::json!(t.to_array())),
-                        (
-                            path.clone(),
-                            "rotate",
-                            serde_json::json!([x.to_degrees(), y.to_degrees(), z.to_degrees()]),
-                        ),
-                    ],
-                );
-            }
-        }
-        ctx.request_repaint();
         true
     }
+}
+
+/// Put the light at `path` (whose place is `place`) at `at` in the world,
+/// turned by `turn`, its own scale kept: in the operator that made it, else
+/// in the Interactive Edit Session. False when it is there already.
+pub(super) fn place_light(
+    input: &mut ViewerInput,
+    path: &str,
+    place: &crate::core::interactive_edit_session::Place,
+    at: Vec3,
+    turn: Quat,
+) -> bool {
+    let (t0, r0, s) = gizmo::trs(place);
+    let local = place.parents.inverse() * Mat4::from_rotation_translation(turn, at);
+    let (_, r, t) = local.to_scale_rotation_translation();
+    if (t - t0).length_squared() < 1e-12 && r.angle_between(r0) < 1e-6 {
+        return false;
+    }
+    let path = path.to_string();
+    match gizmo::sources(input.graph, input.subnets, std::slice::from_ref(&path))
+        .first()
+        .copied()
+        .flatten()
+    {
+        Some(id) => {
+            gizmo::write(input.graph, id, Delta::Translate(Vec3::ZERO), (t, r, s));
+            gizmo::write(input.graph, id, Delta::Rotate(Quat::IDENTITY), (t, r, s));
+        }
+        None => {
+            let (x, y, z) = r.to_euler(EulerRot::XYZ);
+            input.graph.record_edits(
+                "Place Light",
+                &[
+                    (path.clone(), "translate", serde_json::json!(t.to_array())),
+                    (
+                        path.clone(),
+                        "rotate",
+                        serde_json::json!([x.to_degrees(), y.to_degrees(), z.to_degrees()]),
+                    ),
+                ],
+            );
+        }
+    }
+    true
 }
 
 /// The Light tool's buttons, a column of squares at the Viewer's left under

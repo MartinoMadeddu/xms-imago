@@ -53,12 +53,11 @@ What was missing for Imago, and where it stands:
   Rray's Render Settings turns it off.
 - **Later:** hair sampling faster and better, a hair bounce count of its own
   (as 3Delight's); Dwivedi-guided walks for skin.
-- **Left:** displacement (see Rray's
-  `limitations.md`).
-- **openusd:** one fork. Rray builds on Imago's `openusd` 0.8 (branch
-  `xms`). Imago's own crate still uses `openusd` 0.1.4 from crates.io in
-  `usd_loader.rs`, `usd_scene.rs` and `usda_text.rs`: a second reader left
-  to move over.
+- **Displacement:** done (Rray 0.3.15 to 0.3.17), see below.
+- **openusd:** one fork, one version. Rray and Imago both build on Imago's
+  `openusd` 0.8 (branch `xms`); the fallback root-layer reader
+  (`usd_scene.rs`, `usda_text.rs`, `usd_loader.rs`) moved over from 0.1.4
+  on 3 December 2026, through `xms_usd::openusd`.
 
 ## How it fits
 

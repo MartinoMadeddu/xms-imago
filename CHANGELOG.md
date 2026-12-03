@@ -8,6 +8,19 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+
+- Look Through a light (not a dome), from the Viewer's camera menu or its
+  right-click menu: a square view, a spot's as wide as its cone. Navigating
+  moves the light, aimed where you look, as Houdini's (its operator, or a
+  file's light in the Interactive Edit Session).
+
+### Changed
+
+- openusd 0.1.4 is gone: the fallback root-layer reader (`usd_scene.rs`,
+  `usda_text.rs`, `usd_loader.rs`) reads through Imago's openusd 0.8
+  (`xms_usd::openusd`), as everything else does. One openusd, one version.
+
 ## [0.5.14] - 2026-12-03
 
 ### Added
