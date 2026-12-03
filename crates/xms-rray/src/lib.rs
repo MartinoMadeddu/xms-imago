@@ -85,22 +85,29 @@ pub struct Rray {
     passes: usize,
 }
 
+/// Every core but one, so Imago stays responsive.
+fn all_but_one() -> usize {
+    std::thread::available_parallelism()
+        .map(|n| n.get().saturating_sub(1))
+        .unwrap_or(1)
+        .max(1)
+}
+
+/// Rray's threads.
+fn thread_pool(threads: usize) -> Result<rayon::ThreadPool, String> {
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .thread_name(|i| format!("rray-{i}"))
+        .build()
+        .map_err(|e| format!("rray's threads could not start: {e}"))
+}
+
 impl Rray {
     /// rray, its image going into `pixels`, rendering on `threads` threads
     /// (`None`: all but one, so Imago stays responsive).
     pub fn new(pixels: Arc<Pixels>, threads: Option<usize>) -> Result<Rray, String> {
         share_colour_config();
-        let threads = threads.unwrap_or_else(|| {
-            std::thread::available_parallelism()
-                .map(|n| n.get().saturating_sub(1))
-                .unwrap_or(1)
-                .max(1)
-        });
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .thread_name(|i| format!("rray-{i}"))
-            .build()
-            .map_err(|e| format!("rray's threads could not start: {e}"))?;
+        let pool = thread_pool(threads.unwrap_or_else(all_but_one))?;
         Ok(Rray {
             pixels,
             pool: Arc::new(pool),
@@ -402,6 +409,14 @@ impl Renderer for Rray {
         let mut log = vec![];
         let session = Session::load_usd(layer, &options, &mut |l: &str| log.push(l.to_string()))
             .map_err(|e| format!("rray could not load {}: {e}", layer.display()))?;
+        // Render Settings' Threads (0: every core but one, Imago's own)
+        let threads = match Self::settings(&session).threads {
+            0 => all_but_one(),
+            n => n as usize,
+        };
+        if threads != self.pool.current_num_threads() {
+            self.pool = Arc::new(thread_pool(threads)?);
+        }
         self.events
             .extend(log.into_iter().map(|l| Event::Log(format!("Rray: {l}"))));
         // Its load timings to the log; real warnings also as notes.

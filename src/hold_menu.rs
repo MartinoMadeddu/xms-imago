@@ -121,10 +121,11 @@ impl HoldCombo for egui::ComboBox {
                     )
                 };
                 let v = &mut ui.style_mut().visuals;
-                v.widgets.inactive.weak_bg_fill = shade(0.9);
-                v.widgets.hovered.weak_bg_fill = shade(0.96);
-                v.widgets.active.weak_bg_fill = shade(0.84);
-                v.widgets.open.weak_bg_fill = shade(0.84);
+                // The button the grey of its list
+                v.widgets.inactive.weak_bg_fill = shade(0.94);
+                v.widgets.hovered.weak_bg_fill = shade(0.98);
+                v.widgets.active.weak_bg_fill = shade(0.9);
+                v.widgets.open.weak_bg_fill = shade(0.9);
                 v.window_fill = shade(0.94);
                 self.show_ui(ui, contents)
             })

@@ -264,9 +264,9 @@ standalone renderer. In order:
    pass with the full integrator at 1 sample, smaller while slow (half to a
    sixteenth), up to the full size when quick, always run; then passes of 1,
    2, 4, … samples, each in 64-pixel buckets over the last image whose first
-   pass finished (nothing goes black), in random order (**Bucket Order**,
-   `rray:bucketOrder`; or a spiral from the centre), so a pass cut short
-   by a change is spread over the frame. The
+   pass finished (nothing goes black), in a spiral from the centre
+   (**Bucket Order**, `rray:bucketOrder`; or random, a pass cut short by a
+   change spread over the frame). The
    **Progressive** setting (`rray:progressive`, on) turns it off: buckets at
    full samples. Renders that are not interactive keep buckets. **Restart
    IPR** in the Viewer's renderer menu renders again from the start.

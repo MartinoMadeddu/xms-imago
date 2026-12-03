@@ -10,6 +10,12 @@ version's heading when you tag it.
 
 ### Added
 
+- Rray's Render Settings: Bucket Size, Texture Footprint, Max Level
+  (subdivision cap), Curves (off: hair, fur, grass left out) and Threads
+  (0: every core but one), as its command line has them (Rray 0.3.20). Max
+  Level and Curves are read when the render or IPR starts; Threads rebuilds
+  the IPR's threads when it changes.
+
 - Geometry Render Settings operator (Render): renderers' settings per prim,
   a tab each, Rray first then Arnold, as Solaris' Render Geometry Settings.
   Tick a setting to set it on the prims its Prims Location names (as Set
@@ -28,6 +34,9 @@ version's heading when you tag it.
 
 ### Changed
 
+- Rray's Bucket Order is a spiral by default again. Its Filter Width shows
+  its default, 1 (box's own; Mitchell's is 4), not 0.
+- Drop-downs' buttons are the grey of their open list.
 - A choice of more than two options is a drop-down everywhere in the
   parameters (Rray's Sampler, Arnold's subdivision Type…); two stay side
   by side. Drop-downs are grey, a shade under the panel, not white.

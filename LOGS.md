@@ -1049,3 +1049,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 03/12/2026: Rray Subdivision Pixels per prim (geometry list) and a Global Override in Render Settings (Rray 0.3.18); Geometry Render Settings rows one line, greyed until ticked; example and its baseline (10 nodes). (Martino)
 - 03/12/2026: Per-prim Subdivision Pixels read by Rray IPR (Rray 0.3.19: arrays of one); Param::optional and the Global Override tick; ticked_row with form::check and choice_widget. (Martino)
 - 03/12/2026: Choices of more than two options as drop-downs (form::choices_as); drop-downs grey (hold_menu::HoldCombo). (Martino)
+- 03/12/2026: Rray settings Bucket Size, Texture Footprint, Max Level, Curves, Threads (Rray 0.3.20; xms-rray rebuilds its pool); Bucket Order spiral, Filter Width 1 by default; drop-downs the grey of their lists. (Martino)
