@@ -349,7 +349,8 @@ impl<'a> Rows<'a> {
         self.row(label, hint, |ui| check(ui, v))
     }
 
-    /// One of a few named choices: side by side when they fit, a list when not.
+    /// One of named choices: two side by side when they fit, more in a
+    /// drop-down.
     pub fn choice<T: PartialEq + Clone + serde::Serialize>(
         &mut self,
         label: &str,
@@ -902,7 +903,7 @@ pub fn xyz_fields(ui: &mut egui::Ui, v: &mut [f32; 3], speed: f64, unit: &str) -
     changed
 }
 
-/// Side-by-side buttons for up to four short choices, else a drop-down.
+/// Side-by-side buttons for two short choices, else a drop-down.
 pub fn choice_widget<T: PartialEq + Clone + serde::Serialize>(
     ui: &mut egui::Ui,
     id: egui::Id,
@@ -937,7 +938,7 @@ fn choices_as<T: PartialEq + Clone + serde::Serialize>(
     }
     let chars: usize = options.iter().map(|o| o.1.len()).sum();
     let fits =
-        !dropdown && options.len() <= 4 && (chars as f32) * 7.5 + options.len() as f32 * 18.0 < ui.available_width();
+        !dropdown && options.len() <= 2 && (chars as f32) * 7.5 + options.len() as f32 * 18.0 < ui.available_width();
     let before = options.iter().position(|o| o.0 == *v);
     let shown = ui.scope(|ui| {
         choice_shown(ui, id, v, options, fits);

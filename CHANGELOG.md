@@ -28,6 +28,9 @@ version's heading when you tag it.
 
 ### Changed
 
+- A choice of more than two options is a drop-down everywhere in the
+  parameters (Rray's Sampler, Arnold's subdivision Type…); two stay side
+  by side. Drop-downs are grey, a shade under the panel, not white.
 - Rray's Subdivision Pixels is per prim, in Geometry Render Settings' Rray
   tab (`primvars:rray:subdivPixels`, inherited below); in Render Settings
   it moved to a Global Override group, off by default, over every prim's

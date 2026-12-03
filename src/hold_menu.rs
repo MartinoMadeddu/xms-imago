@@ -94,7 +94,8 @@ pub fn hook(ctx: &egui::Context, raw: &mut egui::RawInput) {
     }
 }
 
-/// `ComboBox::show_ui`, its button registered as an opener.
+/// `ComboBox::show_ui`, its button registered as an opener, drawn grey (its
+/// button and its list a shade under the panel, not a button's white).
 pub trait HoldCombo {
     fn show_ui_hold<R>(
         self,
@@ -109,7 +110,25 @@ impl HoldCombo for egui::ComboBox {
         ui: &mut egui::Ui,
         contents: impl FnOnce(&mut egui::Ui) -> R,
     ) -> egui::InnerResponse<Option<R>> {
-        let r = self.show_ui(ui, contents);
+        let r = ui
+            .scope(|ui| {
+                let panel = ui.visuals().widgets.noninteractive.bg_fill;
+                let shade = |k: f32| {
+                    egui::Color32::from_rgb(
+                        (panel.r() as f32 * k) as u8,
+                        (panel.g() as f32 * k) as u8,
+                        (panel.b() as f32 * k) as u8,
+                    )
+                };
+                let v = &mut ui.style_mut().visuals;
+                v.widgets.inactive.weak_bg_fill = shade(0.9);
+                v.widgets.hovered.weak_bg_fill = shade(0.96);
+                v.widgets.active.weak_bg_fill = shade(0.84);
+                v.widgets.open.weak_bg_fill = shade(0.84);
+                v.window_fill = shade(0.94);
+                self.show_ui(ui, contents)
+            })
+            .inner;
         opener(&r.response, r.response.id.with("popup"));
         r
     }
