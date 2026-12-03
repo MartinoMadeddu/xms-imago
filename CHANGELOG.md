@@ -10,10 +10,14 @@ version's heading when you tag it.
 
 ### Added
 
-- Look Through a light (not a dome), from the Viewer's camera menu or its
-  right-click menu: a square view, a spot's as wide as its cone. Navigating
-  moves the light, aimed where you look, as Houdini's (its operator, or a
-  file's light in the Interactive Edit Session).
+- Look Through a light (not a dome): the Light tool's eye button (or the
+  light's right-click menu), off back to the view you had. A square view, a
+  spot's as wide as its cone. Navigating moves the light, aimed where you
+  look, as Houdini's (its operator, or a file's light in the Interactive
+  Edit Session). The Viewer's camera menu lists cameras only.
+- Selecting a light, camera or shape operator in the Node Graph selects the
+  prim it made in the Viewer and Scene Explorer (the other way already
+  did).
 
 ### Changed
 

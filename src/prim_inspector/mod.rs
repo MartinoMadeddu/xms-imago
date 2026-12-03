@@ -1034,21 +1034,23 @@ fn shape_of(graph: &crate::node_graph::NodeGraphState, view: NodeId, path: &str)
 
 /// The shape operator nearest upstream of `view` whose prim's path `is` takes.
 fn shape_where(graph: &crate::node_graph::NodeGraphState, view: NodeId, is: impl Fn(&str) -> bool) -> Option<NodeId> {
+    upstream(graph, view, |n| made_path(graph, n).is_some_and(|p| is(&p))).map(|n| n.id)
+}
+
+/// The prim a shape operator makes (a Cube, Sphere, Grid, Camera, Light, Load
+/// VDB): its location, read as its own, so `$OPNAME` is its name.
+pub(crate) fn made_path(graph: &crate::node_graph::NodeGraphState, n: &crate::node_graph::GraphNode) -> Option<String> {
     use crate::types::{prim_location, NodeType};
-    // Each location read as its operator's own, so `$OPNAME` is its name.
-    let at = |n: &crate::node_graph::GraphNode| {
-        let _o = graph.reading(n);
-        match &n.node_type {
-            NodeType::CreateCube { location, .. } => Some(prim_location(location, "/cube")),
-            NodeType::CreateSphere { location, .. } => Some(prim_location(location, "/sphere")),
-            NodeType::CreateGrid { location, .. } => Some(prim_location(location, "/grid")),
-            NodeType::Camera { location, .. } => Some(prim_location(location, "/camera")),
-            NodeType::Light { location, .. } => Some(prim_location(location, crate::core::light::DEFAULT_LOCATION)),
-            NodeType::LoadVdb { location, .. } => Some(prim_location(location, crate::core::volume::DEFAULT_LOCATION)),
-            _ => None,
-        }
-    };
-    upstream(graph, view, |n| at(n).is_some_and(|p| is(&p))).map(|n| n.id)
+    let _o = graph.reading(n);
+    match &n.node_type {
+        NodeType::CreateCube { location, .. } => Some(prim_location(location, "/cube")),
+        NodeType::CreateSphere { location, .. } => Some(prim_location(location, "/sphere")),
+        NodeType::CreateGrid { location, .. } => Some(prim_location(location, "/grid")),
+        NodeType::Camera { location, .. } => Some(prim_location(location, "/camera")),
+        NodeType::Light { location, .. } => Some(prim_location(location, crate::core::light::DEFAULT_LOCATION)),
+        NodeType::LoadVdb { location, .. } => Some(prim_location(location, crate::core::volume::DEFAULT_LOCATION)),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

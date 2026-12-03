@@ -893,15 +893,15 @@ pub(crate) fn draw_ui(
                                     subnets_ref.get(sid).map(|sg| sg.evaluate(mesh, template)).unwrap_or_else(|| mesh.clone())
                                 };
                                 let cameras: Vec<String> = match graph.evaluate_for_viewport_packed(&eval) {
-                                    Some(types::EvalResult::Named(prims)) => prims.iter().filter(|p| crate::core::camera::Camera::seeable(p)).map(|p| p.path.clone()).collect(),
+                                    Some(types::EvalResult::Named(prims)) => prims.iter().filter(|p| p.camera.is_some()).map(|p| p.path.clone()).collect(),
                                     _ => vec![],
                                 };
                                 ui.separator();
-                                if cameras.is_empty() { ui.weak("No cameras or lights in the scene"); }
+                                if cameras.is_empty() { ui.weak("No cameras in the scene"); }
                                 for c in cameras {
                                     if ui.radio(looking.as_deref() == Some(c.as_str()), c.as_str()).clicked() { viewer::camera::look_through(Some(c)); ui.close(); }
                                 }
-                            }).response.on_hover_text("Look through a camera or a light of the scene, or the Viewer's own (Perspective). Navigating leaves a camera, where it was; it moves a light");
+                            }).response.on_hover_text("Look through a camera of the scene, or the Viewer's own (Perspective). Navigating leaves the camera, where it was (a light is looked through from the Light tool)");
                             // Export Movie: the timeline's range as an MP4, through
                             // the camera looked through.
                             match viewer::movie::progress() {
@@ -3415,6 +3415,37 @@ fn save_first_step(
 // Systems
 
 /// The Scene Explorer, rebuilt when the graph's revision moved past `seen`.
+/// Operators newly selected in the Node Graph: the prims they made (a light,
+/// a camera, a shape), when in the scene shown, selected in the Viewer and the
+/// Scene Explorer too. Already selected there (picked in the Viewer, which
+/// selects their operators): left as they are.
+pub(crate) fn select_made_prims(app: &mut AppState, seen: &mut Vec<types::NodeId>) {
+    let AppState { graph, hierarchy, .. } = app;
+    let now: Vec<types::NodeId> = if graph.selected_nodes.is_empty() {
+        graph.selected_node.into_iter().collect()
+    } else {
+        graph.selected_nodes.clone()
+    };
+    if now == *seen {
+        return;
+    }
+    *seen = now;
+    let Some(view) = graph.view_flag else { return };
+    let paths: Vec<String> = seen
+        .iter()
+        .filter_map(|id| {
+            let n = graph.nodes.iter().find(|n| n.id == *id)?;
+            let path = crate::prim_inspector::made_path(graph, n)?;
+            (crate::prim_inspector::made_by(graph, view, &path) == Some(*id)).then_some(path)
+        })
+        .collect();
+    let have = hierarchy.selected_prim_paths();
+    if paths.is_empty() || paths.iter().all(|p| have.contains(p)) {
+        return;
+    }
+    hierarchy.select_boxed(paths, false, false);
+}
+
 pub(crate) fn refresh_scene_hierarchy(app: &mut AppState, seen: &mut u64) {
     let AppState {
         graph,

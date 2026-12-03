@@ -90,7 +90,7 @@ flag, P pinned). See [Panes](interface.md#panes).
 |---|---|
 | ? | Shows or hides the navigation keys of the current style, over the Viewer |
 | Display mode (Hidden Lines, Wireframe, Shaded, Textured) | How meshes are drawn, per Viewer. **Wireframe on Shaded**: the polygons' edges over Shaded and Textured. **Points**: every point as a dot, hidden behind what is in front |
-| Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera or light of the scene to look through. Navigating leaves a camera where it was; it moves a light |
+| Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera of the scene to look through. Navigating leaves the camera where it was. A light is looked through from the Light tool |
 | Movie | **Export Movie**: Codec (H.264, H.265), Size (Viewer size, 1280 wide (720p), 1920 wide (1080p), 3840 wide (UHD)), Quality (High, Medium, Small file), then **Export Movie…**, which asks where. While a movie is made: its progress and **Stop**, which keeps the frames so far. See [Export Movie](interface.md#export-movie) |
 
 ### Top right

@@ -20,6 +20,8 @@ pub struct ImagoApp {
     last_hash: Option<u64>,
     /// The revision the Operator Stack and Scene Explorer were last built at.
     seen_scene: u64,
+    /// The operators selected, as last seen (`select_made_prims`)
+    seen_nodes: Vec<crate::types::NodeId>,
     /// When the last frame was drawn, for the timeline's step.
     last_frame: Instant,
     /// Closing was agreed to: let the window close.
@@ -53,6 +55,7 @@ impl ImagoApp {
             last_hash: None,
             viewers_on_gpu: 1,
             seen_scene: 0,
+            seen_nodes: vec![],
             last_frame: Instant::now(),
             closing: false,
         }
@@ -175,6 +178,7 @@ impl eframe::App for ImagoApp {
         }
 
         crate::refresh_scene_hierarchy(&mut self.app, &mut self.seen_scene);
+        crate::select_made_prims(&mut self.app, &mut self.seen_nodes);
 
         // A new frame when something happens; while something runs on its
         // own (playback, textures decoding, a batch), keep drawing.

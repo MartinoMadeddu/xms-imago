@@ -43,6 +43,8 @@ pub fn set_mode(m: Mode) {
 pub struct State {
     /// One light selected: the buttons show.
     pub on: bool,
+    /// That light's path.
+    pub path: Option<String>,
     pub drag: Option<Drag>,
     /// A press on a light or a camera (nearer than any surface) or on
     /// nothing: left to selection (a click or a box), until the button is let
@@ -120,6 +122,7 @@ impl Viewer {
             return false;
         };
         self.light.on = true;
+        self.light.path = Some(path.clone());
         // The handles' keys give the left button back.
         let keys = ctx.input(|i| {
             let plain = !i.modifiers.ctrl && !i.modifiers.alt && !i.modifiers.command;
@@ -269,10 +272,12 @@ pub(super) fn place_light(
 
 /// The Light tool's buttons, a column of squares at the Viewer's left under
 /// `top`, while one light is selected.
-pub fn toolbar(ctx: &egui::Context, rect: egui::Rect, slot: u64, top: f32, on: bool) {
+pub fn toolbar(ctx: &egui::Context, rect: egui::Rect, slot: u64, top: f32, on: bool, light: Option<&str>) {
     if !on {
         return;
     }
+    let looking = super::camera::looking_through();
+    let through = light.is_some() && looking.as_deref() == light;
     let mut m = mode();
     egui::Area::new(egui::Id::new(("viewer_light_tools", slot)))
         .order(egui::Order::Background)
@@ -310,6 +315,13 @@ pub fn toolbar(ctx: &egui::Context, rect: egui::Rect, slot: u64, top: f32, on: b
                             if r.clicked() {
                                 m = if m == which { Mode::Off } else { which };
                             }
+                        }
+                        // Look Through: the Viewer sees from the light; off,
+                        // back to the view it had.
+                        let r = crate::properties::paint::square(ui, crate::icons::EYE, None, through, true, size)
+                            .on_hover_text("Look Through: the Viewer sees from this light (navigating moves it, aimed where you look); off: back to the view you had");
+                        if r.clicked() {
+                            super::camera::look_through(if through { None } else { light.map(str::to_string) });
                         }
                     });
                 });

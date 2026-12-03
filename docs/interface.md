@@ -330,15 +330,15 @@ the scene on the GPU again, so a second one costs that memory twice.
   in a dark grey, and **Points** every point (of meshes and curves) as a dark
   blue dot, as Houdini's Display Points does, hidden behind what is in front
   (4 million at most). Both are off whenever Imago starts.
-- **🎥** at the top lists the scene's cameras and lights to look through.
-  Navigating leaves a camera where it is; through a light it moves the
-  light (aimed where you look), as Houdini's: its operator's Translate and
-  Rotate, or a file's light in the Interactive Edit Session. A light's view
-  is square, a spot's as wide as its cone, others 90 degrees.
+- **🎥** at the top lists the scene's cameras to look through; navigating
+  leaves the camera where it is. A light is looked through from the Light
+  tool.
 - **Click** a primitive to select it (Shift+click adds, Ctrl+click takes
-  away, as Houdini, Maya and XSI). The operator that made it (a Load USD for a file's prim, a light, a
-  camera, a shape) is selected in the Node Graph too, unless one with a
-  Viewer tool of its own is (Paint Attribute, Edit Poly, UV Edit, Wrap). **Drag a box** to
+  away, as Houdini, Maya and XSI). The operator that made it (a Load USD
+  for a file's prim, a light, a camera, a shape) is selected in the Node
+  Graph too, unless one with a Viewer tool of its own is (Paint Attribute,
+  Edit Poly, UV Edit, Wrap). The other way too: a light, camera or shape
+  operator selected in the Node Graph selects its prim. **Drag a box** to
   select every primitive it touches, behind others too (Shift adds, Ctrl
   takes away). Curves and points are picked by their lines, the pointer near
   one, as lights and cameras are. F frames the selection,
@@ -372,6 +372,9 @@ places it by a click on a surface, as Solaris' light placement does:
 - **Diffuse**: the light along the surface's normal, lighting the point the
   most.
 - **Aim**: the light where it is, turned to the point.
+- **Look Through** (the eye): the Viewer sees from the light, a square view
+  (a spot's as wide as its cone, others 90 degrees). Navigating moves the
+  light, aimed where you look, as Houdini's. Off: back to the view you had.
 
 The light keeps its distance to the point. A drag slides the point over the
 surface; Shift and a drag up or down moves the light nearer or further.

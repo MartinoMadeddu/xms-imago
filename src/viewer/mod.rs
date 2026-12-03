@@ -532,7 +532,14 @@ impl Viewer {
         // The brush's tools under it, while a Paint operator is selected.
         paint::toolbar(ui.ctx(), rect, self.slot, under_attributes, input.graph);
         // The Light tool's, while one light is selected.
-        light_tool::toolbar(ui.ctx(), rect, self.slot, under_attributes, self.light.on);
+        light_tool::toolbar(
+            ui.ctx(),
+            rect,
+            self.slot,
+            under_attributes,
+            self.light.on,
+            self.light.path.as_deref(),
+        );
         // How the render goes (or why it stopped), else what the triangle
         // budget drew as boxes, at the bottom left, over the snapshots bar.
         let note = self

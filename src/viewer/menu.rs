@@ -447,7 +447,7 @@ impl Viewer {
                 super::camera::look_through(None);
                 ui.close();
             }
-            for c in prims.iter().filter(|p| crate::core::camera::Camera::seeable(p)) {
+            for c in prims.iter().filter(|p| p.camera.is_some()) {
                 if ui
                     .radio(looking.as_deref() == Some(c.path.as_str()), c.path.as_str())
                     .clicked()
