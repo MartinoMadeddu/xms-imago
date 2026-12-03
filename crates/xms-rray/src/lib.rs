@@ -409,9 +409,23 @@ impl Renderer for Rray {
             dicing_view: self.diced,
             ..SessionOptions::default()
         };
-        let mut log = vec![];
-        let session = Session::load_usd(layer, &options, &mut |l: &str| log.push(l.to_string()))
-            .map_err(|e| format!("rray could not load {}: {e}", layer.display()))?;
+        // Loaded on a thread of its own: Rray parks the USD stage it read on
+        // the loading thread, freed when that thread ends (openusd's stage
+        // can't move between threads). Loaded here, on this long-lived
+        // thread, every reload's stage stayed: a groom's, gigabytes each.
+        // That thread hands the session over, then frees the stage as it ends.
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (path, opts) = (layer.to_path_buf(), options.clone());
+        std::thread::Builder::new()
+            .name("rray-load".into())
+            .spawn(move || {
+                let mut log = vec![];
+                let session = Session::load_usd(&path, &opts, &mut |l: &str| log.push(l.to_string()));
+                let _ = tx.send((session, log));
+            })
+            .map_err(|e| format!("rray could not start loading: {e}"))?;
+        let (session, log) = rx.recv().map_err(|_| "rray stopped while loading".to_string())?;
+        let session = session.map_err(|e| format!("rray could not load {}: {e}", layer.display()))?;
         // Render Settings' Threads (0: every core but one, Imago's own)
         let threads = match Self::settings(&session).threads {
             0 => all_but_one(),

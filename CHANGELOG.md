@@ -23,6 +23,10 @@ version's heading when you tag it.
   loaded the scene again. The scene loaded before is let go before the
   next loads, so two big grooms are never in memory at once (it ran out
   of memory). Rray 0.3.23.
+- IPR with Rray: each reload kept the USD stage it read (Rray frees it
+  when the loading thread ends, and Imago loaded on its renderer's
+  thread, which never ends), so memory grew by a groom at every reload.
+  Rray now loads on a thread of its own.
 - Primitive Inspector: curves' and points' UVs are listed where they
   are, by name (they were counted as Corner but not shown).
 
