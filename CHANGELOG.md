@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-03
+
 ### Added
 
 - Wrap Landmarks: pairs of points, a point of the Base and its place on the
