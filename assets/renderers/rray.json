@@ -45,6 +45,8 @@
       "group": "Filter", "label": "Filter Width", "help": "The filter's width in pixels: box's own is 1, Mitchell's 4 (set 4 with Mitchell). 0: the filter's own." },
     { "name": "rray:textureFootprint", "type": "float", "default": 1.0, "min": 0.05, "max": 8.0,
       "group": "Textures", "label": "Texture Footprint", "help": "How wide a texture lookup is at camera hits, in pixels: smaller is sharper, slower and noisier; larger is softer." },
+    { "name": "rray:textureCache", "type": "int", "default": 2048, "min": 16, "max": 65536,
+      "group": "Textures", "label": "Texture Cache (MB)", "help": "The texture tile cache's budget in MB: tiled EXRs and .tx files are read a tile at a time, up to this, the least used dropped first. Larger: fewer reads again on big scenes; smaller: less memory." },
     { "name": "rray:subdivMax", "type": "int", "default": 3, "min": 0, "max": 6,
       "group": "Subdivision", "label": "Max Level", "help": "The most a mesh is subdivided by its own or the automatic level (Subdivision Pixels go up to 6 past it). 0: nothing is subdivided. Read when the render or IPR starts." },
     { "name": "rray:curves", "type": "bool", "default": true,
