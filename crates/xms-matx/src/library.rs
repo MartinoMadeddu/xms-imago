@@ -77,6 +77,7 @@ pub const FILES: &[(&str, &str)] = &[
         "bxdf/lama/lama_iridescence.mtlx",
         include_str!("../libraries/bxdf/lama/lama_iridescence.mtlx"),
     ),
+    ("bxdf/rray_hair.mtlx", include_str!("../libraries/bxdf/rray_hair.mtlx")),
     (
         "bxdf/lama/lama_layer.mtlx",
         include_str!("../libraries/bxdf/lama/lama_layer.mtlx"),

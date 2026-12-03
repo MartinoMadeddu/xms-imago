@@ -134,6 +134,11 @@ pub fn inner(ui: &mut egui::Ui, op: NodeId, op_name: &str, graph: &mut Graph, io
         }
     });
 
+    // Rray Hair: looks to start from.
+    if node.node == "rray_hair" {
+        hair_presets(ui, id, graph);
+    }
+
     // A `ramp`: its keys as a ramp, in place of their inputs.
     let keys = xms_matx::ramp::read(graph, lib, id);
     if let Some(k) = &keys {
@@ -195,6 +200,48 @@ pub fn inner(ui: &mut egui::Ui, op: NodeId, op_name: &str, graph: &mut Graph, io
         for o in &def.outputs {
             f.value(&o.name, o.ty.name());
         }
+    });
+}
+
+/// Rray Hair's presets: each sets the colour and look inputs (those not
+/// connected), the rest as they are.
+fn hair_presets(ui: &mut egui::Ui, id: u32, graph: &mut Graph) {
+    const KEYS: [&str; 8] = [
+        "melanin",
+        "melanin_redness",
+        "dye_weight",
+        "synthetic_fiber",
+        "white_hair",
+        "roughness_along",
+        "roughness_around",
+        "melanin_variation",
+    ];
+    // In KEYS' order.
+    const PRESETS: [(&str, [f32; 8]); 7] = [
+        ("Blonde", [0.15, 0.3, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1]),
+        ("Brunette", [0.5, 0.25, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1]),
+        ("Black", [0.95, 0.1, 0.0, 0.0, 0.0, 0.2, 0.3, 0.05]),
+        ("Red", [0.35, 0.95, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1]),
+        ("Grey", [0.35, 0.2, 0.0, 0.0, 0.6, 0.25, 0.3, 0.1]),
+        ("Fur", [0.55, 0.35, 0.0, 0.0, 0.0, 0.35, 0.45, 0.3]),
+        ("Doll", [0.0, 0.0, 1.0, 1.0, 0.0, 0.15, 0.2, 0.0]),
+    ];
+    group(ui, "Presets", Some("A look to start from: sets Melanin, Redness, Dye Weight, Synthetic Fiber, White Hair, the roughnesses and Melanin Variation, where they're not connected. Doll is dyed: pick its Dye Color"), |f| {
+        f.buttons("Hair", None, |ui| {
+            for (name, values) in PRESETS {
+                if ui.button(name).clicked() {
+                    for (key, v) in KEYS.iter().zip(values) {
+                        let wired = graph
+                            .node(id)
+                            .and_then(|n| n.binding(key))
+                            .is_some_and(|b| matches!(b, Binding::Connect { .. }));
+                        if !wired {
+                            graph.set_value(id, key, Value::Floats(vec![v]));
+                        }
+                    }
+                }
+            }
+        });
     });
 }
 

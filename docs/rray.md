@@ -51,8 +51,19 @@ What was missing for Imago, and where it stands:
 - **Subsurface:** done (Rray 0.3.11): random walk inside closed meshes;
   open ones shade as diffuse with a warning in the log. Subsurface Walk in
   Rray's Render Settings turns it off.
-- **Later:** hair sampling faster and better, a hair bounce count of its own
-  (as 3Delight's); Dwivedi-guided walks for skin.
+- **Rray Hair:** done (Rray 0.3.22): `rray_hair`, hair and fur in the way
+  of 3Delight's shader (spec: the project's `imago-rray-hair-shader-spec`).
+  A MaterialX nodegraph of standard nodes on `chiang_hair_bsdf`, in
+  `crates/xms-matx/libraries/bxdf/rray_hair.mtlx` and the same file in
+  Rray: change both. Colour (melanin, dye), Look (Specular Color,
+  roughness along and around, Synthetic Fiber), Diffuse (a matte layer
+  for dirt), Variation per strand, and presets in its parameters. Per
+  strand it reads `rray:strandV` (root 0, tip 1) and `rray:strandRandom`
+  through Geom Prop Value. Hair Bounces (10) in Rray's Render Settings
+  counts bounces off hair apart. Curve Attributes: Used (UVs, widths,
+  `user:…` and what materials read by name) or All. Medulla: later.
+- **Later:** hair sampling faster (Huang 2022); Dwivedi-guided walks for
+  skin.
 - **Displacement:** done (Rray 0.3.15 to 0.3.17), see below.
 - **openusd:** one fork, one version. Rray and Imago both build on Imago's
   `openusd` 0.8 (branch `xms`); the fallback root-layer reader

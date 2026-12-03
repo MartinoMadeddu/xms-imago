@@ -1,0 +1,259 @@
+<?xml version="1.0"?>
+<materialx version="1.39" colorspace="lin_rec709">
+  <!--
+    Rray Hair: hair and fur in the way of 3Delight's hair shader. One
+    physical strand (Chiang 2016) and Monte Carlo paths through the groom do
+    the look; the controls stay few. Colour from melanin or a dye, a
+    specular colour on the primary highlight, a matte layer for dirt, and
+    variation per strand.
+
+    Made of standard MaterialX nodes, so any renderer reading this file can
+    render it. `rray:strandV` (root 0 to tip 1) and `rray:strandRandom` (0-1
+    per curve) are Rray's; elsewhere they read 0.5, no variation.
+
+    The same file is in Imago (crates/xms-matx/libraries/bxdf) and Rray
+    (crates/rray-mtlx/libraries/bxdf): change both.
+  -->
+  <nodedef name="ND_rray_hair" node="rray_hair" nodegroup="pbr" uiname="Rray Hair"
+           doc="Hair and fur: a physical strand, melanin or dye colour, a matte layer, variation per strand.">
+    <input name="melanin" type="float" value="0.4" uimin="0.0" uimax="1.0" uiname="Melanin" uifolder="Colour"
+           doc="Melanin in each strand: white (0), blonde (0.2), brown (0.5), black (1)." />
+    <input name="melanin_redness" type="float" value="0.25" uimin="0.0" uimax="1.0" uiname="Melanin Redness" uifolder="Colour"
+           doc="The share of red pheomelanin: how red the hair is." />
+    <input name="dye_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Dye Weight" uifolder="Colour"
+           doc="From the melanin colour (0) to Dye Color (1)." />
+    <input name="dye_color" type="color3" value="0.8, 0.2, 0.2" uiname="Dye Color" uifolder="Colour"
+           doc="The colour the hair is after many bounces, for any colour melanin can't give." />
+    <input name="specular_color" type="color3" value="1, 1, 1" uiname="Specular Color" uifolder="Look"
+           doc="The primary highlight: white is physical; darker for less shine, tinted for effect." />
+    <input name="roughness_along" type="float" value="0.25" uimin="0.0" uimax="1.0" uiname="Roughness Along" uifolder="Look"
+           doc="Along the strand: how wide the highlights are." />
+    <input name="roughness_around" type="float" value="0.3" uimin="0.0" uimax="1.0" uiname="Roughness Around" uifolder="Look"
+           doc="Around the strand: low glints, high soft." />
+    <input name="synthetic_fiber" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Synthetic Fiber" uifolder="Look"
+           doc="Towards nylon or doll hair: no melanin, no cuticle tilt, smoother." />
+    <input name="diffuse_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Diffuse Weight" uifolder="Diffuse"
+           doc="How much of the strand a matte layer covers: dirt, dust, stylised looks. Mask it for tips or patches." />
+    <input name="diffuse_color" type="color3" value="0.25, 0.2, 0.15" uiname="Diffuse Color" uifolder="Diffuse"
+           doc="The matte layer's colour." />
+    <input name="melanin_variation" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Melanin Variation" uifolder="Variation"
+           doc="Melanin per strand, up to half its range either way." />
+    <input name="roughness_variation" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Roughness Variation" uifolder="Variation"
+           doc="Roughness Along per strand." />
+    <input name="dye_hue_variation" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Dye Hue Variation" uifolder="Variation"
+           doc="The dye's hue per strand, up to half the colour wheel either way." />
+    <input name="white_hair" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="White Hair" uifolder="Variation"
+           doc="The share of strands with no melanin." />
+    <output name="out" type="surfaceshader" />
+  </nodedef>
+
+  <nodegraph name="NG_rray_hair" nodedef="ND_rray_hair">
+    <!-- Three random numbers per strand, and how far along it -->
+    <geompropvalue name="rnd" type="float">
+      <input name="geomprop" type="string" value="rray:strandRandom" />
+      <input name="default" type="float" value="0.5" />
+    </geompropvalue>
+    <subtract name="rnd_c" type="float">
+      <input name="in1" type="float" nodename="rnd" />
+      <input name="in2" type="float" value="0.5" />
+    </subtract>
+    <multiply name="rnd2_s" type="float">
+      <input name="in1" type="float" nodename="rnd" />
+      <input name="in2" type="float" value="7.31" />
+    </multiply>
+    <add name="rnd2_o" type="float">
+      <input name="in1" type="float" nodename="rnd2_s" />
+      <input name="in2" type="float" value="0.137" />
+    </add>
+    <modulo name="rnd2" type="float">
+      <input name="in1" type="float" nodename="rnd2_o" />
+      <input name="in2" type="float" value="1.0" />
+    </modulo>
+    <multiply name="rnd3_s" type="float">
+      <input name="in1" type="float" nodename="rnd" />
+      <input name="in2" type="float" value="13.7" />
+    </multiply>
+    <add name="rnd3_o" type="float">
+      <input name="in1" type="float" nodename="rnd3_s" />
+      <input name="in2" type="float" value="0.71" />
+    </add>
+    <modulo name="rnd3" type="float">
+      <input name="in1" type="float" nodename="rnd3_o" />
+      <input name="in2" type="float" value="1.0" />
+    </modulo>
+    <subtract name="rnd3_c" type="float">
+      <input name="in1" type="float" nodename="rnd3" />
+      <input name="in2" type="float" value="0.5" />
+    </subtract>
+
+    <!-- Melanin: varied, none for synthetic fibre, none on white strands -->
+    <multiply name="mel_off" type="float">
+      <input name="in1" type="float" nodename="rnd_c" />
+      <input name="in2" type="float" interfacename="melanin_variation" />
+    </multiply>
+    <add name="mel_var" type="float">
+      <input name="in1" type="float" interfacename="melanin" />
+      <input name="in2" type="float" nodename="mel_off" />
+    </add>
+    <clamp name="mel_clamped" type="float">
+      <input name="in" type="float" nodename="mel_var" />
+    </clamp>
+    <subtract name="natural" type="float">
+      <input name="in1" type="float" value="1.0" />
+      <input name="in2" type="float" interfacename="synthetic_fiber" />
+    </subtract>
+    <multiply name="mel_fiber" type="float">
+      <input name="in1" type="float" nodename="mel_clamped" />
+      <input name="in2" type="float" nodename="natural" />
+    </multiply>
+    <ifgreater name="mel" type="float">
+      <input name="value1" type="float" interfacename="white_hair" />
+      <input name="value2" type="float" nodename="rnd2" />
+      <input name="in1" type="float" value="0.0" />
+      <input name="in2" type="float" nodename="mel_fiber" />
+    </ifgreater>
+    <deon_hair_absorption_from_melanin name="absorb_melanin" type="vector3">
+      <input name="melanin_concentration" type="float" nodename="mel" />
+      <input name="melanin_redness" type="float" interfacename="melanin_redness" />
+    </deon_hair_absorption_from_melanin>
+
+    <!-- Dye: its hue turned per strand about the grey axis -->
+    <multiply name="hue_turn" type="float">
+      <input name="in1" type="float" nodename="rnd3_c" />
+      <input name="in2" type="float" interfacename="dye_hue_variation" />
+    </multiply>
+    <multiply name="hue_angle" type="float">
+      <input name="in1" type="float" nodename="hue_turn" />
+      <input name="in2" type="float" value="6.2831853" />
+    </multiply>
+    <cos name="hue_cos" type="float">
+      <input name="in" type="float" nodename="hue_angle" />
+    </cos>
+    <sin name="hue_sin" type="float">
+      <input name="in" type="float" nodename="hue_angle" />
+    </sin>
+    <convert name="dye_v" type="vector3">
+      <input name="in" type="color3" interfacename="dye_color" />
+    </convert>
+    <crossproduct name="dye_cross" type="vector3">
+      <input name="in1" type="vector3" value="0.57735, 0.57735, 0.57735" />
+      <input name="in2" type="vector3" nodename="dye_v" />
+    </crossproduct>
+    <dotproduct name="dye_dot" type="float">
+      <input name="in1" type="vector3" value="0.57735, 0.57735, 0.57735" />
+      <input name="in2" type="vector3" nodename="dye_v" />
+    </dotproduct>
+    <subtract name="hue_1mc" type="float">
+      <input name="in1" type="float" value="1.0" />
+      <input name="in2" type="float" nodename="hue_cos" />
+    </subtract>
+    <multiply name="hue_axis_k" type="float">
+      <input name="in1" type="float" nodename="dye_dot" />
+      <input name="in2" type="float" nodename="hue_1mc" />
+    </multiply>
+    <multiply name="hue_a" type="vector3">
+      <input name="in1" type="vector3" nodename="dye_v" />
+      <input name="in2" type="vector3" nodename="hue_cos_v" />
+    </multiply>
+    <convert name="hue_cos_v" type="vector3">
+      <input name="in" type="float" nodename="hue_cos" />
+    </convert>
+    <convert name="hue_sin_v" type="vector3">
+      <input name="in" type="float" nodename="hue_sin" />
+    </convert>
+    <multiply name="hue_b" type="vector3">
+      <input name="in1" type="vector3" nodename="dye_cross" />
+      <input name="in2" type="vector3" nodename="hue_sin_v" />
+    </multiply>
+    <convert name="hue_k_v" type="vector3">
+      <input name="in" type="float" nodename="hue_axis_k" />
+    </convert>
+    <multiply name="hue_c" type="vector3">
+      <input name="in1" type="vector3" value="0.57735, 0.57735, 0.57735" />
+      <input name="in2" type="vector3" nodename="hue_k_v" />
+    </multiply>
+    <add name="hue_ab" type="vector3">
+      <input name="in1" type="vector3" nodename="hue_a" />
+      <input name="in2" type="vector3" nodename="hue_b" />
+    </add>
+    <add name="hue_abc" type="vector3">
+      <input name="in1" type="vector3" nodename="hue_ab" />
+      <input name="in2" type="vector3" nodename="hue_c" />
+    </add>
+    <convert name="dye_turned" type="color3">
+      <input name="in" type="vector3" nodename="hue_abc" />
+    </convert>
+    <chiang_hair_absorption_from_color name="absorb_dye" type="vector3">
+      <input name="color" type="color3" nodename="dye_turned" />
+      <input name="azimuthal_roughness" type="float" interfacename="roughness_around" />
+    </chiang_hair_absorption_from_color>
+    <mix name="absorption" type="vector3">
+      <input name="bg" type="vector3" nodename="absorb_melanin" />
+      <input name="fg" type="vector3" nodename="absorb_dye" />
+      <input name="mix" type="float" interfacename="dye_weight" />
+    </mix>
+
+    <!-- Roughness: varied per strand, smoother for synthetic fibre -->
+    <multiply name="rough_off" type="float">
+      <input name="in1" type="float" nodename="rnd3_c" />
+      <input name="in2" type="float" interfacename="roughness_variation" />
+    </multiply>
+    <add name="rough_scale" type="float">
+      <input name="in1" type="float" value="1.0" />
+      <input name="in2" type="float" nodename="rough_off" />
+    </add>
+    <multiply name="smoother" type="float">
+      <input name="in1" type="float" interfacename="synthetic_fiber" />
+      <input name="in2" type="float" value="-0.5" />
+    </multiply>
+    <add name="fiber_scale" type="float">
+      <input name="in1" type="float" value="1.0" />
+      <input name="in2" type="float" nodename="smoother" />
+    </add>
+    <multiply name="along_v" type="float">
+      <input name="in1" type="float" interfacename="roughness_along" />
+      <input name="in2" type="float" nodename="rough_scale" />
+    </multiply>
+    <multiply name="along" type="float">
+      <input name="in1" type="float" nodename="along_v" />
+      <input name="in2" type="float" nodename="fiber_scale" />
+    </multiply>
+    <multiply name="around" type="float">
+      <input name="in1" type="float" interfacename="roughness_around" />
+      <input name="in2" type="float" nodename="fiber_scale" />
+    </multiply>
+    <chiang_hair_roughness name="rough" type="multioutput">
+      <input name="longitudinal" type="float" nodename="along" />
+      <input name="azimuthal" type="float" nodename="around" />
+    </chiang_hair_roughness>
+
+    <!-- The cuticle tilted 3 degrees on natural hair, flat on synthetic -->
+    <mix name="cuticle" type="float">
+      <input name="bg" type="float" value="0.5167" />
+      <input name="fg" type="float" value="0.5" />
+      <input name="mix" type="float" interfacename="synthetic_fiber" />
+    </mix>
+
+    <chiang_hair_bsdf name="strand" type="BSDF">
+      <input name="tint_R" type="color3" interfacename="specular_color" />
+      <input name="ior" type="float" value="1.55" />
+      <input name="roughness_R" type="vector2" nodename="rough" output="roughness_R" />
+      <input name="roughness_TT" type="vector2" nodename="rough" output="roughness_TT" />
+      <input name="roughness_TRT" type="vector2" nodename="rough" output="roughness_TRT" />
+      <input name="cuticle_angle" type="float" nodename="cuticle" />
+      <input name="absorption_coefficient" type="vector3" nodename="absorption" />
+    </chiang_hair_bsdf>
+    <oren_nayar_diffuse_bsdf name="matte" type="BSDF">
+      <input name="color" type="color3" interfacename="diffuse_color" />
+    </oren_nayar_diffuse_bsdf>
+    <mix name="layered" type="BSDF">
+      <input name="bg" type="BSDF" nodename="strand" />
+      <input name="fg" type="BSDF" nodename="matte" />
+      <input name="mix" type="float" interfacename="diffuse_weight" />
+    </mix>
+    <surface name="hair_surface" type="surfaceshader">
+      <input name="bsdf" type="BSDF" nodename="layered" />
+    </surface>
+    <output name="out" type="surfaceshader" nodename="hair_surface" />
+  </nodegraph>
+</materialx>

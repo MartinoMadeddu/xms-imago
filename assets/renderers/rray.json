@@ -9,6 +9,8 @@
       "group": "Sampling", "label": "Samples", "help": "Camera samples per pixel." },
     { "name": "rray:maxBounces", "type": "int", "default": 4, "min": 0, "max": 64,
       "group": "Sampling", "label": "Bounces", "help": "How many times a ray may bounce." },
+    { "name": "rray:hairBounces", "type": "int", "default": 10, "min": 0, "max": 64,
+      "group": "Sampling", "label": "Hair Bounces", "help": "How many times a ray may bounce off hair, counted apart from Bounces: light goes deep into a groom, light hair most (blonde or white may want 20 or more)." },
     { "name": "rray:lightSamples", "type": "int", "default": 1, "min": 1, "max": 64,
       "group": "Sampling", "label": "Light Samples", "help": "Samples of the lights at each hit." },
     { "name": "rray:subsurfaceWalk", "type": "bool", "default": true,
@@ -51,6 +53,8 @@
       "group": "Subdivision", "label": "Max Level", "help": "The most a mesh is subdivided by its own or the automatic level (Subdivision Pixels go up to 6 past it). 0: nothing is subdivided. Read when the render or IPR starts." },
     { "name": "rray:curves", "type": "bool", "default": true,
       "group": "Geometry", "label": "Curves", "help": "Off: BasisCurves (hair, fur, grass) are left out when the scene is read, for a quicker render without them. Read when the render or IPR starts." },
+    { "name": "rray:curvePrimvars", "type": "token", "default": "used", "choices": ["used", "all"],
+      "group": "Geometry", "label": "Curve Attributes", "help": "The curves' attributes Rray reads. Used: UVs, widths, normals, displayColor, user:… and those any material reads by name (a primvar reader or geompropvalue). All: every one, more memory on big grooms. Read when the render or IPR starts." },
     { "name": "rray:threads", "type": "int", "default": 0, "min": 0, "max": 256,
       "group": "System", "label": "Threads", "help": "Threads Rray renders on. 0: every core but one, so Imago stays responsive." }
   ],

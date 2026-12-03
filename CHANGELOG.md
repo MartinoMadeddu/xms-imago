@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Rray Hair (`rray_hair`) in the MaterialX library: hair and fur in the
+  way of 3Delight's shader. Melanin or dye, Specular Color, roughness
+  along and around, Synthetic Fiber, a Diffuse layer for dirt, variation
+  per strand; presets (Blonde, Brunette, Black, Red, Grey, Fur, Doll) in
+  its parameters. Rray 0.3.22.
+- Rray Render Settings: Hair Bounces (10), and Curve Attributes (Used,
+  All) under Geometry.
+
 ### Fixed
 - Primitive Inspector: curves' and points' UVs are listed where they
   are, by name (they were counted as Corner but not shown).
