@@ -456,6 +456,14 @@ pub enum NodeType {
         #[serde(default)]
         renderer: crate::core::render::RendererSettings,
     },
+    /// Renderers' settings per prim (Rray's, Arnold's: subdivision,
+    /// displacement, visibility…), on the prims its Prims Location names, as
+    /// Solaris' Render Geometry Settings. Only the values ticked are set, by
+    /// attribute name; each renderer reads its own.
+    GeometryRenderSettings {
+        #[serde(default)]
+        values: std::collections::BTreeMap<String, crate::core::properties::Value>,
+    },
     /// RenderVars (AOVs) of a product, set or overridden row by row.
     RenderVariables {
         #[serde(default)]
@@ -1348,6 +1356,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::RenderCommons { .. } => crate::icons::FILM_SLATE,
         NodeType::RenderSettings { .. } => crate::icons::SLIDERS_HORIZONTAL,
         NodeType::RenderVariables { .. } => crate::icons::ROWS,
+        NodeType::GeometryRenderSettings { .. } => crate::icons::SLIDERS,
         NodeType::RenderCommand { .. } => crate::icons::TERMINAL_WINDOW,
         NodeType::SetVariable { .. } => crate::icons::BRACKETS_CURLY,
         NodeType::Compound { .. } => crate::icons::DIAMOND,
@@ -1458,6 +1467,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::RenderCommons { .. } => "Render Commons",
         NodeType::RenderSettings { .. } => "Render Settings",
         NodeType::RenderVariables { .. } => "Render Variables",
+        NodeType::GeometryRenderSettings { .. } => "Geometry Render Settings",
         NodeType::RenderCommand { .. } => "Render Command",
         NodeType::SetVariable { .. } => "Set Variable",
         NodeType::Compound { .. } => "Compound",

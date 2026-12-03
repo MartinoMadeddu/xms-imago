@@ -125,8 +125,9 @@ has no standard AOVs: add them with Render Variables.
 
 ### Renderer definitions
 
-A renderer is a JSON file: its name, label and namespace, its settings and its
-standard AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)).
+A renderer is a JSON file: its name, label and namespace, its settings, its
+settings per prim (`geometry`, for Geometry Render Settings) and its standard
+AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)).
 
 - **Built in:** Arnold's is compiled into Imago
   (`assets/renderers/arnold.json`): it matches its version and cannot go
@@ -238,6 +239,27 @@ Karma has, for adding more.
 **Arnold:** arnold-usd reads Arnold's options from `arnold:global:` attributes
 on the RenderSettings prim, each with the option's own name (`AA_samples`,
 `GI_diffuse_depth`, `enable_adaptive_sampling`).
+
+## Geometry Render Settings
+
+Renderers' settings per prim, as Solaris' Render Geometry Settings: a tab per
+renderer whose definition lists some (Rray first, then Arnold), their groups
+(Subdivision, Displacement, Visibility, Shape, Volume…) and rows.
+
+- **Tick a setting to set it;** changing a value ticks it. Unticked, the
+  prims keep what they have (the file's, or the renderer's default).
+- **On the prims its Prims Location names** (a group names its own prim; the
+  values reach those below as primvars do), else the picked prims, else every
+  one: as Set Attribute, which it runs.
+- **A `primvars:` setting is a constant primvar** (`primvars:rray:subdivLevel`,
+  `primvars:arnold:subdiv_iterations`), inherited below; others are the
+  prim's own attribute (`subdivisionScheme`).
+- **From the definition's `geometry` list**, the shape of its `params`: a
+  definition of yours adds or changes them (see Renderer definitions). Rray
+  lists the scheme USD gives it, its Level and Opaque Shadows; Arnold its
+  polymesh's subdivision, displacement, ray visibility, shape and volume
+  settings. Ray visibility names are as arnold-usd is taken to read them,
+  not checked against it (marked in their hints).
 
 ## Render Variables
 

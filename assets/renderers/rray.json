@@ -42,6 +42,11 @@
     { "name": "rray:filterWidth", "type": "float", "default": 0.0, "min": 0.0, "max": 6.0,
       "group": "Filter", "label": "Filter Width", "help": "The filter's width in pixels (0: the filter's own)." }
   ],
+  "geometry": [
+    {"name": "subdivisionScheme", "type": "token", "default": "catmullClark", "choices": ["none", "catmullClark", "loop", "bilinear"], "group": "Subdivision", "label": "Scheme", "help": "USD's subdivision scheme, which Rray reads: a catmullClark mesh is subdivided (at Level, or by Subdivision Pixels in Render Settings, else about 20,000 faces); none renders the cage as it is."},
+    {"name": "primvars:rray:subdivLevel", "type": "int", "default": 2, "min": 0, "max": 6, "group": "Subdivision", "label": "Level", "help": "How many times a subdivision mesh is subdivided, past the automatic level (Render Settings' cap still applies; Subdivision Pixels, when on, takes its place)."},
+    {"name": "primvars:rray:opaque", "type": "bool", "default": true, "group": "Shadows", "label": "Opaque Shadows", "help": "On: the prim casts solid shadows even with a transmissive material (glass, water). Off: light passes through it as its material lets it. Inherited by the prims below."}
+  ],
   "aovs": [
     { "name": "RGBA", "sourceName": "RGBA", "sourceType": "raw", "dataType": "color4f", "format": "color4h",
       "group": "Beauty", "label": "Beauty", "default": true },

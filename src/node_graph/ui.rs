@@ -1676,6 +1676,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::RenderCommons { scene: Default::default() }, "The RenderSettings prim: camera, resolution, overscan, motion blur, depth of field, purposes; and the RenderProduct, the image file it makes"),
             (NodeType::RenderSettings { renderer: Default::default() }, "A renderer's settings (Arnold, one from your renderers folder, or a Custom one typed in) on the scene's RenderSettings prim, and its standard AOVs as RenderVars"),
             (NodeType::RenderVariables { vars: Default::default() }, "RenderVars (AOVs) of a product: add or override them row by row: name, source, type, format, filter"),
+            (NodeType::GeometryRenderSettings { values: Default::default() }, "Renderers' settings per prim, a tab each (Rray, Arnold): subdivision, displacement, visibility… on the prims its Prims Location names. Tick a setting to set it"),
         ]),
         (crate::icons::TERMINAL_WINDOW, "System Commands", vec![
             (NodeType::RenderCommand { command: Default::default() }, "Run a command line on the system: husk on the layer the Write USD above writes ({usd}), over the scene's frames. Runs when you press Run, never on cook"),

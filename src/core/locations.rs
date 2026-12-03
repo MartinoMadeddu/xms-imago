@@ -34,6 +34,7 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::Tangents { .. }
             | NodeType::RenameAttribute { .. }
             | NodeType::MaterialBinding { .. }
+            | NodeType::GeometryRenderSettings { .. }
             | NodeType::Ice { .. }
     )
 }
@@ -44,6 +45,7 @@ pub fn names_prims(t: &NodeType) -> bool {
     matches!(
         t,
         NodeType::SetAttribute { .. }
+            | NodeType::GeometryRenderSettings { .. }
             | NodeType::EditPrimitive { .. }
             | NodeType::Reparent { .. }
             | NodeType::Rename { .. }

@@ -1045,3 +1045,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 03/12/2026: Release 0.5.14 (the regression baseline has Rray: displacement, from Simon's Wrap update). (Martino)
 - 03/12/2026: Look Through lights (Camera::of_light, seeable; navigating moves the light: Viewer::drive_light, light_tool::place_light); openusd 0.1.4 removed, the fallback reader on xms_usd::openusd (0.8); node references checked: current (Simon's Wrap commit made them). (Martino)
 - 03/12/2026: Look Through a light moved to the Light tool (eye button), camera menu cameras only; Node Graph selection selects the prims operators made (select_made_prims, prim_inspector::made_path). (Martino)
+- 03/12/2026: Geometry Render Settings operator (NodeType::GeometryRenderSettings, core::render::geometry_rows, properties::render::geometry_rows); Definition::geometry; rray.json and arnold.json geometry lists. (Martino)

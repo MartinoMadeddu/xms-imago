@@ -237,6 +237,10 @@ pub fn evaluate_node_type(
         NodeType::RenderCommons { scene } => Some(crate::core::render::scene_settings(inputs.first(), scene)),
         NodeType::RenderSettings { renderer } => Some(crate::core::render::renderer_settings(inputs.first(), renderer)),
         NodeType::RenderVariables { vars } => Some(crate::core::render::render_variables(inputs.first(), vars)),
+        // No Prims Location: the picked prims, or every one, as Set Attribute.
+        NodeType::GeometryRenderSettings { values } => inputs
+            .first()
+            .map(|i| crate::core::set_attribute::set_attributes(i, &crate::core::render::geometry_rows(values), &[])),
         // Runs when asked, from its panel: on cook, what comes in goes on.
         NodeType::RenderCommand { .. } => inputs.first().cloned(),
         // Its variables go down the wires, read from its parameters: on

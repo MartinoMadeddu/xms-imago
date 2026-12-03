@@ -1353,3 +1353,123 @@ pub fn console(
                 });
         });
 }
+
+/// Geometry Render Settings: a tab per renderer whose definition has settings
+/// per prim (Rray first, as Imago's own), their groups and rows. A setting is
+/// set only when ticked; changing one ticks it.
+pub fn geometry_rows(ui: &mut egui::Ui, values: &mut std::collections::BTreeMap<String, Value>, id: NodeId) {
+    let mut defs: Vec<std::sync::Arc<Definition>> = crate::core::renderers::definitions()
+        .into_iter()
+        .filter(|d| !d.geometry.is_empty())
+        .collect();
+    defs.sort_by_key(|d| (d.name != "rray", d.label.clone()));
+    if defs.is_empty() {
+        group(ui, "Renderers", None, |f| {
+            f.status(Status::Info, "No renderer definition has settings per prim");
+        });
+        return;
+    }
+    let key = egui::Id::new(("geometry_render_tab", id));
+    let mut tab: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| defs[0].name.clone());
+    if !defs.iter().any(|d| d.name == tab) {
+        tab = defs[0].name.clone();
+    }
+    ui.horizontal(|ui| {
+        for d in &defs {
+            let set = d.geometry.iter().filter(|p| values.contains_key(&p.name)).count();
+            let text = if set > 0 {
+                format!("{} ({set})", d.label)
+            } else {
+                d.label.clone()
+            };
+            if ui.selectable_label(tab == d.name, text).clicked() {
+                tab = d.name.clone();
+            }
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(key, tab.clone()));
+    let Some(def) = defs.iter().find(|d| d.name == tab) else {
+        return;
+    };
+    let mut groups: Vec<&str> = vec![];
+    for p in &def.geometry {
+        if !groups.contains(&p.group.as_str()) {
+            groups.push(&p.group);
+        }
+    }
+    for g in groups {
+        group(ui, if g.is_empty() { "Settings" } else { g }, None, |f| {
+            for p in def.geometry.iter().filter(|p| p.group == g) {
+                geometry_row(f, values, p);
+            }
+        });
+    }
+    let set = def.geometry.iter().filter(|p| values.contains_key(&p.name)).count();
+    group(ui, "Set", None, |f| {
+        f.status(
+            Status::Info,
+            if set == 0 {
+                format!(
+                    "Nothing of {}'s set: tick a setting to set it on the prims named",
+                    def.label
+                )
+            } else {
+                format!("{set} of {}'s set on the prims named, inherited below them", def.label)
+            },
+        );
+        f.buttons("Clear", Some("Untick every setting of this renderer"), |ui| {
+            if ui.add_enabled(set > 0, egui::Button::new("Untick all")).clicked() {
+                for p in &def.geometry {
+                    values.remove(&p.name);
+                }
+            }
+        });
+    });
+}
+
+/// One setting per prim: a tick (set or not) and its value.
+fn geometry_row(f: &mut Rows, values: &mut std::collections::BTreeMap<String, Value>, p: &Param) {
+    let mut on = values.contains_key(&p.name);
+    let mut v = values.get(&p.name).cloned().unwrap_or_else(|| p.default_value());
+    let before = v.clone();
+    let mut hint = String::new();
+    if !p.help.is_empty() {
+        hint.push_str(&p.help);
+        hint.push_str("\n\n");
+    }
+    hint.push_str(&p.name);
+    if p.unconfirmed {
+        hint.push_str("\n(Name not confirmed against the renderer: check with its list of properties)");
+    }
+    hint.push_str(&format!("\nDefault: {}", p.default_value().display()));
+    let ticked = on;
+    f.row(p.shown(), Some(hint.as_str()), |ui| {
+        ui.checkbox(&mut on, "")
+            .on_hover_text("Set on the prims named; unticked, left as they are");
+        ui.add_enabled_ui(true, |ui| match &mut v {
+            Value::Token(t) if !p.choices.is_empty() => {
+                egui::ComboBox::from_id_salt(("geometry_choice", &p.name))
+                    .selected_text(t.clone())
+                    .show_ui(ui, |ui| {
+                        for c in &p.choices {
+                            ui.selectable_value(t, c.clone(), c);
+                        }
+                    });
+            }
+            Value::Bool(b) => {
+                ui.checkbox(b, if *b { "On" } else { "Off" });
+            }
+            other => {
+                value_field(ui, other, p.min.zip(p.max));
+            }
+        });
+    });
+    if v != before {
+        on = true;
+    }
+    if on {
+        values.insert(p.name.clone(), v);
+    } else if ticked {
+        values.remove(&p.name);
+    }
+}

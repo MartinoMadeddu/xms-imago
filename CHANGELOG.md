@@ -10,6 +10,13 @@ version's heading when you tag it.
 
 ### Added
 
+- Geometry Render Settings operator (Render): renderers' settings per prim,
+  a tab each, Rray first then Arnold, as Solaris' Render Geometry Settings.
+  Tick a setting to set it on the prims its Prims Location names (as Set
+  Attribute). Read from each definition's new `geometry` list: Rray's
+  subdivision scheme and level and opaque shadows; Arnold's subdivision,
+  displacement, ray visibility, shape and volume settings.
+
 - Look Through a light (not a dome): the Light tool's eye button (or the
   light's right-click menu), off back to the view you had. A square view, a
   spot's as wide as its cone. Navigating moves the light, aimed where you

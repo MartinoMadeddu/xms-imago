@@ -725,6 +725,12 @@ pub struct Definition {
     pub params: Vec<Param>,
     #[serde(default)]
     pub aovs: Vec<Aov>,
+    /// Its settings per prim (subdivision, displacement, visibility…), set by
+    /// a Geometry Render Settings operator on the prims it names: a name
+    /// `primvars:…` is a constant primvar, inherited below; others are the
+    /// prim's own attribute (`subdivisionScheme`).
+    #[serde(default)]
+    pub geometry: Vec<Param>,
     /// Attributes every RenderVar of its AOVs carries (Karma's
     /// `driver:parameters:aov:clearValue`, `…:karma:filter`).
     #[serde(default)]
@@ -2025,4 +2031,28 @@ mod tests {
             "saved under its new name"
         );
     }
+}
+
+/// A Geometry Render Settings operator's values as Set Attribute rows: a
+/// `primvars:` name a constant primvar (Object), others the prim's own
+/// attribute (Property).
+pub fn geometry_rows(values: &BTreeMap<String, Value>) -> Vec<crate::core::set_attribute::SetRow> {
+    use crate::core::properties::SetContext;
+    values
+        .iter()
+        .map(|(name, value)| match name.strip_prefix("primvars:") {
+            Some(primvar) => crate::core::set_attribute::SetRow {
+                context: SetContext::Object,
+                name: primvar.to_string(),
+                value: value.clone(),
+                keys: vec![],
+            },
+            None => crate::core::set_attribute::SetRow {
+                context: SetContext::Property,
+                name: name.clone(),
+                value: value.clone(),
+                keys: vec![],
+            },
+        })
+        .collect()
 }

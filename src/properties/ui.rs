@@ -1325,6 +1325,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         NodeType::RenderCommons { scene } => super::render::scene_settings_rows(ui, scene, &render_in),
         NodeType::RenderSettings { renderer } => super::render::renderer_rows(ui, renderer, &render_in, sel_id),
         NodeType::RenderVariables { vars } => super::render::variables_rows(ui, vars, &render_in),
+        NodeType::GeometryRenderSettings { values } => super::render::geometry_rows(ui, values, sel_id),
         NodeType::RenderCommand { command } => super::render::command_rows(ui, command, sel_id, &node.name, &command_in, io),
         NodeType::UnpackPrims => group(ui, "Unpack", Some("Nodes that need one mesh do this on their own. Unpack makes it explicit, or drops a pick"), |f| {
             f.value("In", format!("{} primitives", prim_paths.len()));
