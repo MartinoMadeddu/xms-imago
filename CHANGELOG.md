@@ -18,6 +18,11 @@ version's heading when you tag it.
   All) under Geometry.
 
 ### Fixed
+- IPR with Rray: a shader input set for the first time (a slider first
+  moved, a preset) is applied live, as a change to one already set; it
+  loaded the scene again. The scene loaded before is let go before the
+  next loads, so two big grooms are never in memory at once (it ran out
+  of memory). Rray 0.3.23.
 - Primitive Inspector: curves' and points' UVs are listed where they
   are, by name (they were counted as Corner but not shown).
 

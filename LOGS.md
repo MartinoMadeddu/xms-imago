@@ -1054,3 +1054,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 03/12/2026: Release 0.5.15 (node reference made again). (Martino)
 - 03/12/2026: Primitive Inspector lists curves' UVs in their own context. (Martino)
 - 03/12/2026: Rray Hair material (rray_hair) with presets; Rray Hair Bounces and Curve Attributes settings (Rray 0.3.22). (Martino)
+- 03/12/2026: IPR: shader inputs set for the first time applied live; Rray's previous scene let go before a reload (out of memory on big grooms). (Martino)

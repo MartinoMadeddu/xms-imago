@@ -392,6 +392,9 @@ impl Renderer for Rray {
         let under = self.under.take();
         self.stop();
         self.under = under;
+        // The scene loaded before goes first: two at once (a groom's, kept
+        // for IPR) can be more than the machine has
+        self.session = None;
         let t = Instant::now();
         if self.diced.is_none() {
             self.diced = self.through.as_ref().map(|v| rray_usd::DicingView {

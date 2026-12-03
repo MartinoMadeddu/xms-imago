@@ -1216,18 +1216,24 @@ fn shader_changes(
     }
     let mut out = vec![];
     for (a, b) in g.nodes.iter().zip(&h.nodes) {
-        let names = |n: &xms_matx::Node| n.inputs.iter().map(|(i, _)| i.clone()).collect::<Vec<_>>();
-        if a.id != b.id || a.name != b.name || a.node != b.node || a.def != b.def || names(a) != names(b) {
+        if a.id != b.id || a.name != b.name || a.node != b.node || a.def != b.def {
+            return None;
+        }
+        // An input taken back to its default (no longer set) loads again.
+        if a.inputs.iter().any(|(n, _)| !b.inputs.iter().any(|(m, _)| m == n)) {
             return None;
         }
         let mut attrs = vec![];
-        for ((name, x), (_, y)) in a.inputs.iter().zip(&b.inputs) {
+        for (name, y) in &b.inputs {
+            let x = a.inputs.iter().find(|(n, _)| n == name).map(|(_, x)| x);
             match (x, y) {
-                (xms_matx::Binding::Value(x), xms_matx::Binding::Value(y)) if x != y => {
+                // Changed, or set for the first time (a slider first moved)
+                (Some(xms_matx::Binding::Value(x)), xms_matx::Binding::Value(y)) if x != y => {
                     attrs.push((format!("inputs:{name}"), matx_value(y)?))
                 }
-                (xms_matx::Binding::Value(_), xms_matx::Binding::Value(_)) => {}
-                (x, y) if x == y => {}
+                (None, xms_matx::Binding::Value(y)) => attrs.push((format!("inputs:{name}"), matx_value(y)?)),
+                (Some(xms_matx::Binding::Value(_)), xms_matx::Binding::Value(_)) => {}
+                (Some(x), y) if x == y => {}
                 _ => return None,
             }
         }
