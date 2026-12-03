@@ -1158,16 +1158,25 @@ pub(super) fn rray_displacement(g: &mut NodeGraphState, _: &mut IceGraphStore) -
     g.add_connection(scene, 0, bind, 0);
     g.add_connection(checker, 0, bind, 1);
 
-    // Rray dices in raster space: faces about 2 pixels across, from the
-    // Viewer's view when the IPR starts.
-    let mut renderer = crate::core::render::RendererSettings::default();
-    renderer.values.insert("rray:subdivPixels".into(), P::Float(2.0));
-    let settings = g.add_node(
-        "RenderSettings".into(),
-        NodeType::RenderSettings { renderer },
+    // Rray dices the ball in raster space: faces about 2 pixels across, from
+    // the Viewer's view when the IPR starts.
+    let mut values = std::collections::BTreeMap::new();
+    values.insert("primvars:rray:subdivPixels".to_string(), P::Float(2.0));
+    let dicing = g.add_node(
+        "Dicing".into(),
+        NodeType::GeometryRenderSettings { values },
         p(240.0, 420.0),
     );
-    g.add_connection(bind, 0, settings, 0);
+    located(g, dicing, &["/root/ball"]);
+    let settings = g.add_node(
+        "RenderSettings".into(),
+        NodeType::RenderSettings {
+            renderer: Default::default(),
+        },
+        p(240.0, 500.0),
+    );
+    g.add_connection(bind, 0, dicing, 0);
+    g.add_connection(dicing, 0, settings, 0);
     finish(g, settings, checker);
-    "Rray: displacement. A cube, box-unwrapped and tagged Catmull-Clark (SubD), becomes a ball; CheckerDisplace, a MaterialX material, wires the checker image into a displacement node (scale 0.08) and that into the material's displacementshader. Render Settings' Subdivision Pixels is 2: Rray subdivides the ball until its faces are about 2 pixels across, seen from the Viewer when the IPR starts (restart it after zooming in for more detail). Switch the Viewer to Rray.".into()
+    "Rray: displacement. A cube, box-unwrapped and tagged Catmull-Clark (SubD), becomes a ball; CheckerDisplace, a MaterialX material, wires the checker image into a displacement node (scale 0.08) and that into the material's displacementshader. Dicing, a Geometry Render Settings, gives the ball Rray's Subdivision Pixels 2: Rray subdivides it until its faces are about 2 pixels across, seen from the Viewer when the IPR starts (restart it after zooming in for more detail). Switch the Viewer to Rray.".into()
 }

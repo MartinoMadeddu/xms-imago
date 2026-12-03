@@ -1356,7 +1356,7 @@ pub fn console(
 
 /// Geometry Render Settings: a tab per renderer whose definition has settings
 /// per prim (Rray first, as Imago's own), their groups and rows. A setting is
-/// set only when ticked; changing one ticks it.
+/// set only when ticked; until then its value is greyed out.
 pub fn geometry_rows(ui: &mut egui::Ui, values: &mut std::collections::BTreeMap<String, Value>, id: NodeId) {
     let mut defs: Vec<std::sync::Arc<Definition>> = crate::core::renderers::definitions()
         .into_iter()
@@ -1444,32 +1444,32 @@ fn geometry_row(f: &mut Rows, values: &mut std::collections::BTreeMap<String, Va
     hint.push_str(&format!("\nDefault: {}", p.default_value().display()));
     let ticked = on;
     f.row(p.shown(), Some(hint.as_str()), |ui| {
-        ui.checkbox(&mut on, "")
-            .on_hover_text("Set on the prims named; unticked, left as they are");
-        ui.add_enabled_ui(true, |ui| match &mut v {
-            Value::Token(t) if !p.choices.is_empty() => {
-                egui::ComboBox::from_id_salt(("geometry_choice", &p.name))
-                    .selected_text(t.clone())
-                    .show_ui(ui, |ui| {
-                        for c in &p.choices {
-                            ui.selectable_value(t, c.clone(), c);
-                        }
-                    });
-            }
-            Value::Bool(b) => {
-                ui.checkbox(b, if *b { "On" } else { "Off" });
-            }
-            other => {
-                value_field(ui, other, p.min.zip(p.max));
-            }
+        // The tick, then its value on the same line, greyed until ticked.
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut on, "")
+                .on_hover_text("Set on the prims named; unticked, left as they are");
+            ui.add_enabled_ui(on, |ui| match &mut v {
+                Value::Token(t) if !p.choices.is_empty() => {
+                    egui::ComboBox::from_id_salt(("geometry_choice", &p.name))
+                        .selected_text(t.clone())
+                        .show_ui(ui, |ui| {
+                            for c in &p.choices {
+                                ui.selectable_value(t, c.clone(), c);
+                            }
+                        });
+                }
+                Value::Bool(b) => {
+                    ui.checkbox(b, if *b { "On" } else { "Off" });
+                }
+                other => {
+                    value_field(ui, other, p.min.zip(p.max));
+                }
+            });
         });
     });
-    if v != before {
-        on = true;
-    }
-    if on {
+    if on && (v != before || !ticked) {
         values.insert(p.name.clone(), v);
-    } else if ticked {
+    } else if !on && ticked {
         values.remove(&p.name);
     }
 }

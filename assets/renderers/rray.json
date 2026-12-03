@@ -28,9 +28,9 @@
     { "name": "rray:bucketOrder", "type": "token", "default": "random", "choices": ["random", "spiral"],
       "group": "Sampling", "label": "Bucket Order", "help": "The order buckets render in: random (a pass cut short by a change is spread over the frame) or a spiral from the centre." },
     { "name": "rray:subdivPixels", "type": "float", "default": 0.0, "min": 0.0, "max": 16.0,
-      "group": "Subdivision", "label": "Subdivision Pixels", "help": "Raster-space subdivision: each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). 0: off, each mesh at its own level. Chosen once when the render or IPR starts; restart the IPR to choose again." },
+      "group": "Global Override", "label": "Subdivision Pixels", "help": "Over every prim's own Subdivision Pixels (set per prim with Geometry Render Settings): each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). 0, the default: off, each prim's own settings apply. Chosen once when the render or IPR starts; restart the IPR to choose again." },
     { "name": "rray:dicingCamera", "type": "string", "default": "",
-      "group": "Subdivision", "label": "Dicing Camera", "help": "The camera (its prim path) Subdivision Pixels measures from. Empty: the render camera, as it is when the render or IPR starts." },
+      "group": "Subdivision", "label": "Dicing Camera", "help": "The camera (its prim path) Subdivision Pixels measures from, the prims' and the global override's. Empty: the Viewer's view when the IPR starts, else the render camera." },
     { "name": "rray:defaultLight", "type": "bool", "default": true,
       "group": "Lighting", "label": "Default Light", "help": "A sun and sky light a scene with no lights. Any light turns them off. Off: never, black without lights." },
     { "name": "rray:motionBlur", "type": "bool", "default": true,
@@ -44,6 +44,7 @@
   ],
   "geometry": [
     {"name": "subdivisionScheme", "type": "token", "default": "catmullClark", "choices": ["none", "catmullClark", "loop", "bilinear"], "group": "Subdivision", "label": "Scheme", "help": "USD's subdivision scheme, which Rray reads: a catmullClark mesh is subdivided (at Level, or by Subdivision Pixels in Render Settings, else about 20,000 faces); none renders the cage as it is."},
+    {"name": "primvars:rray:subdivPixels", "type": "float", "default": 2.0, "min": 0.0, "max": 16.0, "group": "Subdivision", "label": "Pixels", "help": "Raster-space subdivision: the level chosen so the faces are about this many pixels across, seen from the dicing camera (Render Settings' Dicing Camera, else the Viewer when the IPR starts), up to level 6; in place of Level. 0: off. Render Settings' Global Override, when on, is over it."},
     {"name": "primvars:rray:subdivLevel", "type": "int", "default": 2, "min": 0, "max": 6, "group": "Subdivision", "label": "Level", "help": "How many times a subdivision mesh is subdivided, past the automatic level (Render Settings' cap still applies; Subdivision Pixels, when on, takes its place)."},
     {"name": "primvars:rray:opaque", "type": "bool", "default": true, "group": "Shadows", "label": "Opaque Shadows", "help": "On: the prim casts solid shadows even with a transmissive material (glass, water). Off: light passes through it as its material lets it. Inherited by the prims below."}
   ],

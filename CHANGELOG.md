@@ -28,6 +28,12 @@ version's heading when you tag it.
 
 ### Changed
 
+- Rray's Subdivision Pixels is per prim, in Geometry Render Settings' Rray
+  tab (`primvars:rray:subdivPixels`, inherited below); in Render Settings
+  it moved to a Global Override group, off by default, over every prim's
+  own (Rray 0.3.18). The Rray: displacement example sets it per prim.
+- Geometry Render Settings: each value beside its tick, greyed out until
+  ticked.
 - openusd 0.1.4 is gone: the fallback root-layer reader (`usd_scene.rs`,
   `usda_text.rs`, `usd_loader.rs`) reads through Imago's openusd 0.8
   (`xms_usd::openusd`), as everything else does. One openusd, one version.

@@ -246,8 +246,9 @@ Renderers' settings per prim, as Solaris' Render Geometry Settings: a tab per
 renderer whose definition lists some (Rray first, then Arnold), their groups
 (Subdivision, Displacement, Visibility, Shape, Volume…) and rows.
 
-- **Tick a setting to set it;** changing a value ticks it. Unticked, the
-  prims keep what they have (the file's, or the renderer's default).
+- **Tick a setting to set it:** its value is beside the tick, greyed out
+  until it is ticked. Unticked, the prims keep what they have (the file's,
+  or the renderer's default).
 - **On the prims its Prims Location names** (a group names its own prim; the
   values reach those below as primvars do), else the picked prims, else every
   one: as Set Attribute, which it runs.
@@ -256,7 +257,8 @@ renderer whose definition lists some (Rray first, then Arnold), their groups
   prim's own attribute (`subdivisionScheme`).
 - **From the definition's `geometry` list**, the shape of its `params`: a
   definition of yours adds or changes them (see Renderer definitions). Rray
-  lists the scheme USD gives it, its Level and Opaque Shadows; Arnold its
+  lists the scheme USD gives it, its Pixels (raster-space subdivision; Render
+  Settings' Global Override is over it), Level and Opaque Shadows; Arnold its
   polymesh's subdivision, displacement, ray visibility, shape and volume
   settings. Ray visibility names are as arnold-usd is taken to read them,
   not checked against it (marked in their hints).

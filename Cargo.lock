@@ -2894,16 +2894,16 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "rray-color"
-version = "0.3.17"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
+version = "0.3.18"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#09c22192ba5dcbf54e8015cf165fa45a60daa47c"
 dependencies = [
  "ocio",
 ]
 
 [[package]]
 name = "rray-mtlx"
-version = "0.3.17"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
+version = "0.3.18"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#09c22192ba5dcbf54e8015cf165fa45a60daa47c"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2912,8 +2912,8 @@ dependencies = [
 
 [[package]]
 name = "rray-render"
-version = "0.3.17"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
+version = "0.3.18"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#09c22192ba5dcbf54e8015cf165fa45a60daa47c"
 dependencies = [
  "bvh",
  "exr",
@@ -2930,18 +2930,18 @@ dependencies = [
 
 [[package]]
 name = "rray-scene"
-version = "0.3.17"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
+version = "0.3.18"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#09c22192ba5dcbf54e8015cf165fa45a60daa47c"
 
 [[package]]
 name = "rray-shade"
-version = "0.3.17"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
+version = "0.3.18"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#09c22192ba5dcbf54e8015cf165fa45a60daa47c"
 
 [[package]]
 name = "rray-usd"
-version = "0.3.17"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#eb7b5b75888623a23d722da14a9eef63ed493ba4"
+version = "0.3.18"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#09c22192ba5dcbf54e8015cf165fa45a60daa47c"
 dependencies = [
  "nalgebra",
  "openusd",
