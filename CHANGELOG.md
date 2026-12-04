@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- Rray in the Image Viewer (or to disk) renders through the Render
+  Settings' camera again, not the Viewer's last view; it dices from that
+  camera too.
+- Rray Hair rendered as plain grey in builds made on another machine: Rray
+  now carries its MaterialX libraries in the build. Rray 0.3.28.
+
 ## [0.5.17] - 2026-12-04
 
 ### Added

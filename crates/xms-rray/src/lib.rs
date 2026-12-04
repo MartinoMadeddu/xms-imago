@@ -502,9 +502,17 @@ impl Renderer for Rray {
     }
 
     fn through(&mut self, view: Option<&xms_render::View>) {
-        if let Some(v) = view {
-            self.through = Some(*v);
-            self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
+        match view {
+            Some(v) => {
+                self.through = Some(*v);
+                self.size = (v.size[0].max(1) as usize, v.size[1].max(1) as usize);
+            }
+            // Not through the Viewer (the Image Viewer, a render to disk): the
+            // stage's camera, and dicing from it, not the Viewer's last view
+            None => {
+                self.through = None;
+                self.diced = None;
+            }
         }
     }
 
