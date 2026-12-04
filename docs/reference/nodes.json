@@ -7147,7 +7147,20 @@
         ],
         "group": "Hair",
         "group_hint": "",
-        "label": "Soft Bounces",
+        "label": "Hair Extra Samples",
+        "hint": "On hair the camera sees, the light samples taken this many times over (up to 24 for the environment and 32 for lights in all): cleaner lighting on the hair. Light through the groom keeps its noise.\n\nrray:hairSamples",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Hair",
+        "group_hint": "",
+        "label": "Hair Soft Bounces",
         "hint": "Hair's highlights widened after the first bounce: light through a groom no longer makes fireflies. The hair the camera sees keeps them as they are. A little softer, far less noise.\n\nrray:softHair",
         "kind": "On or off",
         "value": "On",
@@ -7160,7 +7173,7 @@
         ],
         "group": "Hair",
         "group_hint": "",
-        "label": "Far Field",
+        "label": "Hair Far Field",
         "hint": "Each strand seen averaged across its width, as a strand thinner than a pixel is: far less noise in grooms (less than half on a test, for a quarter more time). About 5% darker than off. Off for close-ups of thick strands.\n\nrray:farHair",
         "kind": "On or off",
         "value": "On",
@@ -7612,6 +7625,42 @@
         "group_hint": "",
         "label": "Opaque Shadows",
         "hint": "On: the prim casts solid shadows even with a transmissive material (glass, water). Off: light passes through it as its material lets it. Inherited by the prims below.\n\nprimvars:rray:opaque\nDefault: true",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Hair",
+        "group_hint": "",
+        "label": "Hair Extra Samples",
+        "hint": "This prim's curves: the light samples on the hair the camera sees, taken this many times over. Over Render Settings' Hair Extra Samples. Inherited by the prims below.\n\nprimvars:rray:hairSamples\nDefault: 2",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Hair",
+        "group_hint": "",
+        "label": "Hair Soft Bounces",
+        "hint": "This prim's curves: highlights widened after the first bounce, so light through the groom makes no fireflies. Over Render Settings' Hair Soft Bounces. Inherited by the prims below.\n\nprimvars:rray:softHair\nDefault: true",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Hair",
+        "group_hint": "",
+        "label": "Hair Far Field",
+        "hint": "This prim's curves: each strand seen averaged across its width, far less noise for strands thinner than a pixel. Off for close-ups of thick strands. Over Render Settings' Hair Far Field. Inherited by the prims below.\n\nprimvars:rray:farHair\nDefault: true",
         "kind": "On or off",
         "value": "Off",
         "when": []
