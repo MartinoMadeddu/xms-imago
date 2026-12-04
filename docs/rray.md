@@ -66,7 +66,8 @@ What was missing for Imago, and where it stands:
   Bounces (hair widened after the first bounce) and Far Field (each strand
   averaged across its width). Both on; on a test groom at 16 samples the
   error halves and the fireflies go, for 26% more time. Far Field's image
-  is about 5% darker; which is closer is not known yet.
+  is about 5% darker; which is closer is not known yet. Per prim too, in
+  Geometry Render Settings' Hair group (Rray 0.3.25).
 - **Later:** medulla (next); hair sampling faster (Huang 2022);
   Dwivedi-guided walks for skin.
 - **Displacement:** done (Rray 0.3.15 to 0.3.17), see below.

@@ -8,6 +8,10 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Geometry Render Settings (Rray): a Hair group, Soft Bounces and Far
+  Field per prim, over Render Settings'. Rray 0.3.25.
+
 ## [0.5.16] - 2026-12-04
 
 ### Added
