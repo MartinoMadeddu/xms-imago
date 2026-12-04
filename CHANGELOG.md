@@ -9,7 +9,7 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
-- Rray: Hair Samples, in Render Settings' Hair group and per prim in
+- Rray: Hair Extra Samples, in Render Settings' Hair group and per prim in
   Geometry Render Settings: light samples on hair the camera sees, times
   the usual. Rray 0.3.27.
 - Ctrl+D (Cmd+D) duplicates the selected nodes, beside them, in the
@@ -20,12 +20,14 @@ version's heading when you tag it.
   an empty field: the last folder visited, as before.
 
 ### Added
+- Rray Render Settings: the Hair group's settings named Hair Extra
+  Samples, Hair Soft Bounces and Hair Far Field.
 - Rray Hair: Medulla (Look), fur's scattering core: softer, brighter,
   less glassy fur. The Fur and Grey presets set it. Rray 0.3.26.
 
 ### Added
-- Geometry Render Settings (Rray): a Hair group, Soft Bounces and Far
-  Field per prim, over Render Settings'. Rray 0.3.25.
+- Geometry Render Settings (Rray): a Hair group, Hair Soft Bounces and
+  Hair Far Field per prim, over Render Settings'. Rray 0.3.25.
 
 ## [0.5.16] - 2026-12-04
 

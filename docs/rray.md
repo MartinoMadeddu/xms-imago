@@ -62,10 +62,10 @@ What was missing for Imago, and where it stands:
   through Geom Prop Value. Hair Bounces (10) in Rray's Render Settings
   counts bounces off hair apart. Curve Attributes: Used (UVs, widths,
   `user:…` and what materials read by name) or All. Medulla: later.
-- **Hair noise:** done (Rray 0.3.24): Render Settings' Hair group, Soft
-  Bounces (hair widened after the first bounce) and Far Field (each strand
+- **Hair noise:** done (Rray 0.3.24): Render Settings' Hair group, Hair
+  Soft Bounces (hair widened after the first bounce) and Hair Far Field (each strand
   averaged across its width). Both on; on a test groom at 16 samples the
-  error halves and the fireflies go, for 26% more time. Far Field's image
+  error halves and the fireflies go, for 26% more time. Hair Far Field's image
   is about 5% darker; which is closer is not known yet. Per prim too, in
   Geometry Render Settings' Hair group (Rray 0.3.25).
 - **Medulla:** done (Rray 0.3.26), a simplified Yan 2015, in Rray Hair's
