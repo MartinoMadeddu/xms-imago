@@ -6978,10 +6978,10 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Samples",
-        "hint": "Camera samples per pixel.\n\nrray:samplesPerPixel",
-        "kind": "Number",
-        "value": "16",
+        "label": "Adaptive Sampling",
+        "hint": "A pixel stops once it is clean enough; Samples becomes the most it takes. Time goes where the noise is: background, flat walls and lit skin stop early, hair and glints take more.\n\nrray:adaptive",
+        "kind": "On or off",
+        "value": "On",
         "when": []
       },
       {
@@ -6991,10 +6991,36 @@
         ],
         "group": "Sampling",
         "group_hint": "",
-        "label": "Bounces",
-        "hint": "How many times a ray may bounce.\n\nrray:maxBounces",
+        "label": "Samples",
+        "hint": "Camera samples per pixel: with Adaptive Sampling on, the most a pixel takes.\n\nrray:samplesPerPixel",
         "kind": "Number",
-        "value": "4",
+        "value": "24",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Sampling",
+        "group_hint": "",
+        "label": "Adaptive Min Samples",
+        "hint": "Samples every pixel takes before it may stop: too few and small details are missed. Used with Adaptive Sampling on.\n\nrray:adaptiveMinSamples",
+        "kind": "Number",
+        "value": "12",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Sampling",
+        "group_hint": "",
+        "label": "Adaptive Threshold",
+        "hint": "How clean a pixel must be to stop: the noise left, over its brightness. 0.02 clean, 0.05 quicker. Used with Adaptive Sampling on.\n\nrray:adaptiveThreshold",
+        "kind": "Number",
+        "value": "0.02",
         "when": []
       },
       {
@@ -7008,19 +7034,6 @@
         "hint": "Samples of the lights at each hit.\n\nrray:lightSamples",
         "kind": "Number",
         "value": "1",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Sampling",
-        "group_hint": "",
-        "label": "Subsurface Walk",
-        "hint": "Subsurface by random walk: light goes into the mesh and comes out elsewhere (closed meshes). Off: a diffuse lobe of its colour, faster and flatter.\n\nrray:subsurfaceWalk",
-        "kind": "On or off",
-        "value": "On",
         "when": []
       },
       {
@@ -7132,7 +7145,20 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Hair",
+        "group": "Ray Bounces",
+        "group_hint": "",
+        "label": "Bounces",
+        "hint": "How many times a ray may bounce.\n\nrray:maxBounces",
+        "kind": "Number",
+        "value": "4",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Ray Bounces",
         "group_hint": "",
         "label": "Hair Bounces",
         "hint": "How many times a ray may bounce off hair, counted apart from Bounces: light goes deep into a groom, light hair most (blonde or white may want 20 or more).\n\nrray:hairBounces",
@@ -7145,38 +7171,12 @@
           "Parameters",
           "Settings"
         ],
-        "group": "Hair",
+        "group": "Global Override",
         "group_hint": "",
-        "label": "Hair Extra Samples",
-        "hint": "On hair the camera sees, the light samples taken this many times over (up to 24 for the environment and 32 for lights in all): cleaner lighting on the hair. Light through the groom keeps its noise.\n\nrray:hairSamples",
-        "kind": "Number",
-        "value": "1",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Hair",
-        "group_hint": "",
-        "label": "Hair Soft Bounces",
-        "hint": "Hair's highlights widened after the first bounce: light through a groom no longer makes fireflies. The hair the camera sees keeps them as they are. A little softer, far less noise.\n\nrray:softHair",
+        "label": "Subdivision Pixels",
+        "hint": "Ticked: over every prim's own Subdivision Pixels (set per prim with Geometry Render Settings), each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). Off, the default: each prim's own settings apply. Chosen once when the render or IPR starts; restart the IPR to choose again.\n\nrray:subdivPixels\nDefault: 2",
         "kind": "On or off",
-        "value": "On",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Hair",
-        "group_hint": "",
-        "label": "Hair Far Field",
-        "hint": "Each strand seen averaged across its width, as a strand thinner than a pixel is: far less noise in grooms (less than half on a test, for a quarter more time). About 5% darker than off. Off for close-ups of thick strands.\n\nrray:farHair",
-        "kind": "On or off",
-        "value": "On",
+        "value": "Off",
         "when": []
       },
       {
@@ -7186,8 +7186,34 @@
         ],
         "group": "Global Override",
         "group_hint": "",
-        "label": "Subdivision Pixels",
-        "hint": "Ticked: over every prim's own Subdivision Pixels (set per prim with Geometry Render Settings), each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). Off, the default: each prim's own settings apply. Chosen once when the render or IPR starts; restart the IPR to choose again.\n\nrray:subdivPixels\nDefault: 2",
+        "label": "Subsurface Walk",
+        "hint": "Ticked: for the whole render, over the default (on); tick it to turn it off. On: subsurface by random walk, light goes into the mesh and comes out elsewhere (closed meshes). Off: a diffuse lobe, quicker.\n\nrray:subsurfaceWalk\nDefault: false",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Global Override",
+        "group_hint": "",
+        "label": "Hair Soft Bounces",
+        "hint": "Ticked: for the whole render, over the default (on); tick it to turn it off. A prim's own (Geometry Render Settings) still wins. On: hair's highlights widened after the first bounce, so light through a groom makes no fireflies; the hair the camera sees keeps them.\n\nrray:softHair\nDefault: false",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Global Override",
+        "group_hint": "",
+        "label": "Hair Far Field",
+        "hint": "Ticked: for the whole render, over the default (on); tick it to turn it off. A prim's own (Geometry Render Settings) still wins. On: each strand seen averaged across its width, as a strand thinner than a pixel is: far less noise in grooms. About 5% darker (more when backlit) than off; which is closer isn't known yet.\n\nrray:farHair\nDefault: false",
         "kind": "On or off",
         "value": "Off",
         "when": []
@@ -7343,9 +7369,9 @@
         "group": "System",
         "group_hint": "",
         "label": "Threads",
-        "hint": "Threads Rray renders on. 0: every core but one, so Imago stays responsive.\n\nrray:threads",
+        "hint": "Threads Rray renders on. 0: every core. N: that many (at most every core). -N: every core but N; -1 (the default) leaves one for Imago, so it stays responsive.\n\nrray:threads",
         "kind": "Number",
-        "value": "0",
+        "value": "-1",
         "when": []
       },
       {
@@ -7625,18 +7651,6 @@
         "group_hint": "",
         "label": "Opaque Shadows",
         "hint": "On: the prim casts solid shadows even with a transmissive material (glass, water). Off: light passes through it as its material lets it. Inherited by the prims below.\n\nprimvars:rray:opaque\nDefault: true",
-        "kind": "On or off",
-        "value": "Off",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters"
-        ],
-        "group": "Hair",
-        "group_hint": "",
-        "label": "Hair Extra Samples",
-        "hint": "This prim's curves: the light samples on the hair the camera sees, taken this many times over. Over Render Settings' Hair Extra Samples. Inherited by the prims below.\n\nprimvars:rray:hairSamples\nDefault: 2",
         "kind": "On or off",
         "value": "Off",
         "when": []

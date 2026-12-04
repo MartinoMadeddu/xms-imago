@@ -1066,3 +1066,5 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 04/12/2026: Rray renders the Image Viewer through the Render Settings' camera again; Rray's MaterialX libraries bundled (Rray Hair grey in release builds). (Martino)
 - 04/12/2026: Rray's Adaptive Sampling in Render Settings (Rray 0.3.29). (Martino)
 - 04/12/2026: Rray Render Settings laid out again (Adaptive Sampling on by default, Ray Bounces, overrides); Threads 0 / N / -N. (Martino)
+- 04/12/2026: Rray's Hair Extra Samples removed (no gain at equal time; Rray 0.3.31). (Martino)
+- 04/12/2026: Release 0.5.18 (Rray 0.3.31; node reference made again). (Martino)

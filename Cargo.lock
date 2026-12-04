@@ -2894,16 +2894,16 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "rray-color"
-version = "0.3.30"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#20c2893592f0c53bc2b0cb722f6bbe4cbe94694c"
+version = "0.3.31"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#0a950d0c5f26b81a91a2192e01c79d65726b4ee8"
 dependencies = [
  "ocio",
 ]
 
 [[package]]
 name = "rray-mtlx"
-version = "0.3.30"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#20c2893592f0c53bc2b0cb722f6bbe4cbe94694c"
+version = "0.3.31"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#0a950d0c5f26b81a91a2192e01c79d65726b4ee8"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2912,8 +2912,8 @@ dependencies = [
 
 [[package]]
 name = "rray-render"
-version = "0.3.30"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#20c2893592f0c53bc2b0cb722f6bbe4cbe94694c"
+version = "0.3.31"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#0a950d0c5f26b81a91a2192e01c79d65726b4ee8"
 dependencies = [
  "bvh",
  "exr",
@@ -2930,18 +2930,18 @@ dependencies = [
 
 [[package]]
 name = "rray-scene"
-version = "0.3.30"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#20c2893592f0c53bc2b0cb722f6bbe4cbe94694c"
+version = "0.3.31"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#0a950d0c5f26b81a91a2192e01c79d65726b4ee8"
 
 [[package]]
 name = "rray-shade"
-version = "0.3.30"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#20c2893592f0c53bc2b0cb722f6bbe4cbe94694c"
+version = "0.3.31"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#0a950d0c5f26b81a91a2192e01c79d65726b4ee8"
 
 [[package]]
 name = "rray-usd"
-version = "0.3.30"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#20c2893592f0c53bc2b0cb722f6bbe4cbe94694c"
+version = "0.3.31"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#0a950d0c5f26b81a91a2192e01c79d65726b4ee8"
 dependencies = [
  "nalgebra",
  "openusd",
@@ -4659,18 +4659,18 @@ checksum = "3ae8337f8a065cfc972643663ea4279e04e7256de865aa66fe25cec5fb912d3f"
 
 [[package]]
 name = "xms-alembic"
-version = "0.5.17"
+version = "0.5.18"
 
 [[package]]
 name = "xms-colour"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "ocio",
 ]
 
 [[package]]
 name = "xms-docs"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "pulldown-cmark",
  "serde_json",
@@ -4678,14 +4678,14 @@ dependencies = [
 
 [[package]]
 name = "xms-geo"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "xms-ice"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "glam 0.27.0",
  "kiddo",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "xms-image"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "egui",
  "exr",
@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "xms-imago"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "OpenVDB-rs",
  "bytemuck",
@@ -4737,15 +4737,15 @@ dependencies = [
 
 [[package]]
 name = "xms-matx"
-version = "0.5.17"
+version = "0.5.18"
 
 [[package]]
 name = "xms-render"
-version = "0.5.17"
+version = "0.5.18"
 
 [[package]]
 name = "xms-rray"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "rayon",
  "rray-color",
@@ -4757,11 +4757,11 @@ dependencies = [
 
 [[package]]
 name = "xms-scene"
-version = "0.5.17"
+version = "0.5.18"
 
 [[package]]
 name = "xms-usd"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "nalgebra",
  "openusd",
@@ -4773,7 +4773,7 @@ dependencies = [
 
 [[package]]
 name = "xms_ragdoll"
-version = "0.5.17"
+version = "0.5.18"
 dependencies = [
  "glam 0.27.0",
 ]
