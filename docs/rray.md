@@ -62,8 +62,13 @@ What was missing for Imago, and where it stands:
   through Geom Prop Value. Hair Bounces (10) in Rray's Render Settings
   counts bounces off hair apart. Curve Attributes: Used (UVs, widths,
   `user:…` and what materials read by name) or All. Medulla: later.
-- **Later:** hair sampling faster (Huang 2022); Dwivedi-guided walks for
-  skin.
+- **Hair noise:** done (Rray 0.3.24): Render Settings' Hair group, Soft
+  Bounces (hair widened after the first bounce) and Far Field (each strand
+  averaged across its width). Both on; on a test groom at 16 samples the
+  error halves and the fireflies go, for 26% more time. Far Field's image
+  is about 5% darker; which is closer is not known yet.
+- **Later:** medulla (next); hair sampling faster (Huang 2022);
+  Dwivedi-guided walks for skin.
 - **Displacement:** done (Rray 0.3.15 to 0.3.17), see below.
 - **openusd:** one fork, one version. Rray and Imago both build on Imago's
   `openusd` 0.8 (branch `xms`); the fallback root-layer reader

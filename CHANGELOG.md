@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Rray Render Settings: a Hair group with Hair Bounces, Soft Bounces
+  (hair widened after the first bounce: no fireflies) and Far Field (each
+  strand averaged across its width: less than half the noise on a test
+  groom, about 5% darker). Both on. Rray 0.3.24.
 - Rray Hair (`rray_hair`) in the MaterialX library: hair and fur in the
   way of 3Delight's shader. Melanin or dye, Specular Color, roughness
   along and around, Synthetic Fiber, a Diffuse layer for dirt, variation

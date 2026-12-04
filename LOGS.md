@@ -1056,3 +1056,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 03/12/2026: Rray Hair material (rray_hair) with presets; Rray Hair Bounces and Curve Attributes settings (Rray 0.3.22). (Martino)
 - 03/12/2026: IPR: shader inputs set for the first time applied live; Rray's previous scene let go before a reload (out of memory on big grooms). (Martino)
 - 03/12/2026: Rray loads on a thread of its own, so each reload's USD stage is freed (memory grew at every IPR reload). (Martino)
+- 03/12/2026: Rray Hair settings group: Soft Bounces and Far Field against hair noise (Rray 0.3.24). (Martino)
