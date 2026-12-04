@@ -90,6 +90,8 @@ pub struct FileBrowser {
     udim: bool,
     /// Hidden files and folders (`hidden`) listed too. Kept for the session.
     show_hidden: bool,
+    /// The file to pick when the browser next opens (`from_path`)
+    pick: Option<PathBuf>,
 }
 
 impl Default for FileBrowser {
@@ -101,6 +103,7 @@ impl Default for FileBrowser {
             collapse: true,
             udim: true,
             show_hidden: false,
+            pick: None,
         }
     }
 }
@@ -161,17 +164,36 @@ impl FileBrowser {
         self.request.is_some()
     }
 
-    /// Open the browser in the last visited folder.
+    /// The next `open` starts at a field's path: its folder, its file
+    /// picked. Empty, or a folder that isn't there: the last visited folder.
+    /// Variables are put in; a frame or UDIM token leaves the folder.
+    pub fn from_path(&mut self, current: &str) -> &mut Self {
+        let current = current.trim();
+        if current.is_empty() {
+            return self;
+        }
+        let p = PathBuf::from(crate::core::vars::expand_keeping_frames(current));
+        if p.is_dir() {
+            self.dir = p;
+        } else if let Some(dir) = p.parent().filter(|d| d.is_dir()) {
+            self.dir = dir.to_path_buf();
+            self.pick = p.is_file().then_some(p);
+        }
+        self
+    }
+
+    /// Open the browser in the last visited folder (or `from_path`'s).
     pub fn open(&mut self, target: BrowseTarget, mode: BrowseMode, title: &str, exts: &[&str], file_name: &str) {
         if !self.dir.is_dir() {
             self.dir = home_dir();
         }
+        let pick = self.pick.take().filter(|p| p.parent() == Some(self.dir.as_path()));
         self.request = Some(Request {
             target,
             mode,
             title: title.to_string(),
             exts: exts.iter().map(|e| e.to_lowercase()).collect(),
-            selected: None,
+            selected: pick,
             file_name: file_name.to_string(),
             path_edit: self.dir.to_string_lossy().to_string(),
             all_files: false,

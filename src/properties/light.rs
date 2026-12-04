@@ -197,7 +197,7 @@ fn param_row(
                         r
                     });
                     if ui.button(crate::icons::FOLDER_OPEN).on_hover_text("Browse").clicked() {
-                        io.browser.open(
+                        io.browser.from_path(s).open(
                             crate::file_browser::BrowseTarget::LightFile(node, p.name.as_str()),
                             crate::file_browser::BrowseMode::File,
                             &format!("{} for {}", p.shown(), light_label),

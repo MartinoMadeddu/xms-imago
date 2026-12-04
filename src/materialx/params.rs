@@ -484,6 +484,9 @@ fn input_row(
         .inner
     });
     if browse {
+        if let Value::String(s) = &v {
+            io.browser.from_path(s);
+        }
         io.browser.open(
             BrowseTarget::MatxFile(op, id, index as u16),
             BrowseMode::File,

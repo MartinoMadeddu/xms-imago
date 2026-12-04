@@ -2167,6 +2167,18 @@ impl Panes<'_> {
                                 self.graph_file.message = m;
                             }
                         }
+                        // Ctrl+D (Cmd on macOS): the selected nodes duplicated,
+                        // beside them; the clipboard left as it is
+                        if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::D)) {
+                            if let Some(fragment) = graph_io::copy(self.graph, self.subnets, &self.graph.selected_nodes)
+                            {
+                                let n = fragment.len();
+                                graph_io::paste(self.graph, self.subnets, fragment, None);
+                                let what = format!("{n} node{}", if n == 1 { "" } else { "s" });
+                                history::note(format!("Duplicate {what}"));
+                                self.graph_file.message = format!("Duplicated {what}");
+                            }
+                        }
                         if paste && text.as_deref().is_some_and(graph_io::is_ice_clip) {
                             self.graph_file.message = "These are ICE nodes: paste them in an ICE graph".into();
                         } else if paste {

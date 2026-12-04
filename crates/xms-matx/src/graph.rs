@@ -219,6 +219,45 @@ impl Graph {
         id
     }
 
+    /// Copies of nodes, to paste (`paste`).
+    pub fn copied(&self, ids: &[u32]) -> Vec<Node> {
+        self.nodes.iter().filter(|n| ids.contains(&n.id)).cloned().collect()
+    }
+
+    /// Paste copied nodes, moved by `shift`: new numbers, names made unique,
+    /// the wires among them kept, those from nodes not pasted left off.
+    /// Returns their numbers.
+    pub fn paste(&mut self, nodes: &[Node], shift: [f32; 2]) -> Vec<u32> {
+        let map: std::collections::HashMap<u32, u32> = nodes
+            .iter()
+            .map(|n| {
+                let id = self.next;
+                self.next += 1;
+                (n.id, id)
+            })
+            .collect();
+        let mut out = vec![];
+        for n in nodes {
+            let mut c = n.clone();
+            c.id = map[&n.id];
+            c.name = self.unique_name(&n.name);
+            c.pos = [n.pos[0] + shift[0], n.pos[1] + shift[1]];
+            c.inputs.retain_mut(|(_, b)| match b {
+                Binding::Connect { node, .. } => match map.get(node) {
+                    Some(&m) => {
+                        *node = m;
+                        true
+                    }
+                    None => false,
+                },
+                Binding::Value(_) => true,
+            });
+            out.push(c.id);
+            self.nodes.push(c);
+        }
+        out
+    }
+
     /// Remove a node, and what it fed.
     pub fn remove(&mut self, id: u32) -> bool {
         let before = self.nodes.len();

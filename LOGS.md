@@ -1060,3 +1060,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 04/12/2026: Release 0.5.16 (Rray 0.3.24; node reference made again). (Martino)
 - 04/12/2026: Rray's Soft Bounces and Far Field per prim, in Geometry Render Settings (Rray 0.3.25). (Martino)
 - 04/12/2026: Rray Hair's Medulla, set by the Fur and Grey presets (Rray 0.3.26). (Martino)
+- 04/12/2026: Rray Hair Samples; Ctrl+D duplicates nodes in every graph; copy and paste in MaterialX graphs; the file browser opens at the field's path. (Martino)

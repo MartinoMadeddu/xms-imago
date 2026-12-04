@@ -1573,6 +1573,12 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
                 ui.ctx().copy_text(text);
             }
         }
+        // Ctrl+D (Cmd on macOS): the selected nodes duplicated, beside them
+        if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::D)) {
+            if let Some(text) = crate::graph_io::copy_ice(graph, &graph.selected_nodes) {
+                crate::graph_io::paste_ice(graph, Some(&text), None);
+            }
+        }
         if let Some(text) = paste {
             let at = ui.input(|i| i.pointer.hover_pos()).map(|p| {
                 egui::pos2(

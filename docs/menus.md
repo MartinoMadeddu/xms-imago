@@ -42,6 +42,7 @@ For the root scene graph. An ICE or MaterialX graph has its own keys (see
 | Redo | Ctrl+Shift+Z, Ctrl+Y | Does it again |
 | Copy | Ctrl+C | Copies the selected nodes, for this window or another Imago |
 | Paste | Ctrl+V | The nodes copied last, in this window or another |
+| Duplicate | Ctrl+D | The selected nodes, beside them (in any graph) |
 | Delete | Del | Deletes the selected nodes, or the wire selected |
 | Select All | | Selects every node of the graph |
 

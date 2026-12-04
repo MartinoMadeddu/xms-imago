@@ -81,6 +81,9 @@ mod pal {
 
 /// A node's colour, by the group of its node in the library: the same whatever
 /// types it takes, only its ports change.
+/// The MaterialX nodes copied last (Ctrl+C), for Ctrl+V in any MaterialX graph.
+static CLIP: std::sync::Mutex<Vec<xms_matx::Node>> = std::sync::Mutex::new(Vec::new());
+
 fn tint(group: &str) -> egui::Color32 {
     let (r, g, b) = match group {
         // Shaders: the purple of material sockets.
@@ -278,6 +281,53 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
             for id in ids {
                 graph.remove(id);
             }
+        }
+    }
+    // Copy, paste (Ctrl+C, Ctrl+V; Cmd on macOS) and duplicate (Ctrl+D):
+    // the selected nodes and the wires among them, pasted under the pointer.
+    // egui gives Cmd+V as a Paste event, not a key.
+    if ptr_in_canvas && !ui.ctx().egui_wants_keyboard_input() {
+        let (copy, paste, dup) = ui.input(|i| {
+            let copy = i.events.iter().any(|e| matches!(e, egui::Event::Copy));
+            let paste = i.events.iter().any(|e| {
+                matches!(e, egui::Event::Paste(_))
+                    || matches!(e, egui::Event::Key { key: egui::Key::V, pressed: true, modifiers, .. } if modifiers.command)
+            });
+            (copy, paste, i.modifiers.command && i.key_pressed(egui::Key::D))
+        });
+        let mut ids = view.selected_nodes.clone();
+        ids.extend(view.selected.filter(|s| !ids.contains(s)));
+        if copy && !ids.is_empty() {
+            let nodes = graph.copied(&ids);
+            ui.ctx()
+                .copy_text(format!("{} MaterialX nodes copied in Imago", nodes.len()));
+            if let Ok(mut clip) = CLIP.lock() {
+                *clip = nodes;
+            }
+        }
+        let pasted = if dup && !ids.is_empty() {
+            let nodes = graph.copied(&ids);
+            Some(graph.paste(&nodes, [30.0, 30.0]))
+        } else if paste {
+            let nodes = CLIP.lock().map(|c| c.clone()).unwrap_or_default();
+            let corner = nodes.iter().fold(None::<[f32; 2]>, |c, n| {
+                Some(c.map_or(n.pos, |c| [c[0].min(n.pos[0]), c[1].min(n.pos[1])]))
+            });
+            let at = ui
+                .input(|i| i.pointer.hover_pos())
+                .map(|p| (p - canvas.min - view.pan) / view.zoom);
+            match (corner, at) {
+                (Some(c), Some(a)) => Some(graph.paste(&nodes, [a.x - c[0], a.y - c[1]])),
+                (Some(_), None) => Some(graph.paste(&nodes, [30.0, 30.0])),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if let Some(new) = pasted.filter(|n| !n.is_empty()) {
+            view.selected = new.first().copied();
+            view.selected_nodes = new;
+            view.selected_wire = None;
         }
     }
     // Frame every node: F or A, and once when the graph is first opened.

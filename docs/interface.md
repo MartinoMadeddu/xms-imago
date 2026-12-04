@@ -220,7 +220,8 @@ apart; `$$` is a `$`.
 | Unplug a port | Click it, then click the canvas |
 | Select | Drag a box, Shift+click to add |
 | Frame, tidy | F or A; Tidy in the header |
-| Copy, paste | Ctrl+C, Ctrl+V, also between windows and sessions |
+| Copy, paste | Ctrl+C, Ctrl+V, also between windows and sessions (MaterialX nodes: between MaterialX graphs of this session) |
+| Duplicate | Ctrl+D: the selected nodes, beside them; the clipboard left as it is |
 | Go into an ICE or MaterialX graph, or a compound | Double-click it, or select it and press ↓ or Enter; ↑ goes back |
 
 Wires, ports and selection work the same in the scene, ICE and MaterialX

@@ -3388,7 +3388,7 @@ fn material_rows(
     r
 });
                     if ui.button(icons::FOLDER_OPEN).on_hover_text("Browse").clicked() {
-                        io.browser.open(BrowseTarget::Texture(node, input), BrowseMode::File, &format!("Texture for {label}"), &["png", "jpg", "jpeg", "exr", "tif", "tiff", "tga", "hdr"], "");
+                        io.browser.from_path(&file).open(BrowseTarget::Texture(node, input), BrowseMode::File, &format!("Texture for {label}"), &["png", "jpg", "jpeg", "exr", "tif", "tiff", "tga", "hdr"], "");
                     }
                     if !file.is_empty() && ui.button(icons::X).on_hover_text("No texture").clicked() { clear = true; }
                 });
@@ -3953,7 +3953,9 @@ fn path_row(
                     r
                 });
                 if ui.button(icons::FOLDER_OPEN).on_hover_text("Browse").clicked() {
-                    io.browser.open(BrowseTarget::Node(node), mode, title, exts, "");
+                    io.browser
+                        .from_path(value)
+                        .open(BrowseTarget::Node(node), mode, title, exts, "");
                 }
             });
         },

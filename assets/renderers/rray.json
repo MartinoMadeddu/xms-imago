@@ -11,6 +11,8 @@
       "group": "Sampling", "label": "Bounces", "help": "How many times a ray may bounce." },
     { "name": "rray:hairBounces", "type": "int", "default": 10, "min": 0, "max": 64,
       "group": "Hair", "label": "Hair Bounces", "help": "How many times a ray may bounce off hair, counted apart from Bounces: light goes deep into a groom, light hair most (blonde or white may want 20 or more)." },
+    { "name": "rray:hairSamples", "type": "int", "default": 1, "min": 1, "max": 16,
+      "group": "Hair", "label": "Hair Samples", "help": "On hair the camera sees, the light samples taken this many times over (up to 24 for the environment and 32 for lights in all): cleaner lighting on the hair. Light through the groom keeps its noise." },
     { "name": "rray:softHair", "type": "bool", "default": true,
       "group": "Hair", "label": "Soft Bounces", "help": "Hair's highlights widened after the first bounce: light through a groom no longer makes fireflies. The hair the camera sees keeps them as they are. A little softer, far less noise." },
     { "name": "rray:farHair", "type": "bool", "default": true,
@@ -67,6 +69,7 @@
     {"name": "primvars:rray:subdivPixels", "type": "float", "default": 2.0, "min": 0.0, "max": 16.0, "group": "Subdivision", "label": "Pixels", "help": "Raster-space subdivision: the level chosen so the faces are about this many pixels across, seen from the dicing camera (Render Settings' Dicing Camera, else the Viewer when the IPR starts), up to level 6; in place of Level. 0: off. Render Settings' Global Override, when on, is over it."},
     {"name": "primvars:rray:subdivLevel", "type": "int", "default": 2, "min": 0, "max": 6, "group": "Subdivision", "label": "Level", "help": "How many times a subdivision mesh is subdivided, past the automatic level (Render Settings' cap still applies; Subdivision Pixels, when on, takes its place)."},
     {"name": "primvars:rray:opaque", "type": "bool", "default": true, "group": "Shadows", "label": "Opaque Shadows", "help": "On: the prim casts solid shadows even with a transmissive material (glass, water). Off: light passes through it as its material lets it. Inherited by the prims below."},
+    {"name": "primvars:rray:hairSamples", "type": "int", "default": 2, "min": 1, "max": 16, "group": "Hair", "label": "Hair Samples", "help": "This prim's curves: the light samples on the hair the camera sees, taken this many times over. Over Render Settings' Hair Samples. Inherited by the prims below."},
     {"name": "primvars:rray:softHair", "type": "bool", "default": true, "group": "Hair", "label": "Soft Bounces", "help": "This prim's curves: highlights widened after the first bounce, so light through the groom makes no fireflies. Over Render Settings' Soft Bounces. Inherited by the prims below."},
     {"name": "primvars:rray:farHair", "type": "bool", "default": true, "group": "Hair", "label": "Far Field", "help": "This prim's curves: each strand seen averaged across its width, far less noise for strands thinner than a pixel. Off for close-ups of thick strands. Over Render Settings' Far Field. Inherited by the prims below."}
   ],

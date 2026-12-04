@@ -9,6 +9,17 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Rray: Hair Samples, in Render Settings' Hair group and per prim in
+  Geometry Render Settings: light samples on hair the camera sees, times
+  the usual. Rray 0.3.27.
+- Ctrl+D (Cmd+D) duplicates the selected nodes, beside them, in the
+  network, ICE and MaterialX graphs (the clipboard left as it is).
+- MaterialX graphs: copy and paste (Ctrl+C, Ctrl+V), the nodes and the
+  wires among them, under the pointer, into any MaterialX graph.
+- The file browser opens where a path field's path is, its file picked;
+  an empty field: the last folder visited, as before.
+
+### Added
 - Rray Hair: Medulla (Look), fur's scattering core: softer, brighter,
   less glassy fur. The Fur and Grey presets set it. Rray 0.3.26.
 
