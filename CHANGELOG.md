@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Rray Render Settings: Adaptive Sampling (off), Adaptive Threshold and
+  Adaptive Min Samples under Sampling: a pixel stops once clean, Samples
+  the most it takes. Rray 0.3.29.
+
 ### Fixed
 - Rray in the Image Viewer (or to disk) renders through the Render
   Settings' camera again, not the Viewer's last view; it dices from that

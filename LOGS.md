@@ -1064,3 +1064,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 04/12/2026: Rray's hair settings named Hair Extra Samples, Hair Soft Bounces, Hair Far Field. (Martino)
 - 04/12/2026: Release 0.5.17 (Rray 0.3.27; node reference made again). (Martino)
 - 04/12/2026: Rray renders the Image Viewer through the Render Settings' camera again; Rray's MaterialX libraries bundled (Rray Hair grey in release builds). (Martino)
+- 04/12/2026: Rray's Adaptive Sampling in Render Settings (Rray 0.3.29). (Martino)

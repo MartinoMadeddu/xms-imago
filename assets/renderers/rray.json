@@ -7,6 +7,12 @@
   "params": [
     { "name": "rray:samplesPerPixel", "type": "int", "default": 16, "min": 1, "max": 4096,
       "group": "Sampling", "label": "Samples", "help": "Camera samples per pixel." },
+    { "name": "rray:adaptive", "type": "bool", "default": false,
+      "group": "Sampling", "label": "Adaptive Sampling", "help": "A pixel stops once it is clean enough; Samples becomes the most it takes. Time goes where the noise is: background, flat walls and lit skin stop early, hair and glints take more." },
+    { "name": "rray:adaptiveThreshold", "type": "float", "default": 0.02, "min": 0.001, "max": 0.2,
+      "group": "Sampling", "label": "Adaptive Threshold", "help": "How clean a pixel must be to stop: the noise left, over its brightness. 0.02 clean, 0.05 quicker. Used with Adaptive Sampling on." },
+    { "name": "rray:adaptiveMinSamples", "type": "int", "default": 16, "min": 1, "max": 1024,
+      "group": "Sampling", "label": "Adaptive Min Samples", "help": "Samples every pixel takes before it may stop: too few and small details are missed. Used with Adaptive Sampling on." },
     { "name": "rray:maxBounces", "type": "int", "default": 4, "min": 0, "max": 64,
       "group": "Sampling", "label": "Bounces", "help": "How many times a ray may bounce." },
     { "name": "rray:hairBounces", "type": "int", "default": 10, "min": 0, "max": 64,
