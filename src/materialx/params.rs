@@ -206,7 +206,7 @@ pub fn inner(ui: &mut egui::Ui, op: NodeId, op_name: &str, graph: &mut Graph, io
 /// Rray Hair's presets: each sets the colour and look inputs (those not
 /// connected), the rest as they are.
 fn hair_presets(ui: &mut egui::Ui, id: u32, graph: &mut Graph) {
-    const KEYS: [&str; 8] = [
+    const KEYS: [&str; 9] = [
         "melanin",
         "melanin_redness",
         "dye_weight",
@@ -215,18 +215,19 @@ fn hair_presets(ui: &mut egui::Ui, id: u32, graph: &mut Graph) {
         "roughness_along",
         "roughness_around",
         "melanin_variation",
+        "medulla",
     ];
     // In KEYS' order.
-    const PRESETS: [(&str, [f32; 8]); 7] = [
-        ("Blonde", [0.15, 0.3, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1]),
-        ("Brunette", [0.5, 0.25, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1]),
-        ("Black", [0.95, 0.1, 0.0, 0.0, 0.0, 0.2, 0.3, 0.05]),
-        ("Red", [0.35, 0.95, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1]),
-        ("Grey", [0.35, 0.2, 0.0, 0.0, 0.6, 0.25, 0.3, 0.1]),
-        ("Fur", [0.55, 0.35, 0.0, 0.0, 0.0, 0.35, 0.45, 0.3]),
-        ("Doll", [0.0, 0.0, 1.0, 1.0, 0.0, 0.15, 0.2, 0.0]),
+    const PRESETS: [(&str, [f32; 9]); 7] = [
+        ("Blonde", [0.15, 0.3, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1, 0.0]),
+        ("Brunette", [0.5, 0.25, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1, 0.0]),
+        ("Black", [0.95, 0.1, 0.0, 0.0, 0.0, 0.2, 0.3, 0.05, 0.0]),
+        ("Red", [0.35, 0.95, 0.0, 0.0, 0.0, 0.25, 0.3, 0.1, 0.0]),
+        ("Grey", [0.35, 0.2, 0.0, 0.0, 0.6, 0.25, 0.3, 0.1, 0.3]),
+        ("Fur", [0.55, 0.35, 0.0, 0.0, 0.0, 0.35, 0.45, 0.3, 0.5]),
+        ("Doll", [0.0, 0.0, 1.0, 1.0, 0.0, 0.15, 0.2, 0.0, 0.0]),
     ];
-    group(ui, "Presets", Some("A look to start from: sets Melanin, Redness, Dye Weight, Synthetic Fiber, White Hair, the roughnesses and Melanin Variation, where they're not connected. Doll is dyed: pick its Dye Color"), |f| {
+    group(ui, "Presets", Some("A look to start from: sets Melanin, Redness, Dye Weight, Synthetic Fiber, White Hair, the roughnesses, Melanin Variation and Medulla, where they're not connected. Doll is dyed: pick its Dye Color"), |f| {
         f.buttons("Hair", None, |ui| {
             for (name, values) in PRESETS {
                 if ui.button(name).clicked() {

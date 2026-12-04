@@ -68,7 +68,9 @@ What was missing for Imago, and where it stands:
   error halves and the fireflies go, for 26% more time. Far Field's image
   is about 5% darker; which is closer is not known yet. Per prim too, in
   Geometry Render Settings' Hair group (Rray 0.3.25).
-- **Later:** medulla (next); hair sampling faster (Huang 2022);
+- **Medulla:** done (Rray 0.3.26), a simplified Yan 2015, in Rray Hair's
+  Look folder; spec in the project's hair shader doc.
+- **Later:** hair sampling faster (Huang 2022);
   Dwivedi-guided walks for skin.
 - **Displacement:** done (Rray 0.3.15 to 0.3.17), see below.
 - **openusd:** one fork, one version. Rray and Imago both build on Imago's

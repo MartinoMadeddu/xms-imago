@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Rray Hair: Medulla (Look), fur's scattering core: softer, brighter,
+  less glassy fur. The Fur and Grey presets set it. Rray 0.3.26.
+
+### Added
 - Geometry Render Settings (Rray): a Hair group, Soft Bounces and Far
   Field per prim, over Render Settings'. Rray 0.3.25.
 

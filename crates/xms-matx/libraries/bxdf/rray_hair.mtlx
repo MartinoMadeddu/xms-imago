@@ -7,8 +7,9 @@
     specular colour on the primary highlight, a matte layer for dirt, and
     variation per strand.
 
-    Made of standard MaterialX nodes, so any renderer reading this file can
-    render it. `rray:strandV` (root 0 to tip 1) and `rray:strandRandom` (0-1
+    Made of standard MaterialX nodes (and `rray_hair_bsdf`, Chiang's with a
+    medulla, whose own graph is Chiang's), so any renderer reading this file
+    can render it. `rray:strandV` (root 0 to tip 1) and `rray:strandRandom` (0-1
     per curve) are Rray's; elsewhere they read 0.5, no variation.
 
     The same file is in Imago (crates/xms-matx/libraries/bxdf) and Rray
@@ -32,6 +33,8 @@
            doc="Around the strand: low glints, high soft." />
     <input name="synthetic_fiber" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Synthetic Fiber" uifolder="Look"
            doc="Towards nylon or doll hair: no melanin, no cuticle tilt, smoother." />
+    <input name="medulla" type="float" value="0.0" uimin="0.0" uimax="0.95" uiname="Medulla" uifolder="Look"
+           doc="The scattering core of a strand, its size over the strand's: animal fur (0.3 to 0.7), grey and white hair. Softer, brighter, less glassy. Rray only." />
     <input name="diffuse_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Diffuse Weight" uifolder="Diffuse"
            doc="How much of the strand a matte layer covers: dirt, dust, stylised looks. Mask it for tips or patches." />
     <input name="diffuse_color" type="color3" value="0.25, 0.2, 0.15" uiname="Diffuse Color" uifolder="Diffuse"
@@ -46,6 +49,46 @@
            doc="The share of strands with no melanin." />
     <output name="out" type="surfaceshader" />
   </nodedef>
+
+  <!--
+    Chiang's hair BSDF with a medulla (Yan 2015, simplified): its core
+    scatters part of the light inside into a broad lobe. Rray renders it
+    natively; elsewhere this graph is Chiang's, the medulla left out.
+  -->
+  <nodedef name="ND_rray_hair_bsdf" node="rray_hair_bsdf" bsdf="R" nodegroup="pbr" uiname="Rray Hair BSDF"
+           doc="Chiang's hair BSDF with a medulla.">
+    <input name="tint_R" type="color3" value="1, 1, 1" />
+    <input name="tint_TT" type="color3" value="1, 1, 1" />
+    <input name="tint_TRT" type="color3" value="1, 1, 1" />
+    <input name="ior" type="float" value="1.55" />
+    <input name="roughness_R" type="vector2" value="0.1, 0.1" />
+    <input name="roughness_TT" type="vector2" value="0.05, 0.05" />
+    <input name="roughness_TRT" type="vector2" value="0.2, 0.2" />
+    <input name="cuticle_angle" type="float" value="0.5" />
+    <input name="absorption_coefficient" type="vector3" value="0.0, 0.0, 0.0" />
+    <input name="medulla" type="float" value="0.0" uimin="0.0" uimax="0.95"
+           doc="The core's radius over the strand's (0 none)." />
+    <input name="normal" type="vector3" defaultgeomprop="Nworld" />
+    <input name="curve_direction" type="vector3" defaultgeomprop="Tworld" />
+    <output name="out" type="BSDF" />
+  </nodedef>
+
+  <nodegraph name="NG_rray_hair_bsdf" nodedef="ND_rray_hair_bsdf">
+    <chiang_hair_bsdf name="chiang" type="BSDF">
+      <input name="tint_R" type="color3" interfacename="tint_R" />
+      <input name="tint_TT" type="color3" interfacename="tint_TT" />
+      <input name="tint_TRT" type="color3" interfacename="tint_TRT" />
+      <input name="ior" type="float" interfacename="ior" />
+      <input name="roughness_R" type="vector2" interfacename="roughness_R" />
+      <input name="roughness_TT" type="vector2" interfacename="roughness_TT" />
+      <input name="roughness_TRT" type="vector2" interfacename="roughness_TRT" />
+      <input name="cuticle_angle" type="float" interfacename="cuticle_angle" />
+      <input name="absorption_coefficient" type="vector3" interfacename="absorption_coefficient" />
+      <input name="normal" type="vector3" interfacename="normal" />
+      <input name="curve_direction" type="vector3" interfacename="curve_direction" />
+    </chiang_hair_bsdf>
+    <output name="out" type="BSDF" nodename="chiang" />
+  </nodegraph>
 
   <nodegraph name="NG_rray_hair" nodedef="ND_rray_hair">
     <!-- Three random numbers per strand, and how far along it -->
@@ -234,7 +277,8 @@
       <input name="mix" type="float" interfacename="synthetic_fiber" />
     </mix>
 
-    <chiang_hair_bsdf name="strand" type="BSDF">
+    <rray_hair_bsdf name="strand" type="BSDF">
+      <input name="medulla" type="float" interfacename="medulla" />
       <input name="tint_R" type="color3" interfacename="specular_color" />
       <input name="ior" type="float" value="1.55" />
       <input name="roughness_R" type="vector2" nodename="rough" output="roughness_R" />
@@ -242,7 +286,7 @@
       <input name="roughness_TRT" type="vector2" nodename="rough" output="roughness_TRT" />
       <input name="cuticle_angle" type="float" nodename="cuticle" />
       <input name="absorption_coefficient" type="vector3" nodename="absorption" />
-    </chiang_hair_bsdf>
+    </rray_hair_bsdf>
     <oren_nayar_diffuse_bsdf name="matte" type="BSDF">
       <input name="color" type="color3" interfacename="diffuse_color" />
     </oren_nayar_diffuse_bsdf>
