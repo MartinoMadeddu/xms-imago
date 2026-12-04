@@ -9,9 +9,18 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
-- Rray Render Settings: Adaptive Sampling (off), Adaptive Threshold and
-  Adaptive Min Samples under Sampling: a pixel stops once clean, Samples
-  the most it takes. Rray 0.3.29.
+- Rray Render Settings: Adaptive Sampling (on), Adaptive Min Samples (12)
+  and Adaptive Threshold under Sampling: a pixel stops once clean, Samples
+  (now 24) the most it takes. Rray 0.3.29, 0.3.30.
+
+### Changed
+- Rray Render Settings laid out again: Sampling (Adaptive Sampling first,
+  Hair Extra Samples after Dome Samples), then Ray Bounces (Bounces, Hair
+  Bounces). Subsurface Walk, Hair Soft Bounces and Hair Far Field moved to
+  Global Override: on unless ticked and set off (a prim's own hair
+  settings still win). The Hair group is gone.
+- Rray's Threads: 0 every core, N that many, -N every core but N; -1 by
+  default (one left for Imago).
 
 ### Fixed
 - Rray in the Image Viewer (or to disk) renders through the Render

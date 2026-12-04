@@ -426,11 +426,9 @@ impl Renderer for Rray {
             .map_err(|e| format!("rray could not start loading: {e}"))?;
         let (session, log) = rx.recv().map_err(|_| "rray stopped while loading".to_string())?;
         let session = session.map_err(|e| format!("rray could not load {}: {e}", layer.display()))?;
-        // Render Settings' Threads (0: every core but one, Imago's own)
-        let threads = match Self::settings(&session).threads {
-            0 => all_but_one(),
-            n => n as usize,
-        };
+        // Render Settings' Threads: 0 every core, N that many, -N every core
+        // but N (Imago writes -1: one left for itself)
+        let threads = Self::settings(&session).thread_count();
         if threads != self.pool.current_num_threads() {
             self.pool = Arc::new(thread_pool(threads)?);
         }
