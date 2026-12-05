@@ -8,6 +8,23 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Load FBX: the file's materials come in as Material prims under
+  `/materials` (`/fbx_materials` when the file has a node there), each a
+  UsdPreviewSurface of its colour, roughness, metalness, opacity, emission
+  and colour and emission textures, bound by path.
+
+### Fixed
+- Write USD: what is written is valid USD whatever it came from. A prim
+  name that isn't a USD name is made one (unique among its siblings) and
+  the bindings and connections to it follow; a property name likewise; a
+  binding or connection to something that isn't a USD path is left out.
+  Each said in the write's notes. An FBX's material was written as a
+  binding to its name (`<Body Mat.001>`): the layer didn't open.
+- Load FBX: nodes of one name under one parent get names of their own
+  (`Body`, `Body_2`) and their children follow them; children of a
+  renamed node were put under the first.
+
 ## [0.5.18] - 2026-12-04
 
 ### Added

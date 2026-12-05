@@ -1068,3 +1068,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 04/12/2026: Rray Render Settings laid out again (Adaptive Sampling on by default, Ray Bounces, overrides); Threads 0 / N / -N. (Martino)
 - 04/12/2026: Rray's Hair Extra Samples removed (no gain at equal time; Rray 0.3.31). (Martino)
 - 04/12/2026: Release 0.5.18 (Rray 0.3.31; node reference made again). (Martino)
+- 05/12/2026: Write USD makes names and paths valid USD (FBX materials broke flattened writes); Load FBX brings materials as Material prims and gives same-named nodes their own paths. (Martino)

@@ -621,6 +621,61 @@ fn safe_name(s: &str) -> String {
     }
 }
 
+/// Every node's path, by `typed_id`: its name made a USD name, made unique
+/// among its siblings (`Body`, `Body_2`), its children below that.
+fn node_paths(scene: &ufbx::Scene) -> HashMap<u32, String> {
+    let mut out = HashMap::new();
+    let mut stack: Vec<(&ufbx::Node, String)> = scene
+        .root_node
+        .children
+        .iter()
+        .map(|c| (c.as_ref(), String::new()))
+        .collect();
+    stack.reverse();
+    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+    while let Some((node, parent)) = stack.pop() {
+        let base = format!("{parent}/{}", safe_name(&node.element.name));
+        let (mut path, mut i) = (base.clone(), 2);
+        while !used.insert(path.clone()) {
+            path = format!("{base}_{i}");
+            i += 1;
+        }
+        for c in node.children.iter().rev() {
+            stack.push((c.as_ref(), path.clone()));
+        }
+        out.insert(node.element.typed_id, path);
+    }
+    out
+}
+
+/// An FBX material as a UsdPreviewSurface: its colour, roughness, metalness,
+/// opacity and emission, and its colour and emission textures.
+fn surface_of(m: &ufbx::Material, dir: &std::path::Path) -> crate::core::material::PreviewSurface {
+    let look = look_of(m, dir);
+    let e = if m.pbr.emission_color.has_value {
+        m.pbr.emission_color.value_vec4
+    } else {
+        m.fbx.emission_color.value_vec4
+    };
+    let mut s = crate::core::material::PreviewSurface {
+        diffuse_color: look.color,
+        roughness: look.roughness,
+        metallic: look.metallic,
+        opacity: look.opacity,
+        emissive_color: [e.x as f32, e.y as f32, e.z as f32],
+        ..Default::default()
+    };
+    if let Some(f) = &look.color_map {
+        s.textures
+            .insert("diffuseColor".into(), f.to_string_lossy().to_string());
+    }
+    if let Some(f) = &look.emissive_map {
+        s.textures
+            .insert("emissiveColor".into(), f.to_string_lossy().to_string());
+    }
+    s
+}
+
 /// The node's place in the hierarchy, as a path.
 fn node_path(node: &ufbx::Node) -> String {
     let mut names = vec![];
@@ -864,17 +919,47 @@ pub fn load_scene(path: &str) -> Result<FbxScene, String> {
         .to_path_buf();
     let mut info = FbxInfo::default();
     let mut prims = vec![];
-    let mut seen = std::collections::HashMap::<String, usize>::new();
+    let paths = node_paths(&scene);
+    // Each material once, as a Material prim under /materials (a name of its
+    // own where the file has a node there), bound by its path.
+    let library = if paths
+        .values()
+        .any(|p| p == "/materials" || p.starts_with("/materials/"))
+    {
+        "/fbx_materials"
+    } else {
+        "/materials"
+    };
+    let mut material_paths: HashMap<u32, String> = HashMap::new();
+    let mut taken: std::collections::HashSet<String> = std::collections::HashSet::new();
     for node in scene.nodes.iter() {
         let Some(mesh) = node.mesh.as_ref() else { continue };
         let Some(mut prim) = mesh_prim(mesh, node, &dir) else {
             continue;
         };
-        // Two nodes of one name get paths of their own.
-        let k = seen.entry(prim.path.clone()).or_insert(0);
-        *k += 1;
-        if *k > 1 {
-            prim.path = format!("{}_{}", prim.path, *k);
+        if let Some(p) = paths.get(&node.element.typed_id) {
+            prim.path = p.clone();
+        }
+        if let Some(m) = mesh.materials.iter().next() {
+            let path = material_paths
+                .entry(m.element.typed_id)
+                .or_insert_with(|| {
+                    let base = format!("{library}/{}", crate::core::material::prim_name(&m.element.name));
+                    let (mut path, mut i) = (base.clone(), 2);
+                    while !taken.insert(path.clone()) {
+                        path = format!("{base}_{i}");
+                        i += 1;
+                    }
+                    let material =
+                        crate::core::material::Material::new(&path[library.len() + 1..], &surface_of(m, &dir));
+                    prims.push(crate::types::Prim {
+                        shading: Some(Arc::new(material)),
+                        ..crate::types::Prim::new(path.clone(), MeshData::default())
+                    });
+                    path
+                })
+                .clone();
+            prim.material = Some(path);
         }
         let shapes: Vec<String> = mesh
             .blend_deformers

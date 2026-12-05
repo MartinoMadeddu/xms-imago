@@ -120,7 +120,120 @@ pub fn write_override(prims: &[Prim], out: &Path, scene: &SceneRange) -> Result<
 /// sources are relative to it).
 pub fn override_layer(prims: &[Prim], out: &Path, scene: &SceneRange) -> Result<(String, WriteReport), String> {
     let (root, header, report) = specs(prims, out, None, scene);
-    Ok((header.text(&root, None), report))
+    Ok(finish(&header, root, None, report))
+}
+
+/// The layer's text, its names and paths made valid USD first: whatever a
+/// primitive came from (an FBX, a Python script), what is written opens.
+/// Prim names that aren't USD names are made so (unique among their
+/// siblings), and the relationships and connections to them follow; a
+/// relationship or connection to a path that isn't a USD path is left out.
+/// Each said in the report's notes.
+fn finish(header: &Header, mut root: Spec, time: Option<(f64, f64)>, mut report: WriteReport) -> (String, WriteReport) {
+    let mut renames = vec![];
+    valid_names(&mut root, "", &mut renames);
+    for (old, new) in &renames {
+        report.notes.push(format!("{old}: not a USD name, written as {new}"));
+    }
+    valid_targets(&mut root, "", &renames, &mut report.notes);
+    (header.text(&root, time), report)
+}
+
+/// A USD identifier: a letter or `_`, then letters, digits and `_`.
+fn identifier(s: &str) -> bool {
+    let mut c = s.chars();
+    c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_') && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
+}
+
+/// A property name USD takes: identifiers joined by `:`, each part made one.
+fn prop_name(name: &str) -> String {
+    if name.split(':').all(identifier) {
+        return name.to_string();
+    }
+    name.split(':')
+        .map(|p| crate::core::material::prim_name(if p.is_empty() { "_" } else { p }))
+        .collect::<Vec<_>>()
+        .join(":")
+}
+
+fn valid_names(spec: &mut Spec, path: &str, renames: &mut Vec<(String, String)>) {
+    let bad: Vec<String> = spec.children.keys().filter(|k| !identifier(k)).cloned().collect();
+    for k in bad {
+        let base = crate::core::material::prim_name(&k);
+        let (mut new, mut i) = (base.clone(), 2);
+        while spec.children.contains_key(&new) {
+            new = format!("{base}_{i}");
+            i += 1;
+        }
+        let child = spec.children.remove(&k).unwrap_or_default();
+        spec.children.insert(new.clone(), child);
+        renames.push((format!("{path}/{k}"), format!("{path}/{new}")));
+    }
+    for (k, c) in spec.children.iter_mut() {
+        valid_names(c, &format!("{path}/{k}"), renames);
+    }
+    for (_, vs) in spec.variant_sets.iter_mut() {
+        for (_, v) in vs.iter_mut() {
+            valid_names(v, path, renames);
+        }
+    }
+}
+
+/// A target USD takes: a prim path, absolute, of identifiers, and maybe a
+/// property (`.outputs:surface`).
+fn valid_target(t: &str) -> bool {
+    let (prim, prop) = match t.find('.') {
+        Some(i) => (&t[..i], Some(&t[i + 1..])),
+        None => (t, None),
+    };
+    prim.len() > 1
+        && prim.starts_with('/')
+        && prim[1..].split('/').all(identifier)
+        && prop.is_none_or(|p| p.split(':').all(identifier))
+}
+
+fn valid_targets(spec: &mut Spec, path: &str, renames: &[(String, String)], notes: &mut Vec<String>) {
+    spec.lines.retain_mut(|l| {
+        let targets = l.starts_with("rel ") || l.contains(" rel ") || l.contains(".connect = ");
+        if !targets || !l.contains('<') {
+            return true;
+        }
+        let mut out = String::with_capacity(l.len());
+        let mut rest = l.as_str();
+        while let Some(a) = rest.find('<') {
+            let Some(b) = rest[a..].find('>') else { break };
+            let mut t = rest[a + 1..a + b].to_string();
+            for (old, new) in renames {
+                if t == *old || t.starts_with(&format!("{old}/")) || t.starts_with(&format!("{old}.")) {
+                    t = format!("{new}{}", &t[old.len()..]);
+                }
+            }
+            if !valid_target(&t) {
+                let name = l.split('=').next().unwrap_or(l).trim();
+                notes.push(format!(
+                    "{}: `{name}` left out: <{t}> isn't a USD path",
+                    if path.is_empty() { "/" } else { path }
+                ));
+                return false;
+            }
+            out.push_str(&rest[..a]);
+            out.push('<');
+            out.push_str(&t);
+            out.push('>');
+            rest = &rest[a + b + 1..];
+        }
+        out.push_str(rest);
+        *l = out;
+        true
+    });
+    for (k, c) in spec.children.iter_mut() {
+        valid_targets(c, &format!("{path}/{k}"), renames, notes);
+    }
+    for (_, vs) in spec.variant_sets.iter_mut() {
+        for (_, v) in vs.iter_mut() {
+            valid_targets(v, path, renames, notes);
+        }
+    }
 }
 
 /// What the layer says about itself, before its prims.
@@ -641,7 +754,7 @@ pub fn frames_layer(
     scene: &SceneRange,
 ) -> Result<(String, WriteReport), String> {
     let (root, header, report, time) = layer_specs(frames, out, scene)?;
-    Ok((header.text(&root, time), report))
+    Ok(finish(&header, root, time, report))
 }
 
 /// The layer of `frames`, before it is text: its prims, its header, what was
@@ -799,7 +912,7 @@ pub fn frames_layer_above(
         if bases.len() == 1 { "it" } else { "them" },
         if bases.len() == 1 { "it" } else { "them" },
     ));
-    Ok((header.text(&root, time), report))
+    Ok(finish(&header, root, time, report))
 }
 
 /// A line of a prim spec as its declaration, its value and the metadata after
@@ -1779,6 +1892,7 @@ fn property(spec: &mut Spec, name: &str, value: &Value) {
         }
         return;
     }
+    let name = &prop_name(name);
     match written(name) {
         Written::Metadata if name == "documentation" => spec.meta.push(format!("doc = {}", value.usda())),
         Written::Metadata => spec.meta.push(format!("{name} = {}", value.usda())),
@@ -1814,8 +1928,9 @@ fn opinions(spec: &mut Spec, o: &Opinions, reset_xform: bool) {
     }
     for (name, value) in &o.primvars {
         spec.lines.push(format!(
-            "{} primvars:{name} = {} (\n    interpolation = \"constant\"\n)",
+            "{} primvars:{} = {} (\n    interpolation = \"constant\"\n)",
             value.kind().usd(),
+            prop_name(name),
             value.usda()
         ));
     }
@@ -1916,7 +2031,7 @@ fn topology(spec: &mut Spec, t: &Topology, over: bool) {
 fn usd_name(name: &str) -> String {
     match name {
         POINTS | NORMALS | WIDTHS => name.to_string(),
-        _ => format!("primvars:{name}"),
+        _ => format!("primvars:{}", prop_name(name)),
     }
 }
 
@@ -2674,6 +2789,40 @@ def BasisCurves "hair" {
     /// A cube made in Imago, as the Cube operator gives it.
     fn cube_at(path: &str) -> Prim {
         Prim::new(path.into(), crate::node_graph::nodes::create_cube(1.0))
+    }
+
+    /// Names and paths that aren't USD's (an FBX's, say) are made so, or
+    /// left out, and said: what is written opens.
+    #[test]
+    fn names_and_targets_that_arent_usd_are_made_valid() {
+        let out = std::env::temp_dir().join("xms_usd_write_test/valid_names.usda");
+        let mut body = cube_at("/root/body mesh.001");
+        body.material = Some("Body Mat.001".into());
+        let mut ok = cube_at("/root/arm");
+        ok.material = Some("/materials/skin".into());
+        let (text, report) = override_layer(&[body, ok], &out, &SceneRange::default()).unwrap();
+        assert!(text.contains("def Mesh \"body_mesh_001\""), "{text}");
+        assert!(!text.contains("Body Mat.001"), "{text}");
+        assert!(text.contains("rel material:binding = </materials/skin>"), "{text}");
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|n| n.contains("written as /root/body_mesh_001")),
+            "{report:?}"
+        );
+        assert!(
+            report.notes.iter().any(|n| n.contains("isn't a USD path")),
+            "{report:?}"
+        );
+        let mut attr = cube_at("/root/leg");
+        attr.props = std::sync::Arc::new(
+            [("my attr".to_string(), crate::core::properties::Value::Float(1.0))]
+                .into_iter()
+                .collect(),
+        );
+        let (text, _) = override_layer(&[attr], &out, &SceneRange::default()).unwrap();
+        assert!(text.contains(" my_attr = "), "{text}");
     }
 
     #[test]
