@@ -9,6 +9,12 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Load USD: **→ MaterialX + Bind All** beside Materials: every material
+  with a network made a MaterialX operator, all wired into one Material
+  Binding after the Load USD, a row per primitive bound to its own, as in
+  the stage. What read the Load USD reads the binding.
+
+### Added
 - Load FBX: the file's materials come in as Material prims under
   `/materials` (`/fbx_materials` when the file has a node there), each a
   UsdPreviewSurface of its colour, roughness, metalness, opacity, emission

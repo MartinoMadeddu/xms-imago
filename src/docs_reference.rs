@@ -50,6 +50,7 @@ mod tests {
             tool: &mut tool,
             scene_paths: vec![],
             add: vec![],
+            bind_all: None,
             ice_params: vec![],
             ice_settings: vec![],
             snippet_here: false,

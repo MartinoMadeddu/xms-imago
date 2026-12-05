@@ -258,6 +258,14 @@ the material's parent (`/root/Looks` for `/root/Looks/wood`), it takes the place
 of the stage's material, at the same path, on the prims bound to it. A material
 with another kind of shader (Arnold's, RenderMan's) says why it is not offered.
 
+**→ MaterialX + Bind All**, beside the Materials heading, does that for every
+such material at once: a MaterialX operator each, in a column beside the Load
+USD, and one Material Binding after it taking them all. Its library is the
+materials' parent (the one most share), and it has a row per primitive, bound
+to its own material's input, as in the stage. What read the Load USD reads the
+binding. Bindings to a face subset (GeomSubset) are not made: those keep the
+stage's.
+
 ## In USD
 
 Write USD writes a MaterialX operator's material as a MaterialX shading network,

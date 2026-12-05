@@ -52,6 +52,15 @@ pub enum PanelAction {
 }
 
 /// Services the panel can reach beyond the graph.
+/// Load USD's "MaterialX + Bind All": the operators to add (name, type), and
+/// the Material Binding's library and rows (a primitive, the material input
+/// it is bound to, from 1).
+pub struct BindAll {
+    pub materials: Vec<(String, NodeType)>,
+    pub library: String,
+    pub rows: Vec<(String, u32)>,
+}
+
 pub struct PanelIo<'a> {
     pub browser: &'a mut FileBrowser,
     pub batch: &'a BatchState,
@@ -65,6 +74,9 @@ pub struct PanelIo<'a> {
     /// Operators to add to the graph after the panel: a name and a type (a
     /// MaterialX operator made from a stage's material).
     pub add: Vec<(String, NodeType)>,
+    /// A stage's materials made MaterialX operators and bound by a Material
+    /// Binding after the selected Load USD (`BindAll`).
+    pub bind_all: Option<BindAll>,
     /// The selected ICE operator's Parameter nodes: name and default, a name
     /// once.
     pub ice_params: Vec<(String, xms_ice::Value)>,
@@ -4125,6 +4137,51 @@ fn unit_name(metres: f64) -> &'static str {
 
 /// What a USD file holds, from the cached stage (`convert`: read turned to Y-up
 /// and metres).
+/// Load USD's materials with a network as MaterialX operators, and the rows
+/// binding each primitive to its own: the library their parent (the one most
+/// share), so the operators take the stage's materials' places.
+fn bind_all(scene: &crate::usd_scene::UsdScene, made: &[&crate::usd_scene::UsdMaterial]) -> BindAll {
+    let parent = |p: &str| {
+        p.rsplit_once('/')
+            .map(|(a, _)| if a.is_empty() { "/".to_string() } else { a.to_string() })
+            .unwrap_or_else(|| "/".into())
+    };
+    let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
+    for m in made {
+        *counts.entry(parent(&m.path)).or_default() += 1;
+    }
+    let library = counts
+        .into_iter()
+        .max_by_key(|(_, n)| *n)
+        .map(|(p, _)| p)
+        .unwrap_or_else(crate::types::material_library);
+    let index: std::collections::HashMap<&str, u32> = made
+        .iter()
+        .enumerate()
+        .map(|(k, m)| (m.path.as_str(), k as u32 + 1))
+        .collect();
+    let rows = scene
+        .meshes
+        .iter()
+        .filter_map(|mesh| Some((mesh.path.clone(), *index.get(mesh.material.as_deref()?)?)))
+        .collect();
+    BindAll {
+        materials: made
+            .iter()
+            .filter_map(|m| {
+                Some((
+                    m.path.rsplit('/').next().unwrap_or(&m.path).to_string(),
+                    NodeType::MaterialX {
+                        graph: (**m.graph.as_ref()?).clone(),
+                    },
+                ))
+            })
+            .collect(),
+        library,
+        rows,
+    }
+}
+
 fn usd_summary(
     ui: &mut egui::Ui,
     path: &str,
@@ -4235,7 +4292,27 @@ fn usd_summary(
     };
     // Materials: what each is, and a MaterialX operator made from its network.
     if !scene.materials.is_empty() {
-        egui::CollapsingHeader::new(format!("Materials ({})", scene.materials.len())).default_open(false).show(ui, |ui| {
+        let state = egui::collapsing_header::CollapsingState::load_with_default_open(
+            ui.ctx(),
+            ui.id().with("usd_materials_open"),
+            false,
+        );
+        let made: Vec<&crate::usd_scene::UsdMaterial> = scene.materials.iter().filter(|m| m.graph.is_some()).collect();
+        state.show_header(ui, |ui| {
+            ui.label(format!("Materials ({})", scene.materials.len()));
+            if !made.is_empty() {
+                let left = scene.materials.len() - made.len();
+                let tip = format!(
+                    "Every material with a network made a MaterialX operator ({}), all into one Material Binding after this node, each primitive bound to its own as in the stage{}",
+                    made.len(),
+                    if left > 0 { format!(". {left} without a network (see each) keep their stage binding") } else { String::new() }
+                );
+                if ui.small_button("→ MaterialX + Bind All").on_hover_text(tip).clicked() {
+                    io.bind_all = Some(bind_all(&scene, &made));
+                }
+            }
+        })
+        .body(|ui| {
             egui::ScrollArea::vertical().id_salt(ui.id().with("usd_materials")).max_height(240.0).show(ui, |ui| {
                 for m in &scene.materials {
                     let mut parts = vec![];

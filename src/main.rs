@@ -1677,6 +1677,7 @@ impl Panes<'_> {
                         tool: &mut tool,
                         scene_paths,
                         add: vec![],
+                        bind_all: None,
                         ice_params: vec![],
                         ice_settings: vec![],
                         snippet_here: false,
@@ -1784,6 +1785,9 @@ impl Panes<'_> {
                     // Operators the panel asked for: a MaterialX operator from a stage's material.
                     for (name, t) in std::mem::take(&mut io.add) {
                         import_node(self.graph, name, t);
+                    }
+                    if let (Some(all), Some(source)) = (io.bind_all.take(), self.graph.selected_node) {
+                        self.graph_file.message = bind_all(self.graph, source, all);
                     }
                     // Writing over files that exist asks first.
                     if let Some(PanelAction::SceneRange(r)) = io.action {
@@ -2796,6 +2800,65 @@ fn import_node(graph: &mut NodeGraphState, name: String, node_type: NodeType) ->
     graph.frame_request = true;
     history::note(format!("Import {name}"));
     id
+}
+
+/// Load USD's "MaterialX + Bind All": its materials as MaterialX operators in
+/// a column beside it, one Material Binding after it taking them, each row a
+/// primitive bound to its material; what read the Load USD reads the binding.
+fn bind_all(graph: &mut NodeGraphState, source: types::NodeId, all: properties::ui::BindAll) -> String {
+    let Some(at) = graph.nodes.iter().find(|n| n.id == source).map(|n| n.position) else {
+        return String::new();
+    };
+    let n = all.materials.len() as u32;
+    let binding = graph.add_node(
+        "MaterialBinding".into(),
+        NodeType::MaterialBinding {
+            library: all.library.clone(),
+            inputs: n.max(1),
+            bindings: all
+                .rows
+                .iter()
+                .map(|(_, k)| crate::core::material::BindTo::Input(*k))
+                .collect(),
+            options: vec![],
+        },
+        at + egui::vec2(0.0, 160.0),
+    );
+    // What read the Load USD now reads the binding.
+    for node in graph.nodes.iter_mut().filter(|x| x.id != binding) {
+        for s in node.inputs.iter_mut() {
+            if s.connected_output == Some((source, 0)) {
+                s.connected_output = Some((binding, 0));
+            }
+        }
+    }
+    let mut ids = vec![];
+    for (k, (name, t)) in all.materials.into_iter().enumerate() {
+        let id = graph.add_node(name, t, at + egui::vec2(-300.0, 160.0 + 70.0 * k as f32));
+        ids.push(id);
+    }
+    if let Some(b) = graph.nodes.iter_mut().find(|x| x.id == binding) {
+        b.locations = all.rows.iter().map(|(p, _)| p.clone()).collect();
+        if let Some(s) = b.inputs.first_mut() {
+            s.connected_output = Some((source, 0));
+        }
+        for (k, id) in ids.iter().enumerate() {
+            if let Some(s) = b.inputs.get_mut(k + 1) {
+                s.connected_output = Some((*id, 0));
+            }
+        }
+    }
+    graph.selected_node = Some(binding);
+    graph.selected_nodes = vec![binding];
+    graph.frame_request = true;
+    let what = format!(
+        "{n} MaterialX operator{} bound to {} primitive{}",
+        if n == 1 { "" } else { "s" },
+        all.rows.len(),
+        if all.rows.len() == 1 { "" } else { "s" }
+    );
+    history::note(format!("MaterialX + Bind All: {what}"));
+    format!("Made {what}, library {}", all.library)
 }
 
 /// Writing over files that exist asks first, as in any other program.
