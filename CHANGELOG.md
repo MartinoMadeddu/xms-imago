@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Rray 0.3.33 to 0.3.36, subsurface (skin) much closer to Arnold: less
+  noise at the same samples; light goes in by a rough refraction; the
+  subsurface radius per channel goes as far as authored (it was converted
+  as a colour, red's shortened by a quarter). Colours typed in materials,
+  lights and colour primvars are taken as the working space (ACEScg), as
+  Arnold takes them: they were taken as Rec.709 and converted, paler.
+  Saturated colours render more saturated in Rray than before.
+
 ### Added
 - Image Viewer: right-click the image to save it. Save Raw Image writes
   every layer and channel as rendered (OpenEXR); Save Image writes it as
