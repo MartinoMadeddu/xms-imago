@@ -4659,18 +4659,18 @@ checksum = "3ae8337f8a065cfc972643663ea4279e04e7256de865aa66fe25cec5fb912d3f"
 
 [[package]]
 name = "xms-alembic"
-version = "0.5.18"
+version = "0.5.19"
 
 [[package]]
 name = "xms-colour"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "ocio",
 ]
 
 [[package]]
 name = "xms-docs"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "pulldown-cmark",
  "serde_json",
@@ -4678,14 +4678,14 @@ dependencies = [
 
 [[package]]
 name = "xms-geo"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "xms-ice"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "glam 0.27.0",
  "kiddo",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "xms-image"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "egui",
  "exr",
@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "xms-imago"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "OpenVDB-rs",
  "bytemuck",
@@ -4737,15 +4737,15 @@ dependencies = [
 
 [[package]]
 name = "xms-matx"
-version = "0.5.18"
+version = "0.5.19"
 
 [[package]]
 name = "xms-render"
-version = "0.5.18"
+version = "0.5.19"
 
 [[package]]
 name = "xms-rray"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "rayon",
  "rray-color",
@@ -4757,11 +4757,11 @@ dependencies = [
 
 [[package]]
 name = "xms-scene"
-version = "0.5.18"
+version = "0.5.19"
 
 [[package]]
 name = "xms-usd"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "nalgebra",
  "openusd",
@@ -4773,7 +4773,7 @@ dependencies = [
 
 [[package]]
 name = "xms_ragdoll"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "glam 0.27.0",
 ]

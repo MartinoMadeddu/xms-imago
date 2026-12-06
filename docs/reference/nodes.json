@@ -7614,7 +7614,7 @@
         "group": "Subdivision",
         "group_hint": "",
         "label": "Scheme",
-        "hint": "USD's subdivision scheme, which Rray reads: a catmullClark mesh is subdivided (at Level, or by Subdivision Pixels in Render Settings, else about 20,000 faces); none renders the cage as it is.\n\nsubdivisionScheme\nDefault: catmullClark",
+        "hint": "USD's subdivision scheme, which Rray reads (on a group, written on every prim below it: USD does not inherit it): a catmullClark mesh is subdivided (at Level, or by Subdivision Pixels in Render Settings, else about 20,000 faces); none renders the cage as it is.\n\nsubdivisionScheme\nDefault: catmullClark",
         "kind": "On or off",
         "value": "Off",
         "when": []

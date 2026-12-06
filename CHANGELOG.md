@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.19] - 2026-12-06
+
 ### Changed
 - Rray 0.3.33 to 0.3.37, subsurface (skin) much closer to Arnold: less
   noise at the same samples; light goes in by a rough refraction; the
