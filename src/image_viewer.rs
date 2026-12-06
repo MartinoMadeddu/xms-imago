@@ -85,6 +85,9 @@ pub struct ImageViewerState {
     ipr_off: bool,
     /// The last render was live: its status is shown.
     last_live: bool,
+    /// The RenderSettings prim and camera chosen when it last rendered in
+    /// Imago: the scene sent after each change has that camera too.
+    live_camera: (String, String),
     /// When the live image last came into the view, and whether it is what it
     /// shows (its texture then kept up to date bucket by bucket).
     live_shown: Option<std::time::Instant>,
@@ -375,8 +378,9 @@ pub fn draw(
     let (live_layers, why) = crate::live::with(|live| {
         let Some(live) = live else { return (None, None) };
         let key = (revision, graph.frame().to_bits());
+        let (settings_path, camera) = &st.live_camera;
         let why = live.update(&graph.scene, key, graph.frame(), || {
-            let prims = scene(graph, subnets)?;
+            let prims = with_camera(scene(graph, subnets)?, settings_path, camera);
             let motion = crate::live::motion(graph, subnets, graph.frame(), &prims);
             Some((prims, motion))
         });
@@ -800,28 +804,75 @@ fn render_live(
 ) -> Result<(), String> {
     crate::usd_scene::ready_to_render()?;
     let prims = scene(graph, subnets).ok_or("The view flag shows no scene")?;
+    let prims = with_camera(prims, &settings.path, &st.camera);
+    // A scene with no camera: through the Viewer's, at the settings'
+    // resolution (else a camera of the renderer's own, framing the scene).
+    let through = crate::core::render::cameras(&prims)
+        .is_empty()
+        .then(crate::live::viewer_look)
+        .flatten()
+        .map(|(world, fov)| crate::live::view(&graph.scene, world, fov, resolution(&prims, &settings.path)));
     if crate::usd_scene::any_reading() {
         return Err("A stage is still being read: render when it is done".into());
     }
     let motion = crate::live::motion(graph, subnets, graph.frame(), &prims);
     let renderer = crate::live::renderer_for(settings.renderer)
         .ok_or_else(|| format!("{} does not render live in Imago", settings.renderer))?;
-    // The layer's camera: the Viewer stops rendering.
+    // The Image Viewer's render: the Viewer stops rendering.
     crate::live::set_in_viewer(false);
     crate::live::with(|l| {
-        crate::live::session_for(l, &renderer)?.render(
+        let s = crate::live::session_for(l, &renderer)?;
+        s.render(
             prims,
             motion,
             &graph.scene,
             (revision, graph.frame().to_bits()),
             graph.frame(),
             ipr,
-            None,
-        )
+            through,
+        )?;
+        // Its own, even through the Viewer's view.
+        s.for_image_viewer();
+        Ok::<(), String>(())
     })?;
+    st.live_camera = (settings.path.clone(), st.camera.clone());
     st.last_live = true;
     st.view.show_active();
     Ok(())
+}
+
+/// `prims` with `camera` (when one is chosen) as the camera of their
+/// RenderSettings prim at `settings`: the camera the Image Viewer chose, which
+/// a renderer in Imago takes from the layer.
+fn with_camera(mut prims: Vec<crate::types::Prim>, settings: &str, camera: &str) -> Vec<crate::types::Prim> {
+    if camera.is_empty() {
+        return prims;
+    }
+    if let Some(r) = prims
+        .iter_mut()
+        .find(|p| p.path == settings)
+        .and_then(|p| p.render.as_mut())
+    {
+        let r = Arc::make_mut(r);
+        r.rels.remove("camera");
+        r.target("camera", camera);
+    }
+    prims
+}
+
+/// The resolution of the RenderSettings prim at `settings`, else 1920 x 1080.
+fn resolution(prims: &[crate::types::Prim], settings: &str) -> [u32; 2] {
+    prims
+        .iter()
+        .find(|p| p.path == settings)
+        .and_then(|p| p.render.as_ref()?.attrs.get("resolution"))
+        .and_then(|a| {
+            let t = a.literal.trim_matches(|c| c == '(' || c == ')');
+            let (w, h) = t.split_once(',')?;
+            Some([w.trim().parse::<u32>().ok()?, h.trim().parse::<u32>().ok()?])
+        })
+        .filter(|[w, h]| *w > 0 && *h > 0)
+        .unwrap_or([1920, 1080])
 }
 
 /// The command line rendering one frame of a layer to an image: its template

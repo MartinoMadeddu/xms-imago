@@ -13,8 +13,6 @@ version's heading when you tag it.
   with a network made a MaterialX operator, all wired into one Material
   Binding after the Load USD, a row per primitive bound to its own, as in
   the stage. What read the Load USD reads the binding.
-
-### Added
 - Load FBX: the file's materials come in as Material prims under
   `/materials` (`/fbx_materials` when the file has a node there), each a
   UsdPreviewSurface of its colour, roughness, metalness, opacity, emission
@@ -30,6 +28,10 @@ version's heading when you tag it.
 - Load FBX: nodes of one name under one parent get names of their own
   (`Body`, `Body_2`) and their children follow them; children of a
   renamed node were put under the first.
+- Image Viewer, rendering in Imago: its chosen camera is the one rendered
+  (it was always the Render Settings'); a scene with no camera renders
+  through the Viewer's view, not one the renderer made up. The Viewer's
+  render then takes over cleanly: it was left on that camera.
 
 ## [0.5.18] - 2026-12-04
 

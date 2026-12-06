@@ -55,6 +55,19 @@ pub fn put_in_viewer(on: bool) {
     IN_VIEWER.store(on, Ordering::Relaxed);
 }
 
+/// Where the Viewer last used looks: its placement (looking down -Z) and
+/// vertical field of view (radians). The Image Viewer renders through it
+/// when the scene has no camera.
+static VIEWER_LOOK: std::sync::Mutex<Option<(Mat4, f32)>> = std::sync::Mutex::new(None);
+
+pub fn put_viewer_look(world: Mat4, vertical_fov: f32) {
+    *VIEWER_LOOK.lock().unwrap_or_else(|e| e.into_inner()) = Some((world, vertical_fov));
+}
+
+pub fn viewer_look() -> Option<(Mat4, f32)> {
+    *VIEWER_LOOK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// The renderer the Viewer renders with: "arnold" or "rray" (by default).
 static VIEWER_RENDERER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
@@ -189,7 +202,7 @@ pub fn session_for<'a>(
 /// and loaded anew, rendered from the start.
 pub fn restart_viewer() {
     with(|s| {
-        if let Some(s) = s.as_mut().filter(|s| s.through.is_some()) {
+        if let Some(s) = s.as_mut().filter(|s| s.in_viewer()) {
             s.stop();
         }
     });
@@ -199,7 +212,7 @@ pub fn restart_viewer() {
 pub fn set_in_viewer(on: bool) {
     if IN_VIEWER.swap(on, Ordering::Relaxed) && !on {
         with(|s| {
-            if let Some(s) = s.as_mut().filter(|s| s.through.is_some()) {
+            if let Some(s) = s.as_mut().filter(|s| s.in_viewer()) {
                 s.stop();
             }
         });
@@ -352,6 +365,9 @@ pub struct Session {
     ipr: bool,
     /// The view it renders through, the Viewer's; `None`, the layer's camera.
     through: Option<xms_render::View>,
+    /// It renders for the Viewer (else for the Image Viewer, which may also
+    /// render through the Viewer's view: a scene with no camera).
+    viewer: bool,
     /// Passes done of the render going, and how many it makes.
     pass: Option<(u32, u32)>,
     finished: bool,
@@ -451,6 +467,7 @@ impl Session {
             rendering: false,
             ipr: true,
             through: None,
+            viewer: false,
             pass: None,
             finished: false,
             since: Instant::now(),
@@ -468,6 +485,29 @@ impl Session {
     /// the layer's camera. Written and loaded; `ipr`, in passes, sent each
     /// change after.
     pub fn render(
+        &mut self,
+        prims: Vec<Prim>,
+        motion: Vec<(f64, Vec<Prim>)>,
+        scene: &SceneRange,
+        key: (u64, u64),
+        frame: f64,
+        ipr: bool,
+        through: Option<xms_render::View>,
+    ) -> Result<(), String> {
+        // Through a view: the Viewer's render, until the Image Viewer says
+        // it is its own (`for_image_viewer`).
+        self.viewer = through.is_some();
+        self.send(prims, motion, scene, key, frame, ipr, through)
+    }
+
+    /// Rendering for the Image Viewer, whatever it renders through.
+    pub fn for_image_viewer(&mut self) {
+        self.viewer = false;
+    }
+
+    /// The scene sent and rendered, whoever it renders for.
+    #[allow(clippy::too_many_arguments)]
+    fn send(
         &mut self,
         prims: Vec<Prim>,
         motion: Vec<(f64, Vec<Prim>)>,
@@ -532,14 +572,14 @@ impl Session {
 
     /// It renders through the Viewer's view.
     pub fn in_viewer(&self) -> bool {
-        self.through.is_some()
+        self.viewer
     }
 
     /// The Viewer's view (as `view` takes it), sent if it moved, when it
     /// renders through it.
     pub fn look(&mut self, world: Mat4, vertical_fov: f32, size: [u32; 2]) {
         let v = view(&self.scene, world, vertical_fov, size);
-        if self.rendering && self.through.is_some() && self.through != Some(v) {
+        if self.rendering && self.viewer && self.through != Some(v) {
             self.through = Some(v);
             // Not taken live: the scene as sent loaded again, light.
             let (now, samples, layer, at) = (self.sent.clone(), self.motion.clone(), self.layer.clone(), self.scene);
@@ -585,7 +625,7 @@ impl Session {
                     // Another frame; other axes, unit or rate; a change of
                     // structure (a material, a prim added); motion blur on or
                     // off: loaded, light.
-                    if let Err(e) = self.render(prims, motion, scene, key, frame, true, self.through) {
+                    if let Err(e) = self.send(prims, motion, scene, key, frame, true, self.through) {
                         failed = Some(e);
                     }
                 } else {

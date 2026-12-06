@@ -1070,3 +1070,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 04/12/2026: Release 0.5.18 (Rray 0.3.31; node reference made again). (Martino)
 - 05/12/2026: Write USD makes names and paths valid USD (FBX materials broke flattened writes); Load FBX brings materials as Material prims and gives same-named nodes their own paths. (Martino)
 - 05/12/2026: Load USD's MaterialX + Bind All: every material as a MaterialX operator, bound by one Material Binding. (Martino)
+- 06/12/2026: Image Viewer in Imago renders its chosen camera, else the Viewer's view; the Viewer's render takes over cleanly after it; FBX test counts the Material prims. (Martino)

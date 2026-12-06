@@ -434,6 +434,9 @@ impl Viewer {
         }
 
         let size = pane;
+        // For the Image Viewer, rendering a scene with no camera.
+        let (world, fov) = self.look_at(&looking, aspect);
+        crate::live::put_viewer_look(world, fov);
         let live = self.rendered(ui.ctx(), &input, &looking, aspect, pane);
         // A snapshot chosen in the bar, else the render.
         let still = self
@@ -903,18 +906,7 @@ impl Viewer {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
             return None;
         }
-        // Where the camera is, looking down -Z, without the scale a camera
-        // of the scene may have.
-        let (world, fov) = match looking {
-            Some((_, w, cam)) => {
-                let (eye, forward, up, _) = crate::core::camera::frame(*w);
-                (glam::Mat4::look_to_rh(eye, forward, up).inverse(), cam.fov(aspect))
-            }
-            None => (
-                glam::Mat4::look_at_rh(self.camera.eye, self.camera.target, glam::Vec3::Y).inverse(),
-                self.camera.fov,
-            ),
-        };
+        let (world, fov) = self.look_at(looking, aspect);
         let frame = input.graph.frame();
         let key = (input.revision, frame.to_bits());
         let scene = || crate::live::scene(input.graph, input.subnets);
@@ -959,6 +951,25 @@ impl Viewer {
     }
 
     /// The camera of the scene looked through, as the scene has it now.
+    /// Where the camera is, looking down -Z, without the scale a camera of
+    /// the scene may have, and its vertical field of view.
+    fn look_at(
+        &self,
+        looking: &Option<(String, glam::Mat4, crate::core::camera::Camera)>,
+        aspect: f32,
+    ) -> (glam::Mat4, f32) {
+        match looking {
+            Some((_, w, cam)) => {
+                let (eye, forward, up, _) = crate::core::camera::frame(*w);
+                (glam::Mat4::look_to_rh(eye, forward, up).inverse(), cam.fov(aspect))
+            }
+            None => (
+                glam::Mat4::look_at_rh(self.camera.eye, self.camera.target, glam::Vec3::Y).inverse(),
+                self.camera.fov,
+            ),
+        }
+    }
+
     fn looking(&self) -> Option<(String, glam::Mat4, crate::core::camera::Camera)> {
         let path = camera::looking_through()?;
         self.scene.cameras.iter().find(|c| c.0 == path).cloned()

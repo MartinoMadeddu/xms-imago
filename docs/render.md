@@ -368,7 +368,8 @@ Viewer renders the scene the view flag shows.
 - **RenderSettings** menu: the scene's RenderSettings prims, the one it names
   first (marked "the scene's").
 - **Camera** menu: the RenderSettings prim's own camera, or any camera of the
-  scene.
+  scene. Rendering in Imago (Arnold, Rray), a scene with no camera renders
+  through the Viewer's view, at the RenderSettings' resolution.
 - **Render** writes the scene as a layer in a folder of Imago's own under the
   system's temporary folder (deleted when Imago closes, and, after a crash, when
   it next starts) and runs its command line on the current frame of it there, in

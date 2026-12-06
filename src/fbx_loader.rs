@@ -1315,7 +1315,9 @@ Connections:  {
     fn reads_meshes_materials_cameras_and_lights() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/fbx/studio.fbx");
         let s = load_scene(path).unwrap();
-        assert_eq!(s.prims.len(), 2);
+        // Two meshes and their two materials, as Material prims.
+        assert_eq!(s.prims.len(), 4);
+        assert_eq!(s.prims.iter().filter(|p| p.shading.is_some()).count(), 2);
         let crate_ = s.prims.iter().find(|p| p.path == "/Crate").unwrap();
         let g = crate_.geo.as_ref().unwrap();
         g.validate().unwrap();
@@ -1323,7 +1325,7 @@ Connections:  {
         assert!(g
             .attr(crate::core::geo::Context::Corner, crate::core::geo::ST)
             .is_some());
-        assert_eq!(crate_.material.as_deref(), Some("Wood"));
+        assert_eq!(crate_.material.as_deref(), Some("/materials/Wood"));
         assert!((crate_.look.as_ref().unwrap().color[0] - 0.62).abs() < 1e-3);
         // Placed where the file has it, the points left as written.
         let crate::types::Placement::One(m) = crate_.place else {
