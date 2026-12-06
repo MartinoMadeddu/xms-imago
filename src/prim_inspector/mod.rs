@@ -755,6 +755,35 @@ pub fn scene_properties(
                 setter(path, name, SetContext::Object),
             );
         }
+        // Constant primvars set on the groups above it, inherited in USD
+        // (Rray's subdivPixels, Arnold's subdiv_iterations): the nearest
+        // group's, unless it has its own, with the group and its operator.
+        let mut from_above: std::collections::BTreeMap<&str, (String, &str)> = Default::default();
+        for (k, o) in &above {
+            for (name, v) in &o.primvars {
+                from_above.insert(name, (v.display(), k));
+            }
+        }
+        let has_own = |name: &str| {
+            own.primvars.contains_key(name)
+                || prim.is_some_and(|p| {
+                    p.geo.as_ref().is_some_and(|g| g.find(name).is_some())
+                        || p.mesh.primvars.iter().any(|v| v.name == name)
+                })
+        };
+        for (name, (value, group)) in from_above {
+            if has_own(name) {
+                continue;
+            }
+            row(
+                &format!("primvars:{name}"),
+                value,
+                (
+                    format!("inherited: {group}"),
+                    set_by(graph, view, group, name, SetContext::Object).map(|(id, _)| id),
+                ),
+            );
+        }
     }
     rows
 }
@@ -911,6 +940,19 @@ pub fn set_by(
                 .any(|r| r.context == context && r.name.trim() == name && r.is_usable())
                 && (!crate::core::locations::is_set(&n.locations)
                     || crate::core::locations::any_names(&n.locations, path))
+        }
+        // A Geometry Render Settings: its primvars on the prims it names,
+        // its other values on those and every prim below them.
+        NodeType::GeometryRenderSettings { values } => {
+            use crate::core::properties::SetContext;
+            crate::core::render::geometry_rows(values)
+                .iter()
+                .any(|r| r.context == context && r.name == name)
+                && (!crate::core::locations::is_set(&n.locations)
+                    || match context {
+                        SetContext::Object => crate::core::locations::any_names(&n.locations, path),
+                        _ => crate::core::locations::any_matches(&n.locations, path),
+                    })
         }
         // An Edit Primitive overriding it.
         NodeType::EditPrimitive { edits, .. } => {

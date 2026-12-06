@@ -28,6 +28,12 @@ version's heading when you tag it.
 - Load FBX: nodes of one name under one parent get names of their own
   (`Body`, `Body_2`) and their children follow them; children of a
   renamed node were put under the first.
+- Geometry Render Settings on a group: its Scheme (`subdivisionScheme`, and
+  any other value that isn't a primvar) did nothing, as USD doesn't inherit
+  it. It is now written on every prim below the group too.
+- Primitive Inspector, Properties: the primvars a prim inherits from the
+  groups above it are listed (`inherited: /group`, with the operator);
+  Geometry Render Settings is named as what set a value, not Set Attribute.
 - Image Viewer, rendering in Imago: its chosen camera is the one rendered
   (it was always the Render Settings'); a scene with no camera renders
   through the Viewer's view, not one the renderer made up. The Viewer's

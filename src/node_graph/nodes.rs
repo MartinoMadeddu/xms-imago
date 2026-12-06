@@ -240,7 +240,7 @@ pub fn evaluate_node_type(
         // No Prims Location: the picked prims, or every one, as Set Attribute.
         NodeType::GeometryRenderSettings { values } => inputs
             .first()
-            .map(|i| crate::core::set_attribute::set_attributes(i, &crate::core::render::geometry_rows(values), &[])),
+            .map(|i| crate::core::render::geometry_settings(i, values, &[])),
         // Runs when asked, from its panel: on cook, what comes in goes on.
         NodeType::RenderCommand { .. } => inputs.first().cloned(),
         // Its variables go down the wires, read from its parameters: on

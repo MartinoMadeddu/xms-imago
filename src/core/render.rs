@@ -2041,6 +2041,26 @@ mod tests {
 /// A Geometry Render Settings operator's values as Set Attribute rows: a
 /// `primvars:` name a constant primvar (Object), others the prim's own
 /// attribute (Property).
+/// A Geometry Render Settings operator on what comes in: its primvars on the
+/// prims `locations` name, inherited below in USD (a group's reach its
+/// meshes); its other values (`subdivisionScheme`), which USD does not
+/// inherit, on those prims and every prim below them, so a group's reach its
+/// meshes too.
+pub fn geometry_settings(input: &EvalResult, values: &BTreeMap<String, Value>, locations: &[String]) -> EvalResult {
+    let (primvars, own): (Vec<_>, Vec<_>) = geometry_rows(values)
+        .into_iter()
+        .partition(|r| r.context == crate::core::properties::SetContext::Object);
+    let below: Vec<String> = crate::core::locations::rows(locations)
+        .flat_map(|l| {
+            let path = crate::core::collections::reference(l).is_none() && l.starts_with('/');
+            let all = format!("{}/**", l.trim_end_matches('/'));
+            std::iter::once(l.to_string()).chain(path.then_some(all))
+        })
+        .collect();
+    let input = crate::core::set_attribute::set_attributes(input, &primvars, locations);
+    crate::core::set_attribute::set_attributes(&input, &own, &below)
+}
+
 pub fn geometry_rows(values: &BTreeMap<String, Value>) -> Vec<crate::core::set_attribute::SetRow> {
     use crate::core::properties::SetContext;
     values

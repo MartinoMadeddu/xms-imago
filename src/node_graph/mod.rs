@@ -2310,11 +2310,9 @@ impl NodeGraphState {
                 // Set Attribute names prims, groups and other prims without
                 // geometry among them: it reads the list itself.
                 NodeType::SetAttribute { rows } => Some(crate::core::set_attribute::set_attributes(first, rows, &locs)),
-                NodeType::GeometryRenderSettings { values } => Some(crate::core::set_attribute::set_attributes(
-                    first,
-                    &crate::core::render::geometry_rows(values),
-                    &locs,
-                )),
+                NodeType::GeometryRenderSettings { values } => {
+                    Some(crate::core::render::geometry_settings(first, values, &locs))
+                }
                 NodeType::EditPrimitive { kind, edits } => {
                     Some(crate::core::edit_primitive::edit(first, &locs, *kind, edits))
                 }

@@ -256,7 +256,10 @@ renderer whose definition lists some (Rray first, then Arnold), their groups
   one: as Set Attribute, which it runs.
 - **A `primvars:` setting is a constant primvar** (`primvars:rray:subdivLevel`,
   `primvars:arnold:subdiv_iterations`), inherited below; others are the
-  prim's own attribute (`subdivisionScheme`).
+  prim's own attribute (`subdivisionScheme`), which USD doesn't inherit: set
+  on a group, they are written on it and on every prim below it.
+- **What a mesh gets:** the Primitive Inspector's Properties list the
+  primvars it inherits, `inherited: /group` beside each, with the operator.
 - **From the definition's `geometry` list**, the shape of its `params`: a
   definition of yours adds or changes them (see Renderer definitions). Rray
   lists the scheme USD gives it, its Pixels (raster-space subdivision; Render

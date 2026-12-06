@@ -1071,3 +1071,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 05/12/2026: Write USD makes names and paths valid USD (FBX materials broke flattened writes); Load FBX brings materials as Material prims and gives same-named nodes their own paths. (Martino)
 - 05/12/2026: Load USD's MaterialX + Bind All: every material as a MaterialX operator, bound by one Material Binding. (Martino)
 - 06/12/2026: Image Viewer in Imago renders its chosen camera, else the Viewer's view; the Viewer's render takes over cleanly after it; FBX test counts the Material prims. (Martino)
+- 06/12/2026: Geometry Render Settings writes Scheme on every prim below a group; Properties list inherited primvars and where from. (Martino)
