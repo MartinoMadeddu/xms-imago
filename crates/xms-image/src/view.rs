@@ -47,6 +47,10 @@ pub struct ImageView {
     /// The snapshot shown, by id; `None` (or one no longer kept): the active
     /// image.
     pub showing: Option<usize>,
+    /// Asked for from its right-click menu: save what is shown, raw (`true`:
+    /// every channel as it is) or as shown (`false`: the view baked in). The
+    /// program asks where, then calls [`ImageView::save`].
+    pub save_asked: Option<bool>,
 }
 
 impl Default for ImageView {
@@ -66,6 +70,7 @@ impl Default for ImageView {
             made: None,
             snaps: Snaps::shared(),
             showing: None,
+            save_asked: None,
         }
     }
 }
@@ -124,6 +129,28 @@ impl ImageView {
         let layers = image.layers();
         let layer = layers.iter().find(|l| l.name == self.layer).or(layers.first())?.clone();
         Some((image, layer))
+    }
+
+    /// The image shown (a snapshot, else the active one) written to `path`:
+    /// `raw`, every layer and channel as it is (OpenEXR keeps them all, as
+    /// floats; an 8-bit format the beauty, clamped); else as it is shown, the
+    /// layer through the exposure, view and display transform, 8-bit values
+    /// as on screen.
+    pub fn save(&self, path: &std::path::Path, raw: bool) -> Result<(), String> {
+        let (image, layer) = self.current().ok_or("No image is shown")?;
+        if raw {
+            return crate::write(&image, path);
+        }
+        let px = image.display_through(&layer, self.show, &self.look, self.display.as_ref());
+        let channel = |name: &str, k: usize| crate::image::Channel {
+            name: name.into(),
+            values: px.chunks_exact(4).map(|p| p[k] as f32 / 255.0).collect(),
+        };
+        let shown = Image {
+            channels: vec![channel("R", 0), channel("G", 1), channel("B", 2), channel("A", 3)],
+            ..(*image).clone()
+        };
+        crate::write(&shown, path)
     }
 
     /// The layer, what of it, exposure, gamma, sRGB and Fit, in a row.
@@ -230,6 +257,29 @@ impl ImageView {
     /// makes a texture of its own on the CPU.
     pub fn canvas(&mut self, ui: &mut egui::Ui, gpu: Option<&GpuDraw>) {
         let (rect, resp) = ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
+        // Right-click: save what is shown
+        if self.current().is_some() {
+            resp.context_menu(|ui| {
+                if ui
+                    .button("Save Raw Image…")
+                    .on_hover_text("Every layer and channel as rendered, linear (OpenEXR)")
+                    .clicked()
+                {
+                    self.save_asked = Some(true);
+                    ui.close();
+                }
+                if ui
+                    .button("Save Image…")
+                    .on_hover_text(
+                        "As it is shown: the layer through the exposure, view and display transform (PNG, JPEG, TIFF)",
+                    )
+                    .clicked()
+                {
+                    self.save_asked = Some(false);
+                    ui.close();
+                }
+            });
+        }
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, egui::Color32::from_gray(38));
         let Some((image, layer)) = self.current() else {

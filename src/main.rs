@@ -307,6 +307,10 @@ pub(crate) fn draw_ui(
                     },
                 };
             }
+            // The Image Viewer's image, saved.
+            BrowseTarget::SaveImage(raw) => {
+                graph_file.message = image_viewer::save_chosen(image_viewer, &path, raw);
+            }
             // Export Movie: made from the next frame, in the Viewer.
             BrowseTarget::ExportMovie => {
                 viewer::movie::request(viewer::movie::with_extension(&path), viewer::movie::Settings::load());
@@ -1900,7 +1904,14 @@ impl Panes<'_> {
             }
 
             Pane::ImageViewer => {
-                image_viewer::draw(ui, self.image_viewer, self.graph, &*self.subnets, self.revision);
+                image_viewer::draw(
+                    ui,
+                    self.image_viewer,
+                    self.graph,
+                    &*self.subnets,
+                    self.revision,
+                    self.browser,
+                );
             }
 
             // A pane no longer: its tabs are taken away as a layout loads.

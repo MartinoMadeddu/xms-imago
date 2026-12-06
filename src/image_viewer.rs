@@ -286,6 +286,7 @@ pub fn draw(
     graph: &NodeGraphState,
     subnets: &crate::ice::IceGraphStore,
     revision: u64,
+    browser: &mut crate::file_browser::FileBrowser,
 ) {
     // The scene's RenderSettings prims and cameras, when the graph changed.
     if st.lists.as_ref().is_none_or(|(r, ..)| *r != revision) {
@@ -648,6 +649,16 @@ pub fn draw(
     ui.allocate_ui(egui::vec2(w, h), |ui| {
         st.view.canvas(ui, gpu.then_some(&draw as &xms_image::GpuDraw))
     });
+    // Its right-click menu's Save: where to, then `save_chosen`.
+    if let Some(raw) = st.view.save_asked.take() {
+        use crate::file_browser::{BrowseMode, BrowseTarget};
+        let (title, exts, name): (&str, &[&str], &str) = if raw {
+            ("Save raw image", &["exr"], "render.exr")
+        } else {
+            ("Save image as shown", &["png", "jpg", "tif"], "render.png")
+        };
+        browser.open(BrowseTarget::SaveImage(raw), BrowseMode::Save, title, exts, name);
+    }
     ui.horizontal(|ui| st.view.snapshots(ui));
     if st.show_log {
         // A render in Imago: Arnold's own warnings and errors.
@@ -790,6 +801,21 @@ fn start(
         title: format!("frame {frame}   {}   {camera}", settings.path),
         finished: false,
     });
+}
+
+/// The image shown written where the file browser said: `raw`, as rendered
+/// (an `.exr` added when it has no extension); else as shown (`.png`). What
+/// happened, for the status line.
+pub fn save_chosen(st: &ImageViewerState, path: &Path, raw: bool) -> String {
+    let path = if path.extension().is_none() {
+        path.with_extension(if raw { "exr" } else { "png" })
+    } else {
+        path.to_path_buf()
+    };
+    match st.view.save(&path, raw) {
+        Ok(()) => format!("Saved {}{}", path.display(), if raw { "" } else { " (as shown)" }),
+        Err(e) => format!("The image was not saved: {e}"),
+    }
 }
 
 /// Renders live: the renderer started, once, then the scene written and

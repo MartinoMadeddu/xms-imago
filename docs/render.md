@@ -370,6 +370,11 @@ Viewer renders the scene the view flag shows.
 
 - **RenderSettings** menu: the scene's RenderSettings prims, the one it names
   first (marked "the scene's").
+- **Right-click the image** to save what is shown (a snapshot, else the
+  render): **Save Raw Image…** writes every layer and channel as rendered,
+  linear, as OpenEXR; **Save Image…** writes it as you see it, the layer
+  through the exposure, view and display transform baked in, as PNG, JPEG
+  or TIFF (8-bit).
 - **Camera** menu: the RenderSettings prim's own camera, or any camera of the
   scene. Rendering in Imago (Arnold, Rray), a scene with no camera renders
   through the Viewer's view, at the RenderSettings' resolution.

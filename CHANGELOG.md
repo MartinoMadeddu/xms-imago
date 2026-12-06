@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Image Viewer: right-click the image to save it. Save Raw Image writes
+  every layer and channel as rendered (OpenEXR); Save Image writes it as
+  shown, exposure, view and display transform baked in (PNG, JPEG, TIFF).
+  A snapshot shown is the one saved.
 - Load USD: **→ MaterialX + Bind All** beside Materials: every material
   with a network made a MaterialX operator, all wired into one Material
   Binding after the Load USD, a row per primitive bound to its own, as in

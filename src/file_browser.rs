@@ -62,6 +62,8 @@ pub enum BrowseTarget {
     SaveIceDefinition(crate::types::IceGraphId, NodeId),
     /// Export Movie: the Viewer's animation as an MP4.
     ExportMovie,
+    /// The Image Viewer's image, raw (`true`) or as shown.
+    SaveImage(bool),
 }
 
 struct Request {
