@@ -1074,3 +1074,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 06/12/2026: Geometry Render Settings writes Scheme on every prim below a group; Properties list inherited primvars and where from. (Martino)
 - 06/12/2026: Image Viewer: right-click Save Raw Image (EXR) and Save Image (as shown). (Martino)
 - 06/12/2026: Rray 0.3.36: subsurface closer to Arnold, authored colours taken as the working space. (Martino)
+- 06/12/2026: Rray 0.3.37 (its lock fixed). (Martino)

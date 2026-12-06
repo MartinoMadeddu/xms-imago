@@ -9,7 +9,7 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Changed
-- Rray 0.3.33 to 0.3.36, subsurface (skin) much closer to Arnold: less
+- Rray 0.3.33 to 0.3.37, subsurface (skin) much closer to Arnold: less
   noise at the same samples; light goes in by a rough refraction; the
   subsurface radius per channel goes as far as authored (it was converted
   as a colour, red's shortened by a quarter). Colours typed in materials,
