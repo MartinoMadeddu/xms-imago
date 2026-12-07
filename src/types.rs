@@ -1236,6 +1236,12 @@ impl NodeType {
     /// Nodes that create animation data with no input.
     /// Whether it gives an image (Load Image, the image operators): what the
     /// Image Viewer shows when it is viewed.
+    /// An image operator with a Mask input (on its right side): its change
+    /// only where the mask's alpha is.
+    pub fn takes_mask(&self) -> bool {
+        matches!(self, NodeType::ColourCorrect { .. } | NodeType::Blur { .. })
+    }
+
     pub fn gives_image(&self) -> bool {
         matches!(
             self,

@@ -250,6 +250,13 @@ inputs and outputs take, not only its first.
 Each is in the [Node reference](reference/nodes.json), with its inputs,
 outputs and parameters.
 
+Image operators have round ends, as Illusion's and Shake's, so the 2D reads
+apart from the 3D. Colour Correct and Blur take a **Mask** on their right
+side (a violet arrow): their change only where the mask's alpha is (its red
+when it has none), the image as it came elsewhere, matched by place in the
+frame. Load Image is larger: the frame it reads, through the Image Viewer's
+view, then the file, its size and colour space.
+
 ### Data type colours
 
 A port and its wires are coloured by the data they carry, the same in every

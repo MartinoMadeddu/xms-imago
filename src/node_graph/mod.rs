@@ -6,6 +6,7 @@ pub mod local;
 pub mod nodes;
 pub mod session;
 pub mod spare;
+pub mod thumbs;
 pub mod ui;
 
 use crate::types::{BodyView, ConnectionId, EvalResult, IceGraphId, MeshData, NodeId, NodeType};
@@ -718,12 +719,12 @@ impl NodeGraphState {
                 vec![o("Image")],
             ),
             NodeType::Shuffle { .. } => (vec![i("Image"), i("Second")], vec![o("Image")]),
-            NodeType::ColourCorrect { .. }
-            | NodeType::DeleteChannels { .. }
+            // The image, and a mask on the right side.
+            NodeType::ColourCorrect { .. } | NodeType::Blur { .. } => (vec![i("Image"), i("Mask")], vec![o("Image")]),
+            NodeType::DeleteChannels { .. }
             | NodeType::Crop { .. }
             | NodeType::Reformat { .. }
             | NodeType::Transform2D { .. }
-            | NodeType::Blur { .. }
             | NodeType::Premultiply { .. }
             | NodeType::WriteImage { .. } => (vec![i("Image")], vec![o("Image")]),
             NodeType::LoadFbx { .. } => (vec![], vec![o("Clip"), o("Geometry"), o("Rest")]),
@@ -2168,9 +2169,20 @@ impl NodeGraphState {
         // An ICE operator's inputs keep their numbers (its references are
         // read by number): one with nothing wired is no primitives.
         let ice = matches!(node_type, NodeType::Ice { .. });
+        // An image operator's Mask: kept aside, applied to what it makes.
+        let mask_at = node_type
+            .takes_mask()
+            .then(|| node.inputs.iter().position(|s| s.name == "Mask"))
+            .flatten();
+        let mask = mask_at
+            .and_then(|k| node.inputs[k].connected_output)
+            .and_then(|(src, out)| self.eval_node_out(src, out, cache, eval_subnet));
         let inputs: Vec<EvalResult> = node
             .inputs
             .iter()
+            .enumerate()
+            .filter(|(k, _)| Some(*k) != mask_at)
+            .map(|(_, s)| s)
             .filter_map(|s| {
                 let r = s
                     .connected_output
@@ -2344,6 +2356,24 @@ impl NodeGraphState {
                 )),
             )),
             (_, r) => r,
+        };
+        // Masked: the change only where the mask is.
+        let result = match (&mask, result, inputs.first()) {
+            (
+                Some(EvalResult::Image(m, mspace)),
+                Some(EvalResult::Image(after, space)),
+                Some(EvalResult::Image(b, bspace)),
+            ) if !node.bypassed => {
+                use crate::core::image_ops as ops;
+                match (ops::working(b, bspace), ops::working(m, mspace)) {
+                    (Ok(b), Ok(m)) => Some(EvalResult::Image(
+                        std::sync::Arc::new(ops::masked(&b, &after, &m)),
+                        space,
+                    )),
+                    _ => Some(EvalResult::Image(after, space)),
+                }
+            }
+            (_, r, _) => r,
         };
         // A point instancer's copies follow its points, whatever moved them.
         let result = result.map(crate::core::instancing::sync);

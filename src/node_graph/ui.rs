@@ -10,6 +10,15 @@ const PULL_OUT: f32 = 24.0;
 const SOCKET_RADIUS: f32 = 4.5;
 const SOCKET_HIT: f32 = 22.0;
 const NODE_ROUNDING: f32 = 5.0;
+/// A Load Image's size: room for its preview (`thumbs`) under its name, and
+/// the file under it.
+pub const LOADER: (f32, f32) = (210.0, 174.0);
+
+/// A Load Image: drawn larger, its frame shown.
+pub fn loader(node: &GraphNode) -> bool {
+    matches!(node.node_type, NodeType::LoadImage { .. })
+}
+
 /// A Pass Through's width: narrow, so it reads as a point in the layout, not an
 /// operator.
 pub const PASS_WIDTH: f32 = 120.0;
@@ -18,6 +27,8 @@ pub const PASS_WIDTH: f32 = 120.0;
 pub fn node_width(node: &GraphNode) -> f32 {
     if matches!(node.node_type, NodeType::PassThrough) {
         PASS_WIDTH
+    } else if loader(node) {
+        LOADER.0
     } else {
         NODE_WIDTH
     }
@@ -27,6 +38,8 @@ pub fn node_width(node: &GraphNode) -> f32 {
 fn node_rounding(node: &GraphNode) -> f32 {
     if matches!(node.node_type, NodeType::PassThrough) {
         0.0
+    } else if image_node(node) {
+        (node_height(node) * 0.5).min(25.0)
     } else {
         NODE_ROUNDING
     }
@@ -158,6 +171,29 @@ pub fn side_input(node: &GraphNode, in_idx: usize) -> bool {
     in_idx > 0 && matches!(node.node_type, NodeType::MaterialBinding { .. })
 }
 
+/// An image operator's Mask: on the node's right side, half way down.
+pub fn mask_input(node: &GraphNode, in_idx: usize) -> bool {
+    node.node_type.takes_mask() && node.inputs.get(in_idx).is_some_and(|s| s.name == "Mask")
+}
+
+/// Which way a wire comes into input `in_idx`: 0 from above, -1 from the
+/// left, 1 from the right.
+pub fn input_dir(node: &GraphNode, in_idx: usize) -> f32 {
+    if mask_input(node, in_idx) {
+        1.0
+    } else if side_input(node, in_idx) {
+        -1.0
+    } else {
+        0.0
+    }
+}
+
+/// Image operators are drawn with round ends (as Illusion's and Shake's), so
+/// they read apart from the scene's.
+pub fn image_node(node: &GraphNode) -> bool {
+    node.node_type.gives_image()
+}
+
 /// Outputs on the node's right side rather than below it: a material's.
 pub fn side_output(node: &GraphNode) -> bool {
     matches!(node.node_type, NodeType::Material { .. } | NodeType::MaterialX { .. })
@@ -195,6 +231,9 @@ fn material_socket(node: &GraphNode, input: Option<usize>) -> bool {
 
 /// A node's height: taller when its side inputs need the room.
 pub fn node_height(node: &GraphNode) -> f32 {
+    if loader(node) {
+        return LOADER.1;
+    }
     let side = (0..node.inputs.len()).filter(|&k| side_input(node, k)).count();
     if side == 0 {
         return NODE_HEIGHT;
@@ -203,12 +242,19 @@ pub fn node_height(node: &GraphNode) -> f32 {
 }
 
 pub fn input_socket_pos(node: &GraphNode, in_idx: usize) -> egui::Pos2 {
+    if mask_input(node, in_idx) {
+        return egui::pos2(
+            node.position.x + node_width(node),
+            node.position.y + node_height(node) * 0.5,
+        );
+    }
     if side_input(node, in_idx) {
         let k = (0..in_idx).filter(|&k| side_input(node, k)).count();
         return egui::pos2(node.position.x, node.position.y + SIDE_TOP + SIDE_STEP * k as f32);
     }
-    let top = (0..node.inputs.len()).filter(|&k| !side_input(node, k)).count();
-    let at = (0..in_idx).filter(|&k| !side_input(node, k)).count();
+    let on_top = |k: usize| !side_input(node, k) && !mask_input(node, k);
+    let top = (0..node.inputs.len()).filter(|&k| on_top(k)).count();
+    let at = (0..in_idx).filter(|&k| on_top(k)).count();
     let t = (at + 1) as f32 / (top + 1) as f32;
     egui::pos2(node.position.x + node_width(node) * t, node.position.y)
 }
@@ -482,7 +528,7 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
         ) {
             let fp = to_screen(output_socket_pos(fn_, conn.from_output));
             let tp = to_screen(input_socket_pos(tn, conn.to_input));
-            let side = (side_output(fn_), side_input(tn, conn.to_input));
+            let side = (side_output(fn_), input_dir(tn, conn.to_input));
             let is_sel = graph.selected_connection == Some(conn.id)
                 || graph
                     .unplug
@@ -543,7 +589,7 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
             let fp = to_screen(output_socket_pos(fn_, fo));
             let ptr = ui.input(|i| i.pointer.hover_pos());
             if let Some(ptr) = ptr {
-                draw_wire_to(&painter, fp, ptr, (side_output(fn_), false), false, false);
+                draw_wire_to(&painter, fp, ptr, (side_output(fn_), 0.0), false, false);
             }
         }
     }
@@ -555,7 +601,7 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
                     &painter,
                     ptr,
                     to_screen(input_socket_pos(tn, *input)),
-                    (false, side_input(tn, *input)),
+                    (false, input_dir(tn, *input)),
                     false,
                     true,
                 );
@@ -892,6 +938,11 @@ fn draw_node(
         ink_dim,
     );
 
+    // A Load Image: the frame it reads, and the file under it.
+    if let NodeType::LoadImage { path, colour } = &node.node_type {
+        draw_loader(ui, painter, graph, rect, zoom, path, colour, ink, ink_dim);
+    }
+
     let dr = ui.allocate_rect(title_rect, egui::Sense::click_and_drag());
 
     // The view flag button, at the top right of the title bar.
@@ -1175,10 +1226,12 @@ fn draw_node(
     }
 
     // Input sockets
-    let lone = node.inputs.len() == 1;
+    // A Mask aside: one image input still takes a wire anywhere across.
+    let lone = (0..node.inputs.len()).filter(|&k| !mask_input(node, k)).count() == 1;
     for (i, inp) in node.inputs.iter().enumerate() {
         let sp = to_screen(input_socket_pos(node, i));
-        let side = side_input(node, i);
+        let mask = mask_input(node, i);
+        let side = side_input(node, i) || mask;
         let hit = egui::Rect::from_center_size(sp, egui::vec2(SOCKET_HIT, SOCKET_HIT));
         let sr = ui.allocate_rect(hit, egui::Sense::click_and_drag());
         // A wire carried to a node of one input goes in anywhere across it,
@@ -1198,30 +1251,59 @@ fn draw_node(
         let lit = sr.hovered() || (over && graph.connecting_from.is_some());
 
         let r = SOCKET_RADIUS * zoom * if lit { 1.3 } else { 1.0 };
-        painter.circle_filled(sp, r + 1.0, egui::Color32::from_rgb(30, 30, 30));
         let purple = material_socket(node, Some(i));
-        painter.circle_filled(
-            sp,
-            r,
-            if lit {
-                if purple {
-                    xsi::SOCK_MAT_HOV()
-                } else {
-                    xsi::SOCK_IN_HOV()
-                }
+        if mask {
+            // A mask: a violet arrow pointing into the node's right side
+            let ink = if lit {
+                egui::Color32::from_rgb(190, 180, 245)
             } else if inp.connected_output.is_some() {
-                if purple {
-                    xsi::SOCK_MAT_CONN()
-                } else {
-                    xsi::SOCK_IN_CONN()
-                }
-            } else if purple {
-                xsi::SOCK_MAT()
+                egui::Color32::from_rgb(150, 140, 230)
             } else {
-                xsi::SOCK_IN()
-            },
-        );
-        if side {
+                egui::Color32::from_rgb(127, 119, 221)
+            };
+            let s = r * 1.5;
+            painter.add(egui::Shape::convex_polygon(
+                vec![
+                    egui::pos2(sp.x + s, sp.y - s),
+                    egui::pos2(sp.x + s, sp.y + s),
+                    egui::pos2(sp.x - s * 0.4, sp.y),
+                ],
+                ink,
+                egui::Stroke::new(1.0, egui::Color32::from_rgb(30, 30, 30)),
+            ));
+            painter.text(
+                egui::pos2(sp.x + s + 3.0, sp.y),
+                egui::Align2::LEFT_CENTER,
+                &inp.name,
+                egui::FontId::proportional(9.0 * zoom),
+                xsi::TEXT_DIM(),
+            );
+        } else {
+            painter.circle_filled(sp, r + 1.0, egui::Color32::from_rgb(30, 30, 30));
+            painter.circle_filled(
+                sp,
+                r,
+                if lit {
+                    if purple {
+                        xsi::SOCK_MAT_HOV()
+                    } else {
+                        xsi::SOCK_IN_HOV()
+                    }
+                } else if inp.connected_output.is_some() {
+                    if purple {
+                        xsi::SOCK_MAT_CONN()
+                    } else {
+                        xsi::SOCK_IN_CONN()
+                    }
+                } else if purple {
+                    xsi::SOCK_MAT()
+                } else {
+                    xsi::SOCK_IN()
+                },
+            );
+        }
+        if mask {
+        } else if side {
             painter.text(
                 egui::pos2(sp.x - SOCKET_RADIUS * zoom - 4.0, sp.y),
                 egui::Align2::RIGHT_CENTER,
@@ -1971,14 +2053,83 @@ fn make_compound_item(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> bool {
 // BEZIER HELPERS
 
 #[allow(dead_code)]
+/// A Load Image's preview under its name, and its file, size and colour
+/// space under that.
+#[allow(clippy::too_many_arguments)]
+fn draw_loader(
+    ui: &egui::Ui,
+    painter: &egui::Painter,
+    graph: &NodeGraphState,
+    rect: egui::Rect,
+    zoom: f32,
+    path: &str,
+    colour: &str,
+    ink: egui::Color32,
+    ink_dim: egui::Color32,
+) {
+    let (pw, ph) = (super::thumbs::SIDE.0 as f32, super::thumbs::SIDE.1 as f32);
+    let well = egui::Rect::from_min_size(
+        rect.min + egui::vec2((LOADER.0 - pw) * 0.5, 34.0) * zoom,
+        egui::vec2(pw, ph) * zoom,
+    );
+    painter.rect_filled(well, 2.0 * zoom, egui::Color32::from_rgb(40, 40, 40));
+    let file = crate::core::image_file::path_at(path, graph.frame().round() as i64);
+    let space = crate::core::image_file::colour_space(colour, &file);
+    let shown = (!path.trim().is_empty())
+        .then(|| super::thumbs::get(ui.ctx(), &file, &space))
+        .flatten();
+    let mut size = None;
+    if let Some((tex, s)) = &shown {
+        let [tw, th] = tex.size().map(|v| v as f32);
+        let k = (pw / tw).min(ph / th);
+        let fit = egui::Rect::from_center_size(well.center(), egui::vec2(tw * k, th * k) * zoom);
+        painter.image(
+            tex.id(),
+            fit,
+            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            egui::Color32::WHITE,
+        );
+        size = Some(*s);
+    }
+    let name = std::path::Path::new(path)
+        .file_name()
+        .map(|f| f.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "No file".into());
+    let clip = painter.with_clip_rect(painter.clip_rect().intersect(rect.shrink(8.0 * zoom)));
+    clip.text(
+        egui::pos2(well.min.x, well.max.y + 9.0 * zoom),
+        egui::Align2::LEFT_CENTER,
+        name,
+        egui::FontId::proportional(9.5 * zoom),
+        ink,
+    );
+    let space_name = if space.is_empty() {
+        crate::colour::Colour::get().rendering()
+    } else {
+        space
+    };
+    let info = match size {
+        Some((w, h)) => format!("{w} × {h} · {space_name}"),
+        None => space_name,
+    };
+    clip.text(
+        egui::pos2(well.min.x, well.max.y + 21.0 * zoom),
+        egui::Align2::LEFT_CENTER,
+        info,
+        egui::FontId::proportional(9.0 * zoom),
+        ink_dim,
+    );
+}
+
 pub fn draw_wire(painter: &egui::Painter, from: egui::Pos2, to: egui::Pos2, hovered: bool, selected: bool) {
-    draw_wire_to(painter, from, to, (false, false), hovered, selected);
+    draw_wire_to(painter, from, to, (false, 0.0), hovered, selected);
 }
 
 /// The curve's handles: down out of an output below the node or right out of
-/// one on its right side, and down into an input on top or right into one on
-/// the left side. `side`: (the output is on the side, the input is).
-fn handles(from: egui::Pos2, to: egui::Pos2, side: (bool, bool)) -> (egui::Pos2, egui::Pos2) {
+/// one on its right side, and down into an input on top, right into one on
+/// the left side, left into one on the right (a mask). `side`: (the output is
+/// on the side, the way into the input: `input_dir`).
+fn handles(from: egui::Pos2, to: egui::Pos2, side: (bool, f32)) -> (egui::Pos2, egui::Pos2) {
     let off = (to.y - from.y).abs().max(60.0) * 0.5;
     let across = (to.x - from.x).abs().max(60.0) * 0.5;
     let c1 = if side.0 {
@@ -1986,8 +2137,8 @@ fn handles(from: egui::Pos2, to: egui::Pos2, side: (bool, bool)) -> (egui::Pos2,
     } else {
         egui::pos2(from.x, from.y + off)
     };
-    let c2 = if side.1 {
-        egui::pos2(to.x - across, to.y)
+    let c2 = if side.1 != 0.0 {
+        egui::pos2(to.x + side.1 * across, to.y)
     } else {
         egui::pos2(to.x, to.y - off)
     };
@@ -1999,7 +2150,7 @@ pub fn draw_wire_to(
     painter: &egui::Painter,
     from: egui::Pos2,
     to: egui::Pos2,
-    side: (bool, bool),
+    side: (bool, f32),
     hovered: bool,
     selected: bool,
 ) {
@@ -2016,12 +2167,12 @@ pub fn draw_wire_to(
 }
 
 /// Whether the wire from `from` to `to` passes through `r`.
-fn crosses_rect(r: egui::Rect, from: egui::Pos2, to: egui::Pos2, side: (bool, bool)) -> bool {
+fn crosses_rect(r: egui::Rect, from: egui::Pos2, to: egui::Pos2, side: (bool, f32)) -> bool {
     let (c1, c2) = handles(from, to, side);
     (0..=40).any(|i| r.contains(bezier(from, c1, c2, to, i as f32 / 40.0)))
 }
 
-fn is_near_bezier(p: egui::Pos2, from: egui::Pos2, to: egui::Pos2, side: (bool, bool), thresh: f32) -> bool {
+fn is_near_bezier(p: egui::Pos2, from: egui::Pos2, to: egui::Pos2, side: (bool, f32), thresh: f32) -> bool {
     let (c1, c2) = handles(from, to, side);
     (0..=20).any(|i| {
         let q = bezier(from, c1, c2, to, i as f32 / 20.0);

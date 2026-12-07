@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Image operators: round ends, as Illusion's and Shake's, the 2D apart from
+  the 3D. Colour Correct and Blur take a Mask on their right side: their
+  change only where its alpha is. Load Image is larger, its frame shown
+  (through the Image Viewer's view), its file, size and colour space under
+  it.
+
 ### Changed
 - Viewer: draws in the working space (ACEScg), as renders and the Image
   Viewer: one working space in Imago. Typed colours are taken as ACEScg (as

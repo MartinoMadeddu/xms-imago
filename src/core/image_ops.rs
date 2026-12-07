@@ -766,6 +766,40 @@ pub fn last(node: crate::types::NodeId) -> Option<Result<String, String>> {
         .map(|(_, r)| r.clone())
 }
 
+/// `after` (what an operator made of `before`) only where `mask` is: each
+/// pixel mixed from `before` to `after` by the mask's alpha (its red, or first
+/// channel, when it has none), matched by place in the frame; 0 outside it.
+/// A channel `before` lacks is taken as 0 there.
+pub fn masked(before: &Image, after: &Image, mask: &Image) -> Image {
+    let m = match beauty(mask) {
+        [_, _, _, Some(a)] => Some(a),
+        [Some(r), ..] => Some(r),
+        _ => (!mask.channels.is_empty()).then_some(0),
+    };
+    let Some(m) = m else { return after.clone() };
+    let sample = |img: &Image, c: usize, fx: i32, fy: i32| -> f32 {
+        let (x, y) = (fx - img.origin.0, fy - img.origin.1);
+        if x < 0 || y < 0 || x as usize >= img.width || y as usize >= img.height {
+            return 0.0;
+        }
+        img.channels[c].values[y as usize * img.width + x as usize]
+    };
+    let mut out = after.clone();
+    for ch in out.channels.iter_mut() {
+        let from = before.channels.iter().position(|c| c.name == ch.name);
+        for y in 0..after.height {
+            for x in 0..after.width {
+                let (fx, fy) = (after.origin.0 + x as i32, after.origin.1 + y as i32);
+                let k = sample(mask, m, fx, fy).clamp(0.0, 1.0);
+                let b = from.map_or(0.0, |c| sample(before, c, fx, fy));
+                let v = &mut ch.values[y * after.width + x];
+                *v = b + (*v - b) * k;
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -890,5 +924,19 @@ mod tests {
         assert_eq!(pixel(&p, "R", 0, 0), 0.25);
         assert_eq!(pixel(&premultiply(&p, true), "R", 0, 0), 0.5);
         assert!(glob("diffuse* spec?", "specZ") && !glob("diffuse*", "spec"));
+    }
+
+    /// A mask keeps the operator's change where it is white, the image as it
+    /// came where it is black, half way at grey.
+    #[test]
+    fn a_mask_limits_the_change() {
+        let before = constant([0.2, 0.2, 0.2, 1.0], 2, 1);
+        let after = constant([1.0, 1.0, 1.0, 1.0], 2, 1);
+        let mut mask = constant([0.0, 0.0, 0.0, 1.0], 2, 1);
+        let [_, _, _, Some(a)] = beauty(&mask) else { panic!() };
+        mask.channels[a].values = vec![1.0, 0.5];
+        let out = masked(&before, &after, &mask);
+        let [Some(r), ..] = beauty(&out) else { panic!() };
+        assert_eq!(out.channels[r].values, vec![1.0, 0.6]);
     }
 }

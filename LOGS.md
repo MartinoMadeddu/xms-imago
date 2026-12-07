@@ -1089,3 +1089,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 07/12/2026: An image's unsaid colour space is the rendering space (ACEScg), on screen and in conversions. (Martino)
 - 07/12/2026: Viewer in the working space (ACEScg): one working space across Imago. (Martino)
 - 07/12/2026: Image operators' multi-value parameters on one line. (Martino)
+- 07/12/2026: Image operators drawn with round ends; Mask input on Colour Correct and Blur; Load Image with its preview. (Martino)
