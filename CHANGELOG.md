@@ -8,6 +8,14 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.20] - 2026-12-06
+
+### Fixed
+- Rray 0.3.38: a dome HDRI's sun lit about a quarter too dimly (its values
+  were capped at 65504 as the map was read; a float EXR's sun goes far
+  past). Rray's key light from an HDRI now matches Arnold's; a small sun is
+  also 5 times less noisy at the same samples.
+
 ## [0.5.19] - 2026-12-06
 
 ### Changed
