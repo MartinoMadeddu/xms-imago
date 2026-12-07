@@ -385,6 +385,29 @@ a box. A light an operator made is
 moved in that operator (its Translate and Rotate), a file's in the
 Interactive Edit Session.
 
+### Camera tool
+
+With one camera selected, a column of square buttons at the Viewer's left:
+
+- **Lock View** (the lock): the Viewer looks through the camera, and
+  navigating moves it (orbit, pan, dolly), as the Light tool's Look Through.
+  Off: the camera stays put; the Viewer still looks through it, and
+  navigating leaves it.
+- **Focus Point** (the crosshair): a click on a surface sets the camera's
+  focus distance to that point's depth along its view, to 3 decimals, in
+  scene units. A drag slides the point over the surfaces, live. Nothing is
+  picked; a press on nothing selects as usual.
+- **DoF View** (the stack): three see-through planes in front of the camera,
+  the size of its view there: in focus (green), and the near and far ends of
+  what is sharp (orange). By the thin lens, from Focal Length, F-Stop and
+  Focus Distance; the circle of confusion is the film back's diagonal /
+  1500 (0.029 mm full frame). F-Stop 0: no depth of field, the focus plane
+  alone; past the hyperfocal distance the far end is infinity. Looked
+  through, the distances are written instead.
+
+A camera an operator made is changed in that operator, a file's in the
+Interactive Edit Session.
+
 ### Display Attribute
 
 **A**, at the Viewer's top left under its bar, draws attributes over the prims,

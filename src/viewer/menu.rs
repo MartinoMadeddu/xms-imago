@@ -512,7 +512,9 @@ impl Viewer {
                     NodeType::CreateSphere { radius, .. } => *radius,
                     _ => 0.0,
                 };
-                if let Some((x, _)) = nt.xform_mut() {
+                // A camera stays at the origin (Camera from View is placed)
+                let placed = !matches!(nt, NodeType::Camera { .. });
+                if let Some((x, _)) = nt.xform_mut().filter(|_| placed) {
                     let t = Vec3::from(x.translate) + Vec3::Y * up;
                     x.translate = (at + t).to_array();
                 }

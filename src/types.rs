@@ -1168,11 +1168,12 @@ impl NodeType {
         }
     }
     /// A Merge that goes by its first input. A camera at its default Primitive
-    /// Location, back from the origin and looking a little down at it.
+    /// Location, at the origin looking down -Z.
     pub fn camera() -> Self {
         NodeType::Camera {
             location: camera_location(),
-            xform: crate::types::Xform::at([0.0, 1.5, 6.0], [-12.0, 0.0, 0.0]),
+            // At the origin, unturned: placed by hand, or from the view
+            xform: crate::types::Xform::at([0.0; 3], [0.0; 3]),
             camera: Default::default(),
         }
     }

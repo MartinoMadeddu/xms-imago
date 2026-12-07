@@ -3134,9 +3134,12 @@ def BasisCurves "hair" {
     #[test]
     fn cameras_are_written_and_read_back() {
         let pass = |_: crate::types::IceGraphId, g: &Geo, _: &[crate::ice::Reference]| g.clone();
-        let Some(EvalResult::Named(made)) =
-            crate::node_graph::nodes::evaluate_node_type(&crate::types::NodeType::camera(), &[], &pass, 0)
-        else {
+        // Placed (at the origin it has no transform to write)
+        let mut camera = crate::types::NodeType::camera();
+        if let Some((x, _)) = camera.xform_mut() {
+            *x = crate::types::Xform::at([0.0, 1.0, 5.0], [-10.0, 0.0, 0.0]);
+        }
+        let Some(EvalResult::Named(made)) = crate::node_graph::nodes::evaluate_node_type(&camera, &[], &pass, 0) else {
             panic!()
         };
         let out = std::env::temp_dir().join("xms_usd_write_test/camera_over.usda");

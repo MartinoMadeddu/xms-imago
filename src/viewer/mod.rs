@@ -11,6 +11,7 @@
 
 pub mod attributes;
 pub(crate) mod camera;
+pub mod camera_tool;
 mod edit;
 pub mod gizmo;
 pub(crate) mod gpu;
@@ -142,6 +143,8 @@ pub struct Viewer {
     paint: paint::State,
     /// The Light tool, with one light selected.
     light: light_tool::State,
+    /// The Camera tool, with one camera selected.
+    cam_tool: camera_tool::State,
     /// Wrap Landmarks' pairs being set (`landmarks`).
     marks: landmarks::State,
     /// Where the left button went down over the Viewer, for a click that picks
@@ -400,6 +403,9 @@ impl Viewer {
             // A light placed by a click: the left button is the Light tool's.
             let placing = self.light_tool(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !placing;
+            // Focus Point on, a camera selected: the left button sets its focus.
+            let focusing = self.camera_tool(ui.ctx(), rect, &view, &mut input, free);
+            let free = free && !focusing;
             // A Wrap Landmarks node selected: the left button sets its pairs.
             let marking = self.landmarks(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !marking;
@@ -490,6 +496,7 @@ impl Viewer {
             gpu::ViewerPaint(frame),
         ));
         self.origin_label(ui, rect, view_proj);
+        self.draw_camera_tool(ui, rect, view_proj);
         self.draw_landmarks(ui, rect);
         let labels_note = attributes::draw_labels(
             ui,
@@ -542,6 +549,15 @@ impl Viewer {
             under_attributes,
             self.light.on,
             self.light.path.as_deref(),
+        );
+        // The Camera tool's, while one camera is selected.
+        camera_tool::toolbar(
+            ui.ctx(),
+            rect,
+            self.slot,
+            under_attributes,
+            self.cam_tool.on,
+            self.cam_tool.path.as_deref(),
         );
         // How the render goes (or why it stopped), else what the triangle
         // budget drew as boxes, at the bottom left, over the snapshots bar.
@@ -1004,7 +1020,8 @@ impl Viewer {
         let Some((path, world, cam)) = self.looking() else {
             return;
         };
-        let light = self.scene.lights_seen.contains(&path);
+        // A light, or a camera Lock View holds: navigating moves it
+        let light = self.scene.lights_seen.contains(&path) || self.camera_locked(&path);
         if light && self.driving.as_deref() == Some(path.as_str()) {
             self.drove = true;
             return;

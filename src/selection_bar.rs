@@ -612,23 +612,34 @@ fn main_parameters(
         }
     });
     if !set.is_empty() {
-        // A light or camera an operator here made: set on that operator (as a
-        // move is). The rest (a file's): the Interactive Edit Session.
-        let ids = crate::viewer::gizmo::sources(graph, subnets, &same);
-        let mut rest = vec![];
-        for (k, path) in same.iter().enumerate() {
-            match ids.get(k).copied().flatten() {
-                Some(id) if set_on_operator(graph, id, &set) => {}
-                _ => rest.push(path.clone()),
-            }
+        set_main(graph, subnets, &same, &set);
+    }
+}
+
+/// Main Parameters' `set` on the lights or cameras at `paths`: one an
+/// operator here made, on that operator (as a move is); the rest (a file's),
+/// in the Interactive Edit Session. The Viewer's Camera tool sets a focus
+/// distance so.
+pub(crate) fn set_main(
+    graph: &mut NodeGraphState,
+    subnets: &crate::ice::IceGraphStore,
+    paths: &[String],
+    set: &[(&'static str, serde_json::Value)],
+) {
+    let ids = crate::viewer::gizmo::sources(graph, subnets, paths);
+    let mut rest = vec![];
+    for (k, path) in paths.iter().enumerate() {
+        match ids.get(k).copied().flatten() {
+            Some(id) if set_on_operator(graph, id, set) => {}
+            _ => rest.push(path.clone()),
         }
-        let values: Vec<(String, &str, serde_json::Value)> = rest
-            .iter()
-            .flat_map(|p| set.iter().map(move |(n, v)| (p.clone(), *n, v.clone())))
-            .collect();
-        if !values.is_empty() {
-            graph.record_edits("Set", &values);
-        }
+    }
+    let values: Vec<(String, &str, serde_json::Value)> = rest
+        .iter()
+        .flat_map(|p| set.iter().map(move |(n, v)| (p.clone(), *n, v.clone())))
+        .collect();
+    if !values.is_empty() {
+        graph.record_edits("Set", &values);
     }
 }
 

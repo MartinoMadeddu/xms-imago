@@ -91,7 +91,7 @@ flag, P pinned). See [Panes](interface.md#panes).
 |---|---|
 | ? | Shows or hides the navigation keys of the current style, over the Viewer |
 | Display mode (Hidden Lines, Wireframe, Shaded, Textured) | How meshes are drawn, per Viewer. **Wireframe on Shaded**: the polygons' edges over Shaded and Textured. **Points**: every point as a dot, hidden behind what is in front |
-| Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera of the scene to look through. Navigating leaves the camera where it was. A light is looked through from the Light tool |
+| Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera of the scene to look through. Navigating leaves the camera where it was. A light is looked through from the Light tool; a camera locked from the Camera tool moves as you navigate |
 | Movie | **Export Movie**: Codec (H.264, H.265), Size (Viewer size, 1280 wide (720p), 1920 wide (1080p), 3840 wide (UHD)), Quality (High, Medium, Small file), then **Export Movie…**, which asks where. While a movie is made: its progress and **Stop**, which keeps the frames so far. See [Export Movie](interface.md#export-movie) |
 
 ### Top right
@@ -139,7 +139,7 @@ not selected. With prims selected, it opens their menu:
 | Camera > Perspective, *the scene's cameras* | As the camera menu |
 | Create > Cube, Sphere, Grid | The shape where the ground was clicked, merged into the scene viewed |
 | Create > Rect Light, Point Light, Sphere Light, Disk Light, Dome Light, Distant Light | A light there |
-| Create > Camera | A camera there |
+| Create > Camera | A camera at the origin, looking down -Z |
 | Create > Camera from View | A camera where the Viewer's perspective camera is, seeing what it sees: its place and turn, the same vertical field of view, its gate the view's shape, focused where the view orbits. Merged into the scene viewed |
 
 ## The Node Graph's menus

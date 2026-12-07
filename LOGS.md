@@ -1081,3 +1081,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 07/12/2026: → MaterialX + Bind All wires as the graph does (drawn and cooked). (Martino)
 - 07/12/2026: Viewer right-click picks nothing (selection's menu, else the scene's); Create > Camera from View. (Martino)
 - 07/12/2026: ICE sets a prim's transform and a camera's lens; Get Bounds / get_bounds; Frame Camera compound. (Martino)
+- 07/12/2026: Viewer Camera tool (Lock View, Focus Point, DoF View); Create > Camera at the origin. (Martino)

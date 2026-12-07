@@ -21,8 +21,14 @@ version's heading when you tag it.
   the Viewer's perspective camera is, seeing what it sees (its place and
   turn, field of view, the view's shape, focused where it orbits), merged
   into the scene viewed. In the scene's up axis and units.
+- Viewer, Camera tool (one camera selected, buttons at the left): Lock View
+  (look through it, navigating moves it), Focus Point (a click or drag on a
+  surface sets its focus distance to that depth), DoF View (planes in focus
+  and at the near and far ends of what is sharp, by the thin lens).
 
 ### Changed
+- Create > Camera: at the origin, looking down -Z. It was set back and
+  raised.
 - Viewer, right-click: picks nothing. With prims selected, their menu;
   without, the scene's (Create, framing, shading). It selected what was
   under the cursor.
