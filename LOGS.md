@@ -1084,3 +1084,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 07/12/2026: Viewer Camera tool (Lock View, Focus Point, DoF View); Create > Camera at the origin. (Martino)
 - 07/12/2026: Rray 0.3.40: lens in millimetres, depth of field as the DoF View shows it. (Martino)
 - 07/12/2026: Release 0.5.21. (Martino)
+- 07/12/2026: Frame Camera test ignores the build stamp (failed on release). (Martino)

@@ -8,6 +8,10 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- A test failed on every release: it compared the shipped Frame Camera
+  with the build's, version stamp included.
+
 ## [0.5.21] - 2026-12-07
 
 ### Added

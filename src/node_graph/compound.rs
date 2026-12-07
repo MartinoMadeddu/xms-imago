@@ -1193,9 +1193,17 @@ snippet frame_camera (
     fn frame_camera_fits_the_target_in_view() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/compounds/frame_camera.icd");
         let shipped = Definition::read(&path).expect("shipped");
+        // Which build saved it aside (it changes every release)
+        let unstamped = |d: &Definition| {
+            let mut v: serde_json::Value = serde_json::from_str(&d.to_json()).expect("json");
+            if let Some(g) = v.get_mut("graph").and_then(|g| g.as_object_mut()) {
+                g.remove("saved_with");
+            }
+            v
+        };
         assert_eq!(
-            shipped.to_json(),
-            frame_camera().to_json(),
+            unstamped(&shipped),
+            unstamped(&frame_camera()),
             "the shipped file is out of date: write_frame_camera"
         );
 
