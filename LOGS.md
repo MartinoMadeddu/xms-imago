@@ -1078,3 +1078,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 06/12/2026: Release 0.5.19 (Rray 0.3.37; node reference made again). (Martino)
 - 06/12/2026: Release 0.5.20 (Rray 0.3.38: HDRI sun no longer capped). (Martino)
 - 07/12/2026: → MaterialX (+ Bind All) makes standard MaterialX nodes from a UsdPreviewSurface network, wired. (Martino)
+- 07/12/2026: → MaterialX + Bind All wires as the graph does (drawn and cooked). (Martino)

@@ -2835,13 +2835,16 @@ fn bind_all(graph: &mut NodeGraphState, source: types::NodeId, all: properties::
         },
         at + egui::vec2(0.0, 160.0),
     );
-    // What read the Load USD now reads the binding.
-    for node in graph.nodes.iter_mut().filter(|x| x.id != binding) {
-        for s in node.inputs.iter_mut() {
-            if s.connected_output == Some((source, 0)) {
-                s.connected_output = Some((binding, 0));
-            }
-        }
+    // What read the Load USD now reads the binding: wired as the graph wires
+    // (its connections, which it draws and cooks, and the input's record).
+    let readers: Vec<(types::NodeId, usize)> = graph
+        .connections
+        .iter()
+        .filter(|c| c.from_node == source && c.from_output == 0 && c.to_node != binding)
+        .map(|c| (c.to_node, c.to_input))
+        .collect();
+    for (to, input) in readers {
+        graph.add_connection(binding, 0, to, input);
     }
     let mut ids = vec![];
     for (k, (name, t)) in all.materials.into_iter().enumerate() {
@@ -2850,15 +2853,12 @@ fn bind_all(graph: &mut NodeGraphState, source: types::NodeId, all: properties::
     }
     if let Some(b) = graph.nodes.iter_mut().find(|x| x.id == binding) {
         b.locations = all.rows.iter().map(|(p, _)| p.clone()).collect();
-        if let Some(s) = b.inputs.first_mut() {
-            s.connected_output = Some((source, 0));
-        }
-        for (k, id) in ids.iter().enumerate() {
-            if let Some(s) = b.inputs.get_mut(k + 1) {
-                s.connected_output = Some((*id, 0));
-            }
-        }
     }
+    graph.add_connection(source, 0, binding, 0);
+    for (k, id) in ids.iter().enumerate() {
+        graph.add_connection(*id, 0, binding, k + 1);
+    }
+    graph.keep_an_input_free(binding);
     graph.selected_node = Some(binding);
     graph.selected_nodes = vec![binding];
     graph.frame_request = true;

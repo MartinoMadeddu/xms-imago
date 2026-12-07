@@ -17,6 +17,13 @@ version's heading when you tag it.
   math. It was USD's own nodes, which some renderers and the editor don't
   take. Displacement and occlusion are left out.
 
+### Fixed
+- → MaterialX + Bind All: its wires were only half made (the inputs knew
+  them, the graph didn't): none were drawn, the binding cooked without its
+  materials, and its dropdown still listed them. Now wired as a hand-made
+  wire is: Load USD into the binding, each material into its own input,
+  what read the Load USD from the binding, and a free input after.
+
 ## [0.5.20] - 2026-12-06
 
 ### Fixed
