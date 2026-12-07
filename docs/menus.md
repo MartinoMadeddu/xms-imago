@@ -105,10 +105,10 @@ flag, P pinned). See [Panes](interface.md#panes).
 
 See [Rendering](render.md).
 
-### Right-click on a primitive
+### Right-click with a selection
 
-A right-click that does not drag, on a prim, selects it if it is not
-selected, then opens:
+A right-click that does not drag picks nothing: what is under the cursor is
+not selected. With prims selected, it opens their menu:
 
 | Item | Does |
 |---|---|
@@ -128,7 +128,7 @@ selected, then opens:
 | Light Links | For a light: brings the Light Linker to the front |
 | Frame Selected (F) | Brings the selection into view |
 
-### Right-click on empty space
+### Right-click with nothing selected
 
 | Item | Does |
 |---|---|
@@ -140,6 +140,7 @@ selected, then opens:
 | Create > Cube, Sphere, Grid | The shape where the ground was clicked, merged into the scene viewed |
 | Create > Rect Light, Point Light, Sphere Light, Disk Light, Dome Light, Distant Light | A light there |
 | Create > Camera | A camera there |
+| Create > Camera from View | A camera where the Viewer's perspective camera is, seeing what it sees: its place and turn, the same vertical field of view, its gate the view's shape, focused where the view orbits. Merged into the scene viewed |
 
 ## The Node Graph's menus
 

@@ -8,7 +8,16 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Viewer, right-click, Create > Camera from View: a Camera operator where
+  the Viewer's perspective camera is, seeing what it sees (its place and
+  turn, field of view, the view's shape, focused where it orbits), merged
+  into the scene viewed. In the scene's up axis and units.
+
 ### Changed
+- Viewer, right-click: picks nothing. With prims selected, their menu;
+  without, the scene's (Create, framing, shading). It selected what was
+  under the cursor.
 - Load USD's → MaterialX and → MaterialX + Bind All: a UsdPreviewSurface
   network comes in as standard MaterialX nodes, wired as it was:
   `standard_surface` (USD's defaults kept), `image` for each texture (colour

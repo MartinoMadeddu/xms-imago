@@ -1,11 +1,11 @@
 //! The Viewer's right-click menu. A right-click that does not drag opens it
-//! (a drag with the navigation keys moves the camera); on a prim it selects
-//! that prim first if it is not selected. On a prim: editing it, the
+//! (a drag with the navigation keys moves the camera); it picks nothing.
+//! With a selection, the selection's: editing it, the
 //! operators it comes from, selecting around it, hiding and isolating,
 //! resetting its transform and moving its pivot, its material, looking
-//! through it, framing it. On empty space: framing, selecting, showing
+//! through it, framing it. Without one: framing, selecting, showing
 //! everything, shading, cameras, and making a shape, light or camera where
-//! the ground was clicked.
+//! the ground was clicked, or a camera from the view.
 
 use glam::{Vec2, Vec3};
 
@@ -31,6 +31,8 @@ pub struct Opened {
     pub prim: Option<String>,
     /// Where the ground (y = 0) was clicked, for Create.
     pub ground: Option<Vec3>,
+    /// The view's width per unit of height, for Camera from View.
+    pub aspect: f32,
 }
 
 /// A prim's type, as the Primitive Inspector says it.
@@ -111,7 +113,9 @@ fn into_scene(graph: &mut crate::node_graph::NodeGraphState, node: NodeId) {
 }
 
 impl Viewer {
-    /// The right-click menu: opened on a right-click that does not drag.
+    /// The right-click menu: opened on a right-click that does not drag. It
+    /// picks nothing: with a selection, the selection's menu; without, the
+    /// scene's (Create, the view, …).
     pub(super) fn context_menu(
         &mut self,
         response: &egui::Response,
@@ -129,18 +133,9 @@ impl Viewer {
         if response.secondary_clicked() {
             let origin = Vec2::new(rect.min.x, rect.min.y);
             let at = response.interact_pointer_pos().map(|p| Vec2::new(p.x, p.y) - origin);
-            let prims = match input.graph.evaluate_for_viewport_packed(&eval) {
-                Some(EvalResult::Named(p)) => p,
-                _ => vec![],
-            };
-            let prim = at
-                .and_then(|px| super::pick::prim_at_drawn(view, px, &prims, &self.scene.standins))
-                .map(|p| input.hierarchy.pick.picked(&p, &prims));
-            if let Some(p) = &prim {
-                if !input.hierarchy.selected_prims().contains(p) {
-                    input.hierarchy.click(p, false, false, &[]);
-                }
-            }
+            // What is under the cursor is not picked: the menu is the
+            // selection's, when there is one, else the scene's.
+            let prim = input.hierarchy.selected_prims().first().cloned();
             let ground = at.and_then(|px| {
                 let (o, d) = view.ray(px);
                 (d.y.abs() > 1e-6)
@@ -148,7 +143,8 @@ impl Viewer {
                     .filter(|t| *t > 0.0)
                     .map(|t| o + d * t)
             });
-            self.menu = Opened { prim, ground };
+            let aspect = rect.width() / rect.height().max(1.0);
+            self.menu = Opened { prim, ground, aspect };
         }
         let opened = self.menu.clone();
         response.context_menu(|ui| {
@@ -158,10 +154,10 @@ impl Viewer {
                 _ => vec![],
             };
             let chosen = input.hierarchy.selected_prims().to_vec();
-            if opened.prim.is_some() && !chosen.is_empty() {
+            if !chosen.is_empty() {
                 self.prim_menu(ui, input, &prims, &chosen);
             } else {
-                self.empty_menu(ui, input, &prims, opened.ground);
+                self.empty_menu(ui, input, &prims, opened.ground, opened.aspect);
             }
         });
     }
@@ -393,7 +389,14 @@ impl Viewer {
         }
     }
 
-    fn empty_menu(&mut self, ui: &mut egui::Ui, input: &mut ViewerInput, prims: &[Prim], ground: Option<Vec3>) {
+    fn empty_menu(
+        &mut self,
+        ui: &mut egui::Ui,
+        input: &mut ViewerInput,
+        prims: &[Prim],
+        ground: Option<Vec3>,
+        aspect: f32,
+    ) {
         if ui.button("Frame All\tA").clicked() {
             self.frame_request = Some(false);
             ui.close();
@@ -488,6 +491,19 @@ impl Viewer {
             if ui.button("Camera").clicked() {
                 made = Some(NodeType::camera());
             }
+            if ui
+                .button("Camera from View")
+                .on_hover_text("A camera where the Viewer's perspective camera is, seeing what it sees: its place, its turn, its field of view and the view's shape, focused where it orbits")
+                .clicked()
+            {
+                let nt = camera_from_view(&self.camera, aspect, input.graph.scene.axes());
+                let id = input
+                    .graph
+                    .add_node(crate::node_graph::ui::default_name(&nt), nt, egui::pos2(0.0, 0.0));
+                place_beside_view(input.graph, id);
+                into_scene(input.graph, id);
+                ui.close();
+            }
             if let Some(mut nt) = made {
                 // Where the ground was clicked: a shape stands on it, a light
                 // or camera keeps its height and offset from it.
@@ -509,6 +525,32 @@ impl Viewer {
             }
         });
     }
+}
+
+/// A Camera operator seeing what the Viewer's perspective camera `view` sees:
+/// placed where it is in the scene (`axes`: the scene's up axis and units, as
+/// the Viewer shows it), turned as it looks (no roll), its gate the view's
+/// shape (`aspect`) and its focal length giving the same vertical field of
+/// view, focused at the point it orbits.
+fn camera_from_view(view: &super::camera::Camera, aspect: f32, axes: glam::Mat4) -> NodeType {
+    let forward = (view.target - view.eye).try_normalize().unwrap_or(Vec3::NEG_Z);
+    let up = if forward.cross(Vec3::Y).length_squared() < 1e-8 {
+        Vec3::Z
+    } else {
+        Vec3::Y
+    };
+    let world = axes.inverse() * glam::Mat4::look_to_rh(view.eye, forward, up).inverse();
+    let (scale, turn, at) = world.to_scale_rotation_translation();
+    let mut nt = NodeType::camera();
+    if let NodeType::Camera { xform, camera, .. } = &mut nt {
+        xform.translate = at.to_array();
+        xform.rotate = xform.order.angles(turn).to_array().map(f32::to_degrees);
+        camera.horizontal_aperture = camera.vertical_aperture * aspect.max(0.01);
+        camera.focal_length = camera.vertical_aperture * 0.5 / (view.fov * 0.5).tan().max(1e-6);
+        // In scene units: `world` carries the units' scale undone
+        camera.focus_distance = (view.target - view.eye).length() * scale.x;
+    }
+    nt
 }
 
 /// A new operator put beside the one viewed.
@@ -610,5 +652,50 @@ mod tests {
         ));
         assert!(g.connections.iter().any(|c| c.from_node == light && c.to_node == view));
         assert!(g.connections.iter().any(|c| c.from_node == mb && c.to_node == view));
+    }
+}
+
+#[cfg(test)]
+mod camera_from_view_tests {
+    use super::*;
+
+    fn placed(nt: &NodeType) -> ([f32; 3], [f32; 3], crate::core::camera::Camera) {
+        match nt {
+            NodeType::Camera { xform, camera, .. } => (xform.translate, xform.rotate, camera.clone()),
+            _ => panic!("not a camera"),
+        }
+    }
+
+    #[test]
+    fn a_camera_from_the_view_sees_what_the_view_sees() {
+        let view = super::super::camera::Camera {
+            eye: Vec3::new(0.0, 1.0, 5.0),
+            target: Vec3::new(0.0, 1.0, 0.0),
+            fov: 45f32.to_radians(),
+        };
+        // Y up: where the view is, unturned, the view's field of view and shape
+        let (at, turn, cam) = placed(&camera_from_view(&view, 1.5, glam::Mat4::IDENTITY));
+        assert!(Vec3::from(at).abs_diff_eq(Vec3::new(0.0, 1.0, 5.0), 1e-5), "{at:?}");
+        assert!(Vec3::from(turn).abs_diff_eq(Vec3::ZERO, 1e-3), "{turn:?}");
+        assert!(
+            (cam.fov(1.5) - view.fov).abs() < 1e-4,
+            "{} against {}",
+            cam.fov(1.5),
+            view.fov
+        );
+        assert!((cam.horizontal_aperture / cam.vertical_aperture - 1.5).abs() < 1e-5);
+        assert!((cam.focus_distance - 5.0).abs() < 1e-5);
+        // Z up, in centimetres: back in the scene's axes and units, still
+        // looking where the view looks
+        let axes = crate::usd_scene::axes("Z", Some(0.01));
+        let (at, turn, cam) = placed(&camera_from_view(&view, 1.5, axes));
+        assert!(
+            Vec3::from(at).abs_diff_eq(Vec3::new(0.0, -500.0, 100.0), 1e-2),
+            "{at:?}"
+        );
+        let q = crate::types::RotationOrder::default().quat(Vec3::from(turn.map(f32::to_radians)));
+        let looks = axes.transform_vector3(q * Vec3::NEG_Z).normalize();
+        assert!(looks.abs_diff_eq(Vec3::NEG_Z, 1e-4), "{looks:?}");
+        assert!((cam.focus_distance - 500.0).abs() < 1e-2);
     }
 }
