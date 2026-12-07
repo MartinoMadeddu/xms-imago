@@ -19,8 +19,9 @@ version's heading when you tag it.
 - Node graph: a node moves when dragged from anywhere on it (its buttons and
   ports aside), Load Image's preview included; it moved by its top half only.
   A double-click on a node's lower half no longer renames it (its
-  Parameters' Name does). Image operators: name and type centred, the bypass
-  and view buttons in from the ends, no freeze or ghost.
+  Parameters' Name does). Image operators: name and type centred in the
+  top half, the bypass and view buttons in from the ends, no freeze or
+  ghost.
 - Viewer: draws in the working space (ACEScg), as renders and the Image
   Viewer: one working space in Imago. Typed colours are taken as ACEScg (as
   Rray and Arnold take them; they were linear Rec.709, less saturated than

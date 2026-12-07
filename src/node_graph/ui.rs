@@ -891,11 +891,11 @@ fn draw_node(
     // The node's icon leads the name, as in the add menu.
     // A Pass Through, narrow, has no icon: its name has the room.
     // An image operator (round ends): name and type centred, the bypass and
-    // view buttons in from its ends, half way down (a loader's at its top);
-    // no freeze or ghost (they are the Viewer's).
+    // view buttons in from its ends, in its top half as every node's; no
+    // freeze or ghost (they are the Viewer's).
     let image = image_node(node);
     let inset = if image { 14.0 } else { 4.0 } * zoom;
-    let mid = if image && !loader(node) { height * 0.5 } else { 12.0 } * zoom;
+    let mid = 12.0 * zoom;
     let text_x = np.x + 24.0 * zoom;
     let pass = matches!(node.node_type, NodeType::PassThrough);
     let name_font = egui::FontId::proportional(12.5 * zoom);
@@ -909,11 +909,7 @@ fn draw_node(
     } else {
         text_x
     };
-    let (name_y, type_y) = if image && !loader(node) {
-        (np.y + mid - 6.0 * zoom, np.y + mid + 7.0 * zoom)
-    } else {
-        (np.y + 12.0 * zoom, np.y + 25.0 * zoom)
-    };
+    let (name_y, type_y) = (np.y + 12.0 * zoom, np.y + 25.0 * zoom);
     if !pass {
         painter.text(
             egui::pos2(lead, name_y),
