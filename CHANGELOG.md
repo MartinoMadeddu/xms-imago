@@ -17,6 +17,9 @@ version's heading when you tag it.
   Viewer showed desaturated so too.
 
 ### Fixed
+- Image operators' Parameters: a value of several numbers (Gain, Offset, a
+  Constant's Colour, Translate, Scale, Pivot, Blur's Size) on one line, R G B
+  (A) or X Y, as everywhere in Imago. They were one under the other.
 - Image Viewer: an image with no colour space of its own (a render, Load
   Image on Automatic for an EXR, an image operator's) showed as linear
   Rec.709, not the rendering space (ACEScg) it is: less saturated than

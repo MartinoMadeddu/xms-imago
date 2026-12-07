@@ -4114,12 +4114,26 @@ fn colour_space_row(f: &mut Rows, colour: &mut String, path: &str, id: egui::Id)
     });
 }
 
-/// Numbers in a row, one field each.
+/// Numbers side by side on one row, filling it, as X, Y, Z are: R G B (A)
+/// for three or four, X Y for two.
 fn numbers(f: &mut Rows, label: &str, hint: Option<&str>, values: &mut [f32], speed: f64) {
+    let names: &[&str] = match values.len() {
+        2 => &["X ", "Y "],
+        3 | 4 => &["R ", "G ", "B ", "A "],
+        _ => &[],
+    };
     f.row(label, hint, |ui| {
-        for v in values.iter_mut() {
-            form::number(ui, None, v, |d| d.speed(speed));
-        }
+        ui.horizontal(|ui| {
+            let n = values.len().max(1) as f32;
+            let gap = ui.spacing().item_spacing.x;
+            let w = ((ui.available_width() - (n - 1.0) * gap) / n).max(30.0);
+            let h = ui.spacing().interact_size.y;
+            for (k, v) in values.iter_mut().enumerate() {
+                let p = names.get(k).copied().unwrap_or("");
+                form::number(ui, Some([w, h]), v, |d| d.speed(speed).prefix(p));
+            }
+        })
+        .response
     });
 }
 
