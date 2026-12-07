@@ -4140,6 +4140,15 @@ fn unit_name(metres: f64) -> &'static str {
 /// Load USD's materials with a network as MaterialX operators, and the rows
 /// binding each primitive to its own: the library their parent (the one most
 /// share), so the operators take the stage's materials' places.
+/// A stage material's network for a MaterialX operator: its UsdPreviewSurface
+/// family as standard nodes (`standard_surface`, `image`, `geompropvalue`),
+/// which every MaterialX renderer and Imago's editor take; others as they are.
+fn standard_nodes(g: &xms_matx::Graph) -> xms_matx::Graph {
+    xms_matx::standard::standard_from_preview(g, crate::materialx::lib())
+        .map(|(g, _)| g)
+        .unwrap_or_else(|| g.clone())
+}
+
 fn bind_all(scene: &crate::usd_scene::UsdScene, made: &[&crate::usd_scene::UsdMaterial]) -> BindAll {
     let parent = |p: &str| {
         p.rsplit_once('/')
@@ -4172,7 +4181,7 @@ fn bind_all(scene: &crate::usd_scene::UsdScene, made: &[&crate::usd_scene::UsdMa
                 Some((
                     m.path.rsplit('/').next().unwrap_or(&m.path).to_string(),
                     NodeType::MaterialX {
-                        graph: (**m.graph.as_ref()?).clone(),
+                        graph: standard_nodes(m.graph.as_ref()?),
                     },
                 ))
             })
@@ -4328,7 +4337,7 @@ fn usd_summary(
                                 "Add a MaterialX operator with this material's network ({} nodes), named after it. Bound by a Material Binding whose library is {}, it takes the place of this one",
                                 g.nodes.len(), m.path.rsplit_once('/').map(|(p, _)| if p.is_empty() { "/" } else { p }).unwrap_or("/"))).clicked()
                             {
-                                io.add.push((leaf(&m.path), NodeType::MaterialX { graph: (**g).clone() }));
+                                io.add.push((leaf(&m.path), NodeType::MaterialX { graph: standard_nodes(g) }));
                             }
                         }
                     });

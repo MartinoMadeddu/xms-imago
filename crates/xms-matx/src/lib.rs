@@ -32,6 +32,7 @@ pub mod import;
 pub mod library;
 pub mod preview;
 pub mod ramp;
+pub mod standard;
 pub mod types;
 pub mod usd;
 pub mod xml;

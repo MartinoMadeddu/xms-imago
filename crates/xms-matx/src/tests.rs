@@ -214,3 +214,110 @@ fn a_broken_document_names_its_file() {
     .unwrap_err();
     assert!(err.what.contains("not defined"), "{}", err.what);
 }
+
+#[test]
+fn a_preview_surface_network_becomes_standard_nodes() {
+    use crate::graph::Binding;
+    use crate::usd::{read_network, UsdShader, UsdValue};
+    let lib = lib();
+    let c = |p: &str, o: &str| UsdValue::Connect {
+        path: p.into(),
+        output: o.into(),
+    };
+    let sh = |path: &str, id: &str, inputs: Vec<(&str, UsdValue)>| UsdShader {
+        path: path.into(),
+        id: id.into(),
+        inputs: inputs.into_iter().map(|(n, v)| (n.to_string(), v)).collect(),
+        spaces: vec![],
+    };
+    let mut diffuse = sh(
+        "/m/diffuse",
+        "UsdUVTexture",
+        vec![
+            ("file", UsdValue::Text("skin.png".into())),
+            ("st", c("/m/uv", "result")),
+            ("wrapS", UsdValue::Text("black".into())),
+        ],
+    );
+    diffuse.spaces.push(("file".into(), "srgb_texture".into()));
+    let shaders = vec![
+        sh(
+            "/m/uv",
+            "UsdPrimvarReader_float2",
+            vec![("varname", UsdValue::Text("st".into()))],
+        ),
+        diffuse,
+        sh(
+            "/m/spec",
+            "UsdUVTexture",
+            vec![
+                ("file", UsdValue::Text("spec.png".into())),
+                ("st", c("/m/uv", "result")),
+            ],
+        ),
+        sh(
+            "/m/bump",
+            "UsdUVTexture",
+            vec![
+                ("file", UsdValue::Text("normal.png".into())),
+                ("st", c("/m/uv", "result")),
+                ("scale", UsdValue::Floats(vec![2.0, 2.0, 2.0, 1.0])),
+                ("bias", UsdValue::Floats(vec![-1.0, -1.0, -1.0, 0.0])),
+            ],
+        ),
+        sh(
+            "/m/surface",
+            "UsdPreviewSurface",
+            vec![
+                ("diffuseColor", c("/m/diffuse", "rgb")),
+                ("roughness", c("/m/spec", "g")),
+                ("normal", c("/m/bump", "rgb")),
+                ("metallic", UsdValue::Float(0.25)),
+            ],
+        ),
+    ];
+    let (g, _) = read_network(&shaders, Some(("/m/surface", "surface")), None, None, lib).unwrap();
+    let (s, notes) = crate::standard::standard_from_preview(&g, lib).unwrap();
+    assert!(notes.is_empty(), "{notes:?}");
+    assert!(
+        !s.nodes.iter().any(|n| n.node.starts_with("Usd")),
+        "{:?}",
+        s.nodes.iter().map(|n| &n.node).collect::<Vec<_>>()
+    );
+    let by = |id: u32| s.node(id).unwrap();
+    let from = |id: u32, input: &str| match by(id).binding(input) {
+        Some(Binding::Connect { node, output }) => (by(*node).clone(), output.clone()),
+        b => panic!("{input} is {b:?}"),
+    };
+    // The material reads a standard_surface
+    let mat = s.material().unwrap();
+    let (ss, _) = from(mat, "surfaceshader");
+    assert_eq!(ss.node, "standard_surface");
+    assert_eq!(s.value(lib, ss.id, "metalness"), Some(&Value::Floats(vec![0.25])));
+    assert_eq!(s.value(lib, ss.id, "base"), Some(&Value::Floats(vec![1.0])));
+    // Diffuse: an image of a colour, sRGB, black outside, reading the st primvar
+    let (img, out) = from(ss.id, "base_color");
+    assert_eq!(
+        (img.node.as_str(), img.def.as_str(), out.as_str()),
+        ("image", "ND_image_color3", "out")
+    );
+    assert_eq!(img.space("file"), Some("srgb_texture"));
+    assert_eq!(
+        img.binding("uaddressmode"),
+        Some(&Binding::Value(Value::String("constant".into())))
+    );
+    let (uv, _) = from(img.id, "texcoord");
+    assert_eq!(uv.node, "geompropvalue");
+    assert_eq!(
+        uv.binding("geomprop"),
+        Some(&Binding::Value(Value::String("st".into())))
+    );
+    // Roughness: the texture's green
+    let (sep, ch) = from(ss.id, "specular_roughness");
+    assert_eq!((sep.node.as_str(), ch.as_str()), ("separate4", "outg"));
+    assert_eq!(from(sep.id, "in").0.def, "ND_image_color4");
+    // The normal map: an image of vectors through normalmap
+    let (nm, _) = from(ss.id, "normal");
+    assert_eq!(nm.node, "normalmap");
+    assert_eq!(from(nm.id, "in").0.def, "ND_image_vector3");
+}

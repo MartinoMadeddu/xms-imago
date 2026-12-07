@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Load USD's → MaterialX and → MaterialX + Bind All: a UsdPreviewSurface
+  network comes in as standard MaterialX nodes, wired as it was:
+  `standard_surface` (USD's defaults kept), `image` for each texture (colour
+  space, wrap, a channel through `separate4`, a normal map through
+  `normalmap`), `geompropvalue` for a primvar reader, a 2D transform as its
+  math. It was USD's own nodes, which some renderers and the editor don't
+  take. Displacement and occlusion are left out.
+
 ## [0.5.20] - 2026-12-06
 
 ### Fixed

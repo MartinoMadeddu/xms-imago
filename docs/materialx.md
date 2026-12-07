@@ -253,7 +253,13 @@ shader they read is a MaterialX one (an `info:id` such as
 (`UsdPreviewSurface`, `UsdUVTexture`, `UsdPrimvarReader_*`, `UsdTransform2d`,
 read as MaterialX's definitions of them). In Load USD's parameters each such
 material has **→ MaterialX**: a MaterialX operator with its network, named after
-it, to edit. Wired into a Material Binding whose Material Library Location is
+it, to edit. A UsdPreviewSurface network comes in as standard MaterialX nodes,
+wired as it was: the surface a `standard_surface` (diffuse into base colour,
+roughness, metallic, emission, clearcoat, opacity, IOR; USD's defaults kept,
+a 0.18 grey, roughness 0.5), each texture an `image` (its file, colour space,
+wrap and fallback; a channel through `separate4`, a normal map through
+`normalmap`), a primvar reader a `geompropvalue`, a 2D transform its multiply,
+rotate and add. Displacement and occlusion are left out. Wired into a Material Binding whose Material Library Location is
 the material's parent (`/root/Looks` for `/root/Looks/wood`), it takes the place
 of the stage's material, at the same path, on the prims bound to it. A material
 with another kind of shader (Arnold's, RenderMan's) says why it is not offered.
