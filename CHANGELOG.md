@@ -41,6 +41,9 @@ version's heading when you tag it.
   take. Displacement and occlusion are left out.
 
 ### Fixed
+- Rray 0.3.40: depth of field takes the lens in millimetres on any stage.
+  On a metre scene the blur was 100 times too strong; renders now match the
+  Viewer's DoF View.
 - → MaterialX + Bind All: its wires were only half made (the inputs knew
   them, the graph didn't): none were drawn, the binding cooked without its
   materials, and its dropdown still listed them. Now wired as a hand-made
