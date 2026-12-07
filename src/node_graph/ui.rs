@@ -890,34 +890,61 @@ fn draw_node(
     // beneath in PascalCase, all from the left, after the bypass ring.
     // The node's icon leads the name, as in the add menu.
     // A Pass Through, narrow, has no icon: its name has the room.
+    // An image operator (round ends): name and type centred, the bypass and
+    // view buttons in from its ends, half way down (a loader's at its top);
+    // no freeze or ghost (they are the Viewer's).
+    let image = image_node(node);
+    let inset = if image { 14.0 } else { 4.0 } * zoom;
+    let mid = if image && !loader(node) { height * 0.5 } else { 12.0 } * zoom;
     let text_x = np.x + 24.0 * zoom;
     let pass = matches!(node.node_type, NodeType::PassThrough);
+    let name_font = egui::FontId::proportional(12.5 * zoom);
+    let icon_w = if pass { 0.0 } else { 17.0 * zoom };
+    let name_w = painter
+        .layout_no_wrap(node.name.clone(), name_font.clone(), ink)
+        .size()
+        .x;
+    let lead = if image {
+        rect.center().x - (icon_w + name_w) * 0.5
+    } else {
+        text_x
+    };
+    let (name_y, type_y) = if image && !loader(node) {
+        (np.y + mid - 6.0 * zoom, np.y + mid + 7.0 * zoom)
+    } else {
+        (np.y + 12.0 * zoom, np.y + 25.0 * zoom)
+    };
     if !pass {
         painter.text(
-            egui::pos2(text_x, np.y + 12.0 * zoom),
+            egui::pos2(lead, name_y),
             egui::Align2::LEFT_CENTER,
             node_type_icon(&node.node_type),
             egui::FontId::proportional(12.0 * zoom),
             ink,
         );
     }
-    let name_x = if pass { text_x } else { text_x + 17.0 * zoom };
+    let name_x = lead + icon_w;
     // The freeze and ghost buttons show when the node is under the
     // pointer or one of them is on; the name stops short of them.
     let hovered_node = ui.input(|i| i.pointer.hover_pos()).is_some_and(|p| rect.contains(p));
-    let flags_shown = hovered_node || node.frozen || node.ghost;
+    let flags_shown = !image && (hovered_node || node.frozen || node.ghost);
     let flag_size = 16.0 * zoom;
-    let name_end = np.x + width * zoom - flag_size * if flags_shown { 3.0 } else { 1.0 } - 8.0 * zoom;
+    let name_end = np.x + width * zoom - inset - flag_size * if flags_shown { 3.0 } else { 1.0 } - 4.0 * zoom;
+    let name_start = if image {
+        np.x + inset + flag_size + 2.0 * zoom
+    } else {
+        np.x
+    };
     let name_painter = painter.with_clip_rect(painter.clip_rect().intersect(egui::Rect::from_min_max(
-        egui::pos2(np.x, np.y),
-        egui::pos2(name_end, np.y + 32.0 * zoom),
+        egui::pos2(name_start, np.y),
+        egui::pos2(name_end, type_y + 8.0 * zoom),
     )));
     for dx in [0.0, 0.6] {
         name_painter.text(
-            egui::pos2(name_x + dx * zoom, np.y + 12.0 * zoom),
+            egui::pos2(name_x + dx * zoom, name_y),
             egui::Align2::LEFT_CENTER,
             &node.name,
-            egui::FontId::proportional(12.5 * zoom),
+            name_font.clone(),
             ink,
         );
     }
@@ -930,9 +957,14 @@ fn draw_node(
                 .unwrap_or_default()
         })
         .collect();
+    let (type_x, type_align) = if image {
+        (rect.center().x, egui::Align2::CENTER_CENTER)
+    } else {
+        (name_x, egui::Align2::LEFT_CENTER)
+    };
     name_painter.text(
-        egui::pos2(name_x, np.y + 25.0 * zoom),
-        egui::Align2::LEFT_CENTER,
+        egui::pos2(type_x, type_y),
+        type_align,
         type_name,
         egui::FontId::proportional(9.5 * zoom),
         ink_dim,
@@ -943,7 +975,9 @@ fn draw_node(
         draw_loader(ui, painter, graph, rect, zoom, path, colour, ink, ink_dim);
     }
 
-    let dr = ui.allocate_rect(title_rect, egui::Sense::click_and_drag());
+    // Pressed anywhere on it (its buttons and ports aside): moved, selected.
+    let _ = title_rect;
+    let dr = ui.allocate_rect(rect, egui::Sense::click_and_drag());
 
     // The view flag button, at the top right of the title bar.
     let has_view_flag = graph.has_view_flag(id);
@@ -953,7 +987,7 @@ fn draw_node(
         crate::icons::CIRCLE
     };
     let eye_size = 16.0 * zoom;
-    let eye_pos = egui::pos2(np.x + width * zoom - eye_size - 4.0 * zoom, np.y + 4.0 * zoom);
+    let eye_pos = egui::pos2(np.x + width * zoom - eye_size - inset, np.y + mid - 8.0 * zoom);
     let eye_rect = egui::Rect::from_min_size(eye_pos, egui::vec2(eye_size, eye_size));
 
     let eye_response = ui.allocate_rect(eye_rect, egui::Sense::click());
@@ -1090,7 +1124,7 @@ fn draw_node(
     let on_bypass;
     {
         let by_rect = egui::Rect::from_min_size(
-            egui::pos2(np.x + 4.0 * zoom, np.y + 4.0 * zoom),
+            egui::pos2(np.x + inset, np.y + mid - 8.0 * zoom),
             egui::vec2(eye_size, eye_size),
         );
         let by = ui.allocate_rect(by_rect, egui::Sense::click());
@@ -1364,43 +1398,6 @@ fn draw_node(
         }
         if graph.unplug == Some(crate::graph_ports::Picked::Input(id, i)) {
             crate::graph_ports::draw_picked(painter, sp, SOCKET_RADIUS * zoom);
-        }
-    }
-
-    // Body double-click → rename
-    // Clear of the inputs on the left side, so a wire is dropped on them.
-    let body_rect = egui::Rect::from_min_size(
-        egui::pos2(np.x + SOCKET_HIT * 0.5, np.y + title_h),
-        egui::vec2(width * zoom - SOCKET_HIT * 0.5, (height - 32.0) * zoom),
-    );
-    let body_sense = ui.allocate_rect(body_rect, egui::Sense::click());
-    if body_sense.double_clicked() {
-        graph.renaming_node = Some(id);
-        graph.rename_buffer = node.name.clone();
-    }
-
-    if graph.renaming_node == Some(id) {
-        let edit_rect = egui::Rect::from_min_size(
-            egui::pos2(np.x + 4.0, np.y + title_h + 2.0),
-            egui::vec2(width * zoom - 8.0, 22.0),
-        );
-        let r = ui.put(
-            edit_rect,
-            egui::TextEdit::singleline(&mut graph.rename_buffer).font(egui::FontId::proportional(11.0)),
-        );
-        // One word: a space typed is an underscore.
-        if graph.rename_buffer.chars().any(char::is_whitespace) {
-            graph.rename_buffer = super::node_name(&graph.rename_buffer);
-        }
-        r.request_focus();
-        if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-            let new_name = graph.rename_buffer.clone();
-            if let Some(n) = graph.nodes.iter_mut().find(|n| n.id == id) {
-                n.name = new_name;
-            }
-            graph.renaming_node = None;
-        } else if ui.input(|i| i.key_pressed(egui::Key::Escape)) || (!r.has_focus() && !r.gained_focus()) {
-            graph.renaming_node = None;
         }
     }
 

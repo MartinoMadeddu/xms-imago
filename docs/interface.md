@@ -218,7 +218,7 @@ apart; `$$` is a `$`.
 | Put a node into a wire | Drag it over the wire with Shift held (the wire lights), let go: what fed the wire feeds its first input, its first output goes where the wire went. Without Shift, nothing joins |
 | Take a node out of its wires | Drag it with Shift held: past a few pixels its wires come off, and what fed its first input feeds what its first output fed, so the others stay joined. Let go over another wire, it goes in there |
 | Unplug a port | Click it, then click the canvas |
-| Select | Drag a box, Shift+click to add |
+| Select, move | Click a node, or drag a box; Shift+click adds. Drag a node from anywhere on it (its buttons and ports aside) to move it. Rename it in its Parameters' Name |
 | Frame, tidy | F or A; Tidy in the header |
 | Copy, paste | Ctrl+C, Ctrl+V, also between windows and sessions (MaterialX nodes: between MaterialX graphs of this session) |
 | Duplicate | Ctrl+D: the selected nodes, beside them; the clipboard left as it is |
@@ -251,7 +251,7 @@ Each is in the [Node reference](reference/nodes.json), with its inputs,
 outputs and parameters.
 
 Image operators have round ends, as Illusion's and Shake's, so the 2D reads
-apart from the 3D. Colour Correct and Blur take a **Mask** on their right
+apart from the 3D: name and type centred, no freeze or ghost. Colour Correct and Blur take a **Mask** on their right
 side (a violet arrow): their change only where the mask's alpha is (its red
 when it has none), the image as it came elsewhere, matched by place in the
 frame. Load Image is larger: the frame it reads, through the Image Viewer's
@@ -307,8 +307,8 @@ in groups, with explanations in the tooltips.
 | Button | Does |
 |---|---|
 | Bypass (ring, left) | Passes the first input through unchanged |
-| Freeze (snowflake) | Keeps the result as it is while what is above changes |
-| Ghost (square) | Draws the output as a grey wireframe beside the scene |
+| Freeze (snowflake) | Keeps the result as it is while what is above changes (not on image operators) |
+| Ghost (square) | Draws the output as a grey wireframe beside the scene (not on image operators) |
 | View (circle, an eye when on) | Makes the output the scene the Viewer, Scene Explorer and Primitive Inspector show; again, the next output |
 
 There is no Output node: one operator always has the view flag. Holding the
