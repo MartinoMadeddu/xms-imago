@@ -28,14 +28,16 @@ Imago starts.
 
 ## The scene's colour space
 
-The scene's colours are in USD's default colour space, linear Rec.709:
-materials' colours, `displayColor`, lights, and textures once read (sRGB
-textures are decoded to linear), as USD files author them. They are kept as
-they are and turned into the working space (ACEScg) on the way to the display,
-one matrix in the view's transform: taking them as ACEScg would saturate every
-colour. Imago finds linear Rec.709 in the config by its name or an alias
-(`lin_rec709_scene`, `Linear Rec.709 (sRGB)`, `lin_rec709`…); a config without
-one has its `scene_linear` role taken instead, and the OCIO mark says so.
+Imago has one working space, the config's `rendering` role (ACEScg in
+Imago's): the scene's colours (materials', `displayColor`, lights') are taken
+as in it, as typed, as Arnold and Rray take them; the Viewer draws in it,
+renders are in it, an image with no space of its own is in it. A renderer
+may be given another for its renders; Imago's comes first.
+
+Textures follow the renderers' Auto rule: a float file (EXR, HDR, a dome's
+HDRI) is already in the working space, nothing converted; an 8-bit file is
+sRGB, converted into it. A texture's own colour space overrides that for the
+renderers.
 
 ## Viewer
 
@@ -87,8 +89,7 @@ its Render Settings) keeps it, and the render says so. Live renders, renders
 from Imago and headless renders all do the same.
 
 Colours typed as values (a base colour) are taken as they are, in the
-rendering space, as Arnold does; the Viewer takes them as linear Rec.709,
-USD's default, and turns them into ACEScg.
+rendering space, as Arnold does, and as the Viewer shows them.
 
 ## Not done yet
 
@@ -96,8 +97,7 @@ USD's default, and turns them into ACEScg.
   Colour Space, `colorSpace`, `sourceColorSpace`: kept and written for the
   renderer, see [MaterialX](materialx.md)): it takes 8-bit files as sRGB, float
   files as linear
-- Colours typed as values converted for the renderer as the Viewer converts
-  them (USD's `renderingColorSpace`, the colour spaces of values)
+- USD's `renderingColorSpace` and the colour spaces of values
 - Looks, and the Viewer's own exposure and gamma
 - Choosing the config inside Imago (it is `$OCIO`, or Imago's)
 - Overlays drawn after the transform, so they keep their colours under a

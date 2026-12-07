@@ -1451,9 +1451,8 @@ fn display(
     egui_samples: u32,
     view: &crate::colour::View,
 ) -> Display {
-    // The 3D Viewer draws in its own space (the config's linear Rec.709)
-    let scene = crate::colour::Colour::get().scene.clone();
-    let shader = colour_shader(&scene, view, "Viewer");
+    // The Viewer draws in the working space (ACEScg), as renders are
+    let shader = colour_shader("", view, "Viewer");
     let (layout, group) = colour_group(device, queue, &shader);
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("viewer blit"),

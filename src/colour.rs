@@ -162,9 +162,8 @@ pub fn about() -> String {
         xms_colour::Source::Imago => "Imago's own (set $OCIO for another)".into(),
     };
     format!(
-        "Config: {} ({from}). The scene's colours (USD's, {}) go through the working space ({}) to the display",
+        "Config: {} ({from}). One working space, {}: the scene's colours, the Viewer, renders and images are in it",
         colour.name(),
-        colour.scene,
         colour.rendering()
     )
 }

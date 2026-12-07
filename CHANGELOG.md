@@ -8,6 +8,14 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Viewer: draws in the working space (ACEScg), as renders and the Image
+  Viewer: one working space in Imago. Typed colours are taken as ACEScg (as
+  Rray and Arnold take them; they were linear Rec.709, less saturated than
+  rendered); an 8-bit texture is converted from sRGB, a float one (EXR) is
+  taken as already in it, as the renderers' Auto rule. A Rray render in the
+  Viewer showed desaturated so too.
+
 ### Fixed
 - Image Viewer: an image with no colour space of its own (a render, Load
   Image on Automatic for an EXR, an image operator's) showed as linear

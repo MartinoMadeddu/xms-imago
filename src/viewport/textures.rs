@@ -5,8 +5,10 @@
 //! its plain colour. `generation` moves each time a file finishes, which is the
 //! viewport's cue to rebuild its materials.
 //!
-//! PNG, JPEG, TIFF and OpenEXR are read. A float image (EXR) holds linear
-//! light, and is encoded as sRGB as the texture is (an 8-bit image already is).
+//! PNG, JPEG, TIFF and OpenEXR are read, into the working space (ACEScg), by
+//! the renderers' Auto rule: a float image (EXR) is taken as already in it,
+//! and only encoded with sRGB's curve for the GPU; an 8-bit image is sRGB,
+//! its colours converted from Rec.709's primaries to ACEScg's.
 //! A `<UDIM>` path is its tiles laid out side by side in one image, tile 1001
 //! at the bottom left, as the tiles lie in UV space: `tiles` says how many
 //! across and up, and the viewport scales the UVs to match.
@@ -116,8 +118,33 @@ fn srgb(x: f32) -> u8 {
     (s * 255.0 + 0.5) as u8
 }
 
-/// An image as eight-bit sRGB RGBA: a float one (EXR) encoded from linear
-/// light, an eight-bit one as it is.
+/// Linear Rec.709 to ACEScg (Bradford D65 to D60), as OpenColorIO's.
+const REC709_TO_ACESCG: [[f32; 3]; 3] = [
+    [0.613_097, 0.339_523, 0.047_379],
+    [0.070_194, 0.916_354, 0.013_452],
+    [0.020_616, 0.109_570, 0.869_815],
+];
+
+/// An sRGB byte's linear value.
+fn linear(b: u8) -> f32 {
+    let s = b as f32 / 255.0;
+    if s <= 0.040_45 {
+        s / 12.92
+    } else {
+        ((s + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+/// An sRGB pixel (Rec.709's primaries) in ACEScg, kept on sRGB's curve.
+fn srgb_to_acescg(p: [u8; 4], lut: &[f32; 256]) -> [u8; 4] {
+    let c = [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]];
+    let m = REC709_TO_ACESCG;
+    let at = |r: usize| srgb(m[r][0] * c[0] + m[r][1] * c[1] + m[r][2] * c[2]);
+    [at(0), at(1), at(2), p[3]]
+}
+
+/// An image as eight-bit RGBA on sRGB's curve, in the working space (ACEScg):
+/// a float one (EXR) as it is, an eight-bit one converted from sRGB.
 fn to_srgb8(img: image::DynamicImage) -> image::RgbaImage {
     use image::DynamicImage as D;
     match img {
@@ -138,7 +165,14 @@ fn to_srgb8(img: image::DynamicImage) -> image::RgbaImage {
                 .collect();
             image::RgbaImage::from_raw(w, h, px).unwrap_or_default()
         }
-        other => other.into_rgba8(),
+        other => {
+            let mut rgba = other.into_rgba8();
+            let lut: [f32; 256] = std::array::from_fn(|i| linear(i as u8));
+            for p in rgba.pixels_mut() {
+                p.0 = srgb_to_acescg(p.0, &lut);
+            }
+            rgba
+        }
     }
 }
 
@@ -262,10 +296,12 @@ mod tests {
             let k = ((y * w + x) * 4) as usize;
             [d.pixels[k], d.pixels[k + 1], d.pixels[k + 2]]
         };
+        // Its strongest channel (an 8-bit red is a little less pure in ACEScg)
+        let most = |c: [u8; 3]| (0..3).max_by_key(|i| c[*i]).unwrap();
         let (q, b) = (w / 4, h - h / 4);
-        assert_eq!(at(q, b), [255, 0, 0], "1001: bottom left");
-        assert_eq!(at(w - q, b), [0, 255, 0], "1002: bottom right");
-        assert_eq!(at(q, h / 4), [0, 0, 255], "1011: top left");
+        assert_eq!(most(at(q, b)), 0, "1001: bottom left");
+        assert_eq!(most(at(w - q, b)), 1, "1002: bottom right");
+        assert_eq!(most(at(q, h / 4)), 2, "1011: top left");
         assert_eq!(at(w - q, h / 4), [128, 128, 128], "1012 is not there: grey");
         assert!(decode(&dir.join("none.<UDIM>.png")).is_none());
         // Linear light, encoded as sRGB: half is about 188.
@@ -304,5 +340,20 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert!(request(&bad).is_none());
+    }
+
+    /// An 8-bit sRGB texture comes in ACEScg: grey and white stay, a pure red
+    /// loses saturation (ACEScg's primaries are wider); a float one as it is.
+    #[test]
+    fn eight_bit_textures_come_into_acescg() {
+        let lut: [f32; 256] = std::array::from_fn(|i| linear(i as u8));
+        assert_eq!(srgb_to_acescg([255, 255, 255, 255], &lut), [255, 255, 255, 255]);
+        let g = srgb_to_acescg([128, 128, 128, 255], &lut);
+        assert!(g.iter().take(3).all(|c| (*c as i32 - 128).abs() <= 1), "{g:?}");
+        let r = srgb_to_acescg([255, 0, 0, 255], &lut);
+        assert!(r[0] < 255 && r[1] > 0 && r[2] > 0, "{r:?}");
+        let f =
+            image::DynamicImage::ImageRgba32F(image::Rgba32FImage::from_pixel(1, 1, image::Rgba([1.0, 0.0, 0.0, 1.0])));
+        assert_eq!(to_srgb8(f).get_pixel(0, 0).0, [255, 0, 0, 255]);
     }
 }
