@@ -227,6 +227,10 @@ snippet stick (geometry ground = 1, float weight = 1)
   geometry; reading at an index reads the first.
 - **Positions, normals and vectors** read on another prim come into the
   graph's space.
+- **The box around them:** `get_bounds(target, lo, hi)` puts the low and
+  high corners of the box around every prim of `target` (in the graph's
+  space) into `lo` and `hi`, and is 1 when there is a box, 0 when there is
+  nothing.
 
 ## Operators
 

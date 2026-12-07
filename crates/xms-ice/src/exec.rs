@@ -1381,6 +1381,14 @@ fn exec(program: &Program, regs: &mut [Reg], env: &Env, start: usize, len: usize
                 *ints(&mut regs[prim]) = p;
                 *vec2s(&mut regs[uv]) = w;
             }
+            Ins::Bounds { min, max, surface } => {
+                let (lo, hi) = env
+                    .surface(surface, regs, uniform)
+                    .bounds()
+                    .unwrap_or((Vec3::ZERO, Vec3::ZERO));
+                regs[min] = Reg::Vec3(vec![lo]);
+                regs[max] = Reg::Vec3(vec![hi]);
+            }
             Ins::Closest {
                 dst,
                 dist,

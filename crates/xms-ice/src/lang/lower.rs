@@ -15,8 +15,8 @@ use super::parse::{Expr, ExprKind, Function, Param, Snippet, Stmt, Type};
 use super::Error;
 use crate::compile::attribute_type;
 use crate::graph::{
-    ArrayOp, Compose, Decompose, Graph, Input, Math, Op, Resample, CLOSEST_PARAM_UVS, CLOSEST_POLYGONS, NEAR_DISTANCES,
-    NEAR_POINTS,
+    ArrayOp, Compose, Decompose, Graph, Input, Math, Op, Resample, BOUNDS_MAX, BOUNDS_MIN, CLOSEST_PARAM_UVS,
+    CLOSEST_POLYGONS, NEAR_DISTANCES, NEAR_POINTS,
 };
 use crate::types::{Ty, Value};
 
@@ -1185,6 +1185,7 @@ impl<'a> Lower<'a> {
         match name {
             "near_points" => return self.near_points(args, pos),
             "closest_point_on_surface" => return self.closest(args, pos),
+            "get_bounds" => return self.bounds(args, pos),
             "get_data" | "get_array_data" => return self.get_data(name == "get_array_data", args, pos),
             _ => {}
         }
@@ -1836,6 +1837,49 @@ impl<'a> Lower<'a> {
         self.assign_out(&outs[0], points.clone())?;
         self.assign_out(&outs[1], dists)?;
         Ok(self.made(Op::Array(ArrayOp::Size), vec![points.at], 0, T::of(Ty::Int)))
+    }
+
+    /// `get_bounds(geometry, min, max)`: the box around a reference's prims,
+    /// in the graph's space, into `min` and `max`; whether it has any (a box
+    /// with room in it).
+    fn bounds(&mut self, args: &[Expr], pos: Pos) -> Result<V, Error> {
+        if args.len() != 3 {
+            return self.err(pos, "get_bounds(geometry, min, max)");
+        }
+        let geometry = self.expr(&args[0])?;
+        if !(geometry.t.ty == Ty::Token && geometry.t.list && matches!(geometry.at, Input::Wire { .. })) {
+            return self.err(
+                args[0].pos,
+                "The box is of a reference with prims in it (a geometry): the graph's own has @intrinsic:boundsMin",
+            );
+        }
+        let node = self.node(Op::GetBounds, vec![geometry.at]);
+        let point = T {
+            role: Some(Role::Point),
+            ..T::of(Ty::Vec3)
+        };
+        let lo = self.value(
+            Input::Wire {
+                node,
+                output: BOUNDS_MIN,
+            },
+            point,
+            None,
+        );
+        let hi = self.value(
+            Input::Wire {
+                node,
+                output: BOUNDS_MAX,
+            },
+            point,
+            None,
+        );
+        self.assign_out(&args[1], lo.clone())?;
+        self.assign_out(&args[2], hi.clone())?;
+        let size = self.binary("-", hi, lo, pos)?;
+        let len = self.builtin("length", vec![size], pos)?;
+        let zero = self.constant(Value::Float(0.0));
+        self.binary(">", len, zero, pos)
     }
 
     /// `closest_point_on_surface(origin, geometry, face, uv, position)`.

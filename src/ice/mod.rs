@@ -239,6 +239,7 @@ fn editor_type(op: &Op) -> Option<IceGraphNodeType> {
         Op::Compose(op) => IceGraphNodeType::Compose { op: *op },
         Op::Decompose(op) => IceGraphNodeType::Decompose { op: *op },
         Op::ClosestPoint => IceGraphNodeType::ClosestPoint,
+        Op::GetBounds => IceGraphNodeType::GetBounds,
         Op::NearPoints => IceGraphNodeType::NearPoints,
         Op::RandomOrientation { seed } => IceGraphNodeType::RandomOrientation { seed: *seed },
         Op::Concat => IceGraphNodeType::Concat,
@@ -835,6 +836,14 @@ impl IceGraph {
                     output("Param UV", "Any"),
                 ],
             ),
+            // Outputs in `xms_ice::BOUNDS_*`'s order.
+            IceGraphNodeType::GetBounds => (
+                vec![IceGraphInputSocket {
+                    value: None,
+                    ..input("Geometry", 0.0)
+                }],
+                vec![output("Min", "Any"), output("Max", "Any")],
+            ),
             // Outputs in `xms_ice::CLOSEST_*`'s order. The Origin, the
             // points', is wired; a radius of 0: anywhere.
             IceGraphNodeType::ClosestPoint => (
@@ -1273,6 +1282,7 @@ impl IceGraph {
                         weight: weight.clone(),
                     },
                     IceGraphNodeType::ClosestPoint => Op::ClosestPoint,
+                    IceGraphNodeType::GetBounds => Op::GetBounds,
                     IceGraphNodeType::NearPoints => Op::NearPoints,
                     IceGraphNodeType::GetArrayData { name, context } => Op::GetArrayData {
                         name: name.clone(),
@@ -1781,6 +1791,8 @@ impl IceGraph {
                     xms_ice::SCATTER_PARAM_UVS => xms_ice::Ty::Vec2,
                     _ => xms_ice::Ty::Vec3,
                 }),
+                // Its corners.
+                IceGraphNodeType::GetBounds => Some(xms_ice::Ty::Vec3),
                 // The Polygons, the distances, the Param UVs.
                 IceGraphNodeType::ClosestPoint => Some(match output {
                     xms_ice::CLOSEST_DISTANCE => xms_ice::Ty::Float,

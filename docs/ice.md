@@ -80,6 +80,18 @@ the tree's parameters).
   numbers; tokens are not read yet. Graphs saved before intrinsics had the
   prefix read them by the new names when opened (a name the graph sets itself
   stays its own).
+- **A prim's placement and a camera's lens,** given by the ICE operator to
+  each prim it runs on as Object attributes, to read and set: `transform`
+  (Matrix, where it is placed in the world: set, the prim is moved there; a
+  point instancer's copies keep theirs), and on a camera `focalLength`,
+  `horizontalAperture`, `verticalAperture` and `focusDistance` (Scalar; set,
+  the camera's). They are taken off again after: not written as primvars. So
+  a graph can move a camera, a light or a mesh, as the shipped **Frame
+  Camera** compound does.
+- **Get Bounds** (Geometry): the box around the prims of a reference input
+  (its **Geometry**, Get Reference's paths; a group names those below it),
+  in the graph's space: its **Min** and **Max** corners, one value each, both
+  zero when there is nothing. In ISL, `get_bounds(geometry, min, max)`.
 - **Set Data** writes an attribute, for every element; a new name makes a new
   attribute. Its Execute output goes into the Execution Ports. A Get Data of an
   attribute set by an earlier port reads the new values. Its **Context** says

@@ -1044,4 +1044,221 @@ mod tests {
         assert!(Cooking::start("Loop").is_none());
         assert!(Cooking::start("Other").is_some());
     }
+
+    /// The Frame Camera compound Imago ships (`assets/compounds/`): Scene and
+    /// Target in, Scene out; inside, an ISnippet run once per prim that moves
+    /// each camera (each prim) along the way it looks until the box around
+    /// Target fits its view, focused at the box's centre.
+    fn frame_camera() -> Definition {
+        const TEXT: &str = r#"// Frame Camera: each camera of the scene moved along the way it looks
+// (its own -Z) until the box around the Target fits its view, centred,
+// and focused at the box's centre. Run once per prim, in its own space:
+// the Target's box is in the camera's space, so it only moves along Z.
+snippet frame_camera (
+    geometry target = 1,
+    float padding = 1.1 [[ string label = "Padding",
+                           string help = "Room around the target: 1 just touches the edges" ]]
+)
+{
+    matrix @transform;
+    float @focalLength;
+    float @horizontalAperture;
+    float @verticalAperture;
+    float @focusDistance;
+    point lo, hi;
+    if (@focalLength > 0 && get_bounds(target, lo, hi)) {
+        // The narrower half angle of the view: the box fits in both
+        float half_v = atan2(@verticalAperture * 0.5, @focalLength);
+        float half_h = atan2(@horizontalAperture * 0.5, @focalLength);
+        float half = min(half_v, half_h);
+        point centre = (lo + hi) * 0.5;
+        float radius = length(hi - lo) * 0.5 * padding;
+        float away = radius / sin(half);
+        // Back from the centre along its own +Z, the way it looks kept
+        point at = centre + vector(0, 0, away);
+        @transform = @transform * matrix(vector(1, 0, 0), vector(0, 1, 0), vector(0, 0, 1), at);
+        @focusDistance = away;
+    }
+}
+"#;
+        let mut subnets = IceGraphStore::default();
+        let id = subnets.create_snippet("Frame Camera".into(), TEXT);
+        if let Some(g) = subnets.get_mut(id) {
+            let mut snippet = None;
+            for n in g.nodes.iter_mut() {
+                // Run once per prim: its root's context the Object
+                if let crate::types::IceGraphNodeType::Root { context } = &mut n.node_type {
+                    *context = crate::core::geo::Context::Object;
+                }
+                if let crate::types::IceGraphNodeType::Snippet { run_over, .. } = &mut n.node_type {
+                    *run_over = Some(crate::core::geo::Context::Object);
+                    let port = n.inputs.iter().position(|i| i.name.eq_ignore_ascii_case("padding"));
+                    snippet = Some((n.id, port.expect("the snippet's Padding")));
+                }
+            }
+            // The operator's Padding (promoted) into the snippet's, through a
+            // Parameter: an ICE operator's values reach its Parameter nodes
+            let (snip, port) = snippet.expect("a snippet");
+            let param = g.add_node(
+                "padding".into(),
+                crate::types::IceGraphNodeType::Parameter {
+                    name: "padding".into(),
+                    default: xms_ice::Value::Float(1.1),
+                },
+                egui::pos2(-200.0, 160.0),
+            );
+            g.add_connection(param, 0, snip, port);
+        }
+        let mut g = NodeGraphState::default();
+        let scene = g.add_node(
+            "Scene".into(),
+            NodeType::CompoundInput { name: "Scene".into() },
+            p(0.0, 0.0),
+        );
+        let target = g.add_node(
+            "Target".into(),
+            NodeType::CompoundInput { name: "Target".into() },
+            p(240.0, 0.0),
+        );
+        let snippet = g.add_node(
+            "Frame Camera".into(),
+            NodeType::Ice {
+                id,
+                name: "Frame Camera".into(),
+                references: 1,
+                params: Default::default(),
+                snippet: false,
+            },
+            p(0.0, 110.0),
+        );
+        let out = g.add_node(
+            "Scene".into(),
+            NodeType::CompoundOutput { name: "Scene".into() },
+            p(0.0, 220.0),
+        );
+        g.add_connection(scene, 0, snippet, 0);
+        g.add_connection(target, 0, snippet, 1);
+        g.add_connection(snippet, 0, out, 0);
+        g.set_view_flag(out);
+        let mut d = Definition::new(Context::Scene, "Frame Camera");
+        d.category = "Cameras".into();
+        d.help = "Moves each camera of the Scene along the way it looks until the box around the Target (a mesh, or a group of them) fits its view, centred and focused there. The camera keeps its direction and lens. Pick the cameras with the Primitive Locations of what comes in, or give it only cameras".into();
+        d.author = "Martino".into();
+        d.inputs = ["Scene", "Target"]
+            .map(|n| Port {
+                name: n.into(),
+                kind: None,
+                value: None,
+            })
+            .to_vec();
+        d.outputs = vec![Port {
+            name: "Scene".into(),
+            kind: None,
+            value: None,
+        }];
+        d.parameters = vec![Parameter {
+            name: "padding".into(),
+            label: "Padding".into(),
+            kind: ParameterType::Float,
+            default: serde_json::json!(1.1),
+            range: Some([1.0, 2.0]),
+            group: String::new(),
+            help: "Room around the target: 1 just touches the edges of the view".into(),
+            targets: vec![Target {
+                node: "Frame_Camera".into(),
+                path: "params/padding/Float".into(),
+            }],
+            choices: vec![],
+        }];
+        d.graph = serde_json::from_str(&crate::graph_io::to_json(&g, &subnets)).expect("a graph");
+        d
+    }
+
+    /// Writes the shipped Frame Camera definition:
+    /// `XMS_COMPOUNDS_UPDATE=1 cargo test --bin xms-imago -- --ignored write_frame_camera`.
+    #[test]
+    #[ignore]
+    fn write_frame_camera() {
+        if std::env::var("XMS_COMPOUNDS_UPDATE").is_ok() {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/compounds/frame_camera.icd");
+            frame_camera().write(&path).expect("written");
+        }
+    }
+
+    /// The shipped Frame Camera is what `frame_camera` makes, and frames: a
+    /// camera looking down a little, a cube off to the side, padding 1; the
+    /// camera moved so the cube's centre is straight ahead of it, as far as
+    /// fits the cube's box in its narrower view, its direction kept.
+    #[test]
+    fn frame_camera_fits_the_target_in_view() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/compounds/frame_camera.icd");
+        let shipped = Definition::read(&path).expect("shipped");
+        assert_eq!(
+            shipped.to_json(),
+            frame_camera().to_json(),
+            "the shipped file is out of date: write_frame_camera"
+        );
+
+        let mut g = NodeGraphState::default();
+        let cam = g.add_node("Camera".into(), NodeType::camera(), p(0.0, 0.0));
+        let mut cube = NodeType::cube(1.0);
+        if let Some((x, _)) = cube.xform_mut() {
+            x.translate = [3.0, 0.5, -2.0];
+        }
+        let cube = g.add_node("Cube".into(), cube, p(240.0, 0.0));
+        let mut d = frame_camera();
+        d.version = 1;
+        let values: BTreeMap<String, serde_json::Value> = [("padding".to_string(), serde_json::json!(1.0))].into();
+        let frame = g.add_node(
+            "Frame".into(),
+            NodeType::Compound {
+                definition: d.name.clone(),
+                version: 1,
+                hash: 0,
+                inputs: vec!["Scene".into(), "Target".into()],
+                outputs: vec!["Scene".into()],
+                values,
+                editable: Some(Box::new(d)),
+            },
+            p(0.0, 110.0),
+        );
+        g.add_connection(cam, 0, frame, 0);
+        g.add_connection(cube, 0, frame, 1);
+        let before = match cook(&g, cam) {
+            Some(EvalResult::Named(p)) => p[0].clone(),
+            _ => panic!("no camera"),
+        };
+        let after = match cook(&g, frame) {
+            Some(EvalResult::Named(p)) => p.into_iter().find(|p| p.camera.is_some()).expect("the camera"),
+            r => panic!("{:?}", r.is_some()),
+        };
+        let (m0, m1) = (before.place.matrices()[0], after.place.matrices()[0]);
+        let (_, r0, _) = m0.to_scale_rotation_translation();
+        let (_, r1, _) = m1.to_scale_rotation_translation();
+        assert!(r0.angle_between(r1) < 1e-4, "turned: {r0:?} to {r1:?}");
+        // The cube's centre in the moved camera's space: straight ahead
+        let c = m1.inverse().transform_point3(glam::Vec3::new(3.0, 0.5, -2.0));
+        assert!(c.x.abs() < 1e-3 && c.y.abs() < 1e-3 && c.z < 0.0, "{c:?}");
+        let cam = after.camera.as_ref().unwrap();
+        let half = (cam.vertical_aperture * 0.5 / cam.focal_length)
+            .atan()
+            .min((cam.horizontal_aperture * 0.5 / cam.focal_length).atan());
+        // The cube's box in the camera's own space (it looks down a little:
+        // the box is the turned cube's), its half diagonal over the half angle
+        let (mut lo, mut hi) = (glam::Vec3::splat(f32::MAX), glam::Vec3::splat(f32::MIN));
+        for k in 0..8 {
+            let corner = glam::Vec3::new(3.0, 0.5, -2.0)
+                + glam::Vec3::new(
+                    if k & 1 == 0 { -0.5 } else { 0.5 },
+                    if k & 2 == 0 { -0.5 } else { 0.5 },
+                    if k & 4 == 0 { -0.5 } else { 0.5 },
+                );
+            let q = m1.inverse().transform_point3(corner);
+            lo = lo.min(q);
+            hi = hi.max(q);
+        }
+        let want = (hi - lo).length() * 0.5 / half.sin();
+        assert!((-c.z - want).abs() < 1e-3, "{} away, {want} fits", -c.z);
+        assert!((cam.focus_distance - want).abs() < 1e-3, "focus {}", cam.focus_distance);
+    }
 }

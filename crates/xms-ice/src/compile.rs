@@ -15,8 +15,8 @@ use std::collections::{HashMap, HashSet};
 use xms_geo::{Column, Context, Geo, Role, POINTS};
 
 use super::graph::{
-    ArrayOp, Compose, Decompose, Graph, Input, Math, Op, Resample, CLOSEST_DISTANCE, CLOSEST_PARAM_UVS, NEAR_DISTANCES,
-    SCATTER_NORMALS, SCATTER_PARAM_UVS, SCATTER_POLYGONS, SCATTER_POSITIONS,
+    ArrayOp, Compose, Decompose, Graph, Input, Math, Op, Resample, BOUNDS_MAX, BOUNDS_MIN, CLOSEST_DISTANCE,
+    CLOSEST_PARAM_UVS, NEAR_DISTANCES, SCATTER_NORMALS, SCATTER_PARAM_UVS, SCATTER_POLYGONS, SCATTER_POSITIONS,
 };
 use super::surface::Reference;
 use super::types::{Ty, Value};
@@ -222,6 +222,13 @@ pub(crate) enum Ins {
     /// The samples of surface `surface` nearest the positions in `origin`,
     /// within the distances in `radius` (0: anywhere), into `dst`, and how far
     /// each is into `dist`.
+    /// The box around a surface's points, in the graph's space: its low and
+    /// high corners, one value each (zero when it has none).
+    Bounds {
+        min: usize,
+        max: usize,
+        surface: usize,
+    },
     Closest {
         dst: usize,
         dist: usize,
@@ -709,6 +716,14 @@ impl Lower<'_> {
                     message: format!("No output {output}"),
                 });
             }
+            // Its low corner is its value; its high one kept in `outs`.
+            Some(Op::GetBounds) if output == BOUNDS_MAX => {
+                self.value(node)?;
+                return self.outs.get(&(node, output)).copied().ok_or(CompileError {
+                    node,
+                    message: format!("No output {output}"),
+                });
+            }
             // The points' numbers are its value; their distances kept in `outs`.
             Some(Op::NearPoints) if output == NEAR_DISTANCES => {
                 self.value(node)?;
@@ -902,6 +917,7 @@ impl Lower<'_> {
             }
             Op::GetArrayData { name, context } => self.get_array_data(node, name, *context)?,
             Op::ClosestPoint => self.closest(node)?,
+            Op::GetBounds => self.bounds(node)?,
             Op::NearPoints => self.near_points(node)?,
             Op::GetDataAtIndex { name, context } => self.get_data_at_index(node, name, *context)?,
             Op::GetArrayDataAtIndex { name, context } => self.array_at_index(node, name, *context)?,
@@ -1636,6 +1652,25 @@ impl Lower<'_> {
     /// their paths) nearest each origin (input 1), within the radius (input 2;
     /// 0, anywhere): their Polygons (its value), how far each is and their
     /// parametric coordinates (kept in `outs`).
+    /// Get Bounds: the box around a reference's prims, in the graph's space,
+    /// one value: its low corner the value, its high one kept in `outs`.
+    fn bounds(&mut self, node: usize) -> Result<Val, CompileError> {
+        let paths = self.input(node, 0, None)?;
+        if paths.ty != Ty::Token || !paths.uniform {
+            return error(
+                node,
+                "The Geometry is the paths of prims on a reference input: wire Get Reference",
+            );
+        }
+        let surface = self.surface(paths.reg);
+        let max = self.alloc(true, Ty::Vec3);
+        let min = self.emit(true, Ty::Vec3, |min| Ins::Bounds { min, max, surface });
+        let high = Val { reg: max, ..min };
+        self.outs.insert((node, BOUNDS_MIN), min);
+        self.outs.insert((node, BOUNDS_MAX), high);
+        Ok(min)
+    }
+
     fn closest(&mut self, node: usize) -> Result<Val, CompileError> {
         let paths = self.input(node, 0, None)?;
         if paths.ty != Ty::Token || !paths.uniform {
@@ -2549,6 +2584,8 @@ fn type_of(
         Op::Scatter { .. } => Some(Ty::Vec3),
         // Its Polygons; its other outputs by `wire_ty`.
         Op::ClosestPoint => Some(Ty::Int),
+        // Its corners.
+        Op::GetBounds => Some(Ty::Vec3),
         // Its points' numbers; their distances by `wire_ty`.
         Op::NearPoints => Some(Ty::Int),
         // Of the graph's own geometry when it has it; a reference prim's is

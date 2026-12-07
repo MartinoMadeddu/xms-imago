@@ -426,3 +426,41 @@ fn conversions_between_types() {
     assert_eq!(floats(&out, Context::Point, "known"), vec![2.0; 4]);
     assert_eq!(floats(&out, Context::Point, "flag"), vec![0.0, 0.0, 1.0, 1.0]);
 }
+
+/// get_bounds: the box around a reference's prims, every mesh of it, in the
+/// graph's space; a reference with nothing in it has none.
+#[test]
+fn the_box_around_a_reference() {
+    let geo = cloud(1);
+    let moved = |dx: f32| {
+        let pts: Vec<[f32; 3]> = two_quads()
+            .points()
+            .iter()
+            .map(|p| [p[0] + dx, p[1], p[2] - 1.0])
+            .collect();
+        Geo::from_polygons(pts, vec![4, 4], vec![0, 1, 4, 3, 1, 2, 5, 4])
+    };
+    let text = r#"
+        snippet box (geometry target = 1)
+        {
+            point lo, hi;
+            int @found = get_bounds(target, lo, hi);
+            point @lo = lo;
+            point @hi = hi;
+        }
+    "#;
+    let out = ran_on(text, Context::Object, &geo, &[("/a", moved(-3.0)), ("/b", moved(5.0))]);
+    let v = |n: &str| match &out.attr(Context::Object, n).expect("set").column {
+        Column::Vec3(v) => v[0],
+        other => panic!("{n} is {other:?}"),
+    };
+    assert_eq!(floats(&out, Context::Object, "found"), vec![1.0]);
+    assert_eq!(v("lo"), [-3.0, 0.0, -1.0]);
+    assert_eq!(v("hi"), [7.0, 1.0, -1.0]);
+    let e = error_of(
+        "snippet s () { point a, b; get_bounds(a, a, b); }",
+        Context::Object,
+        &geo,
+    );
+    assert!(e.contains("reference"), "{e}");
+}

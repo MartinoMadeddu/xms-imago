@@ -1633,6 +1633,10 @@ pub enum IceGraphNodeType {
     /// curves (Geometry, Get Reference's paths) to each Origin, within a Radius, and
     /// how far each is (see `xms_ice::Op::ClosestPoint`).
     ClosestPoint,
+    /// Get Bounds: the box around the prims of a reference input (Geometry,
+    /// Get Reference's paths), in the graph's space: its Min and Max corners
+    /// (see `xms_ice::Op::GetBounds`).
+    GetBounds,
     /// Near Points: the points nearest each Origin, of reference prims
     /// (Geometry) or the graph's own, up to a Count within a Radius, as a list
     /// per element of their numbers and distances (see
@@ -1835,6 +1839,7 @@ pub fn subnet_node_label(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::Random { .. } => "Random Value",
         IceGraphNodeType::Scatter { .. } => "Scatter on Surface",
         IceGraphNodeType::ClosestPoint => "Closest Point on Surface",
+        IceGraphNodeType::GetBounds => "Get Bounds",
         IceGraphNodeType::NearPoints => "Near Points",
         IceGraphNodeType::GetArrayData { .. } => "Get Array Data",
         IceGraphNodeType::RandomOrientation { .. } => "Random Orientation",
@@ -1878,6 +1883,7 @@ pub fn subnet_node_icon(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::Random { .. } => crate::icons::DICE_FIVE,
         IceGraphNodeType::Scatter { .. } => crate::icons::GRAINS,
         IceGraphNodeType::ClosestPoint => crate::icons::CROSSHAIR,
+        IceGraphNodeType::GetBounds => crate::icons::CUBE,
         IceGraphNodeType::NearPoints => crate::icons::CIRCLES_THREE,
         IceGraphNodeType::GetArrayData { .. } => crate::icons::BRACKETS_SQUARE,
         IceGraphNodeType::RandomOrientation { .. } => crate::icons::COMPASS,

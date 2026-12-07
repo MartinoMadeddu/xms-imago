@@ -9,6 +9,14 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Frame Camera compound (Cameras, in the add menu): each camera of the
+  Scene moved along the way it looks until the Target's box fits its view,
+  centred and focused there; Padding for room around it. An ICE snippet
+  inside.
+- ICE: a prim's placement (`transform`) and a camera's lens (`focalLength`,
+  `horizontalAperture`, `verticalAperture`, `focusDistance`) as Object
+  attributes to read and set: a graph can move a camera, a light, a mesh.
+  Get Bounds (ISL `get_bounds`): the box around a reference's prims.
 - Viewer, right-click, Create > Camera from View: a Camera operator where
   the Viewer's perspective camera is, seeing what it sees (its place and
   turn, field of view, the view's shape, focused where it orbits), merged

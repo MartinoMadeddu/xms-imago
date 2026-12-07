@@ -389,15 +389,20 @@ pub fn evaluate_node_type(
                             out.push(p.clone());
                             continue;
                         }
-                        let geo = p
+                        let mut geo = p
                             .geo
                             .clone()
                             .unwrap_or_else(|| Arc::new(crate::core::geo::Geo::from_mesh(&p.mesh)));
                         crate::ice::take_instances();
                         // Reference meshes are taken into its space.
-                        crate::ice::set_space(p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY));
+                        let world = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+                        crate::ice::set_space(world);
                         crate::ice::set_params(params());
-                        let g = eval_subnet(*id, &geo, &references);
+                        // Its placement and a camera's lens, to read and set
+                        // (`object_in`, `object_out`).
+                        let given = object_in(Arc::make_mut(&mut geo), p, world);
+                        let mut g = eval_subnet(*id, &geo, &references);
+                        let (place, camera) = object_out(&mut g, p, &given);
                         // What its Instancers made: point instancers, after the others.
                         for (i, draw) in crate::ice::take_instances() {
                             made.extend(instanced(p, &i, draw, &inputs[1..], &mut taken));
@@ -406,6 +411,8 @@ pub fn evaluate_node_type(
                         out.push(Prim {
                             mesh: Arc::new(g.to_mesh_lean()),
                             geo: Some(Arc::new(g)),
+                            place,
+                            camera,
                             ..p.clone()
                         });
                     }
@@ -2337,4 +2344,96 @@ mod image_operator_tests {
         };
         assert!(Arc::ptr_eq(a, b));
     }
+}
+
+/// The Object attributes an ICE operator gives each prim before its graph
+/// runs: `transform`, where it is placed in the world (a matrix), and on a
+/// camera its lens (`focalLength`, `horizontalAperture`, `verticalAperture`,
+/// `focusDistance`). Set by the graph, they move the prim and change the
+/// camera (`object_out`). What was given, to see what the graph changed.
+fn object_in(geo: &mut crate::core::geo::Geo, p: &Prim, world: glam::Mat4) -> ObjectGiven {
+    use crate::core::geo::{Attr, Column, Context, Role};
+    let m = world.to_cols_array().map(|x| x as f64);
+    geo.set(
+        Context::Object,
+        OBJ_TRANSFORM,
+        Attr::new(Column::Mat4(Arc::new(vec![m])), Role::None),
+    );
+    let lens = p.camera.as_ref().map(|c| {
+        [
+            c.focal_length,
+            c.horizontal_aperture,
+            c.vertical_aperture,
+            c.focus_distance,
+        ]
+    });
+    if let Some(l) = lens {
+        for (name, v) in OBJ_LENS.iter().zip(l) {
+            geo.set(
+                Context::Object,
+                name,
+                Attr::new(Column::Float(Arc::new(vec![v])), Role::None),
+            );
+        }
+    }
+    ObjectGiven { transform: m, lens }
+}
+
+/// What `object_in` gave.
+struct ObjectGiven {
+    transform: [f64; 16],
+    lens: Option<[f32; 4]>,
+}
+
+const OBJ_TRANSFORM: &str = "transform";
+const OBJ_LENS: [&str; 4] = ["focalLength", "horizontalAperture", "verticalAperture", "focusDistance"];
+
+/// After the graph: its `transform` placing the prim (a camera, a light, a
+/// group's mesh: one copy; many copies, a point instancer's, keep theirs), a
+/// camera's lens from its attributes; those attributes taken off again, so
+/// they are not written as primvars.
+fn object_out(
+    g: &mut crate::core::geo::Geo,
+    p: &Prim,
+    given: &ObjectGiven,
+) -> (crate::types::Placement, Option<Arc<crate::core::camera::Camera>>) {
+    use crate::core::geo::{Column, Context};
+    let mut place = p.place.clone();
+    if let Some(a) = g.remove(Context::Object, OBJ_TRANSFORM) {
+        if let Column::Mat4(v) = &a.column {
+            if let Some(m) = v.first().filter(|m| **m != given.transform) {
+                let m = glam::Mat4::from_cols_array(&m.map(|x| x as f32));
+                match &p.place {
+                    // In place: its points stay, placed by the change
+                    crate::types::Placement::InPlace => {
+                        place = crate::types::Placement::One(
+                            m * glam::Mat4::from_cols_array(&given.transform.map(|x| x as f32)).inverse(),
+                        )
+                    }
+                    crate::types::Placement::One(_) => place = crate::types::Placement::One(m),
+                    crate::types::Placement::Many(_) => {}
+                }
+            }
+        }
+    }
+    let mut camera = p.camera.clone();
+    let read: Vec<Option<f32>> = OBJ_LENS
+        .iter()
+        .map(|n| match g.remove(Context::Object, n).map(|a| a.column) {
+            Some(Column::Float(v)) => v.first().copied(),
+            _ => None,
+        })
+        .collect();
+    if let (Some(c), Some(was)) = (&p.camera, given.lens) {
+        let now: Vec<f32> = read.iter().zip(was).map(|(r, w)| r.unwrap_or(w)).collect();
+        if now.as_slice() != was.as_slice() {
+            let mut c = (**c).clone();
+            c.focal_length = now[0].max(1e-3);
+            c.horizontal_aperture = now[1].max(1e-3);
+            c.vertical_aperture = now[2].max(1e-3);
+            c.focus_distance = now[3].max(0.0);
+            camera = Some(Arc::new(c));
+        }
+    }
+    (place, camera)
 }

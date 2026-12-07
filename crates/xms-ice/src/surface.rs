@@ -340,6 +340,22 @@ impl Surface {
         }
     }
 
+    /// The box around its points (every mesh's, curve's and point's), in the
+    /// graph's space; None when it has none.
+    pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
+        let mut b: Option<(Vec3, Vec3)> = None;
+        for m in &self.meshes {
+            for p in m.geo.points() {
+                let p = m.to_graph.transform_point3(Vec3::from_array(*p));
+                b = Some(match b {
+                    Some((lo, hi)) => (lo.min(p), hi.max(p)),
+                    None => (p, p),
+                });
+            }
+        }
+        b
+    }
+
     /// The graph's own geometry, as its own samples (Scatter's) read it.
     pub fn own(geo: &Geo) -> Surface {
         Surface::new(vec![Mesh::new(Arc::new(geo.clone()), Mat4::IDENTITY)])

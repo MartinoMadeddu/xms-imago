@@ -1,0 +1,215 @@
+{
+  "format": "imago-compound",
+  "format_version": 1,
+  "context": "Scene",
+  "name": "Frame Camera",
+  "version": 1,
+  "category": "Cameras",
+  "help": "Moves each camera of the Scene along the way it looks until the box around the Target (a mesh, or a group of them) fits its view, centred and focused there. The camera keeps its direction and lens. Pick the cameras with the Primitive Locations of what comes in, or give it only cameras",
+  "author": "Martino",
+  "inputs": [
+    {
+      "name": "Scene"
+    },
+    {
+      "name": "Target"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Scene"
+    }
+  ],
+  "parameters": [
+    {
+      "name": "padding",
+      "label": "Padding",
+      "type": "Float",
+      "default": 1.1,
+      "range": [
+        1.0,
+        2.0
+      ],
+      "help": "Room around the target: 1 just touches the edges of the view",
+      "targets": [
+        {
+          "node": "Frame_Camera",
+          "path": "params/padding/Float"
+        }
+      ]
+    }
+  ],
+  "tool": null,
+  "graph": {
+    "connections": [
+      [
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        0,
+        2,
+        1
+      ],
+      [
+        2,
+        0,
+        3,
+        0
+      ]
+    ],
+    "nodes": [
+      {
+        "bypassed": false,
+        "id": 0,
+        "name": "Scene",
+        "node_type": {
+          "CompoundInput": {
+            "name": "Scene"
+          }
+        },
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bypassed": false,
+        "id": 1,
+        "name": "Target",
+        "node_type": {
+          "CompoundInput": {
+            "name": "Target"
+          }
+        },
+        "position": [
+          240.0,
+          0.0
+        ]
+      },
+      {
+        "bypassed": false,
+        "id": 2,
+        "name": "Frame_Camera",
+        "node_type": {
+          "Ice": {
+            "id": 0,
+            "name": "Frame Camera",
+            "references": 1
+          }
+        },
+        "position": [
+          0.0,
+          110.0
+        ]
+      },
+      {
+        "bypassed": false,
+        "id": 3,
+        "name": "Scene",
+        "node_type": {
+          "CompoundOutput": {
+            "name": "Scene"
+          }
+        },
+        "position": [
+          0.0,
+          220.0
+        ]
+      }
+    ],
+    "saved_with": "0.5.20 (local)",
+    "scene": {
+      "end": 120,
+      "fps_den": 1,
+      "fps_num": 24,
+      "meters_per_unit": 1.0,
+      "renderer_shaders": false,
+      "start": 1,
+      "up_axis": "Y"
+    },
+    "trees": [
+      {
+        "connections": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            1
+          ]
+        ],
+        "name": "Frame Camera",
+        "node": 2,
+        "nodes": [
+          {
+            "id": 0,
+            "name": "ExecutionPorts",
+            "node_type": {
+              "Root": {
+                "context": "Object"
+              }
+            },
+            "position": [
+              420.0,
+              120.0
+            ],
+            "values": [
+              null,
+              null
+            ]
+          },
+          {
+            "id": 1,
+            "name": "snippet",
+            "node_type": {
+              "Snippet": {
+                "references": [],
+                "run_over": "Object",
+                "text": "// Frame Camera: each camera of the scene moved along the way it looks\n// (its own -Z) until the box around the Target fits its view, centred,\n// and focused at the box's centre. Run once per prim, in its own space:\n// the Target's box is in the camera's space, so it only moves along Z.\nsnippet frame_camera (\n    geometry target = 1,\n    float padding = 1.1 [[ string label = \"Padding\",\n                           string help = \"Room around the target: 1 just touches the edges\" ]]\n)\n{\n    matrix @transform;\n    float @focalLength;\n    float @horizontalAperture;\n    float @verticalAperture;\n    float @focusDistance;\n    point lo, hi;\n    if (@focalLength > 0 && get_bounds(target, lo, hi)) {\n        // The narrower half angle of the view: the box fits in both\n        float half_v = atan2(@verticalAperture * 0.5, @focalLength);\n        float half_h = atan2(@horizontalAperture * 0.5, @focalLength);\n        float half = min(half_v, half_h);\n        point centre = (lo + hi) * 0.5;\n        float radius = length(hi - lo) * 0.5 * padding;\n        float away = radius / sin(half);\n        // Back from the centre along its own +Z, the way it looks kept\n        point at = centre + vector(0, 0, away);\n        @transform = @transform * matrix(vector(1, 0, 0), vector(0, 1, 0), vector(0, 0, 1), at);\n        @focusDistance = away;\n    }\n}\n"
+              }
+            },
+            "position": [
+              40.0,
+              120.0
+            ],
+            "values": [
+              null,
+              {
+                "Float": 1.100000023841858
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "padding",
+            "node_type": {
+              "Parameter": {
+                "default": {
+                  "Float": 1.100000023841858
+                },
+                "name": "padding"
+              }
+            },
+            "position": [
+              -200.0,
+              160.0
+            ],
+            "values": []
+          }
+        ]
+      }
+    ],
+    "version": 2,
+    "view_flag": 3,
+    "view_output": 0
+  }
+}

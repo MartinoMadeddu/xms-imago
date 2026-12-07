@@ -141,6 +141,12 @@ pub enum Op {
     /// Array Data at them, or to store. Nothing within the radius: Polygon
     /// -1 (it reads as zero), at the radius's distance.
     ClosestPoint,
+    /// The box around the prims of a reference input, in the graph's space:
+    /// input 0 their paths (Get Reference; a group names the meshes, curves
+    /// and points below it). Two outputs, one value each: 0 its low corner,
+    /// 1 its high corner. Nothing there: both zero. To frame a camera on a
+    /// prim, centre a thing on another, size by another.
+    GetBounds,
     /// The points nearest each origin, Houdini's `nearpoints`: input 0 the
     /// prims searched (Get Reference's paths; a group names those below it),
     /// unwired the graph's own points; input 1 the origin (a 3D vector: per
@@ -627,6 +633,7 @@ impl Op {
             Op::Decompose(_) => Some(1),
             Op::Scatter { .. } => Some(1),
             Op::ClosestPoint => Some(3),
+            Op::GetBounds => Some(1),
             Op::NearPoints => Some(4),
             Op::RandomOrientation { .. } => Some(4),
             Op::GetReference { .. } => Some(0),
@@ -646,6 +653,10 @@ pub const SCATTER_PARAM_UVS: usize = 3;
 pub const CLOSEST_POLYGONS: usize = 0;
 pub const CLOSEST_DISTANCE: usize = 1;
 pub const CLOSEST_PARAM_UVS: usize = 2;
+
+/// Get Bounds' outputs (see `Op::GetBounds`).
+pub const BOUNDS_MIN: usize = 0;
+pub const BOUNDS_MAX: usize = 1;
 
 /// Near Points' outputs (see `Op::NearPoints`).
 pub const NEAR_POINTS: usize = 0;

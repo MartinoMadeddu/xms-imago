@@ -207,6 +207,7 @@ fn value_text(node: &IceGraphNode) -> Option<String> {
         IceGraphNodeType::Scatter { seed, weight } if weight.trim().is_empty() => Some(format!("seed {seed}")),
         IceGraphNodeType::Scatter { seed, weight } => Some(format!("seed {seed}, by {weight}")),
         IceGraphNodeType::ClosestPoint => None,
+        IceGraphNodeType::GetBounds => None,
         IceGraphNodeType::NearPoints => None,
         IceGraphNodeType::GetArrayData { name, context: Some(c) } => Some(format!("{}.{name}[]", context_word(*c))),
         IceGraphNodeType::GetArrayData { name, context: None } => Some(format!("{name}[]")),
@@ -519,6 +520,7 @@ fn tint(t: &IceGraphNodeType) -> egui::Color32 {
         IceGraphNodeType::Scatter { .. }
         | IceGraphNodeType::Instancer { .. }
         | IceGraphNodeType::ClosestPoint
+        | IceGraphNodeType::GetBounds
         | IceGraphNodeType::NearPoints => pal::ORANGE(),
         IceGraphNodeType::Compound { .. } => pal::COMPOUND(),
         IceGraphNodeType::CompoundInput { .. } | IceGraphNodeType::CompoundOutput { .. } => pal::PORTS(),
@@ -1027,6 +1029,7 @@ pub fn draw_subnet_node_properties(
         | IceGraphNodeType::Array { .. }
         | IceGraphNodeType::Concat
         | IceGraphNodeType::ClosestPoint
+        | IceGraphNodeType::GetBounds
         | IceGraphNodeType::NearPoints => {}
     }
     if let Some(probe) = crate::properties::form::probed() {
@@ -1930,6 +1933,7 @@ pub(crate) fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
         ("Random", IceGraphNodeType::Random { seed: 0 }, "A random value between Min and Max, one per element; with a Count, an array of that many. Wire a Seed (ptIndex, an id, a face's index) to say what each is drawn for"),
         ("Geometry", IceGraphNodeType::Scatter { seed: 0, weight: String::new() }, "Places on the surface, spread evenly by area (or by a weight attribute), in an Object graph: their positions, the normals there, and each place as its Face Index and Param UV (Houdini's parametric coordinates), each an array"),
         ("Data Access", IceGraphNodeType::GetArrayData { name: "intrinsic:ptIndices".into(), context: None }, "Read an attribute as a list per element, every value it touches kept: a face's point numbers (ptIndices), its points' positions (P from Point), a point's faces (faceIndices). Array Size, Select in Array, Sum and Average make one value of each; maths works item by item. Wire a Polygon and Param UV into it to read, at each, the values of the face (or curve) it is on: its points' P, ptIndices, its corners' uv; triP and bary are the corners the place is made from and their weights"),
+        ("Geometry", IceGraphNodeType::GetBounds, "The box around the prims of a reference input (Geometry: Get Reference; a group: what is below it), in this graph's space: its Min and Max corners, one value each. For framing a camera on them, centring or sizing by them"),
         ("Geometry", IceGraphNodeType::ClosestPoint, "The nearest places on reference meshes and curves (Geometry: Get Reference) to each Origin (P, per point), within a Radius (0: anywhere): each as its Face Index and Param UV (Houdini's xyzdist), to read with Get Data or store, and how far each is. For deformers: shrink-wrap, stick to a body, bind and carry, blend by distance"),
         ("Geometry", IceGraphNodeType::NearPoints, "The points nearest each Origin (P, per point), of reference prims (Geometry: Get Reference) or, unwired, the graph's own: up to a Count (0: every one within the Radius), within a Radius (0: anywhere), nearest first (Houdini's nearpoints). A list per point of their numbers (ptIndex) and how far each is: Select in Array, Array Size, Sum and Average make one value; searching its own points, a point finds itself first. For neighbours: smoothing, relaxing, clumping, falloffs"),
         ("Random", IceGraphNodeType::RandomOrientation { seed: 0 }, "Random rotations up along the normals given and turned at random: one per point or face (an orient attribute), or an array of them from Scatter's normals (an Instancer's orientations). Wire a Seed to say what each is drawn for"),
