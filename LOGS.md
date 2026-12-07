@@ -1083,3 +1083,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 07/12/2026: ICE sets a prim's transform and a camera's lens; Get Bounds / get_bounds; Frame Camera compound. (Martino)
 - 07/12/2026: Viewer Camera tool (Lock View, Focus Point, DoF View); Create > Camera at the origin. (Martino)
 - 07/12/2026: Rray 0.3.40: lens in millimetres, depth of field as the DoF View shows it. (Martino)
+- 07/12/2026: Release 0.5.21. (Martino)

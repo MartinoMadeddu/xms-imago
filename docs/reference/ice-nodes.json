@@ -714,6 +714,40 @@
   },
   {
     "category": "Geometry",
+    "name": "Get Bounds",
+    "description": "The box around the prims of a reference input (Geometry: Get Reference; a group: what is below it), in this graph's space: its Min and Max corners, one value each. For framing a camera on them, centring or sizing by them",
+    "inputs": [
+      [
+        "Geometry",
+        "Any",
+        ""
+      ]
+    ],
+    "outputs": [
+      [
+        "Min",
+        "Any"
+      ],
+      [
+        "Max",
+        "Any"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Get Bounds",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "Get_Bounds",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Geometry",
     "name": "Closest Point on Surface",
     "description": "The nearest places on reference meshes and curves (Geometry: Get Reference) to each Origin (P, per point), within a Radius (0: anywhere): each as its Face Index and Param UV (Houdini's xyzdist), to read with Get Data or store, and how far each is. For deformers: shrink-wrap, stick to a body, bind and carry, blend by distance",
     "inputs": [

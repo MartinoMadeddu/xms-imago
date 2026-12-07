@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.21] - 2026-12-07
+
 ### Added
 - Frame Camera compound (Cameras, in the add menu): each camera of the
   Scene moved along the way it looks until the Target's box fits its view,
