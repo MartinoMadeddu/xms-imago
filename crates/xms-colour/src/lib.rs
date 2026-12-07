@@ -214,37 +214,38 @@ impl Colour {
             .collect()
     }
 
-    /// From colour space `from` (empty: the scene's) to `v`.
+    /// `s`, or the rendering space for empty: an image's space unsaid is the
+    /// one renders are in (the 3D Viewer names its own, `scene`).
+    fn named(&self, s: &str) -> String {
+        if s.is_empty() {
+            self.rendering()
+        } else {
+            s.to_string()
+        }
+    }
+
+    /// From colour space `from` (empty: the rendering space) to `v`.
     fn processor(&self, from: &str, v: &View) -> Result<ocio::Processor, String> {
         let v = self.valid(v);
         // Raw is data: OpenColorIO would pass it through untouched, view and
         // all. A viewer always applies its view, so raw values are shown as if
-        // in the scene's space, through the view chosen; to see them as they
+        // in the rendering space, through the view chosen; to see them as they
         // are, choose the Raw view too.
         let raw = from.eq_ignore_ascii_case("raw") || from.ends_with("- Raw");
-        let from = if from.is_empty() || raw {
-            self.scene.as_str()
-        } else {
-            from
-        };
+        let from = if raw { self.rendering() } else { self.named(from) };
+        let from = from.as_str();
         self.config
             .get_display_view_processor(from, &v.display, &v.view)
             .map_err(|e| format!("{from} to {} / {}: {e}", v.display, v.view))
     }
 
-    /// From colour space `from` to `to` (either empty: the scene's), for the
-    /// CPU: an image read in its own space brought into the scene's, as a Nuke
-    /// Read node does. A display space (`sRGB - Display`) comes through the
-    /// config's view transform, undone, so it shows as it did.
+    /// From colour space `from` to `to` (either empty: the rendering space),
+    /// for the CPU: an image read in its own space brought into the rendering
+    /// space, as a Nuke Read node does. A display space (`sRGB - Display`)
+    /// comes through the config's view transform, undone, so it shows as it
+    /// did.
     pub fn convert(&self, from: &str, to: &str) -> Result<Cpu, String> {
-        let scene = |s: &str| {
-            if s.is_empty() {
-                self.scene.clone()
-            } else {
-                s.to_string()
-            }
-        };
-        let (from, to) = (scene(from), scene(to));
+        let (from, to) = (self.named(from), self.named(to));
         let p = self
             .config
             .get_processor(&from, &to)
@@ -252,13 +253,14 @@ impl Colour {
         Ok(Cpu(Arc::new(p.default_cpu_processor())))
     }
 
-    /// Colour in space `from` (empty: the scene's) as `v` shows it, for the
-    /// CPU.
+    /// Colour in space `from` (empty: the rendering space) as `v` shows it,
+    /// for the CPU.
     pub fn cpu(&self, from: &str, v: &View) -> Result<Cpu, String> {
         Ok(Cpu(Arc::new(self.processor(from, v)?.default_cpu_processor())))
     }
 
-    /// Colour in space `from` (empty: the scene's) as `v` shows it, as WGSL:
+    /// Colour in space `from` (empty: the rendering space) as `v` shows it, as
+    /// WGSL:
     /// `function`, its resources in bind group `group` from binding 0.
     pub fn shader(&self, from: &str, v: &View, function: &str, group: u32) -> Result<Shader, String> {
         let gpu = self
@@ -316,7 +318,7 @@ mod tests {
 
     fn shown(c: &Colour, v: &View, rgb: [f32; 3]) -> [f32; 3] {
         let mut p = [[rgb[0], rgb[1], rgb[2], 1.0]];
-        c.cpu("", v).unwrap().apply(&mut p);
+        c.cpu(&c.scene, v).unwrap().apply(&mut p);
         [p[0][0], p[0][1], p[0][2]]
     }
 
@@ -445,5 +447,28 @@ mod tests {
         assert_eq!(c.scene, "Linear Rec.709 (sRGB)");
         assert_eq!(c.default_view().view, "ACES 1.0 - SDR Video");
         assert!(c.shader("", &c.default_view(), "imago_display", 1).is_ok());
+    }
+
+    /// An image's space unsaid is the rendering space (ACEScg), shown and
+    /// converted as such: not the 3D Viewer's linear Rec.709. An orange
+    /// shows more saturated so than taken as Rec.709.
+    #[test]
+    fn an_unsaid_space_is_the_rendering_space() {
+        let c = Colour::load(None);
+        let v = c.default_view();
+        let show = |from: &str| {
+            let mut p = [[0.8f32, 0.2, 0.02, 1.0]];
+            c.cpu(from, &v).unwrap().apply(&mut p);
+            p[0]
+        };
+        assert_eq!(show(""), show("ACEScg"));
+        assert_ne!(show(""), show(&c.scene));
+        let mut p = [[0.8f32, 0.2, 0.02, 1.0]];
+        c.convert("", "ACEScg").unwrap().apply(&mut p);
+        assert!(
+            (p[0][0] - 0.8).abs() < 1e-5 && (p[0][1] - 0.2).abs() < 1e-5,
+            "{:?}",
+            p[0]
+        );
     }
 }

@@ -1315,7 +1315,7 @@ struct Display {
     group: wgpu::BindGroup,
 }
 
-/// The display transform `from` colour space (empty: the scene's) to `view`, as
+/// The display transform `from` colour space (empty: the rendering space) to `view`, as
 /// WGSL with its uniforms and LUTs in bind group 1: OpenColorIO's, or sRGB's
 /// curve when it cannot be made (the reason printed, for `who`).
 pub(crate) fn colour_shader(from: &str, view: &crate::colour::View, who: &str) -> xms_colour::Shader {
@@ -1451,7 +1451,9 @@ fn display(
     egui_samples: u32,
     view: &crate::colour::View,
 ) -> Display {
-    let shader = colour_shader("", view, "Viewer");
+    // The 3D Viewer draws in its own space (the config's linear Rec.709)
+    let scene = crate::colour::Colour::get().scene.clone();
+    let shader = colour_shader(&scene, view, "Viewer");
     let (layout, group) = colour_group(device, queue, &shader);
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("viewer blit"),

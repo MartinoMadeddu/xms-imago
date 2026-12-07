@@ -60,7 +60,10 @@ are chosen (the config's own default when it has no Rec.1886 display). An
 image goes through the transform on the
 CPU from its colour space: the config's **rendering space** (ACEScg), what
 renders are in, or another of the config's spaces chosen in the ⚙ settings
-(Image colour space), for an image that is not a render. Exposure is applied
+(Image colour space), for an image that is not a render. An image with no
+space of its own (a render, Load Image on Automatic for an EXR, what an image
+operator makes) is in the rendering space, on screen as in a saved file;
+only the Viewer names its own, linear Rec.709. Exposure is applied
 before the transform, gamma after; the sRGB switch is not needed and is not
 shown. Alpha is shown as it is.
 

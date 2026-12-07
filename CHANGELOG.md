@@ -8,6 +8,14 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- Image Viewer: an image with no colour space of its own (a render, Load
+  Image on Automatic for an EXR, an image operator's) showed as linear
+  Rec.709, not the rendering space (ACEScg) it is: less saturated than
+  chosen as ACEScg, and than a saved PNG. The image operators' conversions
+  (an 8-bit file into the working space, Write Image out of it) went to
+  linear Rec.709 too. Now ACEScg everywhere; the Viewer keeps its own.
+
 ## [0.5.22] - 2026-12-07
 
 ### Fixed
