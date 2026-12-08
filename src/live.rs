@@ -172,34 +172,8 @@ pub fn write_products(
             });
         }
     }
-    // Half floats for the RenderVars whose format says so (the AOVs tab's
-    // Half float), by their image's name.
-    let mut half = vec![];
-    for p in prims {
-        let Some(r) = p.render.as_ref().filter(|r| r.kind == RenderKind::Var) else {
-            continue;
-        };
-        let format = r
-            .attrs
-            .get("driver:parameters:aov:format")
-            .map(|a| a.display())
-            .unwrap_or_default();
-        if !crate::core::render::is_half(format.trim_matches('"')) {
-            continue;
-        }
-        let name = r
-            .attrs
-            .get(crate::core::render::AOV_NAME)
-            .map(|a| a.display().trim_matches('"').to_string())
-            .unwrap_or_else(|| p.path.rsplit('/').next().unwrap_or("").to_string());
-        let prefix = format!("{name}.");
-        for c in &channels {
-            let beauty = name == "RGBA" && ["R", "G", "B", "A"].contains(&c.name.as_str());
-            if beauty || c.name == name || c.name.starts_with(&prefix) {
-                half.push(c.name.clone());
-            }
-        }
-    }
+    let names: Vec<String> = channels.iter().map(|c| c.name.clone()).collect();
+    let half = half_channels(prims, &names);
     let image = xms_image::Image {
         width: w,
         height: h,
@@ -229,9 +203,54 @@ pub fn write_products(
             half: half.clone(),
         };
         xms_image::write_with(&image, &file, &options)?;
+        eprintln!(
+            "{}: {} channels ({} half floats), {} compressed",
+            file.display(),
+            image.channels.len(),
+            options.half.len(),
+            if options.compression.is_empty() {
+                "zip"
+            } else {
+                options.compression.as_str()
+            }
+        );
         written.push(file);
     }
     Ok(written)
+}
+
+/// Of `channels`, those of RenderVars whose format is half floats (the AOVs
+/// tab's Half float), by their image's name: `RGBA`'s are R, G, B, A;
+/// `diffuse`'s `diffuse.R`…
+pub fn half_channels(prims: &[Prim], channels: &[String]) -> Vec<String> {
+    use crate::core::render::RenderKind;
+    let mut half = vec![];
+    for p in prims {
+        let Some(r) = p.render.as_ref().filter(|r| r.kind == RenderKind::Var) else {
+            continue;
+        };
+        let format = r
+            .attrs
+            .get("driver:parameters:aov:format")
+            .map(|a| a.display())
+            .unwrap_or_default();
+        if !crate::core::render::is_half(&format) {
+            continue;
+        }
+        let name = r
+            .attrs
+            .get(crate::core::render::AOV_NAME)
+            .map(|a| a.display())
+            .unwrap_or_else(|| p.path.rsplit('/').next().unwrap_or("").to_string());
+        let prefix = format!("{name}.");
+        for c in channels {
+            let beauty = name == "RGBA" && ["R", "G", "B", "A"].contains(&c.as_str());
+            if beauty || *c == name || c.starts_with(&prefix) {
+                half.push(c.clone());
+            }
+        }
+    }
+    half
 }
 
 /// The session to render with `renderer` in `slot`: the one there if it is
@@ -1388,6 +1407,31 @@ fn literal(ty: &str, text: &str) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
+    /// Half float on: the beauty's and the AOVs' channels written as halves.
+    #[test]
+    fn half_float_picks_the_channels() {
+        use crate::core::render::{renderer_settings, RendererSettings};
+        let mut r = RendererSettings {
+            renderer: "rray".into(),
+            half: true,
+            ..Default::default()
+        };
+        r.aovs.insert("rray".into(), vec!["RGBA".into(), "diffuse".into()]);
+        let crate::types::EvalResult::Named(prims) = renderer_settings(None, &r) else {
+            panic!()
+        };
+        let names: Vec<String> = ["R", "G", "B", "A", "diffuse.R", "diffuse.G", "diffuse.B", "sss.R"]
+            .map(String::from)
+            .to_vec();
+        let half = half_channels(&prims, &names);
+        assert_eq!(half, names[..7].to_vec());
+        r.half = false;
+        let crate::types::EvalResult::Named(prims) = renderer_settings(None, &r) else {
+            panic!()
+        };
+        assert!(half_channels(&prims, &names).is_empty());
+    }
+
     /// rray in Imago: an example's scene written, loaded and rendered by
     /// rray, its beauty lit.
     #[test]

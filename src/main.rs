@@ -521,6 +521,7 @@ pub(crate) fn draw_ui(
                 // text, not a button: nothing happens on a click.
                 let doc = graph_file.path.as_deref().map(file_name).unwrap_or_else(|| "Untitled".into());
                 let unsaved = history.is_dirty();
+                UNSAVED.store(unsaved, std::sync::atomic::Ordering::Relaxed);
                 let title = egui::RichText::new(if unsaved { format!("• {doc}") } else { doc.clone() })
                     .size(13.0).color(theme::c(225, 225, 225));
                 let galley = ui.painter().layout_no_wrap(title.text().to_string(), egui::FontId::proportional(13.0), egui::Color32::WHITE);
@@ -2955,6 +2956,10 @@ fn run_action(graph: &NodeGraphState, subnets: &IceGraphStore, batch: &BatchStat
 /// rendered in the background by Imago without its window (`xms --headless
 /// file --render frames --node NAME`), its lines and progress kept as a
 /// Render Command's.
+/// The graph has changes not saved (the title's dot): Local Submit, which
+/// renders the file, waits for them.
+static UNSAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn submit_render(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
     let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
         return;
@@ -2978,6 +2983,13 @@ fn submit_render(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::Nod
             let file = std::path::Path::new(&g.gdir).join(format!("{}.xms", g.gname));
             if g.gname.is_empty() || !file.is_file() {
                 crate::core::command::fail(id.0, "Save the graph first: Local Submit renders its file".into());
+                return;
+            }
+            if UNSAVED.load(std::sync::atomic::Ordering::Relaxed) {
+                crate::core::command::fail(
+                    id.0,
+                    "The graph has changes not saved: save first, Local Submit renders the file as saved".into(),
+                );
                 return;
             }
             let (a, b, k) = match frames {

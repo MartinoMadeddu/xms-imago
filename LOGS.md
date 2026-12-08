@@ -1101,3 +1101,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Render operator (Imago Render, Scene Description, Custom; Local Submit; headless --node); Random ID shading; Show all geometry square; Write USD path $GDIR/$OPNAME.usda. (Martino)
 - 08/12/2026: Rray writes its AOVs into its EXRs; RenderNode named so; Wireframe on Shaded square, off in Hidden Lines and Wireframe. (Martino)
 - 08/12/2026: Half float AOVs toggle and EXR compression drop-down; Rray's EXRs follow both. (Martino)
+- 08/12/2026: Local Submit refuses unsaved changes; files written report half channels and compression; AOV rows show their format. (Martino)

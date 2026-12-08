@@ -859,9 +859,13 @@ fn aov_rows(ui: &mut egui::Ui, r: &mut RendererSettings, def: Option<&Definition
                                 .sense(egui::Sense::click()),
                         );
                         ui.label(
-                            egui::RichText::new(format!("{}  {}", a.name, a.data_type))
-                                .color(ink::DIM())
-                                .small(),
+                            egui::RichText::new(format!(
+                                "{}  {}",
+                                a.name,
+                                render::file_format(&a.data_type, r.half).unwrap_or_else(|| a.data_type.clone())
+                            ))
+                            .color(ink::DIM())
+                            .small(),
                         );
                         let clicked = l.clicked();
                         l.on_hover_text(hint.as_str());

@@ -1593,6 +1593,28 @@ mod tests {
         assert!(is_half("color4h") && is_half("half3") && !is_half("float") && !is_half("color3f"));
     }
 
+    /// Half float on: every ticked AOV's RenderVar says a half format.
+    #[test]
+    fn half_float_reaches_the_render_vars() {
+        let mut r = RendererSettings {
+            renderer: "rray".into(),
+            half: true,
+            ..Default::default()
+        };
+        r.aovs.insert("rray".into(), vec!["RGBA".into(), "diffuse".into()]);
+        let EvalResult::Named(prims) = renderer_settings(None, &r) else {
+            panic!()
+        };
+        let formats: Vec<String> = prims
+            .iter()
+            .filter_map(|p| p.render.as_ref())
+            .filter(|v| v.kind == RenderKind::Var)
+            .map(|v| v.attrs["driver:parameters:aov:format"].display())
+            .collect();
+        assert_eq!(formats.len(), 2, "{formats:?}");
+        assert!(formats.iter().all(|f| is_half(f)), "{formats:?}");
+    }
+
     use super::*;
 
     /// Render Commons on a file's RenderSettings prim: it is the one named,

@@ -127,7 +127,8 @@ Product, off to start with) writes the ticked AOVs as half floats, 16 bits:
 each RenderVar's `driver:parameters:aov:format` is the half one of its data
 type (`color3h`, `color4h`, `half`, `half3`), else the float one (`color3f`,
 `float`, `float3`), whatever the definition said; Arnold, Karma and Rray's
-files follow it. AOVs of whole numbers (IDs) are left as they are.
+files follow it. AOVs of whole numbers (IDs) are left as they are. Each
+AOV's row shows the format it is written in.
 
 ### Renderer definitions
 
@@ -316,8 +317,10 @@ What comes in goes out.
 - **Local Submit:** Imago Render renders the graph's file **as saved**, in
   the background, by Imago without its window (`xms --headless file
   --render 1-100 --node NAME`): its lines, progress and Stop as a Render
-  Command's; save first for changes to be rendered, and a graph never saved
-  is not. Scene Description writes the layer here and now, as Write USD's.
+  Command's. A graph with changes not saved (the title's dot) is not
+  submitted: save first, and a graph never saved is not either. Each file
+  written says in the console its channels, how many are half floats, and
+  its compression. Scene Description writes the layer here and now, as Write USD's.
 
 ## Render Command
 

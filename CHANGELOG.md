@@ -38,6 +38,10 @@ version's heading when you tag it.
   and hides it. A layout saved with it as a tab shows the bar.
 
 ### Fixed
+- RenderNode: Local Submit with changes not saved says so and waits (it
+  renders the file as saved, so they were not rendered). Each file written
+  says its channels, half floats and compression in the console; each AOV's
+  row shows its format (color3h with Half float).
 - Rray's images written to disk (headless, RenderNode) hold its AOVs, as
   Arnold's: `diffuse.R`… beside the beauty. Only the beauty was written.
 - Wireframe on Shaded turns off when Hidden Lines or Wireframe is chosen
