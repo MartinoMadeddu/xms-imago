@@ -808,7 +808,7 @@ impl NodeGraphState {
                 vec![o("Result")],
             ),
             // Scenes A, B, C… then numbers past Z, into one Scene.
-            NodeType::Merge { inputs, .. } => (
+            NodeType::Merge { inputs, .. } | NodeType::RenderNode { inputs, .. } => (
                 (0..(*inputs).max(2) as usize)
                     .map(|k| InputSocket {
                         name: if k < 26 {
@@ -2519,6 +2519,7 @@ impl NodeGraphState {
             NodeType::Merge { inputs, .. }
             | NodeType::MergeAnimation { inputs, .. }
             | NodeType::ImageMerge { inputs, .. }
+            | NodeType::RenderNode { inputs, .. }
                 if full =>
             {
                 *inputs = n + 1

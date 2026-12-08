@@ -437,6 +437,7 @@ impl Viewer {
                 (DisplayMode::HiddenLine, "Hidden Lines"),
                 (DisplayMode::Shaded, "Shaded"),
                 (DisplayMode::Textured, "Textured"),
+                (DisplayMode::RandomId, "Random ID"),
             ] {
                 if ui.radio(mode() == m, text).clicked() {
                     set_mode(m);

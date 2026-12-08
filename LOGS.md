@@ -1098,3 +1098,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: The Timeline a fixed bar along the bottom, no title. (Martino)
 - 08/12/2026: Colour picker after Gaffer's (wheel, value bar, RGB/HSV/A rows, Cancel and OK). (Martino)
 - 08/12/2026: Picker OK/Cancel close it; side bars reach the bottom, the Timeline between them; System Cmds. (Martino)
+- 08/12/2026: Render operator (Imago Render, Scene Description, Custom; Local Submit; headless --node); Random ID shading; Show all geometry square; Write USD path $GDIR/$OPNAME.usda. (Martino)

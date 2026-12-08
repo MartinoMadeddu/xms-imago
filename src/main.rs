@@ -2934,7 +2934,7 @@ fn existing_outputs(graph: &NodeGraphState, action: &PanelAction) -> Vec<String>
             })
             .unwrap_or_default(),
         // Rendering writes its layer again, as asked: no question.
-        PanelAction::RunCommand(_) | PanelAction::SceneRange(_) => vec![],
+        PanelAction::RunCommand(_) | PanelAction::SubmitRender(_) | PanelAction::SceneRange(_) => vec![],
     }
 }
 
@@ -2944,8 +2944,62 @@ fn run_action(graph: &NodeGraphState, subnets: &IceGraphStore, batch: &BatchStat
         PanelAction::WriteUsd(id) => write_usd(graph, subnets, id),
         PanelAction::WriteImage(id) => write_image(graph, subnets, id),
         PanelAction::RunCommand(id) => run_command(graph, subnets, id),
+        PanelAction::SubmitRender(id) => submit_render(graph, subnets, id),
         // Set on the graph where the panel asks (`Pane::Parameters`).
         PanelAction::SceneRange(_) => {}
+    }
+}
+
+/// Local Submit on a Render node. Scene Description: its layer written, here
+/// and now (as Write USD's). Imago Render: the graph's file, as saved,
+/// rendered in the background by Imago without its window (`xms --headless
+/// file --render frames --node NAME`), its lines and progress kept as a
+/// Render Command's.
+fn submit_render(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
+    let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
+        return;
+    };
+    let NodeType::RenderNode {
+        mode,
+        frames,
+        start,
+        end,
+        step,
+        ..
+    } = &node.node_type
+    else {
+        return;
+    };
+    match mode {
+        types::RenderMode::SceneDescription => write_usd(graph, subnets, id),
+        types::RenderMode::Custom => {}
+        types::RenderMode::ImagoRender => {
+            let g = crate::core::vars::globals();
+            let file = std::path::Path::new(&g.gdir).join(format!("{}.xms", g.gname));
+            if g.gname.is_empty() || !file.is_file() {
+                crate::core::command::fail(id.0, "Save the graph first: Local Submit renders its file".into());
+                return;
+            }
+            let (a, b, k) = match frames {
+                types::WriteFrames::Current => {
+                    let f = graph.frame().round() as i64;
+                    (f, f, 1)
+                }
+                types::WriteFrames::Scene => (graph.scene.start, graph.scene.end, 1),
+                types::WriteFrames::Custom => (*start, *end, step.round().max(1.0) as i64),
+            };
+            let Ok(exe) = std::env::current_exe() else {
+                crate::core::command::fail(id.0, "Imago's own program could not be found".into());
+                return;
+            };
+            let line = format!(
+                "\"{}\" --headless \"{}\" --render {a}-{b}x{k} --node \"{}\"",
+                exe.display(),
+                file.display(),
+                node.name
+            );
+            crate::core::command::start(id.0, vec![line], Some(std::path::PathBuf::from(&g.gdir)), vec![]);
+        }
     }
 }
 
@@ -3805,16 +3859,26 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
     let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
         return;
     };
-    let NodeType::WriteUsd {
-        path,
-        frames,
-        start,
-        end,
-        step,
-        flatten,
-    } = &node.node_type
-    else {
-        return;
+    // A Write USD writes what comes into it; a Render node (Scene
+    // Description) what it gives, its inputs merged, never flattened.
+    let (path, frames, start, end, step, flatten, own) = match &node.node_type {
+        NodeType::WriteUsd {
+            path,
+            frames,
+            start,
+            end,
+            step,
+            flatten,
+        } => (path, frames, start, end, step, *flatten, false),
+        NodeType::RenderNode {
+            description,
+            frames,
+            start,
+            end,
+            step,
+            ..
+        } => (description, frames, start, end, step, false, true),
+        _ => return,
     };
     // The frames written: the scene's, the one shown, or its own.
     let at: Vec<f64> = match frames {
@@ -3830,11 +3894,18 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
         }
         // Never boxes in place of geometry: every stage read whole.
         usd_scene::ready_to_render()?;
-        let (src, out) = node
-            .inputs
-            .first()
-            .and_then(|i| i.connected_output)
-            .ok_or("Nothing connected")?;
+        let (src, out) = if own {
+            node.inputs
+                .iter()
+                .any(|i| i.connected_output.is_some())
+                .then_some((id, 0))
+                .ok_or("Nothing connected")?
+        } else {
+            node.inputs
+                .first()
+                .and_then(|i| i.connected_output)
+                .ok_or("Nothing connected")?
+        };
         let eval = |sid: IceGraphId,
                     mesh: &crate::core::geo::Geo,
                     template: &[crate::ice::Reference]|
@@ -3886,7 +3957,7 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
             ".{}.over.usda",
             out.file_stem().and_then(|s| s.to_str()).unwrap_or("scene")
         ));
-        let layer = if *flatten { over.as_path() } else { out };
+        let layer = if flatten { over.as_path() } else { out };
         let mut report = if !breaks.is_empty() {
             usd_write::write_frames_above(&cooked, &bases, layer, &graph.scene)?
         } else if still || cooked.len() == 1 {
@@ -3894,7 +3965,7 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
         } else {
             usd_write::write_frames(&cooked, layer, &graph.scene)?
         };
-        if *flatten {
+        if flatten {
             let flat = xms_usd::flatten(&over, out);
             let _ = std::fs::remove_file(&over);
             flat?;

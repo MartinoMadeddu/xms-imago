@@ -47,6 +47,9 @@ pub enum PanelAction {
     /// Run this Render Command: write the layer above it first if it says so,
     /// then start its command lines.
     RunCommand(NodeId),
+    /// Local Submit on this Render node: render, or write its scene
+    /// description, over its frames.
+    SubmitRender(NodeId),
     /// Make these the scene's frames (a stage's time range).
     SceneRange(crate::node_graph::SceneRange),
 }
@@ -1034,6 +1037,72 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 f.toggle("Y-up metres", Some("Turn the stage to Y-up and scale it to metres by its upAxis and metersPerUnit, in its placement (the geometry stays as authored). Off: as authored, read as if Y-up metres. Either way, a layer written has it where Imago shows it, in the scene's axes and unit (File > Settings > Scene). Changing it reads the stage again"), convert);
             });
             if !read.is_empty() { usd_summary(ui, &read, *convert, mask, payloads, io); }
+        }
+        NodeType::RenderNode { mode, description, frames, start, end, step, .. } => {
+            use crate::types::{RenderMode, WriteFrames};
+            group(ui, "Render", Some("What comes in (its inputs merged, as Merge's), rendered or written when Local Submit is pressed, or from the command line: xms --headless scene.xms --render (or --write) --node NAME. Never on cook"), |f| {
+                f.choice("Mode", Some("Imago Render: Imago's renderer (the Render Settings' own, Rray or Arnold), its images to the Render Settings' products (Output Image). Scene Description: the scene written as a .usda layer, for another command (husk, kick, a farm). Custom: nothing yet"), mode, &[(RenderMode::ImagoRender, "Imago Render"), (RenderMode::SceneDescription, "Scene Description"), (RenderMode::Custom, "Custom")]);
+                let sd = *mode == RenderMode::SceneDescription;
+                f.enabled(sd, |f| {
+                    path_row(f, description, "$GDIR/$OPNAME.usda", io, sel_id, BrowseMode::Save, "Scene description", &["usda", "usdc"]);
+                });
+            });
+            group(ui, "Frames", Some("The frames rendered, or written as time samples"), |f| {
+                f.choice("Frames", None, frames, &[(WriteFrames::Scene, "Scene Range"), (WriteFrames::Current, "Current Frame"), (WriteFrames::Custom, "Custom")]);
+                match frames {
+                    WriteFrames::Scene => f.value("Range", format!("{} to {}", graph.scene.start, graph.scene.end)),
+                    WriteFrames::Current => {}
+                    WriteFrames::Custom => {
+                        f.row("Start", None, |ui| form::number(ui, None, start, |d| d.speed(1)));
+                        f.row("End", None, |ui| form::number(ui, None, end, |d| d.speed(1)));
+                        f.row("Step", Some("Frames between two: whole frames for Imago Render, 0.5 writes a sample between frames in a scene description"), |ui| form::number(ui, None, step, |d| d.speed(0.05).range(0.05..=100.0)));
+                    }
+                }
+            });
+            group(ui, "Submit", None, |f| {
+                use crate::core::command::{self, State};
+                let run = command::snapshot(sel_id.0, 400);
+                let running = run.as_ref().is_some_and(|r| r.state == State::Running);
+                f.buttons("", None, |ui| {
+                    let hint = match mode {
+                        RenderMode::ImagoRender => "Render the graph's file as saved, in the background (xms --headless … --render … --node NAME): save first for changes to be rendered",
+                        RenderMode::SceneDescription => "Write the scene description, here and now",
+                        RenderMode::Custom => "Custom does nothing yet",
+                    };
+                    if ui.add_enabled(!running && *mode != RenderMode::Custom, egui::Button::new(format!("{} Local Submit", icons::PLAY))).on_hover_text(hint).clicked() {
+                        io.action = Some(PanelAction::SubmitRender(sel_id));
+                    }
+                    if ui.add_enabled(running, egui::Button::new(format!("{} Stop", icons::STOP))).clicked() {
+                        command::stop(sel_id.0);
+                    }
+                });
+                match mode {
+                    RenderMode::SceneDescription => match crate::usd_write::last(sel_id) {
+                        None => {}
+                        Some(Err(e)) => f.status(Status::Bad, e),
+                        Some(Ok(r)) => f.status(Status::Ok, format!("Written: {} changed, {} added, over {} frames", r.changed, r.added, r.frames.max(1))),
+                    },
+                    _ => match &run {
+                        None => {}
+                        Some(r) => {
+                            match &r.state {
+                                State::Running => f.status(Status::Info, format!("Rendering: {:.0} s", r.elapsed.as_secs_f64())),
+                                State::Done => f.status(Status::Ok, format!("Done in {:.0} s", r.elapsed.as_secs_f64())),
+                                State::Stopped => f.status(Status::Info, "Stopped"),
+                                State::Failed(why) => f.status(Status::Bad, why.clone()),
+                            }
+                            if let Some(p) = r.progress.filter(|_| running) {
+                                f.wide(|ui| ui.add(egui::ProgressBar::new(p / 100.0).show_percentage()));
+                            }
+                        }
+                    },
+                }
+            });
+            if *mode != RenderMode::SceneDescription {
+                if let Some(run) = crate::core::command::snapshot(sel_id.0, 400) {
+                    super::render::console(ui, ("render_node_console", sel_id.0), Some(&run), 220.0, "");
+                }
+            }
         }
         NodeType::WriteUsd { path, frames, start, end, step, flatten } => {
             group(ui, "File", Some("A .usda layer with what the scene graph changed in its USD stages: it sublayers each stage's file and holds only opinions over it. Opened on its own it gives what Imago shows"), |f| {

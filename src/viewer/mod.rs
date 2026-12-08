@@ -512,7 +512,8 @@ impl Viewer {
         let bar = self.snaps_bar(ui.ctx(), rect);
         // Attributes, at the top left under the Viewer's bar: the names of
         // the attributes of the prims shown, made only while its menu is open.
-        let under_attributes = attributes::button(ui.ctx(), rect, self.slot, || {
+        let mut all = input.hierarchy.show_all_geometry;
+        let under_attributes = attributes::button(ui.ctx(), rect, self.slot, &mut all, || {
             let subnets = input.subnets;
             let eval =
                 |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, template: &[crate::ice::Reference]| {
@@ -537,6 +538,7 @@ impl Viewer {
             names.dedup();
             names
         });
+        input.hierarchy.set_show_all_geometry(all);
         // The lights drawn or not.
         let under_attributes = self.lights_button(ui.ctx(), rect, under_attributes);
         // The brush's tools under it, while a Paint operator is selected.

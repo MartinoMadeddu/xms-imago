@@ -9,6 +9,15 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Render operator: renders what comes into it (its inputs merged, as
+  Merge's) on Local Submit or from the command line. Mode: Imago Render (the
+  Render Settings' renderer, to their products; Local Submit renders the
+  saved file in the background, `xms --headless … --render … --node NAME`),
+  Scene Description (the .usda written to its Scene Description path, also
+  by `--write --node NAME`), Custom (nothing yet). Frames as Write USD's.
+- Viewer shading: Random ID, each primitive a colour of its own.
+- Viewer: Show all geometry as a square under the A, the Scene Explorer's
+  toggle.
 - F12 over a pane, as XSI's: it fills the area alone; F12 again, the layout
   as it was.
 - Colour picker, after Gaffer's, everywhere a colour is set: a hue and
@@ -17,6 +26,7 @@ version's heading when you tag it.
   at 1; drawn through the Viewer's view. It replaces egui's.
 
 ### Changed
+- Write USD: its file starts as `$GDIR/$OPNAME.usda`.
 - The Timeline is a bar, as the Tools and Selection: fixed along the
   window's bottom between them (they reach the bottom), as tall as its
   rows, no title; Window > Timeline shows

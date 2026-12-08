@@ -667,8 +667,11 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
         let c = linear_f([0.16, 0.16, 0.17]);
         [c[0], c[1], c[2], 1.0]
     };
-    let wire_over =
-        crate::viewport::display::wire_over() && matches!(mode, DisplayMode::Shaded | DisplayMode::Textured);
+    let wire_over = crate::viewport::display::wire_over()
+        && matches!(
+            mode,
+            DisplayMode::Shaded | DisplayMode::Textured | DisplayMode::RandomId
+        );
     let mut points_left = if crate::viewport::display::points() {
         POINT_LIMIT
     } else {
@@ -972,6 +975,9 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                     (DisplayMode::Wireframe, _) => {}
                     _ if coloured.contains(&p.path) => {}
                     (DisplayMode::HiddenLine, _) => add(Kind::Surface, bg_lin, [0.0; 4], 0, None, false),
+                    (DisplayMode::RandomId, _) => {
+                        add(Kind::Surface, random_id(&p.path), [1.0, 0.0, 0.0, 0.0], 0, None, false)
+                    }
                     (_, Some(l)) => {
                         let look_key = l as *const crate::types::Look as usize;
                         let material = match looks.iter().find(|(k, _)| *k == look_key) {
@@ -1615,4 +1621,30 @@ mod draw_mode_tests {
         assert_eq!(&dots[8..11], &[1.0, 1.0, 0.0]);
         assert_eq!(left, 0);
     }
+}
+
+/// Random ID shading: a colour of `path`'s own, the same every time (its
+/// hash's hue, fairly saturated and bright), linear.
+fn random_id(path: &str) -> [f32; 4] {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    path.hash(&mut h);
+    let x = h.finish();
+    let hue = (x & 0xffff) as f32 / 65535.0;
+    let sat = 0.45 + ((x >> 16) & 0xff) as f32 / 255.0 * 0.35;
+    let val = 0.55 + ((x >> 24) & 0xff) as f32 / 255.0 * 0.35;
+    let h6 = hue * 6.0;
+    let f = h6.fract();
+    let (p, q, t) = (val * (1.0 - sat), val * (1.0 - f * sat), val * (1.0 - (1.0 - f) * sat));
+    let [r, g, b] = match h6 as u32 % 6 {
+        0 => [val, t, p],
+        1 => [q, val, p],
+        2 => [p, val, t],
+        3 => [p, q, val],
+        4 => [t, p, val],
+        _ => [val, p, q],
+    };
+    // As picked on screen, made linear
+    let lin = |c: f32| c.powf(2.2);
+    [lin(r), lin(g), lin(b), 1.0]
 }

@@ -292,6 +292,27 @@ RenderVars of a product, set or overridden row by row.
     float…), `driver:parameters:aov:name`, `arnold:filter`, `arnold:width`
 - **+ From a renderer** fills a row from any renderer's standard AOVs.
 
+## Render
+
+The **Render** operator (Render in the add menu) renders what comes into it,
+its inputs merged as Merge's (A, B, C…, one more when the last is wired),
+when **Local Submit** is pressed or from the command line; never on cook.
+What comes in goes out.
+
+- **Mode:** **Imago Render**, Imago's renderer (the Render Settings' own,
+  Rray or Arnold), its images to the Render Settings' products (Output
+  Image); **Scene Description**, the scene written as a .usda layer to
+  **Scene Description** (greyed in the other modes; `$GDIR/$OPNAME.usda` to
+  start with), for another command (husk, kick, a farm); **Custom**, nothing
+  yet.
+- **Frames:** Scene Range, Current Frame, or Custom (Start, End, Step), as
+  Write USD's. Imago Render takes whole frames.
+- **Local Submit:** Imago Render renders the graph's file **as saved**, in
+  the background, by Imago without its window (`xms --headless file
+  --render 1-100 --node NAME`): its lines, progress and Stop as a Render
+  Command's; save first for changes to be rendered, and a graph never saved
+  is not. Scene Description writes the layer here and now, as Write USD's.
+
 ## Render Command
 
 In the **System Commands** category of the add menu, drawn as a 90s terminal: a
@@ -699,7 +720,10 @@ xms --headless scene.xms --tx              .tx files of the scene's textures
 ```
 
 Frames are `12`, `1-100`, or `1-100x2` (every other one); none, the scene's
-range. `--node NAME` picks one Write USD or Render Command of several.
+range. `--node NAME` picks one Write USD or Render Command of several; with
+`--render`, what comes into the Render node of that name is rendered, not
+the view flag's; with `--write`, a Render node in Scene Description mode
+writes too.
 
 - **`--render`:** Imago opens the graph and cooks it frame by frame as in the
   window, ICE deformers and every operator included, and Arnold renders each

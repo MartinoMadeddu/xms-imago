@@ -747,7 +747,15 @@ fn visible(anchors: &[egui::Pos2], hidden: impl Fn(usize) -> bool) -> (Vec<usize
 /// from the buttons under the A (`BOX_GAP`). The A closes it again; the
 /// buttons under it stay where they are. Open or closed is kept while Imago
 /// runs. Returns the button's bottom, for what goes under it.
-pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOnce() -> Vec<String>) -> f32 {
+/// Under the A, Show all geometry (`all`): the Scene Explorer's, the same
+/// toggle.
+pub fn button(
+    ctx: &egui::Context,
+    rect: egui::Rect,
+    slot: u64,
+    all: &mut bool,
+    names: impl FnOnce() -> Vec<String>,
+) -> f32 {
     let open_id = egui::Id::new(("viewer_attributes_open", slot));
     let mut open = ctx.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
     let fill = crate::theme::c(90, 90, 90).gamma_multiply(0.92);
@@ -773,9 +781,19 @@ pub fn button(ctx: &egui::Context, rect: egui::Rect, slot: u64, names: impl FnOn
                         } else {
                             "Attributes: draw attributes over the prims, floats as colours, colours and UVs as themselves, vectors as lines, the rest as labels"
                         };
-                        if crate::viewer::square_button(ui, a).on_hover_text(hint).clicked() {
-                            open = !open;
-                        }
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 3.0;
+                            if crate::viewer::square_button(ui, a).on_hover_text(hint).clicked() {
+                                open = !open;
+                            }
+                            let g = egui::Button::new(crate::icons::CUBE).selected(*all);
+                            if crate::viewer::square_button(ui, g)
+                                .on_hover_text("Show all geometry: every composed stage drawn as geometry, not closed prims as their boxes (the Scene Explorer's, the same)")
+                                .clicked()
+                            {
+                                *all = !*all;
+                            }
+                        });
                     })
                     .response
                     .rect;

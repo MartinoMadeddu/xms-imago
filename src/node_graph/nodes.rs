@@ -243,6 +243,16 @@ pub fn evaluate_node_type(
             .map(|i| crate::core::render::geometry_settings(i, values, &[])),
         // Runs when asked, from its panel: on cook, what comes in goes on.
         NodeType::RenderCommand { .. } => inputs.first().cloned(),
+        // Its inputs as one, as Merge's (Auto)
+        NodeType::RenderNode { inputs: n, .. } => evaluate_node_type(
+            &NodeType::Merge {
+                mode: Default::default(),
+                inputs: *n,
+            },
+            inputs,
+            eval_subnet,
+            output,
+        ),
         // Its variables go down the wires, read from its parameters: on
         // cook, what comes in goes on.
         NodeType::SetVariable { .. } => inputs.first().cloned(),
@@ -1926,6 +1936,15 @@ mod packed_tests {
         );
         assert_eq!(lifted.prim_paths(), vec!["/cube"]);
         assert!(prims(&lifted)[0].mesh.vertices.len() >= 8);
+    }
+
+    /// A Render node gives what comes in, its inputs merged as Merge's.
+    #[test]
+    fn a_render_node_merges_what_comes_in() {
+        let sphere = eval(NodeType::sphere(0.5, 8), &[]);
+        let cube = eval(NodeType::cube(1.0), &[]);
+        let out = eval(NodeType::render_node(), &[cube, sphere]);
+        assert_eq!(out.prim_paths(), vec!["/cube", "/sphere"]);
     }
 
     #[test]

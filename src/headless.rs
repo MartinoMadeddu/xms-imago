@@ -22,7 +22,10 @@
 //! - **`--tx`:** each texture Arnold reads in the scene made a `.tx` by
 //!   Arnold's `maketx` (only when the texture is newer), once before a farm
 //!   job, so the machines do not all make them.
-//! - **`--node NAME`:** only the Write USD or Render Command of that name.
+//! - **`--node NAME`:** only the Write USD or Render Command of that name;
+//!   with `--render`, what comes into the Render node of that name (not the
+//!   view flag's); with `--write`, a Render node in Scene Description mode
+//!   writes too.
 //!
 //! What it does is printed line by line, with a progress line a farm manager
 //! reads (`Imago progress: 40%`); it ends with code 1 when anything failed.
@@ -162,7 +165,14 @@ pub fn run(job: &Job) -> Result<(), String> {
         range.2
     ));
     let result = match job.mode {
-        Mode::Render => render(&mut graph, &subnets, &scene, &frames_of(range), &say),
+        Mode::Render => render(
+            &mut graph,
+            &subnets,
+            &scene,
+            &frames_of(range),
+            job.node.as_deref(),
+            &say,
+        ),
         Mode::Write | Mode::Run => nodes(&mut graph, &subnets, &scene, job, range.0, &say),
         Mode::Tx => tx(&mut graph, &subnets, &scene, range.0, &say),
     };
@@ -181,9 +191,22 @@ fn render(
     subnets: &IceGraphStore,
     scene: &Path,
     frames: &[i64],
+    node: Option<&str>,
     say: &dyn Fn(&str),
 ) -> Result<(), String> {
-    let first = cook(graph, subnets, scene, *frames.first().ok_or("No frames")?)?;
+    // `--node NAME`: what comes into that Render node, else the view flag's.
+    let at = match node {
+        Some(name) => Some(
+            graph
+                .nodes
+                .iter()
+                .find(|n| n.name == name && matches!(n.node_type, NodeType::RenderNode { .. }))
+                .map(|n| n.id)
+                .ok_or_else(|| format!("No Render node named {name}"))?,
+        ),
+        None => None,
+    };
+    let first = cook_at(graph, subnets, scene, *frames.first().ok_or("No frames")?, at)?;
     // Rray unless the Render Settings name Arnold
     let rray = !crate::core::render::settings_list(&first)
         .first()
@@ -202,7 +225,7 @@ fn render(
         let prims = if k == 0 {
             first.clone()
         } else {
-            cook(graph, subnets, scene, *frame)?
+            cook_at(graph, subnets, scene, *frame, at)?
         };
         let products = prims.clone();
         let key = (0, (*frame as f64).to_bits());
@@ -251,7 +274,16 @@ fn nodes(
     // Every stage read before anything is written.
     cook(graph, subnets, scene, first)?;
     let wanted = |t: &NodeType| match job.mode {
-        Mode::Write => matches!(t, NodeType::WriteUsd { .. }),
+        Mode::Write => {
+            matches!(t, NodeType::WriteUsd { .. })
+                || matches!(
+                    t,
+                    NodeType::RenderNode {
+                        mode: crate::types::RenderMode::SceneDescription,
+                        ..
+                    }
+                )
+        }
         _ => matches!(t, NodeType::RenderCommand { .. }),
     };
     let ids: Vec<(crate::types::NodeId, String)> = graph
@@ -374,6 +406,18 @@ fn cook(
     scene: &Path,
     frame: i64,
 ) -> Result<Vec<crate::types::Prim>, String> {
+    cook_at(graph, subnets, scene, frame, None)
+}
+
+/// `cook`, of what the operator `at` gives (a Render node: its inputs
+/// merged) when there is one, else of the view flag's.
+fn cook_at(
+    graph: &mut NodeGraphState,
+    subnets: &IceGraphStore,
+    scene: &Path,
+    frame: i64,
+    at: Option<crate::types::NodeId>,
+) -> Result<Vec<crate::types::Prim>, String> {
     graph.time = graph.scene.seconds(frame as f64);
     crate::core::vars::set_globals(crate::core::vars::Globals {
         gname: scene
@@ -390,12 +434,33 @@ fn cook(
     // Stages are read on threads of their own, render meshes and all: cooked
     // again once they are.
     crate::usd_scene::read_render_meshes();
-    let mut prims = crate::live::scene(graph, subnets);
+    let of = |graph: &NodeGraphState| match at {
+        None => crate::live::scene(graph, subnets),
+        Some(id) => {
+            let eval = |sid: crate::types::IceGraphId,
+                        mesh: &crate::core::geo::Geo,
+                        template: &[crate::ice::Reference]|
+             -> crate::core::geo::Geo {
+                subnets
+                    .get(sid)
+                    .map(|sg| sg.evaluate(mesh, template))
+                    .unwrap_or_else(|| mesh.clone())
+            };
+            match graph.eval_node_out(id, 0, &mut std::collections::HashMap::new(), &eval) {
+                Some(crate::types::EvalResult::Named(prims)) => Some(prims),
+                _ => None,
+            }
+        }
+    };
+    let mut prims = of(graph);
     while crate::usd_scene::any_reading() {
         std::thread::sleep(Duration::from_millis(50));
-        prims = crate::live::scene(graph, subnets);
+        prims = of(graph);
     }
-    prims.ok_or_else(|| "The view flag shows no scene: set it on the node to render".into())
+    prims.ok_or_else(|| match at {
+        None => "The view flag shows no scene: set it on the node to render".into(),
+        Some(_) => "Nothing comes into the Render node".into(),
+    })
 }
 
 #[cfg(test)]

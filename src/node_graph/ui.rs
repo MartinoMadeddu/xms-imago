@@ -1708,7 +1708,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         ]),
         (crate::icons::FOLDER_OPEN, "File", vec![
             (NodeType::load_usd(String::new()), "A USD file, as primitives: sublayered, or its default prim referenced or payloaded at a Primitive Location"),
-            (NodeType::write_usd(""), "What the scene graph changed in its USD stages, as an override layer"),
+            (NodeType::write_usd("$GDIR/$OPNAME.usda"), "What the scene graph changed in its USD stages, as an override layer"),
             (NodeType::LayerBreak, "A Write USD below it writes only what the operators after it change: the opinions and files above it are left out, as Solaris' Layer Break"),
             (NodeType::LoadImage { path: String::new(), colour: String::new() }, "An image, or a sequence (plate.####.exr): viewed, the Image Viewer shows it. Every layer of an EXR"),
             (NodeType::LoadVdb { path: String::new(), location: crate::core::volume::DEFAULT_LOCATION.into() }, "An OpenVDB file, or a sequence (smoke.$F4.vdb), as a USD Volume: a field per grid, rendered from the file; its box in the Viewer"),
@@ -1782,6 +1782,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::GeometryRenderSettings { values: Default::default() }, "Renderers' settings per prim, a tab each (Rray, Arnold): subdivision, displacement, visibility… on the prims its Prims Location names. Tick a setting to set it"),
         ]),
         (crate::icons::TERMINAL_WINDOW, "System Commands", vec![
+            (NodeType::render_node(), "Render what comes into it (its inputs merged): Imago's renderer to the Render Settings' products, or the scene description written for another command, over its frames. Runs on Local Submit, or from the command line, never on cook"),
             (NodeType::RenderCommand { command: Default::default() }, "Run a command line on the system: husk on the layer the Write USD above writes ({usd}), over the scene's frames. Runs when you press Run, never on cook"),
         ]),
         (crate::icons::MAP_TRIFOLD, "UV", vec![

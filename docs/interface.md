@@ -344,8 +344,9 @@ Viewer renders with Arnold at a time, so turning it on in one turns it off
 in the other. The overlays (Settings > Viewer) are shared. Each Viewer holds
 the scene on the GPU again, so a second one costs that memory twice.
 
-- **Shading** at the top: Wireframe, Hidden Line Removal, Shaded or
-  Textured, per Viewer. Hidden Line Removal whenever Imago starts: the choice
+- **Shading** at the top: Wireframe, Hidden Line Removal, Shaded,
+  Textured or **Random ID** (each primitive shaded a colour of its own, from
+  its path, the same every time: which is which at a glance), per Viewer. Hidden Line Removal whenever Imago starts: the choice
   is not kept. Under them,
   **Wireframe on Shaded** draws the polygons' edges over Shaded and Textured,
   in a dark grey, and **Points** every point (of meshes and curves) as a dark
@@ -375,6 +376,13 @@ the scene on the GPU again, so a second one costs that memory twice.
   and the Viewer says so.
 
 ![The move handles on MoveSphere; the grid, clicked, outlined](xms_gizmo.png)
+
+### Show all geometry
+
+A square button with a cube right under **A** is the Scene Explorer's **Show
+all geometry**, the same toggle: on, every composed stage is drawn as
+geometry; off, a closed prim is drawn as the box around what is below it.
+Either one turns the other.
 
 ### Lights drawn
 

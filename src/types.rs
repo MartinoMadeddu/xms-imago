@@ -476,6 +476,29 @@ pub enum NodeType {
         #[serde(default)]
         command: crate::core::render::CommandSettings,
     },
+    /// Renders what comes into it, its inputs merged as Merge's (a scene, A,
+    /// B, C… one more when the last is wired), when Local Submit is pressed
+    /// or from the command line (`xms --headless … --node NAME`), never on
+    /// cook. `mode`: Imago's renderer, to the Render Settings' products; or
+    /// the scene description written to `description`, for another command;
+    /// or Custom (nothing yet). Over `frames` (its own `start`, `end`, `step`
+    /// when Custom). What comes in goes out.
+    RenderNode {
+        #[serde(default)]
+        mode: RenderMode,
+        #[serde(default = "two_inputs")]
+        inputs: u32,
+        #[serde(default = "description_path")]
+        description: String,
+        #[serde(default)]
+        frames: WriteFrames,
+        #[serde(default = "one_i64")]
+        start: i64,
+        #[serde(default = "hundred_twenty")]
+        end: i64,
+        #[serde(default = "one_f32")]
+        step: f32,
+    },
     /// `{name}` variables of its own for every operator below it (see
     /// `node_graph::from_above`): a shot, a variant. What comes in is handed
     /// on.
@@ -976,6 +999,24 @@ impl AnimAlign {
     }
 }
 
+/// What a Render node does with what comes into it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum RenderMode {
+    /// Imago's renderer (the Render Settings' own: Rray, or Arnold), the
+    /// images to the Render Settings' products.
+    #[default]
+    ImagoRender,
+    /// The scene description (a .usda layer) written, for another command.
+    SceneDescription,
+    /// Nothing yet.
+    Custom,
+}
+
+/// A Render node's scene description, by default.
+fn description_path() -> String {
+    "$GDIR/$OPNAME.usda".into()
+}
+
 /// The frames Write USD writes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum WriteFrames {
@@ -1081,6 +1122,19 @@ pub fn camera_location() -> String {
 impl NodeType {
     /// A cube at its default Primitive Location.
     /// A Write USD writing to `path`, over the scene's range.
+    /// A Render node: Imago's renderer, over the scene's frames.
+    pub fn render_node() -> Self {
+        NodeType::RenderNode {
+            mode: RenderMode::ImagoRender,
+            inputs: 2,
+            description: description_path(),
+            frames: WriteFrames::Scene,
+            start: 1,
+            end: 120,
+            step: 1.0,
+        }
+    }
+
     pub fn write_usd(path: impl Into<String>) -> Self {
         NodeType::WriteUsd {
             path: path.into(),
@@ -1365,6 +1419,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::RenderVariables { .. } => crate::icons::ROWS,
         NodeType::GeometryRenderSettings { .. } => crate::icons::SLIDERS,
         NodeType::RenderCommand { .. } => crate::icons::TERMINAL_WINDOW,
+        NodeType::RenderNode { .. } => crate::icons::FILM_STRIP,
         NodeType::SetVariable { .. } => crate::icons::BRACKETS_CURLY,
         NodeType::Compound { .. } => crate::icons::DIAMOND,
         NodeType::CompoundInput { .. } => crate::icons::SIGN_IN,
@@ -1476,6 +1531,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::RenderVariables { .. } => "Render Variables",
         NodeType::GeometryRenderSettings { .. } => "Geometry Render Settings",
         NodeType::RenderCommand { .. } => "Render Command",
+        NodeType::RenderNode { .. } => "Render",
         NodeType::SetVariable { .. } => "Set Variable",
         NodeType::Compound { .. } => "Compound",
         NodeType::CompoundInput { .. } => "Compound Input",

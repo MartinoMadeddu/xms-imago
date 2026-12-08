@@ -11,14 +11,18 @@ pub enum DisplayMode {
     Shaded,
     /// Shaded, with the materials and textures of USD primitives.
     Textured,
+    /// Shaded, each primitive a colour of its own, from its path: which is
+    /// which at a glance.
+    RandomId,
 }
 
 impl DisplayMode {
-    pub const ALL: [DisplayMode; 4] = [
+    pub const ALL: [DisplayMode; 5] = [
         DisplayMode::Wireframe,
         DisplayMode::HiddenLine,
         DisplayMode::Shaded,
         DisplayMode::Textured,
+        DisplayMode::RandomId,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -26,6 +30,7 @@ impl DisplayMode {
             DisplayMode::Wireframe => "Wireframe",
             DisplayMode::Shaded => "Shaded",
             DisplayMode::Textured => "Textured",
+            DisplayMode::RandomId => "Random ID",
         }
     }
     fn code(self) -> u8 {
