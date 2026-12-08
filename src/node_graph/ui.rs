@@ -1413,9 +1413,12 @@ fn draw_node(
     // graph, as File > Settings > General says. The arrow at the bottom right
     // of a node with a graph inside always goes in, as Enter and ↓ do.
     if dr.double_clicked() && !on_eye && !on_bypass && !on_flag {
+        use crate::settings::DoubleClick;
+        let inside = dive_of(node);
         match crate::settings::double_click() {
-            crate::settings::DoubleClick::GoInside => dive = dive_of(node),
-            crate::settings::DoubleClick::Window => {
+            DoubleClick::GoInside => dive = inside,
+            DoubleClick::Both if inside.is_some() => dive = inside,
+            DoubleClick::Window | DoubleClick::Both => {
                 let at = dr.interact_pointer_pos().unwrap_or(rect.center());
                 let level = crate::layout::level_of(&graph.inside.path);
                 ui.ctx()

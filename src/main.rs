@@ -751,6 +751,7 @@ pub(crate) fn draw_ui(
                 .show_add_popup(!locked)
                 .show_inside(ui, &mut panes);
         });
+        parameter_windows(root, &mut panes);
     }
 
     for (pane, at) in new_tabs {
@@ -758,18 +759,6 @@ pub(crate) fn draw_ui(
     }
     if let Some(tab) = toggle_float {
         layout.toggle_float_tab(tab);
-    }
-    // An operator double-clicked: its Parameters in a floating window.
-    let float =
-        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(node_graph::ui::float_request_id()));
-    if let Some(Some((node, level, at))) = float {
-        layout.float_parameters(node, level, at);
-    }
-    // Those pinned to an operator now gone: closed.
-    {
-        let level = layout::level_of(&graph.inside.path);
-        let ids: std::collections::HashSet<types::NodeId> = graph.nodes.iter().map(|n| n.id).collect();
-        layout.close_orphan_parameters(level, &|id| ids.contains(&id));
     }
     // The Timeline's pane is as tall as its rows, no taller.
     if let Some(need) = timeline::ui::need(ctx) {
@@ -3667,6 +3656,71 @@ fn shown_by(graph: &NodeGraphState, f: Follows, level: u64) -> Option<types::Nod
 /// The choices of what a tab follows, `now` the one it has: Selection,
 /// Display Flag, Pinned (to the operator it shows; chosen again, back to the
 /// selection). The one clicked.
+/// The Parameters windows (a double-click on an operator): each a Parameters
+/// pinned to its operator, in a plain window of its own, moved by its title
+/// bar, closed by its cross or with its operator. Not docked.
+fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
+    let list_id = egui::Id::new("parameter_windows");
+    let mut wins: Vec<Tab> = ctx.data(|d| d.get_temp(list_id)).unwrap_or_default();
+    // An operator double-clicked: its window, unless it has one.
+    let asked =
+        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(node_graph::ui::float_request_id()));
+    if let Some(Some((node, level, at))) = asked {
+        let pin = Follows::Pinned { node, level };
+        if let Some(k) = wins.iter().position(|t| t.follows == Some(pin)) {
+            let t = wins.remove(k);
+            ctx.move_to_top(egui::LayerId::new(
+                egui::Order::Middle,
+                egui::Id::new(("parameter_window", t.id)),
+            ));
+            wins.push(t);
+        } else {
+            let mut t = Tab::new(Pane::Parameters);
+            t.follows = Some(pin);
+            ctx.data_mut(|d| d.insert_temp(egui::Id::new(("parameter_window_at", t.id)), at));
+            wins.push(t);
+        }
+    }
+    let level = layout::level_of(&panes.graph.inside.path);
+    let mut keep = vec![];
+    for mut t in wins {
+        let Some(Follows::Pinned { node, level: l }) = t.follows else {
+            continue;
+        };
+        let found = panes.graph.nodes.iter().find(|n| n.id == node).map(|n| n.name.clone());
+        // Its operator deleted: closed. In another compound: kept, hidden.
+        if l == level && found.is_none() {
+            continue;
+        }
+        if l != level {
+            keep.push(t);
+            continue;
+        }
+        let name = found.unwrap_or_default();
+        let mut open = true;
+        let wid = egui::Id::new(("parameter_window", t.id));
+        let mut w = egui::Window::new(format!("Parameters · {name}"))
+            .id(wid)
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(true)
+            .default_size(egui::vec2(380.0, 460.0));
+        if let Some(at) = ctx.data_mut(|d| d.remove_temp::<egui::Pos2>(egui::Id::new(("parameter_window_at", t.id)))) {
+            // Just left of where it was double-clicked
+            w = w.current_pos(egui::pos2((at.x - 392.0).max(0.0), (at.y - 40.0).max(0.0)));
+        }
+        w.show(ctx, |ui| {
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                egui_dock::TabViewer::ui(panes, ui, &mut t);
+            });
+        });
+        if open {
+            keep.push(t);
+        }
+    }
+    ctx.data_mut(|d| d.insert_temp(list_id, keep));
+}
+
 fn follow_choices(ui: &mut egui::Ui, graph: &NodeGraphState, now: Follows, level: u64) -> Option<Follows> {
     let mut out = None;
     let small = |t: &str| egui::RichText::new(t);

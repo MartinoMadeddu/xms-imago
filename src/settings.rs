@@ -97,6 +97,9 @@ pub enum DoubleClick {
     Window,
     /// Into the graph it holds (ICE, MaterialX, a compound), as Enter does.
     GoInside,
+    /// Into the graph of one that holds one; the Parameters window of the
+    /// others.
+    Both,
 }
 
 static DOUBLE_CLICK: std::sync::Mutex<Option<DoubleClick>> = std::sync::Mutex::new(None);
@@ -116,6 +119,7 @@ pub fn double_click() -> DoubleClick {
             .map(str::trim)
         {
             Some("inside") => DoubleClick::GoInside,
+            Some("both") => DoubleClick::Both,
             _ => DoubleClick::Window,
         }
     })
@@ -129,14 +133,12 @@ fn set_double_click(d: DoubleClick) {
         if let Some(dir) = f.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(
-            f,
-            if d == DoubleClick::GoInside {
-                "inside\n"
-            } else {
-                "window\n"
-            },
-        );
+        let word = match d {
+            DoubleClick::Window => "window\n",
+            DoubleClick::GoInside => "inside\n",
+            DoubleClick::Both => "both\n",
+        };
+        let _ = std::fs::write(f, word);
     }
 }
 
@@ -155,6 +157,7 @@ fn general(ui: &mut egui::Ui) {
             &[
                 (DoubleClick::Window, "Parameters window"),
                 (DoubleClick::GoInside, "Go inside"),
+                (DoubleClick::Both, "Go inside, else Parameters window"),
             ],
         );
     });
@@ -164,7 +167,8 @@ fn general(ui: &mut egui::Ui) {
     ui.label(
         egui::RichText::new(
             "Parameters window: its parameters in a floating window, pinned to it (one per operator). \
-             Go inside: into an ICE, MaterialX or compound's graph. Enter or ↓ always goes inside",
+             Go inside: into an ICE, MaterialX or compound's graph. Go inside, else Parameters window: \
+             into the graph of one that holds one, the window of the others. Enter or ↓ always goes inside",
         )
         .small()
         .color(dim),

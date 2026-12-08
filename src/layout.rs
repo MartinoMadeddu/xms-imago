@@ -906,45 +906,6 @@ impl Layout {
         }
     }
 
-    /// A Parameters window pinned to operator `node` (of the graph at
-    /// `level`), floating just left of `at`; the one already open for it is
-    /// left where it is.
-    pub fn float_parameters(&mut self, node: crate::types::NodeId, level: u64, at: egui::Pos2) {
-        let pin = Follows::Pinned { node, level };
-        if self
-            .tabs()
-            .iter()
-            .any(|t| t.pane == Pane::Parameters && t.follows == Some(pin) && self.tab_floats(*t))
-        {
-            return;
-        }
-        let mut tab = Tab::new(Pane::Parameters);
-        tab.follows = Some(pin);
-        let size = egui::vec2(380.0, 460.0);
-        let surface = self.dock.add_window(vec![tab]);
-        if let Some(w) = self.dock.get_window_state_mut(surface) {
-            w.set_position(egui::pos2((at.x - size.x - 12.0).max(0.0), (at.y - 40.0).max(0.0)));
-            w.set_size(size);
-        }
-    }
-
-    /// Floating Parameters windows pinned to operators of the graph at
-    /// `level` that are gone: closed.
-    pub fn close_orphan_parameters(&mut self, level: u64, alive: &dyn Fn(crate::types::NodeId) -> bool) {
-        let gone: Vec<Tab> = self
-            .tabs()
-            .into_iter()
-            .filter(|t| {
-                t.pane == Pane::Parameters
-                    && self.tab_floats(*t)
-                    && matches!(t.follows, Some(Follows::Pinned { node, level: l }) if l == level && !alive(node))
-            })
-            .collect();
-        for t in gone {
-            self.remove(t);
-        }
-    }
-
     /// Bring a floating tab back into the main area.
     pub fn dock_tab(&mut self, tab: Tab) {
         if !self.tab_floats(tab) {

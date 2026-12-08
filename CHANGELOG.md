@@ -15,11 +15,12 @@ version's heading when you tag it.
   (through the Image Viewer's view), its file, size and colour space under
   it.
 - Node graph: a double-click on an operator opens its Parameters in a
-  floating window, pinned to it and titled with its name (one per operator,
-  closed when it is deleted), as 90s programs had them. Going inside an ICE,
+  window of their own, pinned to it and titled with its name, moved by its
+  title bar and closed by its cross (one per operator, closed when it is
+  deleted, never docked), as 90s programs had them. Going inside an ICE,
   MaterialX or compound's graph: Enter, ↓, or the arrow at its bottom right.
-- File > Settings > General: what a double-click on an operator does,
-  Parameters window or Go inside.
+- File > Settings > General: what a double-click on an operator does:
+  Parameters window, Go inside, or Go inside, else Parameters window.
 
 ### Changed
 - Node graph: a node moves when dragged from anywhere on it (its buttons and
