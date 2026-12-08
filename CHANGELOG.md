@@ -37,6 +37,8 @@ version's heading when you tag it.
 - Rray 0.3.43: subsurface keeps the colour asked. Skin lost 7, 11 and 12% of
   red, green and blue under SSS (it went orange, and blurred less than
   Arnold's); now within 2% of the same surface shaded diffuse, as Arnold's.
+- Rray 0.3.44: subsurface at small radii (0.001) no longer goes warm: its
+  walk started a scene-sized step under the skin and lost blue most.
 - RenderNode: Local Submit with changes not saved says so and waits (it
   renders the file as saved, so they were not rendered). Each file written
   says its channels, half floats and compression in the console; each AOV's

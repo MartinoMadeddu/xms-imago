@@ -1106,3 +1106,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Rray 0.3.41, Subsurface Guiding in Rray's Render Settings. (Martino)
 - 08/12/2026: Rray 0.3.42, subsurface guiding always on; the Global Override taken out. (Martino)
 - 08/12/2026: Rray 0.3.43, subsurface keeps its colour (as Arnold's). (Martino)
+- 08/12/2026: Rray 0.3.44, subsurface at small radii keeps its colour (no warm tilt). (Martino)
