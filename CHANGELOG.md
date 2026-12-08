@@ -11,8 +11,6 @@ version's heading when you tag it.
 ### Added
 - Rray 0.3.42: its subsurface walk guided towards its way out (Dwivedi, as
   Cycles'), always: cleaner skin, the same result.
-
-### Added
 - Render Settings, AOVs tab, Product: Half float (on to start with), the
   ticked AOVs written as half floats (their `driver:parameters:aov:format`),
   else as floats. Rray's
@@ -35,14 +33,10 @@ version's heading when you tag it.
   a bar; was and now; Cancel and OK. Typed values go past 1, the bars stop
   at 1; drawn through the Viewer's view. It replaces egui's.
 
-### Changed
-- Write USD: its file starts as `$GDIR/$OPNAME.usda`.
-- The Timeline is a bar, as the Tools and Selection: fixed along the
-  window's bottom between them (they reach the bottom), as tall as its
-  rows, no title; Window > Timeline shows
-  and hides it. A layout saved with it as a tab shows the bar.
-
 ### Fixed
+- Rray 0.3.43: subsurface keeps the colour asked. Skin lost 7, 11 and 12% of
+  red, green and blue under SSS (it went orange, and blurred less than
+  Arnold's); now within 2% of the same surface shaded diffuse, as Arnold's.
 - RenderNode: Local Submit with changes not saved says so and waits (it
   renders the file as saved, so they were not rendered). Each file written
   says its channels, half floats and compression in the console; each AOV's
@@ -55,6 +49,13 @@ version's heading when you tag it.
 - Tools bar: System Commands reads System Cmds, inside the bar.
 - Node graph: the first operator put down in a new graph jumped to the
   middle (a framing asked of the empty graph waited for it).
+
+### Changed
+- Write USD: its file starts as `$GDIR/$OPNAME.usda`.
+- The Timeline is a bar, as the Tools and Selection: fixed along the
+  window's bottom between them (they reach the bottom), as tall as its
+  rows, no title; Window > Timeline shows
+  and hides it. A layout saved with it as a tab shows the bar.
 
 ## [0.5.23] - 2026-12-08
 
