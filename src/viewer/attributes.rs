@@ -793,6 +793,19 @@ pub fn button(
                             {
                                 *all = !*all;
                             }
+                            // Wireframe on Shaded: edges over the surfaces (not
+                            // in Hidden Lines or Wireframe, edges already).
+                            use crate::viewport::display::{mode, set_wire_over, wire_over, DisplayMode};
+                            let edges = matches!(mode(), DisplayMode::HiddenLine | DisplayMode::Wireframe);
+                            let w = egui::Button::new(crate::icons::GRID_FOUR).selected(wire_over() && !edges);
+                            let r = ui
+                                .add_enabled_ui(!edges, |ui| crate::viewer::square_button(ui, w))
+                                .inner
+                                .on_hover_text("Wireframe on Shaded: the polygons' edges over the surfaces (Shaded, Textured, Random ID)")
+                                .on_disabled_hover_text("Wireframe on Shaded: Hidden Lines and Wireframe draw edges already");
+                            if r.clicked() {
+                                set_wire_over(!wire_over());
+                            }
                         });
                     })
                     .response

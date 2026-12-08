@@ -137,8 +137,9 @@ pub fn with_viewport_settings(prims: Vec<Prim>, renderer: &str) -> Vec<Prim> {
     }
 }
 
-/// A render's beauty written to the file of each RenderProduct in `prims`
-/// (`productName`, `$F` put in, a relative one from `base`): the files.
+/// A render's beauty and AOVs written to the file of each RenderProduct in
+/// `prims` (`productName`, `$F` put in, a relative one from `base`): the
+/// files.
 pub fn write_products(
     pixels: &xms_render::Pixels,
     prims: &[Prim],
@@ -146,22 +147,37 @@ pub fn write_products(
     frame: f64,
 ) -> Result<Vec<PathBuf>, String> {
     use crate::core::render::RenderKind;
-    let beauty = pixels
-        .layers()
-        .into_iter()
-        .find(|l| l.name == "RGBA")
-        .ok_or("Nothing was rendered")?;
+    let layers = pixels.layers();
+    let beauty = layers.iter().find(|l| l.name == "RGBA").ok_or("Nothing was rendered")?;
     let (w, h) = (beauty.frame.width, beauty.frame.height);
-    let channel = |i: usize, name: &str| xms_image::Channel {
-        name: name.into(),
-        values: beauty.frame.rgba.iter().map(|p| p[i]).collect(),
-    };
+    // The beauty as R, G, B, A; each AOV after it as Arnold writes them:
+    // `diffuse.R`, `diffuse.G`, `diffuse.B` (and `.A`), one of a single
+    // channel by its name (`Z`).
+    let mut channels = vec![];
+    for l in std::iter::once(beauty).chain(layers.iter().filter(|l| l.name != "RGBA")) {
+        if l.frame.width != w || l.frame.height != h {
+            continue;
+        }
+        let names: Vec<String> = match (l.name.as_str(), l.channels) {
+            ("RGBA", _) => ["R", "G", "B", "A"].map(String::from).to_vec(),
+            (n, 1) => vec![n.to_string()],
+            (n, 2) => vec![format!("{n}.R"), format!("{n}.G")],
+            (n, 3) => vec![format!("{n}.R"), format!("{n}.G"), format!("{n}.B")],
+            (n, _) => vec![format!("{n}.R"), format!("{n}.G"), format!("{n}.B"), format!("{n}.A")],
+        };
+        for (i, name) in names.into_iter().enumerate() {
+            channels.push(xms_image::Channel {
+                name,
+                values: l.frame.rgba.iter().map(|p| p[i]).collect(),
+            });
+        }
+    }
     let image = xms_image::Image {
         width: w,
         height: h,
         origin: (0, 0),
         frame: (0, 0, w, h),
-        channels: vec![channel(0, "R"), channel(1, "G"), channel(2, "B"), channel(3, "A")],
+        channels,
     };
     let mut written = vec![];
     for r in prims

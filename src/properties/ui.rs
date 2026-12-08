@@ -47,7 +47,7 @@ pub enum PanelAction {
     /// Run this Render Command: write the layer above it first if it says so,
     /// then start its command lines.
     RunCommand(NodeId),
-    /// Local Submit on this Render node: render, or write its scene
+    /// Local Submit on this RenderNode: render, or write its scene
     /// description, over its frames.
     SubmitRender(NodeId),
     /// Make these the scene's frames (a stage's time range).

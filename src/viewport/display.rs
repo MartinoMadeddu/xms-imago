@@ -56,6 +56,10 @@ pub fn set_mode(m: DisplayMode) {
         return;
     }
     MODE.store(m.code(), Ordering::Relaxed);
+    // Edges already: no wireframe drawn over them as well.
+    if matches!(m, DisplayMode::HiddenLine | DisplayMode::Wireframe) {
+        set_wire_over(false);
+    }
     super::textures::touch();
 }
 

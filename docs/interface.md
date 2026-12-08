@@ -382,7 +382,10 @@ the scene on the GPU again, so a second one costs that memory twice.
 A square button with a cube right under **A** is the Scene Explorer's **Show
 all geometry**, the same toggle: on, every composed stage is drawn as
 geometry; off, a closed prim is drawn as the box around what is below it.
-Either one turns the other.
+Either one turns the other. Under it, a square with a grid is **Wireframe on
+Shaded** (the Shading menu's): the polygons' edges over Shaded, Textured
+and Random ID; greyed in Hidden Lines and Wireframe, which draw edges
+already, and turned off when either is chosen.
 
 ### Lights drawn
 

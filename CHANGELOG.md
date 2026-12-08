@@ -9,7 +9,7 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
-- Render operator: renders what comes into it (its inputs merged, as
+- RenderNode operator: renders what comes into it (its inputs merged, as
   Merge's) on Local Submit or from the command line. Mode: Imago Render (the
   Render Settings' renderer, to their products; Local Submit renders the
   saved file in the background, `xms --headless … --render … --node NAME`),
@@ -17,7 +17,7 @@ version's heading when you tag it.
   by `--write --node NAME`), Custom (nothing yet). Frames as Write USD's.
 - Viewer shading: Random ID, each primitive a colour of its own.
 - Viewer: Show all geometry as a square under the A, the Scene Explorer's
-  toggle.
+  toggle; Wireframe on Shaded as a square under it.
 - F12 over a pane, as XSI's: it fills the area alone; F12 again, the layout
   as it was.
 - Colour picker, after Gaffer's, everywhere a colour is set: a hue and
@@ -33,6 +33,10 @@ version's heading when you tag it.
   and hides it. A layout saved with it as a tab shows the bar.
 
 ### Fixed
+- Rray's images written to disk (headless, RenderNode) hold its AOVs, as
+  Arnold's: `diffuse.R`… beside the beauty. Only the beauty was written.
+- Wireframe on Shaded turns off when Hidden Lines or Wireframe is chosen
+  (edges drawn twice).
 - Colour picker: OK and Cancel close it (they kept it open).
 - Tools bar: System Commands reads System Cmds, inside the bar.
 - Node graph: the first operator put down in a new graph jumped to the

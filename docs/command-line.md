@@ -27,7 +27,7 @@ xms --headless scene.xms (--render | --write | --run | --tx) [1-100 | 12 | 1-100
 | `--run` | Each Render Command runs, as pressing Run does (its Write USD written first when it says so), and is waited for |
 | `--tx` | Each texture Arnold reads in the scene made a `.tx` by Arnold's `maketx`, only when the texture is newer: once before a farm job, so the machines do not all make them |
 | Frames | `12`, `1-100`, or `1-100x2` (every other frame). None: the scene's range |
-| `--node NAME` | Only the Write USD or Render Command of that name. With `--render`, what comes into the **Render** node of that name, not the view flag's; with `--write`, a Render node in Scene Description mode writes too |
+| `--node NAME` | Only the Write USD or Render Command of that name. With `--render`, what comes into the **RenderNode** of that name, not the view flag's; with `--write`, a RenderNode in Scene Description mode writes too |
 
 One of `--render`, `--write`, `--run` or `--tx` is needed. Imago prints what
 it does line by line, with the time since it started, and a progress line

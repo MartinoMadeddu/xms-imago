@@ -292,9 +292,9 @@ RenderVars of a product, set or overridden row by row.
     float…), `driver:parameters:aov:name`, `arnold:filter`, `arnold:width`
 - **+ From a renderer** fills a row from any renderer's standard AOVs.
 
-## Render
+## RenderNode
 
-The **Render** operator (Render in the add menu) renders what comes into it,
+The **RenderNode** operator (Render in the add menu) renders what comes into it,
 its inputs merged as Merge's (A, B, C…, one more when the last is wired),
 when **Local Submit** is pressed or from the command line; never on cook.
 What comes in goes out.
@@ -721,9 +721,11 @@ xms --headless scene.xms --tx              .tx files of the scene's textures
 
 Frames are `12`, `1-100`, or `1-100x2` (every other one); none, the scene's
 range. `--node NAME` picks one Write USD or Render Command of several; with
-`--render`, what comes into the Render node of that name is rendered, not
-the view flag's; with `--write`, a Render node in Scene Description mode
-writes too.
+`--render`, what comes into the RenderNode of that name is rendered, not
+the view flag's; with `--write`, a RenderNode in Scene Description mode
+writes too. Rray's images hold its AOVs too, as Arnold's do: the beauty as
+R, G, B, A, each AOV as `name.R`, `name.G`, `name.B` (one channel by its
+name, `Z`).
 
 - **`--render`:** Imago opens the graph and cooks it frame by frame as in the
   window, ICE deformers and every operator included, and Arnold renders each

@@ -2950,7 +2950,7 @@ fn run_action(graph: &NodeGraphState, subnets: &IceGraphStore, batch: &BatchStat
     }
 }
 
-/// Local Submit on a Render node. Scene Description: its layer written, here
+/// Local Submit on a RenderNode. Scene Description: its layer written, here
 /// and now (as Write USD's). Imago Render: the graph's file, as saved,
 /// rendered in the background by Imago without its window (`xms --headless
 /// file --render frames --node NAME`), its lines and progress kept as a
@@ -3859,7 +3859,7 @@ fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId)
     let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
         return;
     };
-    // A Write USD writes what comes into it; a Render node (Scene
+    // A Write USD writes what comes into it; a RenderNode (Scene
     // Description) what it gives, its inputs merged, never flattened.
     let (path, frames, start, end, step, flatten, own) = match &node.node_type {
         NodeType::WriteUsd {

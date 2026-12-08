@@ -23,8 +23,8 @@
 //!   Arnold's `maketx` (only when the texture is newer), once before a farm
 //!   job, so the machines do not all make them.
 //! - **`--node NAME`:** only the Write USD or Render Command of that name;
-//!   with `--render`, what comes into the Render node of that name (not the
-//!   view flag's); with `--write`, a Render node in Scene Description mode
+//!   with `--render`, what comes into the RenderNode of that name (not the
+//!   view flag's); with `--write`, a RenderNode in Scene Description mode
 //!   writes too.
 //!
 //! What it does is printed line by line, with a progress line a farm manager
@@ -194,7 +194,7 @@ fn render(
     node: Option<&str>,
     say: &dyn Fn(&str),
 ) -> Result<(), String> {
-    // `--node NAME`: what comes into that Render node, else the view flag's.
+    // `--node NAME`: what comes into that RenderNode, else the view flag's.
     let at = match node {
         Some(name) => Some(
             graph
@@ -202,7 +202,7 @@ fn render(
                 .iter()
                 .find(|n| n.name == name && matches!(n.node_type, NodeType::RenderNode { .. }))
                 .map(|n| n.id)
-                .ok_or_else(|| format!("No Render node named {name}"))?,
+                .ok_or_else(|| format!("No RenderNode named {name}"))?,
         ),
         None => None,
     };
@@ -409,7 +409,7 @@ fn cook(
     cook_at(graph, subnets, scene, frame, None)
 }
 
-/// `cook`, of what the operator `at` gives (a Render node: its inputs
+/// `cook`, of what the operator `at` gives (a RenderNode: its inputs
 /// merged) when there is one, else of the view flag's.
 fn cook_at(
     graph: &mut NodeGraphState,
@@ -459,7 +459,7 @@ fn cook_at(
     }
     prims.ok_or_else(|| match at {
         None => "The view flag shows no scene: set it on the node to render".into(),
-        Some(_) => "Nothing comes into the Render node".into(),
+        Some(_) => "Nothing comes into the RenderNode".into(),
     })
 }
 

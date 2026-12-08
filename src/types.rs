@@ -999,7 +999,7 @@ impl AnimAlign {
     }
 }
 
-/// What a Render node does with what comes into it.
+/// What a RenderNode does with what comes into it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum RenderMode {
     /// Imago's renderer (the Render Settings' own: Rray, or Arnold), the
@@ -1012,7 +1012,7 @@ pub enum RenderMode {
     Custom,
 }
 
-/// A Render node's scene description, by default.
+/// A RenderNode's scene description, by default.
 fn description_path() -> String {
     "$GDIR/$OPNAME.usda".into()
 }
@@ -1122,7 +1122,7 @@ pub fn camera_location() -> String {
 impl NodeType {
     /// A cube at its default Primitive Location.
     /// A Write USD writing to `path`, over the scene's range.
-    /// A Render node: Imago's renderer, over the scene's frames.
+    /// A RenderNode: Imago's renderer, over the scene's frames.
     pub fn render_node() -> Self {
         NodeType::RenderNode {
             mode: RenderMode::ImagoRender,
@@ -1531,7 +1531,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::RenderVariables { .. } => "Render Variables",
         NodeType::GeometryRenderSettings { .. } => "Geometry Render Settings",
         NodeType::RenderCommand { .. } => "Render Command",
-        NodeType::RenderNode { .. } => "Render",
+        NodeType::RenderNode { .. } => "RenderNode",
         NodeType::SetVariable { .. } => "Set Variable",
         NodeType::Compound { .. } => "Compound",
         NodeType::CompoundInput { .. } => "Compound Input",
