@@ -10,6 +10,7 @@ use crate::hold_menu::HoldCombo;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
     #[default]
+    General,
     Scene,
     Viewer,
     Renderers,
@@ -17,10 +18,17 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 4] = [Page::Scene, Page::Viewer, Page::Renderers, Page::Interface];
+    pub const ALL: [Page; 5] = [
+        Page::General,
+        Page::Scene,
+        Page::Viewer,
+        Page::Renderers,
+        Page::Interface,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
+            Page::General => "General",
             Page::Scene => "Scene",
             Page::Viewer => "Viewer",
             Page::Renderers => "Renderers",
@@ -64,6 +72,7 @@ pub fn window(
                 });
                 ui.separator();
                 ui.vertical(|ui| match page {
+                    Page::General => general(ui),
                     Page::Scene => scene_page(ui, scene),
                     Page::Viewer => viewer(ui, nav),
                     Page::Renderers => renderers(ui, scene),
@@ -78,6 +87,88 @@ pub fn window(
             });
         });
     ctx.data_mut(|d| d.insert_temp(open_id(), open.then_some(page)));
+}
+
+/// What a double-click on an operator does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
+pub enum DoubleClick {
+    /// Its Parameters in a window of their own, pinned to it.
+    #[default]
+    Window,
+    /// Into the graph it holds (ICE, MaterialX, a compound), as Enter does.
+    GoInside,
+}
+
+static DOUBLE_CLICK: std::sync::Mutex<Option<DoubleClick>> = std::sync::Mutex::new(None);
+
+fn double_click_file() -> Option<std::path::PathBuf> {
+    crate::file_browser::config_path("double_click.txt")
+}
+
+/// What a double-click on an operator does, as chosen (kept between
+/// sessions).
+pub fn double_click() -> DoubleClick {
+    let mut g = DOUBLE_CLICK.lock().unwrap_or_else(|e| e.into_inner());
+    *g.get_or_insert_with(|| {
+        match double_click_file()
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .as_deref()
+            .map(str::trim)
+        {
+            Some("inside") => DoubleClick::GoInside,
+            _ => DoubleClick::Window,
+        }
+    })
+}
+
+fn set_double_click(d: DoubleClick) {
+    if let Ok(mut g) = DOUBLE_CLICK.lock() {
+        *g = Some(d);
+    }
+    if let Some(f) = double_click_file() {
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(
+            f,
+            if d == DoubleClick::GoInside {
+                "inside\n"
+            } else {
+                "window\n"
+            },
+        );
+    }
+}
+
+/// The General page: how the graphs answer the mouse.
+fn general(ui: &mut egui::Ui) {
+    let dim = crate::properties::form::ink::DIM();
+    ui.strong("Node Graph");
+    let now = double_click();
+    let mut pick = now;
+    ui.horizontal(|ui| {
+        ui.label("Double-click an operator");
+        crate::properties::form::choice_widget(
+            ui,
+            egui::Id::new("settings_double_click"),
+            &mut pick,
+            &[
+                (DoubleClick::Window, "Parameters window"),
+                (DoubleClick::GoInside, "Go inside"),
+            ],
+        );
+    });
+    if pick != now {
+        set_double_click(pick);
+    }
+    ui.label(
+        egui::RichText::new(
+            "Parameters window: its parameters in a floating window, pinned to it (one per operator). \
+             Go inside: into an ICE, MaterialX or compound's graph. Enter or ↓ always goes inside",
+        )
+        .small()
+        .color(dim),
+    );
 }
 
 /// Units a scene can be in, as USD states them (`metersPerUnit`).

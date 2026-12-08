@@ -1409,10 +1409,30 @@ fn draw_node(
             graph.selected_nodes.push(id);
         }
     }
-    if dr.double_clicked() {
-        if let Some(d) = dive_of(node) {
+    // Double-clicked: its Parameters in a window of their own, or into its
+    // graph, as File > Settings > General says. The arrow at the bottom right
+    // of a node with a graph inside always goes in, as Enter and ↓ do.
+    if dr.double_clicked() && !on_eye && !on_bypass && !on_flag {
+        match crate::settings::double_click() {
+            crate::settings::DoubleClick::GoInside => dive = dive_of(node),
+            crate::settings::DoubleClick::Window => {
+                let at = dr.interact_pointer_pos().unwrap_or(rect.center());
+                let level = crate::layout::level_of(&graph.inside.path);
+                ui.ctx()
+                    .data_mut(|d| d.insert_temp(float_request_id(), Some((id, level, at))));
+            }
+        }
+    }
+    if let Some(d) = dive_of(node) {
+        let arrow = egui::Rect::from_center_size(
+            egui::pos2(rect.max.x - 10.0 * zoom, rect.max.y - 9.0 * zoom),
+            egui::vec2(14.0, 14.0) * zoom,
+        );
+        let a = ui.allocate_rect(arrow, egui::Sense::click());
+        if a.clicked() {
             dive = Some(d);
         }
+        a.on_hover_text("Go inside (Enter, ↓)");
     }
     // The left button moves nodes; the middle one, held, shows information.
     if dr.drag_started_by(egui::PointerButton::Primary) && graph.connecting_from.is_none() {
@@ -2046,6 +2066,12 @@ fn make_compound_item(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> bool {
 // BEZIER HELPERS
 
 #[allow(dead_code)]
+/// Where the graph asks for an operator's Parameters window: (the
+/// operator, the level of the graph it is in, where it was double-clicked).
+pub fn float_request_id() -> egui::Id {
+    egui::Id::new("float_parameters_request")
+}
+
 /// A Load Image's preview under its name, and its file, size and colour
 /// space under that.
 #[allow(clippy::too_many_arguments)]

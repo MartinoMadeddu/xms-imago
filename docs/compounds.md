@@ -44,7 +44,7 @@ Reference, Paste as Reference) and a **Ramp** parameter type.
   Input** inside for each output wired in from outside, a **Compound Output**
   for each output wired out (the viewed operator's, or the lowest's, when none
   is). It is **editable**: its definition is its own, kept in the graph.
-- **Go inside:** double-click it, select it and press ↓ or Enter, or **Go
+- **Go inside:** select it and press ↓ or Enter, click its arrow, or **Go
   Inside** in its parameters. Every pane shows the graph inside: the Node Graph, the Viewer
   (its Compound Output viewed), the Scene Explorer, the Parameters. Its
   Compound Inputs give what came into the instance when you went in. The bar
@@ -405,7 +405,7 @@ the length):
 - **Making one:** select operators, right-click > **Make Compound**: wires
   crossing the selection become its ports. Promote parameters inside, then
   **Save as Definition…**: name, category, icon, help, folder.
-- **Using one:** double-click an instance to go inside (with the path at the
+- **Using one:** Enter or ↓ on an instance goes inside (with the path at the
   top, as for ICE graphs). The Parameters pane shows its promoted parameters,
   grouped, with their help; its definition's name, version and folder; and Make
   Editable, Open Definition, Save as Definition.

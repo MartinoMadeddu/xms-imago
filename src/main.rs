@@ -759,6 +759,18 @@ pub(crate) fn draw_ui(
     if let Some(tab) = toggle_float {
         layout.toggle_float_tab(tab);
     }
+    // An operator double-clicked: its Parameters in a floating window.
+    let float =
+        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(node_graph::ui::float_request_id()));
+    if let Some(Some((node, level, at))) = float {
+        layout.float_parameters(node, level, at);
+    }
+    // Those pinned to an operator now gone: closed.
+    {
+        let level = layout::level_of(&graph.inside.path);
+        let ids: std::collections::HashSet<types::NodeId> = graph.nodes.iter().map(|n| n.id).collect();
+        layout.close_orphan_parameters(level, &|id| ids.contains(&id));
+    }
     // The Timeline's pane is as tall as its rows, no taller.
     if let Some(need) = timeline::ui::need(ctx) {
         let m = theme::dock_style(&ctx.global_style()).tab.tab_body.inner_margin;
@@ -2233,7 +2245,7 @@ impl Panes<'_> {
                     if let Some(ids) = self.graph.make_compound_request.take() {
                         self.graph_file.message = match self.graph.make_compound(self.subnets, &ids, "Compound") {
                             Ok(_) => format!(
-                                "{} operator{} made a compound: double-click it to go inside",
+                                "{} operator{} made a compound: Enter or ↓ goes inside",
                                 ids.len(),
                                 if ids.len() == 1 { "" } else { "s" }
                             ),

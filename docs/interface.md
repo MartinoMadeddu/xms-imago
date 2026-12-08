@@ -222,7 +222,8 @@ apart; `$$` is a `$`.
 | Frame, tidy | F or A; Tidy in the header |
 | Copy, paste | Ctrl+C, Ctrl+V, also between windows and sessions (MaterialX nodes: between MaterialX graphs of this session) |
 | Duplicate | Ctrl+D: the selected nodes, beside them; the clipboard left as it is |
-| Go into an ICE or MaterialX graph, or a compound | Double-click it, or select it and press ↓ or Enter; ↑ goes back |
+| Go into an ICE or MaterialX graph, or a compound | Select it and press ↓ or Enter, or click the arrow at its bottom right; ↑ goes back |
+| Open an operator's Parameters in a window | Double-click it: a floating Parameters, pinned to it, titled with its name; one per operator, closed with it (File > Settings > General can make a double-click go inside instead) |
 
 Wires, ports and selection work the same in the scene, ICE and MaterialX
 graphs. In a MaterialX graph, a node goes into a wire by the types its
@@ -500,6 +501,9 @@ and Display. Stop keeps the frames so far.
 **File > Settings** opens the Settings window, a page per part of Imago
 listed down its left:
 
+- **General:** what a double-click on an operator does: **Parameters
+  window** (its Parameters floating, pinned to it) or **Go inside** (into
+  an ICE, MaterialX or compound's graph). Enter and ↓ always go inside.
 - **Scene:** the up axis, unit and frames a second every layer Imago writes
   says, saved with the graph (Imago itself works in Y-up metres; see
   [USD](usd.md#the-scenes-axes-unit-and-rate)).
