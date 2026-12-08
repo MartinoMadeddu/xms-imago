@@ -1100,3 +1100,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Picker OK/Cancel close it; side bars reach the bottom, the Timeline between them; System Cmds. (Martino)
 - 08/12/2026: Render operator (Imago Render, Scene Description, Custom; Local Submit; headless --node); Random ID shading; Show all geometry square; Write USD path $GDIR/$OPNAME.usda. (Martino)
 - 08/12/2026: Rray writes its AOVs into its EXRs; RenderNode named so; Wireframe on Shaded square, off in Hidden Lines and Wireframe. (Martino)
+- 08/12/2026: Half float AOVs toggle and EXR compression drop-down; Rray's EXRs follow both. (Martino)

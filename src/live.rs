@@ -172,6 +172,34 @@ pub fn write_products(
             });
         }
     }
+    // Half floats for the RenderVars whose format says so (the AOVs tab's
+    // Half float), by their image's name.
+    let mut half = vec![];
+    for p in prims {
+        let Some(r) = p.render.as_ref().filter(|r| r.kind == RenderKind::Var) else {
+            continue;
+        };
+        let format = r
+            .attrs
+            .get("driver:parameters:aov:format")
+            .map(|a| a.display())
+            .unwrap_or_default();
+        if !crate::core::render::is_half(format.trim_matches('"')) {
+            continue;
+        }
+        let name = r
+            .attrs
+            .get(crate::core::render::AOV_NAME)
+            .map(|a| a.display().trim_matches('"').to_string())
+            .unwrap_or_else(|| p.path.rsplit('/').next().unwrap_or("").to_string());
+        let prefix = format!("{name}.");
+        for c in &channels {
+            let beauty = name == "RGBA" && ["R", "G", "B", "A"].contains(&c.name.as_str());
+            if beauty || c.name == name || c.name.starts_with(&prefix) {
+                half.push(c.name.clone());
+            }
+        }
+    }
     let image = xms_image::Image {
         width: w,
         height: h,
@@ -190,7 +218,17 @@ pub fn write_products(
         };
         let file = PathBuf::from(xms_render::with_frame(name.trim(), frame));
         let file = if file.is_absolute() { file } else { base.join(file) };
-        xms_image::write(&image, &file)?;
+        // Its compression, as Render Commons' Output says
+        let compression = crate::core::render::COMPRESSION_ATTRS
+            .iter()
+            .find_map(|a| r.attrs.get(*a))
+            .map(|a| a.display().trim_matches('"').to_string())
+            .unwrap_or_default();
+        let options = xms_image::WriteOptions {
+            compression,
+            half: half.clone(),
+        };
+        xms_image::write_with(&image, &file, &options)?;
         written.push(file);
     }
     Ok(written)

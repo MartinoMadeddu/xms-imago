@@ -389,6 +389,11 @@ pub fn scene_settings_rows(ui: &mut egui::Ui, s: &mut SceneSettings, ctx: &Conte
                 f.status(Status::Info, format!("Used as {product}"));
             }
             f.text_vars("Output Image", Some("The file it writes (productName). Imago's variables are put in ($JOB, $GNAME, $OPNAME); the frame's ($F, $F4) are left for the renderer to put in per frame (husk does)"), &mut s.output, "render/beauty.$F4.exr", true);
+            let options: Vec<(String, &str)> = render::EXR_COMPRESSIONS
+                .iter()
+                .map(|(k, l)| (k.to_string(), *l))
+                .collect();
+            f.choice("EXR Compression", Some("How the OpenEXR is compressed (arnold:compression, Karma's driver:parameters:OpenEXR:compression; Rray's as written by Imago). ZIP is OpenEXR's usual; PIZ suits grainy renders; DWAA and DWAB are small and lossy, for previews"), &mut s.compression, &options);
         },
     );
 }
@@ -806,6 +811,7 @@ fn aov_rows(ui: &mut egui::Ui, r: &mut RendererSettings, def: Option<&Definition
                     ),
                 ),
             }
+            f.toggle("Half float", Some("The ticked AOVs written as half floats (16 bits): files half the size, enough for colours; off, as floats (32 bits), for depth, positions and IDs. Their driver:parameters:aov:format (color3h or color3f…), which Arnold, Karma and Rray follow"), &mut r.half);
             f.buttons("Tick", None, |ui| {
                 if ui.button("All").clicked() {
                     r.aovs

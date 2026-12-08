@@ -486,7 +486,27 @@ pub struct SceneSettings {
     /// The RenderProduct's path, and the image file it makes.
     pub product: String,
     pub output: String,
+    /// The OpenEXR compression of its file (`EXR_COMPRESSIONS`).
+    pub compression: String,
 }
+
+/// OpenEXR's compressions, by name, with what each is.
+pub const EXR_COMPRESSIONS: [(&str, &str); 10] = [
+    ("none", "None"),
+    ("rle", "RLE"),
+    ("zips", "ZIPS (one line)"),
+    ("zip", "ZIP (16 lines)"),
+    ("piz", "PIZ"),
+    ("pxr24", "PXR24 (lossy)"),
+    ("b44", "B44 (lossy)"),
+    ("b44a", "B44A (lossy)"),
+    ("dwaa", "DWAA (lossy)"),
+    ("dwab", "DWAB (lossy)"),
+];
+
+/// The attributes a RenderProduct's OpenEXR compression is written to:
+/// Arnold's driver's, Karma's.
+pub const COMPRESSION_ATTRS: [&str; 2] = ["arnold:compression", "driver:parameters:OpenEXR:compression"];
 
 impl Default for SceneSettings {
     fn default() -> Self {
@@ -502,6 +522,7 @@ impl Default for SceneSettings {
             purposes: vec!["default".into(), "render".into()],
             product: "/Render/Products/beauty".into(),
             output: "render/beauty.$F4.exr".into(),
+            compression: "zip".into(),
         }
     }
 }
@@ -576,6 +597,12 @@ pub fn scene_settings(input: Option<&EvalResult>, s: &SceneSettings) -> EvalResu
     let mut pr = take(&prims, &product, RenderKind::Product);
     pr.set("productType", RAttr::of(&Value::Token("raster".into())).uniform());
     pr.set("productName", RAttr::of(&Value::Token(s.output.trim().to_string())));
+    let compression = s.compression.trim();
+    if !compression.is_empty() {
+        for a in COMPRESSION_ATTRS {
+            pr.set(a, RAttr::of(&Value::Token(compression.into())).uniform());
+        }
+    }
 
     put(&mut prims, &path, st);
     put(&mut prims, &product, pr);
@@ -872,6 +899,9 @@ pub struct RendererSettings {
     pub extras: BTreeMap<String, Vec<Extra>>,
     /// The AOVs ticked, by renderer. A renderer not here has its defaults.
     pub aovs: BTreeMap<String, Vec<String>>,
+    /// The ticked AOVs written as half floats (16 bits), else as floats:
+    /// their `driver:parameters:aov:format`.
+    pub half: bool,
 }
 
 impl Default for RendererSettings {
@@ -884,6 +914,7 @@ impl Default for RendererSettings {
             values: BTreeMap::new(),
             extras: BTreeMap::new(),
             aovs: BTreeMap::new(),
+            half: false,
         }
     }
 }
@@ -1073,6 +1104,13 @@ pub fn renderer_settings(input: Option<&EvalResult>, r: &RendererSettings) -> Ev
         let d = def.as_ref().expect("AOVs come from a definition");
         for a in ticked {
             let var = format!("{root}/{}", var_name(&a.name));
+            // Half floats or floats, as the AOVs tab says: the definition's
+            // format of its data type
+            let mut extras = a.var_extras(d);
+            if let Some(f) = file_format(&a.data_type, r.half) {
+                extras.retain(|(n, _)| n != "driver:parameters:aov:format");
+                extras.push(("driver:parameters:aov:format".into(), Value::Token(f)));
+            }
             let v = var_prim(
                 &prims,
                 &var,
@@ -1080,7 +1118,7 @@ pub fn renderer_settings(input: Option<&EvalResult>, r: &RendererSettings) -> Ev
                 &a.source_name,
                 &a.source_type,
                 &a.data_type,
-                &a.var_extras(d),
+                &extras,
             );
             put(&mut prims, &var, v);
             pr.target("orderedVars", &var);
@@ -1089,6 +1127,27 @@ pub fn renderer_settings(input: Option<&EvalResult>, r: &RendererSettings) -> Ev
     }
     put(&mut prims, &path, st);
     EvalResult::Named(prims)
+}
+
+/// The format a RenderVar of `data_type` is written in, half floats or floats
+/// (`color3h`, `color3f`…); None for one of whole numbers or strings.
+pub fn file_format(data_type: &str, half: bool) -> Option<String> {
+    let (h, f) = match data_type.trim() {
+        "color3f" | "color3h" => ("color3h", "color3f"),
+        "color4f" | "color4h" => ("color4h", "color4f"),
+        "float" | "half" => ("half", "float"),
+        "float2" | "half2" | "texCoord2f" => ("half2", "float2"),
+        "float3" | "half3" | "vector3f" | "normal3f" | "point3f" => ("half3", "float3"),
+        "float4" | "half4" => ("half4", "float4"),
+        _ => return None,
+    };
+    Some(if half { h } else { f }.into())
+}
+
+/// Whether a RenderVar's format is half floats (`half`, `color3h`…).
+pub fn is_half(format: &str) -> bool {
+    let f = format.trim();
+    f.starts_with("half") || (f.starts_with("color") && f.ends_with('h'))
 }
 
 /// The product a RenderSettings prim renders to: its first, else a file's first
@@ -1523,6 +1582,17 @@ pub fn all_settings(prims: &[Prim]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// Half float: a RenderVar's format of its data type, half or float.
+    #[test]
+    fn half_float_formats() {
+        assert_eq!(file_format("color3f", true).as_deref(), Some("color3h"));
+        assert_eq!(file_format("color4f", false).as_deref(), Some("color4f"));
+        assert_eq!(file_format("float", true).as_deref(), Some("half"));
+        assert_eq!(file_format("normal3f", false).as_deref(), Some("float3"));
+        assert_eq!(file_format("int", true), None);
+        assert!(is_half("color4h") && is_half("half3") && !is_half("float") && !is_half("color3f"));
+    }
+
     use super::*;
 
     /// Render Commons on a file's RenderSettings prim: it is the one named,

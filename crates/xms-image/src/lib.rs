@@ -22,4 +22,4 @@ pub use crate::image::{Channel, Image, Layer, Look, Show, Transform};
 pub use read::read;
 pub use snaps::{Snap, Snaps};
 pub use view::{GpuDraw, ImageView};
-pub use write::write;
+pub use write::{write, write_with, Options as WriteOptions};

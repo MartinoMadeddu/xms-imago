@@ -9,6 +9,11 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Render Settings, AOVs tab, Product: Half float, the ticked AOVs written as
+  half floats (their `driver:parameters:aov:format`), else as floats. Rray's
+  files follow it too.
+- Render Commons, Output: EXR Compression (None to DWAB; ZIP to start
+  with), on the product for Arnold and Karma; Rray's files written so.
 - RenderNode operator: renders what comes into it (its inputs merged, as
   Merge's) on Local Submit or from the command line. Mode: Imago Render (the
   Render Settings' renderer, to their products; Local Submit renders the
