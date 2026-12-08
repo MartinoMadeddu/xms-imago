@@ -18,10 +18,13 @@ version's heading when you tag it.
 
 ### Changed
 - The Timeline is a bar, as the Tools and Selection: fixed along the
-  window's bottom, as tall as its rows, no title; Window > Timeline shows
+  window's bottom between them (they reach the bottom), as tall as its
+  rows, no title; Window > Timeline shows
   and hides it. A layout saved with it as a tab shows the bar.
 
 ### Fixed
+- Colour picker: OK and Cancel close it (they kept it open).
+- Tools bar: System Commands reads System Cmds, inside the bar.
 - Node graph: the first operator put down in a new graph jumped to the
   middle (a framing asked of the empty graph waited for it).
 

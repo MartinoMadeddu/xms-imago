@@ -112,6 +112,14 @@ fn colours(category: &str, text: egui::Color32) -> (egui::Color32, egui::Color32
 
 /// A category's button, in its colour: a click opens its box of operators.
 /// `on`: its box is open.
+/// A category's name on its band, short enough for the bar.
+fn short(category: &str) -> &str {
+    match category {
+        "System Commands" => "System Cmds",
+        c => c,
+    }
+}
+
 fn band(ui: &mut egui::Ui, icon: &str, category: &str, on: bool) -> egui::Response {
     let (fill, ink) = colours(category, ui.visuals().text_color());
     let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 26.0), egui::Sense::click());
@@ -128,7 +136,7 @@ fn band(ui: &mut egui::Ui, icon: &str, category: &str, on: bool) -> egui::Respon
     p.text(
         rect.left_center() + egui::vec2(7.0, 0.0),
         egui::Align2::LEFT_CENTER,
-        format!("{icon}  {category}"),
+        format!("{icon}  {}", short(category)),
         egui::FontId::proportional(12.5),
         ink,
     );

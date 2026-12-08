@@ -99,8 +99,9 @@ fn edit(ui: &mut Ui, c: &mut [f32; 4], alpha: bool) -> Response {
     response
 }
 
-/// The picker's window: true when the colour changed.
-fn window(ui: &mut Ui, c: &mut [f32; 4], alpha: bool, st: &mut Open, keep: &mut bool) -> bool {
+/// The picker's window: true when the colour changed; `close` set by
+/// Cancel and OK.
+fn window(ui: &mut Ui, c: &mut [f32; 4], alpha: bool, st: &mut Open, close: &mut bool) -> bool {
     let mut changed = false;
     let (_, s, v) = hsv(c);
     let h = st.hue;
@@ -237,10 +238,10 @@ fn window(ui: &mut Ui, c: &mut [f32; 4], alpha: bool, st: &mut Open, keep: &mut 
                 *c = st.was;
                 changed = true;
             }
-            *keep = false;
+            *close = true;
         }
         if cols[1].add_sized([w, 22.0], egui::Button::new("OK")).clicked() {
-            *keep = false;
+            *close = true;
         }
     });
     changed

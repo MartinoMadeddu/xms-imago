@@ -661,18 +661,6 @@ pub(crate) fn draw_ui(
         layout.bars_set = false;
     }
     layout.bars.parameters = tabs.parameters_over;
-    // The Timeline: a bar along the bottom, as tall as its rows, no title.
-    if layout.bars.timeline {
-        let need = timeline::ui::need(ctx).unwrap_or(56.0);
-        let space_plays = nav_settings.style != viewport::nav::NavStyle::Houdini;
-        egui::Panel::bottom("timeline_bar")
-            .exact_size(need + 12.0)
-            .resizable(false)
-            .frame(bar)
-            .show(root, |ui| {
-                draw_timeline(ui, playback, &timeline_state, graph, dt, keys_free, space_plays);
-            });
-    }
     if layout.bars.tools {
         egui::Panel::left("tools_bar")
             .exact_size(TOOLS_BAR)
@@ -693,6 +681,20 @@ pub(crate) fn draw_ui(
                         selection_bar::draw(ui, &mut *graph, &*subnets, &mut *hierarchy, &mut *poly_tool)
                     })
                 })
+            });
+    }
+
+    // The Timeline: a bar along the bottom between the side bars (drawn after
+    // them, so they reach the window's bottom), as tall as its rows, no title.
+    if layout.bars.timeline {
+        let need = timeline::ui::need(ctx).unwrap_or(56.0);
+        let space_plays = nav_settings.style != viewport::nav::NavStyle::Houdini;
+        egui::Panel::bottom("timeline_bar")
+            .exact_size(need + 12.0)
+            .resizable(false)
+            .frame(bar)
+            .show(root, |ui| {
+                draw_timeline(ui, playback, &timeline_state, graph, dt, keys_free, space_plays);
             });
     }
 
