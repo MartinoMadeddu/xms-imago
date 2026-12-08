@@ -9,6 +9,11 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Rray 0.3.41: Render Settings (Rray), Global Override, Subsurface Guiding:
+  the random walk guided towards its way out (Dwivedi, as Cycles'), off by
+  default.
+
+### Added
 - Render Settings, AOVs tab, Product: Half float (on to start with), the
   ticked AOVs written as half floats (their `driver:parameters:aov:format`),
   else as floats. Rray's

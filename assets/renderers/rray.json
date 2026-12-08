@@ -39,6 +39,8 @@
       "group": "Global Override", "label": "Subdivision Pixels", "help": "Ticked: over every prim's own Subdivision Pixels (set per prim with Geometry Render Settings), each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). Off, the default: each prim's own settings apply. Chosen once when the render or IPR starts; restart the IPR to choose again." },
     { "name": "rray:subsurfaceWalk", "type": "bool", "default": false, "optional": true,
       "group": "Global Override", "label": "Subsurface Walk", "help": "Ticked: for the whole render, over the default (on); tick it to turn it off. On: subsurface by random walk, light goes into the mesh and comes out elsewhere (closed meshes). Off: a diffuse lobe, quicker." },
+    { "name": "rray:subsurfaceGuiding", "type": "bool", "default": true, "optional": true,
+      "group": "Global Override", "label": "Subsurface Guiding", "help": "Ticked: for the whole render, over the default (off). On: the random walk guided towards its way out (Dwivedi sampling, as Cycles'): the same result by other paths, sometimes less noise, sometimes more; measured on Rray's test scenes it did not lower it. Rray 0.3.41 and later." },
     { "name": "rray:softHair", "type": "bool", "default": false, "optional": true,
       "group": "Global Override", "label": "Hair Soft Bounces", "help": "Ticked: for the whole render, over the default (on); tick it to turn it off. A prim's own (Geometry Render Settings) still wins. On: hair's highlights widened after the first bounce, so light through a groom makes no fireflies; the hair the camera sees keeps them." },
     { "name": "rray:farHair", "type": "bool", "default": false, "optional": true,
