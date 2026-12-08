@@ -1094,3 +1094,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 07/12/2026: Double-click opens an operator's Parameters in a floating window; Settings > General chooses (or Go inside). (Martino)
 - 08/12/2026: Parameters windows plain (title bar, cross, not docked); double-click: Go inside, else Parameters window. (Martino)
 - 08/12/2026: Double-click defaults to Go inside, else Parameters window. Release 0.5.23. (Martino)
+- 08/12/2026: F12 maximises the pane under the pointer; first node no longer jumps to the middle. (Martino)

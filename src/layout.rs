@@ -447,6 +447,9 @@ pub struct Layout {
     sized: Vec<usize>,
     /// The tab the mouse went down on, and whether it has moved since.
     pub tab_drag: Option<(Tab, bool)>,
+    /// F12: one pane filling the area, the layout as it was kept here (and
+    /// saved) until F12 again.
+    pub maximised: Option<DockState<Tab>>,
 }
 
 /// The layouts Imago comes with, in Window > Layout: name (its file's),
@@ -671,6 +674,7 @@ impl Default for Layout {
             saved: String::new(),
             sized: vec![],
             tab_drag: None,
+            maximised: None,
         };
         layout.restore_windows();
         layout
@@ -719,6 +723,7 @@ impl Layout {
     /// Another layout in place of this one, its floating windows where it
     /// has them.
     fn set_dock(&mut self, dock: DockState<Tab>) {
+        self.maximised = None;
         self.dock = dock;
         self.sized.clear();
         self.restore_windows();
@@ -906,6 +911,20 @@ impl Layout {
         }
     }
 
+    /// F12 over a pane: that pane alone fills the area; F12 again (over
+    /// anything): the layout back as it was. A floating one is not.
+    pub fn toggle_maximise(&mut self, tab: Option<Tab>) {
+        if let Some(full) = self.maximised.take() {
+            self.dock = full;
+            return;
+        }
+        let Some(tab) = tab.filter(|t| self.dock.find_tab(t).is_some() && !self.tab_floats(*t)) else {
+            return;
+        };
+        let full = std::mem::replace(&mut self.dock, DockState::new(vec![tab]));
+        self.maximised = Some(full);
+    }
+
     /// Bring a floating tab back into the main area.
     pub fn dock_tab(&mut self, tab: Tab) {
         if !self.tab_floats(tab) {
@@ -992,7 +1011,8 @@ impl Layout {
 
     /// Write the layout to a file of the user's choosing.
     pub fn save_as(&self, path: &std::path::Path) -> Result<(), String> {
-        let text = to_json_with(&self.dock, self.locked, self.bars).ok_or("the layout could not be written as text")?;
+        let text = to_json_with(self.maximised.as_ref().unwrap_or(&self.dock), self.locked, self.bars)
+            .ok_or("the layout could not be written as text")?;
         std::fs::write(path, text).map_err(|e| e.to_string())
     }
 
@@ -1010,7 +1030,7 @@ impl Layout {
 
     /// Write the layout if it changed since the last write.
     pub fn save_if_changed(&mut self) {
-        let Some(text) = to_json_with(&self.dock, self.locked, self.bars) else {
+        let Some(text) = to_json_with(self.maximised.as_ref().unwrap_or(&self.dock), self.locked, self.bars) else {
             return;
         };
         if text == self.saved {
@@ -1039,6 +1059,7 @@ mod tests {
             saved: String::new(),
             sized: vec![],
             tab_drag: None,
+            maximised: None,
         }
     }
     /// The panes open in the default layout: every one but the Tools and the
@@ -1105,6 +1126,7 @@ mod tests {
             saved: json,
             sized: vec![],
             tab_drag: None,
+            maximised: None,
         };
         let a = find(&back.dock, Pane::Parameters).unwrap();
         let b = find(&back.dock, Pane::NodeGraph).unwrap();
@@ -1286,6 +1308,7 @@ mod tests {
             saved: json,
             sized: vec![],
             tab_drag: None,
+            maximised: None,
         };
         // Every pane of that time; the Curve Editor, the Image Viewer and the
         // Light Linker came later, and are ticked in the Window menu.
@@ -1529,6 +1552,18 @@ mod tests {
         assert_eq!(graph.zoom, 2.5);
         assert!(states.graphs.is_empty() && states.curves.is_empty());
     }
+    /// F12: one pane alone, then the layout back as it was, every tab in it.
+    #[test]
+    fn f12_maximises_a_pane_and_back() {
+        let mut l = layout();
+        let before = l.tabs();
+        let one = before[0];
+        l.toggle_maximise(Some(one));
+        assert_eq!(l.tabs(), vec![one]);
+        l.toggle_maximise(None);
+        assert_eq!(l.tabs(), before);
+        assert!(l.maximised.is_none());
+    }
 }
 
 #[cfg(test)]
@@ -1567,6 +1602,7 @@ mod bar_tests {
             saved: String::new(),
             sized: vec![],
             tab_drag: None,
+            maximised: None,
         };
         assert!(!l.is_open(Pane::Selection));
         l.show(Pane::Selection);

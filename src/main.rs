@@ -760,6 +760,14 @@ pub(crate) fn draw_ui(
     if let Some(tab) = toggle_float {
         layout.toggle_float_tab(tab);
     }
+    // F12, as XSI's: the pane under the pointer fills the area; again, back.
+    if ctx.input(|i| i.key_pressed(egui::Key::F12)) {
+        let under = ctx
+            .data_mut(|d| d.remove_temp::<Option<Tab>>(egui::Id::new("tab_under_pointer")))
+            .flatten();
+        layout.toggle_maximise(under);
+    }
+    ctx.data_mut(|d| d.remove_temp::<Option<Tab>>(egui::Id::new("tab_under_pointer")));
     // The Timeline's pane is as tall as its rows, no taller.
     if let Some(need) = timeline::ui::need(ctx) {
         let m = theme::dock_style(&ctx.global_style()).tab.tab_body.inner_margin;
@@ -1564,6 +1572,11 @@ impl egui_dock::TabViewer for Panes<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Tab) {
+        // The pane under the pointer, for F12 (maximise it)
+        if self.open_tabs.contains(tab) && ui.rect_contains_pointer(ui.max_rect()) {
+            ui.ctx()
+                .data_mut(|d| d.insert_temp(egui::Id::new("tab_under_pointer"), Some(*tab)));
+        }
         if tab.pane == Pane::NodeGraph {
             self.node_graph_tab(ui, tab);
         } else {

@@ -287,6 +287,11 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
     let frame_key = response.hovered()
         && !ui.ctx().egui_wants_keyboard_input()
         && ui.input(|i| i.key_pressed(egui::Key::F) || i.key_pressed(egui::Key::A));
+    // Asked of an empty graph (a new file): nothing to frame, so the first
+    // node put down is not moved to the middle once it is there.
+    if graph.frame_request && graph.nodes.is_empty() && canvas_rect.width() > 40.0 {
+        graph.frame_request = false;
+    }
     if (graph.frame_request || frame_key) && canvas_rect.width() > 40.0 && !graph.nodes.is_empty() {
         graph.frame_request = false;
         let mut bounds = egui::Rect::NOTHING;

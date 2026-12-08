@@ -47,6 +47,7 @@ layout, and a layout saved keeps whether each is shown.
 | Move a pane | Drag its tab onto one of the five squares over a pane: the middle one stacks it, the others split |
 | Dock along a side of the window | Drag the tab to that edge |
 | Float or dock a pane | Double-click its tab, or drop it off the squares |
+| Maximise a pane | F12 over it, as XSI's: it alone fills the area (the bars stay); F12 again, the layout back (kept and saved as it was). Not a floating one. On a Mac, Fn+F12 when F12 is the system's |
 | Show a closed pane | Tick it in the Window menu |
 | Show another pane in a tab | Right-click the tab > **Pane** |
 | Open another tab beside it | Right-click the tab > **New Tab**, or the **+** of the tab bar |

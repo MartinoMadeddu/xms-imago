@@ -8,6 +8,14 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- F12 over a pane, as XSI's: it fills the area alone; F12 again, the layout
+  as it was.
+
+### Fixed
+- Node graph: the first operator put down in a new graph jumped to the
+  middle (a framing asked of the empty graph waited for it).
+
 ## [0.5.23] - 2026-12-08
 
 ### Added
