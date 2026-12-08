@@ -1095,3 +1095,5 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Parameters windows plain (title bar, cross, not docked); double-click: Go inside, else Parameters window. (Martino)
 - 08/12/2026: Double-click defaults to Go inside, else Parameters window. Release 0.5.23. (Martino)
 - 08/12/2026: F12 maximises the pane under the pointer; first node no longer jumps to the middle. (Martino)
+- 08/12/2026: The Timeline a fixed bar along the bottom, no title. (Martino)
+- 08/12/2026: Colour picker after Gaffer's (wheel, value bar, RGB/HSV/A rows, Cancel and OK). (Martino)

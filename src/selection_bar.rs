@@ -596,7 +596,7 @@ fn main_parameters(
                         Some(Value::Color3f(c)) | Some(Value::Float3(c)) => c,
                         _ => continue,
                     };
-                    if f.row(label, None, |ui| ui.color_edit_button_rgb(&mut c)).changed() {
+                    if f.row(label, None, |ui| crate::colour_picker::rgb(ui, &mut c)).changed() {
                         set.push((name, serde_json::json!(c)));
                     }
                 }

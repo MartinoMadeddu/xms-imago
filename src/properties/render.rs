@@ -73,7 +73,7 @@ pub(super) fn value_field(ui: &mut egui::Ui, v: &mut Value, range: Option<(f64, 
         | Value::TokenArray(_)) => list_field(ui, array, w),
         Value::Color3f(c) => {
             ui.horizontal(|ui| {
-                let picked = ui.color_edit_button_rgb(c).changed();
+                let picked = crate::colour_picker::rgb(ui, c).changed();
                 fields(ui, c) | picked
             })
             .inner

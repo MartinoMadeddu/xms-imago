@@ -3416,7 +3416,7 @@ fn material_rows(
 /// A colour: its swatch, which opens a picker, and its three values.
 fn colour_fields(ui: &mut egui::Ui, c: &mut [f32; 3]) {
     ui.horizontal(|ui| {
-        ui.color_edit_button_rgb(c);
+        crate::colour_picker::rgb(ui, c);
         let gap = ui.spacing().item_spacing.x;
         let w = ((ui.available_width() - 2.0 * gap) / 3.0).max(30.0);
         let h = ui.spacing().interact_size.y;
@@ -4710,7 +4710,7 @@ fn value_row(f: &mut Rows, v: &mut crate::core::properties::Value, tokens: &[&st
         Value::Color3f(c) => {
             f.row("Value", None, |ui| {
                 ui.horizontal(|ui| {
-                    ui.color_edit_button_rgb(c);
+                    crate::colour_picker::rgb(ui, c);
                     fields(ui, c);
                 });
             });

@@ -1,6 +1,7 @@
 mod app;
 mod batch;
 mod colour;
+mod colour_picker;
 mod compounds;
 mod core;
 mod curve_editor;
@@ -660,6 +661,18 @@ pub(crate) fn draw_ui(
         layout.bars_set = false;
     }
     layout.bars.parameters = tabs.parameters_over;
+    // The Timeline: a bar along the bottom, as tall as its rows, no title.
+    if layout.bars.timeline {
+        let need = timeline::ui::need(ctx).unwrap_or(56.0);
+        let space_plays = nav_settings.style != viewport::nav::NavStyle::Houdini;
+        egui::Panel::bottom("timeline_bar")
+            .exact_size(need + 12.0)
+            .resizable(false)
+            .frame(bar)
+            .show(root, |ui| {
+                draw_timeline(ui, playback, &timeline_state, graph, dt, keys_free, space_plays);
+            });
+    }
     if layout.bars.tools {
         egui::Panel::left("tools_bar")
             .exact_size(TOOLS_BAR)
@@ -768,11 +781,6 @@ pub(crate) fn draw_ui(
         layout.toggle_maximise(under);
     }
     ctx.data_mut(|d| d.remove_temp::<Option<Tab>>(egui::Id::new("tab_under_pointer")));
-    // The Timeline's pane is as tall as its rows, no taller.
-    if let Some(need) = timeline::ui::need(ctx) {
-        let m = theme::dock_style(&ctx.global_style()).tab.tab_body.inner_margin;
-        layout.fit_timeline(need, (m.top + m.bottom) as f32);
-    }
 
     // Docking along a whole edge of the window
     // The dock area only offers places beside single panes. While a tab is

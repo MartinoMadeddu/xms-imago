@@ -11,6 +11,15 @@ version's heading when you tag it.
 ### Added
 - F12 over a pane, as XSI's: it fills the area alone; F12 again, the layout
   as it was.
+- Colour picker, after Gaffer's, everywhere a colour is set: a hue and
+  saturation wheel, a value bar, R G B, H S V (and A) rows, each a number and
+  a bar; was and now; Cancel and OK. Typed values go past 1, the bars stop
+  at 1; drawn through the Viewer's view. It replaces egui's.
+
+### Changed
+- The Timeline is a bar, as the Tools and Selection: fixed along the
+  window's bottom, as tall as its rows, no title; Window > Timeline shows
+  and hides it. A layout saved with it as a tab shows the bar.
 
 ### Fixed
 - Node graph: the first operator put down in a new graph jumped to the

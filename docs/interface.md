@@ -27,8 +27,8 @@ Save As Shift+S, Quit Q.
 ## Panes
 
 Viewer, Image Viewer, Node Graph, Curve Editor, UV Editor, Scene Explorer,
-History, Parameters, Primitive Inspector, Timeline, Light Linker (a tab beside the Scene Explorer, bottom left; see [USD](usd.md#light-linking)),
-each a tab, and the Tools and Selection bars. **Window > Layout** has four layouts (xms_xsi_layout, the
+History, Parameters, Primitive Inspector, Light Linker (a tab beside the Scene Explorer, bottom left; see [USD](usd.md#light-linking)),
+each a tab, and the Tools, Selection and Timeline bars. **Window > Layout** has four layouts (xms_xsi_layout, the
 default; xms_3split_layout; xms_2split_layout; xms_4split_layout) and **Save
 current as default**. Imago opens in the default layout, and File > New and
 Reset layout go back to it. xms_xsi_layout is after XSI: the Tools bar down
@@ -39,8 +39,10 @@ over it on **P**; no Parameters pane (Window > Parameters docks one).
 The **Tools and Selection bars** are not tabs: they sit down the window's
 sides, fixed in place and width, in the panes' grey, each titled along its
 top as a pane's tab bar: **Operators** on the left, **Selection Tool** on
-the right. Window > Tools and Window > Selection show and hide them in any
-layout, and a layout saved keeps whether each is shown.
+the right. The **Timeline** is a bar too, along the window's bottom, as tall
+as its rows, with no title. Window > Tools, Window > Selection and Window >
+Timeline show and hide them in any layout, and a layout saved keeps whether
+each is shown (one saved with the Timeline as a tab shows its bar).
 
 | To | Do this |
 |---|---|
@@ -54,7 +56,7 @@ layout, and a layout saved keeps whether each is shown.
 | Keep a layout | Window > Save layout... and Load layout... |
 
 Most panes can be open in several tabs at once. One of a kind: the Viewer,
-Timeline, History and Image Viewer.
+History and Image Viewer.
 
 - **Tools** (a bar) lists the add menu's categories down the left, each a
   button in the colour its operators have (File, Create, Primitives, Lights,
@@ -291,6 +293,15 @@ in groups, with explanations in the tooltips.
 - **A typed value takes effect on Enter** or when the field is left, as one
   undo step; Escape leaves it as it was. Dragging a number changes it live;
   Shift held, finely.
+- **A colour swatch** opens the colour picker, after Gaffer's, just left of
+  the pointer: a wheel (hue around, saturation out from the middle) and a
+  value bar beside it; rows R G B and H S V (and A, for a colour with
+  alpha), each a number and a bar; the colour as it was and as it is;
+  **Cancel** puts it back, **OK** or the cross keeps it. It changes live.
+  Values are the scene's (ACEScg): typed, they go past 1 (an emission, a
+  light), the bars stopping at 1. What it draws goes through the Viewer's
+  view, as the Viewer shows it. Everywhere a colour is set: Parameters,
+  MaterialX, ramps, lights, the Selection bar.
 - **Alt held** (Option on macOS), dragging one number of a row (X, Y, Z; a
   colour's or a vector's parts) moves the others by as much: a uniform scale,
   a move along all three axes. Shift and Alt together, finely.

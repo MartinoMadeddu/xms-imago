@@ -159,13 +159,13 @@ pub fn colour_ramp(ui: &mut egui::Ui, id: egui::Id, ramp: &mut Ramp<[f32; 4]>, l
         let mut changed = false;
         if alpha {
             let mut v = *c;
-            if ui.color_edit_button_rgba_unmultiplied(&mut v).changed() {
+            if crate::colour_picker::rgba(ui, &mut v).changed() {
                 *c = v;
                 changed = true;
             }
         } else {
             let mut v = [c[0], c[1], c[2]];
-            if ui.color_edit_button_rgb(&mut v).changed() {
+            if crate::colour_picker::rgb(ui, &mut v).changed() {
                 c[..3].copy_from_slice(&v);
                 changed = true;
             }

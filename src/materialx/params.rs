@@ -669,13 +669,13 @@ fn value_widget(ui: &mut egui::Ui, input: &Input, v: &mut Value, browse: &mut bo
             ui.horizontal(|ui| {
                 if f.len() == 3 {
                     let mut c = [f[0], f[1], f[2]];
-                    if ui.color_edit_button_rgb(&mut c).changed() {
+                    if crate::colour_picker::rgb(ui, &mut c).changed() {
                         f.copy_from_slice(&c);
                         changed = true;
                     }
                 } else if f.len() == 4 {
                     let mut c = [f[0], f[1], f[2], f[3]];
-                    if ui.color_edit_button_rgba_unmultiplied(&mut c).changed() {
+                    if crate::colour_picker::rgba(ui, &mut c).changed() {
                         f.copy_from_slice(&c);
                         changed = true;
                     }

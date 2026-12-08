@@ -86,10 +86,10 @@ impl Pane {
     /// others are one of a kind: what they show, and how, is the program's
     /// (one Viewer, one Timeline, one History), or they share what they draw
     /// with (the Image Viewer's image on the GPU).
-    /// The Tools and the Selection bar: fixed bars down the window's sides,
-    /// not tabs (`Bars`).
+    /// The Tools and the Selection bar, fixed down the window's sides, and
+    /// the Timeline, fixed along its bottom: bars, not tabs (`Bars`).
     pub fn is_bar(self) -> bool {
-        matches!(self, Pane::Tools | Pane::Selection)
+        matches!(self, Pane::Tools | Pane::Selection | Pane::Timeline)
     }
 
     pub fn multiple(self) -> bool {
@@ -230,6 +230,8 @@ impl Tab {
 pub struct Bars {
     pub tools: bool,
     pub selection: bool,
+    /// The Timeline along the bottom, under everything, without a title.
+    pub timeline: bool,
     /// The Node Graph's Parameters shown over it (P).
     pub parameters: bool,
 }
@@ -240,6 +242,7 @@ impl Bars {
         match pane {
             Pane::Tools => Some(self.tools),
             Pane::Selection => Some(self.selection),
+            Pane::Timeline => Some(self.timeline),
             _ => None,
         }
     }
@@ -248,6 +251,7 @@ impl Bars {
         match pane {
             Pane::Tools => self.tools = on,
             Pane::Selection => self.selection = on,
+            Pane::Timeline => self.timeline = on,
             _ => {}
         }
     }
@@ -259,19 +263,28 @@ pub fn bars_of(json: &str) -> Bars {
     let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else {
         return Bars::default();
     };
+    let text = value.get("dock").unwrap_or(&value).to_string();
+    let has = |p: &str| text.contains(&format!("\"pane\":\"{p}\""));
+    // The Timeline as a tab: by its pane, or as a bare name (tabs written
+    // before they had numbers: `"tabs":["Timeline"]`).
+    let timeline_tab = has("Timeline") || text.contains("\"Timeline\"");
     if let Some(b) = value.get("bars") {
         let on = |k: &str| b.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
         return Bars {
             tools: on("tools"),
             selection: on("selection"),
+            // Written before it was a bar: shown if it was a tab
+            timeline: b
+                .get("timeline")
+                .and_then(|v| v.as_bool())
+                .unwrap_or_else(|| has("Timeline")),
             parameters: on("parameters"),
         };
     }
-    let text = value.get("dock").unwrap_or(&value).to_string();
-    let has = |p: &str| text.contains(&format!("\"pane\":\"{p}\""));
     Bars {
         tools: has("Tools"),
         selection: has("Selection"),
+        timeline: timeline_tab,
         parameters: false,
     }
 }
@@ -304,6 +317,7 @@ fn numbered(dock: &mut DockState<Tab>) {
 
 /// Where the first tab of `pane` is in a tree of a surface: its node and its
 /// place among the node's tabs.
+#[cfg_attr(not(test), allow(dead_code))]
 fn find_in(tree: &egui_dock::Tree<Tab>, pane: Pane) -> Option<(NodeIndex, usize)> {
     tree.iter().enumerate().find_map(|(i, node)| {
         let k = node.tabs()?.iter().position(|t| t.pane == pane)?;
@@ -549,8 +563,7 @@ pub fn built_dock() -> DockState<Tab> {
     let mut dock = DockState::new(tabs(&[Pane::Viewer, Pane::UvEditor, Pane::ImageViewer]));
     let s = dock.main_surface_mut();
     let [work, _history] = s.split_right(NodeIndex::root(), 0.928, tabs(&[Pane::History]));
-    let [top, _timeline] = s.split_below(work, 0.862, tabs(&[Pane::Timeline]));
-    let [left, right] = s.split_right(top, 0.476, tabs(&[Pane::NodeGraph, Pane::CurveEditor]));
+    let [left, right] = s.split_right(work, 0.476, tabs(&[Pane::NodeGraph, Pane::CurveEditor]));
     let [view, _prim] = s.split_below(left, 0.72, tabs(&[Pane::PrimInspector, Pane::LightLinker]));
     s.split_left(view, 0.163, tabs(&[Pane::SceneExplorer]));
     s.split_right(right, 0.648, tabs(&[Pane::Parameters]));
@@ -567,10 +580,13 @@ pub fn xsi_dock() -> DockState<Tab> {
     let tabs = |panes: &[Pane]| panes.iter().map(|p| Tab::new(*p)).collect::<Vec<Tab>>();
     let mut dock = DockState::new(tabs(&[Pane::Viewer, Pane::ImageViewer]));
     let s = dock.main_surface_mut();
-    // The Tools and the Selection bar are bars down its sides (`Bars`), the
-    // Timeline between them.
-    let [work, _timeline] = s.split_below(NodeIndex::root(), 0.895, tabs(&[Pane::Timeline]));
-    let [view, _graph] = s.split_right(work, 0.465, tabs(&[Pane::NodeGraph, Pane::UvEditor, Pane::CurveEditor]));
+    // The Tools and the Selection bar are bars down its sides, the Timeline
+    // one along the bottom (`Bars`).
+    let [view, _graph] = s.split_right(
+        NodeIndex::root(),
+        0.465,
+        tabs(&[Pane::NodeGraph, Pane::UvEditor, Pane::CurveEditor]),
+    );
     s.split_below(
         view,
         0.625,
@@ -629,6 +645,7 @@ pub fn to_json_with(dock: &DockState<Tab>, locked: bool, bars: Bars) -> Option<S
         out["bars"] = serde_json::json!({
             "tools": bars.tools,
             "selection": bars.selection,
+            "timeline": bars.timeline,
             "parameters": bars.parameters,
         });
     }
@@ -776,42 +793,6 @@ impl Layout {
             }
         }
         self.sized = now;
-    }
-
-    /// The Timeline, docked above or below other panes, is kept to the height
-    /// it needs: `need` points of its own (see `timeline::ui::need`) and
-    /// `margin`, its body's top and bottom margins, under its tab bar. An
-    /// absolute height, not a correction of the last one, so it settles at
-    /// once. Not while it shares its place with other tabs, nor floating.
-    pub fn fit_timeline(&mut self, need: f32, margin: f32) {
-        let tree = &mut self.dock[egui_dock::SurfaceIndex::main()];
-        let Some((node, _)) = find_in(tree, Pane::Timeline) else {
-            return;
-        };
-        let (rect, viewport) = match &tree[node] {
-            egui_dock::Node::Leaf(l) if l.tabs.len() == 1 => (l.rect, l.viewport),
-            _ => return,
-        };
-        if !rect.is_finite() || !viewport.is_finite() {
-            return;
-        }
-        let want = (rect.height() - viewport.height()) + need + margin;
-        if (rect.height() - want).abs() < 1.5 {
-            return;
-        }
-        let mut at = node;
-        while let Some(p) = at.parent() {
-            if let egui_dock::Node::Vertical(split) = &mut tree[p] {
-                let h = split.rect.height();
-                if !h.is_finite() || h <= want + 40.0 {
-                    return;
-                }
-                let share = want / h;
-                split.fraction = if p.left() == at { share } else { 1.0 - share };
-                return;
-            }
-            at = p;
-        }
     }
 
     /// The first tab of `pane`, if one is open.
@@ -1064,7 +1045,7 @@ mod tests {
     }
     /// The panes open in the default layout: every one but the Tools and the
     /// Selection bar.
-    const ALL: usize = Pane::ALL.len() - 2;
+    const ALL: usize = Pane::ALL.len() - 3;
     /// The first tab of `pane`, wherever it is.
     fn find(dock: &DockState<Tab>, pane: Pane) -> Option<egui_dock::TabPath> {
         dock.find_tab_from(|t| t.pane == pane)
@@ -1108,11 +1089,11 @@ mod tests {
         let tab = l.dock.remove_tab(at).unwrap();
         let at = find(&l.dock, Pane::NodeGraph).unwrap();
         l.dock.leaf_mut(at.node_path()).unwrap().append_tab(tab);
-        l.hide(Pane::Timeline);
+        l.hide(Pane::History);
         l.hide(Pane::PrimInspector);
         l.dock.add_window(vec![Tab::new(Pane::PrimInspector)]);
         assert!(is_valid(&l.dock));
-        assert!(l.is_floating(Pane::PrimInspector) && !l.is_open(Pane::Timeline));
+        assert!(l.is_floating(Pane::PrimInspector) && !l.is_open(Pane::History));
 
         let json = to_json(&l.dock, true).unwrap();
         let (back, locked) = from_json(&json).expect("layout loads");
@@ -1132,7 +1113,7 @@ mod tests {
         let b = find(&back.dock, Pane::NodeGraph).unwrap();
         assert_eq!((a.surface, a.node), (b.surface, b.node));
         assert!(back.is_floating(Pane::PrimInspector));
-        assert!(!back.is_open(Pane::Timeline));
+        assert!(!back.is_open(Pane::History));
         assert_eq!(open(&back), ALL - 1);
     }
 
@@ -1156,10 +1137,10 @@ mod tests {
         assert!(!l.is_floating(Pane::Parameters) && l.is_floating(Pane::NodeGraph));
         l.dock_all();
         assert!(!l.any_floating());
-        l.toggle_float(Pane::Timeline);
-        assert!(l.is_floating(Pane::Timeline));
-        l.toggle_float(Pane::Timeline);
-        assert!(!l.is_floating(Pane::Timeline));
+        l.toggle_float(Pane::History);
+        assert!(l.is_floating(Pane::History));
+        l.toggle_float(Pane::History);
+        assert!(!l.is_floating(Pane::History));
         assert_eq!(open(&l), ALL);
 
         // Everything closed, then one shown again.
@@ -1187,12 +1168,12 @@ mod tests {
         for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
             let mut l = layout();
             // Float the timeline, then put it back on an edge.
-            l.float_pane(Pane::Timeline);
-            l.dock_to_edge(Pane::Timeline, edge);
-            assert!(is_valid(&l.dock) && !l.is_floating(Pane::Timeline));
+            l.float_pane(Pane::History);
+            l.dock_to_edge(Pane::History, edge);
+            assert!(is_valid(&l.dock) && !l.is_floating(Pane::History));
             assert_eq!(open(&l), ALL);
             // It is a child of the root: it spans the whole side.
-            let (node, _) = find_in(&l.dock[egui_dock::SurfaceIndex::main()], Pane::Timeline).unwrap();
+            let (node, _) = find_in(&l.dock[egui_dock::SurfaceIndex::main()], Pane::History).unwrap();
             assert_eq!(node.parent(), Some(NodeIndex::root()), "{edge:?}");
             let first = matches!(edge, Edge::Left | Edge::Top);
             assert_eq!(node == NodeIndex::root().left(), first, "{edge:?}");
@@ -1214,7 +1195,7 @@ mod tests {
         assert!(from_json("{ nonsense").is_none());
         // The same pane twice.
         let mut dock = main_dock();
-        dock.add_window(vec![Tab::new(Pane::Timeline)]);
+        dock.add_window(vec![Tab::new(Pane::History)]);
         assert!(!is_valid(&dock));
         assert!(from_json(&to_json(&dock, false).unwrap()).is_none());
         // A file from before the lock: the layout alone.
@@ -1337,14 +1318,14 @@ mod tests {
             let dock = preset(name).unwrap_or_else(|| panic!("{name} does not read"));
             assert!(is_valid(&dock), "{name}");
         }
-        // Every pane but the Tools and the Selection bar, which the XSI
-        // layout has.
-        assert_eq!(main_dock().iter_all_tabs().count(), Pane::ALL.len() - 2);
-        assert_eq!(preset("xms_2split_layout").unwrap().iter_all_tabs().count(), 7);
+        // Every pane but the bars (Tools, Selection, Timeline).
+        assert_eq!(main_dock().iter_all_tabs().count(), Pane::ALL.len() - 3);
+        // Its Timeline a bar now, not a tab
+        assert_eq!(preset("xms_2split_layout").unwrap().iter_all_tabs().count(), 6);
         // Every pane but the Parameters, which go over the Node Graph, and
         // the bars, which are bars down its sides.
         let xsi = preset("xms_xsi_layout").unwrap();
-        assert_eq!(xsi.iter_all_tabs().count(), Pane::ALL.len() - 3);
+        assert_eq!(xsi.iter_all_tabs().count(), Pane::ALL.len() - 4);
         assert!(xsi.find_tab_from(|t| t.pane == Pane::Parameters).is_none());
         assert!(xsi.find_tab_from(|t| t.pane.is_bar()).is_none());
         assert_eq!(
@@ -1352,10 +1333,17 @@ mod tests {
             Bars {
                 tools: true,
                 selection: true,
+                timeline: true,
                 parameters: true
             }
         );
-        assert_eq!(bars_of(PRESETS[0].1), Bars::default());
+        assert_eq!(
+            bars_of(PRESETS[0].1),
+            Bars {
+                timeline: true,
+                ..Bars::default()
+            }
+        );
         assert_eq!(xsi.iter_all_tabs().count(), xsi_dock().iter_all_tabs().count());
         assert!(preset("nope").is_none());
         // Choosing one keeps the lock as it is.
@@ -1404,7 +1392,7 @@ mod tests {
         let tree = &dock[egui_dock::SurfaceIndex::main()];
         let leaf_of = |p: Pane| find_in(tree, p).unwrap().0;
         assert_eq!(leaf_of(Pane::LightLinker), leaf_of(Pane::PrimInspector));
-        assert!(is_valid(&dock) && dock.iter_all_tabs().count() == Pane::ALL.len() - 2);
+        assert!(is_valid(&dock) && dock.iter_all_tabs().count() == Pane::ALL.len() - 3);
     }
 
     #[test]
@@ -1412,7 +1400,7 @@ mod tests {
         let d = main_dock();
         assert!(is_valid(&d));
         // Every pane but the Tools and the Selection bar (`xms_xsi_layout`).
-        assert_eq!(d.iter_all_tabs().count(), Pane::ALL.len() - 2);
+        assert_eq!(d.iter_all_tabs().count(), Pane::ALL.len() - 3);
     }
 
     /// Some panes open twice, each a tab of its own number; one of a kind
@@ -1423,10 +1411,10 @@ mod tests {
         let mut l = layout();
         let at = find(&l.dock, Pane::Parameters).map(|p| p.node_path());
         l.add_tab(Pane::Parameters, at);
-        l.add_tab(Pane::Timeline, at);
+        l.add_tab(Pane::History, at);
         let tabs: Vec<Tab> = l.dock.iter_all_tabs().map(|(_, t)| *t).collect();
         assert_eq!(tabs.iter().filter(|t| t.pane == Pane::Parameters).count(), 2);
-        assert_eq!(tabs.iter().filter(|t| t.pane == Pane::Timeline).count(), 1);
+        assert_eq!(tabs.iter().filter(|t| t.pane == Pane::History).count(), 1);
         assert!(is_valid(&l.dock));
         // Beside the first, in the same tab bar.
         let both: Vec<egui_dock::TabPath> = l
@@ -1437,7 +1425,7 @@ mod tests {
             .collect();
         assert_eq!((both[0].surface, both[0].node), (both[1].surface, both[1].node));
         let params = l.first(Pane::Parameters).unwrap();
-        assert!(l.may_become(params, Pane::SceneExplorer) && !l.may_become(params, Pane::Timeline));
+        assert!(l.may_become(params, Pane::SceneExplorer) && !l.may_become(params, Pane::History));
         let viewer = l.first(Pane::Viewer).unwrap();
         assert!(l.may_become(viewer, Pane::Viewer));
         // Through the file: the same numbers.
@@ -1464,7 +1452,7 @@ mod tests {
         let kept = back.iter_all_tabs().find(|(_, t)| t.id == params.id).unwrap().1;
         assert_eq!(kept.follows(), Some(pin));
         assert_eq!(Tab::new(Pane::Parameters).follows(), Some(Follows::Selection));
-        assert_eq!(Tab::new(Pane::Timeline).follows(), None);
+        assert_eq!(Tab::new(Pane::History).follows(), None);
         assert_ne!(level_of(&[]), level_of(&["Rig".to_string()]));
         // Closing the pane closes both.
         l.hide(Pane::Parameters);
@@ -1480,7 +1468,7 @@ mod tests {
         let mut ids: Vec<u32> = dock.iter_all_tabs().map(|(_, t)| t.id).collect();
         ids.sort_unstable();
         ids.dedup();
-        assert!(ids.len() == Pane::ALL.len() - 2 && ids[0] > 0);
+        assert!(ids.len() == Pane::ALL.len() - 3 && ids[0] > 0);
         assert!(Tab::new(Pane::Viewer).id > *ids.last().unwrap());
         let mut twice = main_dock();
         let first = twice.iter_all_tabs().map(|(_, t)| *t).next().unwrap();
@@ -1493,7 +1481,7 @@ mod tests {
         assert!(is_valid(&back));
         // A pane that opens once, twice: not a layout.
         let mut timelines = main_dock();
-        timelines.add_window(vec![Tab::new(Pane::Timeline)]);
+        timelines.add_window(vec![Tab::new(Pane::History)]);
         assert!(from_json(&to_json(&timelines, false).unwrap()).is_none());
     }
 
@@ -1585,12 +1573,14 @@ mod bar_tests {
             Bars {
                 tools: true,
                 selection: false,
+                timeline: main_dock().find_tab_from(|t| t.pane == Pane::Timeline).is_some(),
                 parameters: false
             }
         );
         let both = Bars {
             tools: true,
             selection: true,
+            timeline: true,
             parameters: true,
         };
         assert_eq!(bars_of(&to_json_with(&read, false, both).unwrap()), both);
