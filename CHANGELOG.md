@@ -8,15 +8,17 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.24] - 2026-12-08
+
 ### Added
 - Rray 0.3.42: its subsurface walk guided towards its way out (Dwivedi, as
   Cycles'), always: cleaner skin, the same result.
 - Render Settings, AOVs tab, Product: Half float (on to start with), the
   ticked AOVs written as half floats (their `driver:parameters:aov:format`),
-  else as floats. Rray's
-  files follow it too.
+  else as floats. Rray's files follow it too.
 - Render Commons, Output: EXR Compression (None to DWAB; ZIPS, one line at
-  a time, to start with), on the product for Arnold and Karma; Rray's files written so.
+  a time, to start with), on the product for Arnold and Karma; Rray's
+  files written so.
 - RenderNode operator: renders what comes into it (its inputs merged, as
   Merge's) on Local Submit or from the command line. Mode: Imago Render (the
   Render Settings' renderer, to their products; Local Submit renders the

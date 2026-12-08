@@ -1116,7 +1116,7 @@
         "label": "Path",
         "hint": "Variables are put in: $JOB/assets/set.usda. Type $ for the list",
         "kind": "Text",
-        "value": "",
+        "value": "$GDIR/$OPNAME.usda",
         "when": []
       },
       {
@@ -6882,6 +6882,18 @@
       },
       {
         "tabs": [
+          "Parameters"
+        ],
+        "group": "Output",
+        "group_hint": "The RenderProduct: one image file, holding the RenderVars (AOVs) Render Settings and Render Variables add",
+        "label": "EXR Compression",
+        "hint": "How the OpenEXR is compressed (arnold:compression, Karma's driver:parameters:OpenEXR:compression; Rray's as written by Imago). ZIPS (one line at a time, the default, as Arnold's) and ZIP (16 lines) are lossless; PIZ suits grainy renders; DWAA and DWAB are small and lossy, for previews",
+        "kind": "One of: None, RLE, ZIPS (one line), ZIP (16 lines), PIZ, PXR24 (lossy), B44 (lossy), B44A (lossy), DWAA (lossy), DWAB (lossy)",
+        "value": "ZIPS (one line)",
+        "when": []
+      },
+      {
+        "tabs": [
           "Graph Variables"
         ],
         "group": "Given Below",
@@ -7422,6 +7434,19 @@
         ],
         "group": "Product",
         "group_hint": "The ticked AOVs become RenderVars beside the product (Products/Vars/<name>), in its orderedVars",
+        "label": "Half float",
+        "hint": "The ticked AOVs written as half floats (16 bits): files half the size, enough for colours; off, as floats (32 bits), for depth, positions and IDs. Their driver:parameters:aov:format (color3h or color3f…), which Arnold, Karma and Rray follow",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "AOVs (1)"
+        ],
+        "group": "Product",
+        "group_hint": "The ticked AOVs become RenderVars beside the product (Products/Vars/<name>), in its orderedVars",
         "label": "Tick",
         "hint": "",
         "kind": "Buttons",
@@ -7692,6 +7717,141 @@
         "kind": "Buttons",
         "value": "",
         "when": []
+      }
+    ]
+  },
+  {
+    "category": "System Commands",
+    "name": "RenderNode",
+    "description": "Render what comes into it (its inputs merged): Imago's renderer to the Render Settings' products, or the scene description written for another command, over its frames. Runs on Local Submit, or from the command line, never on cook",
+    "inputs": [
+      "A",
+      "B"
+    ],
+    "outputs": [
+      "Scene"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  RenderNode",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "kind": "Text",
+        "value": "RenderNode",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Render",
+        "group_hint": "What comes in (its inputs merged, as Merge's), rendered or written when Local Submit is pressed, or from the command line: xms --headless scene.xms --render (or --write) --node NAME. Never on cook",
+        "label": "Mode",
+        "hint": "Imago Render: Imago's renderer (the Render Settings' own, Rray or Arnold), its images to the Render Settings' products (Output Image). Scene Description: the scene written as a .usda layer, for another command (husk, kick, a farm). Custom: nothing yet",
+        "kind": "One of: Imago Render, Scene Description, Custom",
+        "value": "Imago Render",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Render",
+        "group_hint": "What comes in (its inputs merged, as Merge's), rendered or written when Local Submit is pressed, or from the command line: xms --headless scene.xms --render (or --write) --node NAME. Never on cook",
+        "label": "Path",
+        "hint": "Variables are put in: $JOB/assets/set.usda. Type $ for the list",
+        "kind": "Text",
+        "value": "$GDIR/$OPNAME.usda",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Frames",
+        "group_hint": "The frames rendered, or written as time samples",
+        "label": "Frames",
+        "hint": "",
+        "kind": "One of: Scene Range, Current Frame, Custom",
+        "value": "Scene Range",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Frames",
+        "group_hint": "The frames rendered, or written as time samples",
+        "label": "Range",
+        "hint": "",
+        "kind": "Shown, not edited",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Frames",
+        "group_hint": "The frames rendered, or written as time samples",
+        "label": "Start",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
+        "when": [
+          "Frames: Custom",
+          "Mode: Custom, Frames: Custom",
+          "Mode: Scene Description, Frames: Custom"
+        ]
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Frames",
+        "group_hint": "The frames rendered, or written as time samples",
+        "label": "End",
+        "hint": "",
+        "kind": "Number",
+        "value": "120",
+        "when": [
+          "Frames: Custom",
+          "Mode: Custom, Frames: Custom",
+          "Mode: Scene Description, Frames: Custom"
+        ]
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Frames",
+        "group_hint": "The frames rendered, or written as time samples",
+        "label": "Step",
+        "hint": "Frames between two: whole frames for Imago Render, 0.5 writes a sample between frames in a scene description",
+        "kind": "Number",
+        "value": "1",
+        "when": [
+          "Frames: Custom",
+          "Mode: Custom, Frames: Custom",
+          "Mode: Scene Description, Frames: Custom"
+        ]
       }
     ]
   },

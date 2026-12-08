@@ -1107,3 +1107,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Rray 0.3.42, subsurface guiding always on; the Global Override taken out. (Martino)
 - 08/12/2026: Rray 0.3.43, subsurface keeps its colour (as Arnold's). (Martino)
 - 08/12/2026: Rray 0.3.44, subsurface at small radii keeps its colour (no warm tilt). (Martino)
+- 08/12/2026: Release 0.5.24: RenderNode, colour picker, half float AOVs and EXR compression, Rray 0.3.44 subsurface. (Martino)
