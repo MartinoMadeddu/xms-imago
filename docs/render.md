@@ -34,7 +34,7 @@ under Scopes.
 | | Purposes: default, render, proxy, guide | `uniform token[] includedPurposes` |
 | Output | Product: the RenderProduct's path | `rel products` |
 | | Output Image (`render/beauty.$F4.exr`, `$JOB/render/$GNAME.$F4.exr`): Imago's variables are put in, the frame's (`$F4`) left for the renderer, as husk expands them | `token productName`, `uniform token productType = "raster"` |
-| | EXR Compression (ZIP to start with; None, RLE, ZIPS, ZIP, PIZ, PXR24, B44, B44A, DWAA, DWAB) | `uniform token arnold:compression`, `uniform token driver:parameters:OpenEXR:compression` (Karma's); Rray's files written so |
+| | EXR Compression (ZIPS, one line at a time, to start with; None, RLE, ZIPS, ZIP, PIZ, PXR24, B44, B44A, DWAA, DWAB) | `uniform token arnold:compression`, `uniform token driver:parameters:OpenEXR:compression` (Karma's); Rray's files written so |
 
 Filtering and bit depth are not here: they belong to each RenderVar, or are the
 renderer's own settings.
@@ -123,7 +123,7 @@ and its name in the image (`driver:parameters:aov:name`, which husk needs on
 every RenderVar), added to the product's `orderedVars`. When there is no product
 yet, `Products/beauty` is made beside the RenderSettings prim. A Custom renderer
 has no standard AOVs: add them with Render Variables. **Half float** (in
-Product, off to start with) writes the ticked AOVs as half floats, 16 bits:
+Product, on to start with) writes the ticked AOVs as half floats, 16 bits:
 each RenderVar's `driver:parameters:aov:format` is the half one of its data
 type (`color3h`, `color4h`, `half`, `half3`), else the float one (`color3f`,
 `float`, `float3`), whatever the definition said; Arnold, Karma and Rray's

@@ -1102,3 +1102,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Rray writes its AOVs into its EXRs; RenderNode named so; Wireframe on Shaded square, off in Hidden Lines and Wireframe. (Martino)
 - 08/12/2026: Half float AOVs toggle and EXR compression drop-down; Rray's EXRs follow both. (Martino)
 - 08/12/2026: Local Submit refuses unsaved changes; files written report half channels and compression; AOV rows show their format. (Martino)
+- 08/12/2026: Half float on and ZIPS compression by default. (Martino)

@@ -393,7 +393,7 @@ pub fn scene_settings_rows(ui: &mut egui::Ui, s: &mut SceneSettings, ctx: &Conte
                 .iter()
                 .map(|(k, l)| (k.to_string(), *l))
                 .collect();
-            f.choice("EXR Compression", Some("How the OpenEXR is compressed (arnold:compression, Karma's driver:parameters:OpenEXR:compression; Rray's as written by Imago). ZIP is OpenEXR's usual; PIZ suits grainy renders; DWAA and DWAB are small and lossy, for previews"), &mut s.compression, &options);
+            f.choice("EXR Compression", Some("How the OpenEXR is compressed (arnold:compression, Karma's driver:parameters:OpenEXR:compression; Rray's as written by Imago). ZIPS (one line at a time, the default, as Arnold's) and ZIP (16 lines) are lossless; PIZ suits grainy renders; DWAA and DWAB are small and lossy, for previews"), &mut s.compression, &options);
         },
     );
 }

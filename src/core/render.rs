@@ -486,7 +486,8 @@ pub struct SceneSettings {
     /// The RenderProduct's path, and the image file it makes.
     pub product: String,
     pub output: String,
-    /// The OpenEXR compression of its file (`EXR_COMPRESSIONS`).
+    /// The OpenEXR compression of its file (`EXR_COMPRESSIONS`; ZIPS, a line
+    /// at a time, to start with, as Arnold's).
     pub compression: String,
 }
 
@@ -522,7 +523,7 @@ impl Default for SceneSettings {
             purposes: vec!["default".into(), "render".into()],
             product: "/Render/Products/beauty".into(),
             output: "render/beauty.$F4.exr".into(),
-            compression: "zip".into(),
+            compression: "zips".into(),
         }
     }
 }
@@ -899,8 +900,8 @@ pub struct RendererSettings {
     pub extras: BTreeMap<String, Vec<Extra>>,
     /// The AOVs ticked, by renderer. A renderer not here has its defaults.
     pub aovs: BTreeMap<String, Vec<String>>,
-    /// The ticked AOVs written as half floats (16 bits), else as floats:
-    /// their `driver:parameters:aov:format`.
+    /// The ticked AOVs written as half floats (16 bits; on to start with),
+    /// else as floats: their `driver:parameters:aov:format`.
     pub half: bool,
 }
 
@@ -914,7 +915,7 @@ impl Default for RendererSettings {
             values: BTreeMap::new(),
             extras: BTreeMap::new(),
             aovs: BTreeMap::new(),
-            half: false,
+            half: true,
         }
     }
 }
