@@ -1104,3 +1104,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Local Submit refuses unsaved changes; files written report half channels and compression; AOV rows show their format. (Martino)
 - 08/12/2026: Half float on and ZIPS compression by default. (Martino)
 - 08/12/2026: Rray 0.3.41, Subsurface Guiding in Rray's Render Settings. (Martino)
+- 08/12/2026: Rray 0.3.42, subsurface guiding always on; the Global Override taken out. (Martino)
