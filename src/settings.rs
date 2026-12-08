@@ -93,12 +93,12 @@ pub fn window(
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub enum DoubleClick {
     /// Its Parameters in a window of their own, pinned to it.
-    #[default]
     Window,
     /// Into the graph it holds (ICE, MaterialX, a compound), as Enter does.
     GoInside,
     /// Into the graph of one that holds one; the Parameters window of the
-    /// others.
+    /// others. The default.
+    #[default]
     Both,
 }
 
@@ -119,8 +119,8 @@ pub fn double_click() -> DoubleClick {
             .map(str::trim)
         {
             Some("inside") => DoubleClick::GoInside,
-            Some("both") => DoubleClick::Both,
-            _ => DoubleClick::Window,
+            Some("window") => DoubleClick::Window,
+            _ => DoubleClick::Both,
         }
     })
 }

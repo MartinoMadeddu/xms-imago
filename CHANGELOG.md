@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.23] - 2026-12-08
+
 ### Added
 - Image operators: round ends, as Illusion's and Shake's, the 2D apart from
   the 3D. Colour Correct and Blur take a Mask on their right side: their
@@ -20,7 +22,8 @@ version's heading when you tag it.
   deleted, never docked), as 90s programs had them. Going inside an ICE,
   MaterialX or compound's graph: Enter, ↓, or the arrow at its bottom right.
 - File > Settings > General: what a double-click on an operator does:
-  Parameters window, Go inside, or Go inside, else Parameters window.
+  Parameters window, Go inside, or Go inside, else Parameters window (the
+  default).
 
 ### Changed
 - Node graph: a node moves when dragged from anywhere on it (its buttons and

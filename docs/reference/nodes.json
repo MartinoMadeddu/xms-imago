@@ -1645,7 +1645,8 @@
     "name": "Colour Correct",
     "description": "Exposure, contrast, saturation, gamma, gain and offset, in the rendering space",
     "inputs": [
-      "Image"
+      "Image",
+      "Mask"
     ],
     "outputs": [
       "Image"
@@ -2258,7 +2259,8 @@
     "name": "Blur",
     "description": "Blurred, Gaussian or box",
     "inputs": [
-      "Image"
+      "Image",
+      "Mask"
     ],
     "outputs": [
       "Image"
