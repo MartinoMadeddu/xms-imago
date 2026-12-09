@@ -52,10 +52,12 @@ pub enum Pane {
     /// What is selected in the Viewer, its transform and edits, after XSI's
     /// main command panel (`selection_bar`).
     Selection,
+    /// Python run on the graph, its output under it (`script_editor`).
+    ScriptEditor,
 }
 
 impl Pane {
-    pub const ALL: [Pane; 13] = [
+    pub const ALL: [Pane; 14] = [
         Pane::Viewer,
         Pane::NodeGraph,
         Pane::SceneExplorer,
@@ -69,6 +71,7 @@ impl Pane {
         Pane::LightLinker,
         Pane::Tools,
         Pane::Selection,
+        Pane::ScriptEditor,
     ];
 
     /// How a tab of this pane chooses the operator it shows, unless told
@@ -95,7 +98,13 @@ impl Pane {
     pub fn multiple(self) -> bool {
         !matches!(
             self,
-            Pane::Timeline | Pane::History | Pane::Retired | Pane::ImageViewer | Pane::Tools | Pane::Selection
+            Pane::Timeline
+                | Pane::History
+                | Pane::Retired
+                | Pane::ImageViewer
+                | Pane::Tools
+                | Pane::Selection
+                | Pane::ScriptEditor
         )
     }
 
@@ -115,6 +124,7 @@ impl Pane {
             Pane::LightLinker => "Light Linker",
             Pane::Tools => "Tools",
             Pane::Selection => "Selection",
+            Pane::ScriptEditor => "Script Editor",
         }
     }
 }
@@ -1044,8 +1054,8 @@ mod tests {
         }
     }
     /// The panes open in the default layout: every one but the Tools and the
-    /// Selection bar.
-    const ALL: usize = Pane::ALL.len() - 3;
+    /// Selection bar, Retired, and the Script Editor (from the Window menu).
+    const ALL: usize = Pane::ALL.len() - 4;
     /// The first tab of `pane`, wherever it is.
     fn find(dock: &DockState<Tab>, pane: Pane) -> Option<egui_dock::TabPath> {
         dock.find_tab_from(|t| t.pane == pane)
@@ -1319,13 +1329,13 @@ mod tests {
             assert!(is_valid(&dock), "{name}");
         }
         // Every pane but the bars (Tools, Selection, Timeline).
-        assert_eq!(main_dock().iter_all_tabs().count(), Pane::ALL.len() - 3);
+        assert_eq!(main_dock().iter_all_tabs().count(), Pane::ALL.len() - 4);
         // Its Timeline a bar now, not a tab
         assert_eq!(preset("xms_2split_layout").unwrap().iter_all_tabs().count(), 6);
         // Every pane but the Parameters, which go over the Node Graph, and
         // the bars, which are bars down its sides.
         let xsi = preset("xms_xsi_layout").unwrap();
-        assert_eq!(xsi.iter_all_tabs().count(), Pane::ALL.len() - 4);
+        assert_eq!(xsi.iter_all_tabs().count(), Pane::ALL.len() - 5);
         assert!(xsi.find_tab_from(|t| t.pane == Pane::Parameters).is_none());
         assert!(xsi.find_tab_from(|t| t.pane.is_bar()).is_none());
         assert_eq!(
@@ -1392,7 +1402,7 @@ mod tests {
         let tree = &dock[egui_dock::SurfaceIndex::main()];
         let leaf_of = |p: Pane| find_in(tree, p).unwrap().0;
         assert_eq!(leaf_of(Pane::LightLinker), leaf_of(Pane::PrimInspector));
-        assert!(is_valid(&dock) && dock.iter_all_tabs().count() == Pane::ALL.len() - 3);
+        assert!(is_valid(&dock) && dock.iter_all_tabs().count() == Pane::ALL.len() - 4);
     }
 
     #[test]
@@ -1400,7 +1410,7 @@ mod tests {
         let d = main_dock();
         assert!(is_valid(&d));
         // Every pane but the Tools and the Selection bar (`xms_xsi_layout`).
-        assert_eq!(d.iter_all_tabs().count(), Pane::ALL.len() - 3);
+        assert_eq!(d.iter_all_tabs().count(), Pane::ALL.len() - 4);
     }
 
     /// Some panes open twice, each a tab of its own number; one of a kind
@@ -1468,7 +1478,7 @@ mod tests {
         let mut ids: Vec<u32> = dock.iter_all_tabs().map(|(_, t)| t.id).collect();
         ids.sort_unstable();
         ids.dedup();
-        assert!(ids.len() == Pane::ALL.len() - 3 && ids[0] > 0);
+        assert!(ids.len() == Pane::ALL.len() - 4 && ids[0] > 0);
         assert!(Tab::new(Pane::Viewer).id > *ids.last().unwrap());
         let mut twice = main_dock();
         let first = twice.iter_all_tabs().map(|(_, t)| *t).next().unwrap();

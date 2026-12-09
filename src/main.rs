@@ -44,6 +44,7 @@ mod recent;
 #[cfg(test)]
 mod regress;
 mod scene_explorer;
+mod script_editor;
 mod selection_bar;
 mod settings;
 mod strands;
@@ -518,6 +519,8 @@ pub(crate) fn draw_ui(
                         layout.bring(pane);
                     }
                     crate::menus::menu(ui, "Help", |ui| help_menu(ui, &mut graph_file.message));
+                    // The menus scripts add
+                    script_editor::menus(ui);
                 });
                 let menus_end = ui.cursor().min.x;
                 let mut lock_start = bar.right();
@@ -1943,6 +1946,8 @@ impl Panes<'_> {
 
             Pane::Selection => selection_bar::draw(ui, self.graph, self.subnets, self.hierarchy, self.poly_tool),
 
+            Pane::ScriptEditor => script_editor::draw(ui, self.graph, self.subnets, &mut self.graph_file.path),
+
             Pane::LightLinker => {
                 let selected = self.hierarchy.selected_prim_paths();
                 light_linker::draw(ui, self.graph, &selected);
@@ -2427,7 +2432,7 @@ pub(crate) fn track_revision_frame(ctx: &egui::Context, app: &mut AppState, last
 pub(crate) struct GraphFile {
     message: String,
     /// Last opened from or saved to. None: never saved, or a template.
-    path: Option<std::path::PathBuf>,
+    pub(crate) path: Option<std::path::PathBuf>,
 }
 
 /// Imago's graph files: `.xms` (JSON inside); `.json` graphs saved before still
@@ -3179,6 +3184,11 @@ fn save_graph(
     history: &mut history::History,
     recent: &mut recent::Recent,
 ) -> bool {
+    // A script's `on_save` may stop it
+    if let Err(e) = python::before_save(path) {
+        file.message = format!("Not saved: {e}");
+        return false;
+    }
     match graph_io::save(graph, subnets, path) {
         Ok(()) => {
             history.mark_clean();

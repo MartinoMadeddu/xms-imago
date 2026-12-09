@@ -1119,3 +1119,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 09/12/2026: Unique operator names in each graph (LoadUSD1, Merge1…), ready for the Python API. (Martino)
 - 09/12/2026: Unique ICE node names, numbered from 1 as operators are. (Martino)
 - 09/12/2026: Python API step 1: the xms module and xms --python, behind the python feature. (Martino)
+- 09/12/2026: Python API step 2: Script Editor, startup scripts, callbacks and script menus. (Martino)

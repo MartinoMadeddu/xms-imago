@@ -13,6 +13,96 @@ mod api;
 #[cfg(feature = "python")]
 pub use api::run_file;
 
+use crate::ice::IceGraphStore;
+use crate::node_graph::NodeGraphState;
+use std::path::PathBuf;
+
+// What the window asks of Python: nothing done (and none there) when Imago
+// is built without it.
+
+/// Whether this Imago runs Python.
+pub fn available() -> bool {
+    cfg!(feature = "python")
+}
+
+/// Script `source` run in the window on its graph (the Script Editor's):
+/// whether it went well; its output in `log`.
+pub fn run_in(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+    source: &str,
+    file: &str,
+) -> bool {
+    #[cfg(feature = "python")]
+    return api::run_in(graph, subnets, path, source, file);
+    #[cfg(not(feature = "python"))]
+    {
+        let _ = (graph, subnets, path, source, file);
+        false
+    }
+}
+
+/// What scripts printed in the window, and their errors.
+pub fn log() -> String {
+    #[cfg(feature = "python")]
+    return api::log();
+    #[cfg(not(feature = "python"))]
+    String::new()
+}
+
+pub fn clear_log() {
+    #[cfg(feature = "python")]
+    api::clear_log();
+}
+
+/// `on_save`'s callbacks before the graph is saved to `path`: an error stops
+/// the save.
+pub fn before_save(path: &std::path::Path) -> Result<(), String> {
+    #[cfg(feature = "python")]
+    return api::before_save(path);
+    #[cfg(not(feature = "python"))]
+    {
+        let _ = path;
+        Ok(())
+    }
+}
+
+/// The menus scripts added: (menu, label, shortcut).
+pub fn menu_items() -> Vec<(String, String, Option<String>)> {
+    #[cfg(feature = "python")]
+    return api::menu_items();
+    #[cfg(not(feature = "python"))]
+    vec![]
+}
+
+/// Once a frame, before the interface: the startup scripts (the first
+/// frame), the operators made told to `on_node_created`, a script menu item
+/// chosen (`menu`) run.
+pub fn frame(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+    menu: Option<(String, String)>,
+) {
+    let made = std::mem::take(&mut graph.created);
+    #[cfg(feature = "python")]
+    {
+        static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !STARTED.swap(true, std::sync::atomic::Ordering::Relaxed) && api::has_startup() {
+            api::startup(graph, subnets, path);
+        }
+        if !made.is_empty() && api::hears_created() {
+            api::fire_created(graph, subnets, path, made);
+        }
+        if let Some((m, l)) = menu {
+            api::run_menu(graph, subnets, path, &m, &l);
+        }
+    }
+    #[cfg(not(feature = "python"))]
+    let _ = (made, subnets, path, menu);
+}
+
 /// `xms --python script.py [-- args]`: the script and its arguments, when the
 /// command line asks for one.
 pub fn script_of(args: &[String]) -> Option<(String, Vec<String>)> {

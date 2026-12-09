@@ -90,6 +90,14 @@ impl eframe::App for ImagoApp {
         let sdk_shaders = self.app.graph.scene.renderer_shaders || crate::materialx::renderer_shaders_from_env();
         crate::materialx::renderer_shaders(sdk_shaders);
 
+        // Python's: startup scripts, new operators told, a menu item run
+        crate::python::frame(
+            &mut self.app.graph,
+            &mut self.app.subnets,
+            &mut self.app.graph_file.path,
+            crate::script_editor::chosen(),
+        );
+
         // The interface, undo, what changed, questions before closing, then
         // what the panes show.
         crate::draw_ui(

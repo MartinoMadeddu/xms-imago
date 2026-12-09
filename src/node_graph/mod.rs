@@ -320,6 +320,10 @@ pub struct GraphView {
 
 #[derive(Clone)]
 pub struct NodeGraphState {
+    /// Operators made since last asked (`add_node`: from the menus, the
+    /// Tools bar, a paste, a script; not a file read), for Python's
+    /// `on_node_created`.
+    pub created: Vec<NodeId>,
     pub nodes: Vec<GraphNode>,
     pub connections: Vec<Connection>,
     pub next_node_id: usize,
@@ -505,6 +509,7 @@ impl SceneRange {
 impl Default for NodeGraphState {
     fn default() -> Self {
         let s = Self {
+            created: vec![],
             nodes: vec![],
             connections: vec![],
             next_node_id: 0,
@@ -702,7 +707,9 @@ impl NodeGraphState {
         } else {
             free_name(&name, &taken)
         };
-        self.add_node_named(name, node_type, pos)
+        let id = self.add_node_named(name, node_type, pos);
+        self.created.push(id);
+        id
     }
 
     /// An operator added with a name kept as it is when free (a file read

@@ -365,7 +365,7 @@ impl Node {
     /// `Merge`, `DomeLight`), named `name` or numbered (`Merge2`), right of
     /// those there. Made in the scene graph.
     #[pyo3(signature = (r#type, name = None))]
-    fn create_node(&self, r#type: &str, name: Option<&str>) -> PyResult<Node> {
+    fn create_node(&self, py: Python<'_>, r#type: &str, name: Option<&str>) -> PyResult<Node> {
         if self.id.is_some() {
             return Err(OperationFailed::new_err(
                 "Operators are made in the scene graph: xms.node(\"/\").create_node(…)",
@@ -381,8 +381,12 @@ impl Node {
                 egui::pos2(x + 220.0, y)
             };
             let name = name.map(str::to_string).unwrap_or_else(|| type_name(&t));
-            Ok(Node::of(g.add_node(name, t, at)))
+            let id = g.add_node(name, t, at);
+            // Its callbacks now, not again from the window
+            g.created.retain(|c| *c != id);
+            Ok(Node::of(id))
         })
+        .inspect(|n| created(py, n.id.into_iter().collect()))
     }
 
     /// What comes into each input: the operator, or `None`.
@@ -906,6 +910,7 @@ fn save(path: Option<&str>) -> PyResult<()> {
                 .clone()
                 .ok_or_else(|| OperationFailed::new_err("Never saved: give it a path"))?,
         };
+        before_save(&file).map_err(OperationFailed::new_err)?;
         crate::graph_io::save(g, subnets, &file)
             .map_err(|e| OperationFailed::new_err(format!("{}: {e}", file.display())))?;
         *at = Some(file);
@@ -965,7 +970,369 @@ fn xms(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(save, m)?)?;
     m.add_function(wrap_pyfunction!(path, m)?)?;
     m.add_function(wrap_pyfunction!(undo_group, m)?)?;
+    m.add_class::<Menu>()?;
+    m.add_function(wrap_pyfunction!(on_node_created, m)?)?;
+    m.add_function(wrap_pyfunction!(on_save, m)?)?;
+    m.add_function(wrap_pyfunction!(menu, m)?)?;
     Ok(())
+}
+
+// IN THE WINDOW: the Script Editor, startup scripts, callbacks, menus
+
+/// What scripts printed in the window, and their errors: the Script
+/// Editor's output.
+static LOG: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// The output so far.
+pub fn log() -> String {
+    LOG.lock().map(|l| l.clone()).unwrap_or_default()
+}
+
+pub fn clear_log() {
+    if let Ok(mut l) = LOG.lock() {
+        l.clear();
+    }
+}
+
+fn say(s: &str) {
+    if let Ok(mut l) = LOG.lock() {
+        l.push_str(s);
+        // The last megabyte kept
+        if l.len() > 1 << 20 {
+            let cut = l.len() - (1 << 19);
+            let at = (cut..l.len()).find(|k| l.is_char_boundary(*k)).unwrap_or(l.len());
+            l.drain(..at);
+        }
+    }
+}
+
+/// `sys.stdout` and `sys.stderr` while a script runs in the window: into
+/// the output.
+#[pyclass(module = "xms")]
+struct Capture;
+
+#[pymethods]
+impl Capture {
+    fn write(&self, s: &str) -> usize {
+        say(s);
+        s.chars().count()
+    }
+
+    fn flush(&self) {}
+}
+
+/// `f` with what Python prints going to the output.
+fn captured<R>(py: Python<'_>, f: impl FnOnce() -> R) -> R {
+    let sys = py.import("sys").ok();
+    let was = sys
+        .as_ref()
+        .map(|s| (s.getattr("stdout").ok(), s.getattr("stderr").ok()));
+    if let Some(sys) = &sys {
+        if let Ok(c) = Bound::new(py, Capture) {
+            let _ = sys.setattr("stdout", &c);
+            let _ = sys.setattr("stderr", &c);
+        }
+    }
+    let r = f();
+    if let (Some(sys), Some((out, err))) = (&sys, was) {
+        if let Some(out) = out {
+            let _ = sys.setattr("stdout", out);
+        }
+        if let Some(err) = err {
+            let _ = sys.setattr("stderr", err);
+        }
+    }
+    r
+}
+
+/// The Script Editor's namespace: what one run defines, the next sees.
+static EDITOR: std::sync::OnceLock<Py<PyDict>> = std::sync::OnceLock::new();
+
+/// Script `source` run in the window on its graph, in the Script Editor's
+/// namespace, its output and errors to the output. Whether it went well.
+pub fn run_in(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+    source: &str,
+    file: &str,
+) -> bool {
+    start();
+    lend(graph, subnets, path, || {
+        Python::attach(|py| {
+            captured(py, || {
+                let globals = match EDITOR.get() {
+                    Some(g) => g.bind(py).clone(),
+                    None => match main_namespace(py) {
+                        Ok(g) => {
+                            let _ = py.run(c"import xms", Some(&g), None);
+                            EDITOR.get_or_init(|| g.clone().unbind());
+                            g
+                        }
+                        Err(e) => {
+                            e.print(py);
+                            return false;
+                        }
+                    },
+                };
+                exit_code(py, exec(py, source, file, &globals)) == 0
+            })
+        })
+    })
+}
+
+/// The startup scripts' folders: `~/.xms`, `$JOB/xms`, then each of
+/// `XMS_PYTHONPATH`.
+fn startup_folders() -> Vec<PathBuf> {
+    let mut out = vec![];
+    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        out.push(PathBuf::from(home).join(".xms"));
+    }
+    if let Some(job) = std::env::var_os("JOB") {
+        out.push(PathBuf::from(job).join("xms"));
+    }
+    if let Some(more) = std::env::var_os("XMS_PYTHONPATH") {
+        out.extend(std::env::split_paths(&more));
+    }
+    out
+}
+
+/// Whether there are startup scripts to run (Python is started only then,
+/// or when a script is first run).
+pub fn has_startup() -> bool {
+    startup_folders().iter().any(|f| f.join("init.py").is_file()) || std::env::var_os("XMS_PYTHONPATH").is_some()
+}
+
+/// The startup scripts run, in order: each folder put on `sys.path`, its
+/// `init.py` run in a namespace of its own. One that raises is told in the
+/// output and the next runs.
+pub fn startup(graph: &mut NodeGraphState, subnets: &mut IceGraphStore, path: &mut Option<PathBuf>) {
+    start();
+    lend(graph, subnets, path, || {
+        Python::attach(|py| {
+            captured(py, || {
+                for folder in startup_folders() {
+                    if let Ok(sys_path) = py.import("sys").and_then(|s| s.getattr("path")) {
+                        let _ = sys_path.call_method1("append", (folder.display().to_string(),));
+                    }
+                    let init = folder.join("init.py");
+                    let Ok(source) = std::fs::read_to_string(&init) else {
+                        continue;
+                    };
+                    let file = init.display().to_string();
+                    say(&format!("# {file}\n"));
+                    let r = main_namespace(py).and_then(|g| exec(py, &source, &file, &g));
+                    exit_code(py, r);
+                }
+            })
+        })
+    })
+}
+
+/// `on_node_created`'s callbacks: (the type they are for, or any; the
+/// callable).
+static CREATED: std::sync::Mutex<Vec<(Option<String>, Py<PyAny>)>> = std::sync::Mutex::new(Vec::new());
+/// `on_save`'s callbacks.
+static SAVES: std::sync::Mutex<Vec<Py<PyAny>>> = std::sync::Mutex::new(Vec::new());
+
+/// A menu item added by a script.
+struct MenuItem {
+    menu: String,
+    label: String,
+    shortcut: Option<String>,
+    call: Py<PyAny>,
+}
+
+static MENUS: std::sync::Mutex<Vec<MenuItem>> = std::sync::Mutex::new(Vec::new());
+
+/// The callbacks for operators `ids` just made, run (with the graph lent):
+/// an error told in the output.
+fn created(py: Python<'_>, ids: Vec<NodeId>) {
+    let calls: Vec<(Option<String>, Py<PyAny>)> = match CREATED.lock() {
+        Ok(c) if !c.is_empty() => c.iter().map(|(t, f)| (t.clone(), f.clone_ref(py))).collect(),
+        _ => return,
+    };
+    for id in ids {
+        let Ok(ty) = with(|g, _, _| {
+            g.nodes
+                .iter()
+                .find(|n| n.id == id)
+                .map(|n| type_name(&n.node_type))
+                .ok_or_else(|| InvalidNode::new_err("gone"))
+        }) else {
+            continue;
+        };
+        for (want, f) in &calls {
+            if want.as_ref().is_none_or(|w| *w == ty) {
+                if let Err(e) = f.call1(py, (Node::of(id),)) {
+                    e.print(py);
+                }
+            }
+        }
+    }
+}
+
+/// Whether any script asked to hear of new operators.
+pub fn hears_created() -> bool {
+    CREATED.lock().is_ok_and(|c| !c.is_empty())
+}
+
+/// Operators `ids`, made in the window, told to `on_node_created`'s
+/// callbacks, with the graph lent.
+pub fn fire_created(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+    ids: Vec<NodeId>,
+) {
+    lend(graph, subnets, path, || {
+        Python::attach(|py| captured(py, || created(py, ids)))
+    })
+}
+
+/// `on_save`'s callbacks, before the graph is saved to `path`: one raising
+/// stops the save, its message the reason. They see the path, not the graph.
+pub fn before_save(path: &std::path::Path) -> Result<(), String> {
+    let has = SAVES.lock().is_ok_and(|s| !s.is_empty());
+    if !has {
+        return Ok(());
+    }
+    Python::attach(|py| {
+        let calls: Vec<Py<PyAny>> = SAVES
+            .lock()
+            .map(|s| s.iter().map(|f| f.clone_ref(py)).collect())
+            .unwrap_or_default();
+        for f in calls {
+            if let Err(e) = f.call1(py, (path.display().to_string(),)) {
+                let message = e.value(py).to_string();
+                return Err(if message.is_empty() { e.to_string() } else { message });
+            }
+        }
+        Ok(())
+    })
+}
+
+/// The menus scripts added: (menu, label, shortcut), in order.
+pub fn menu_items() -> Vec<(String, String, Option<String>)> {
+    MENUS
+        .lock()
+        .map(|m| {
+            m.iter()
+                .map(|i| (i.menu.clone(), i.label.clone(), i.shortcut.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Menu item `label` of menu `menu` run, with the graph lent, its output and
+/// errors to the output.
+pub fn run_menu(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+    menu: &str,
+    label: &str,
+) {
+    lend(graph, subnets, path, || {
+        Python::attach(|py| {
+            let call = MENUS.lock().ok().and_then(|m| {
+                m.iter()
+                    .find(|i| i.menu == menu && i.label == label)
+                    .map(|i| i.call.clone_ref(py))
+            });
+            if let Some(f) = call {
+                captured(py, || {
+                    if let Err(e) = f.call0(py) {
+                        e.print(py);
+                    }
+                })
+            }
+        })
+    })
+}
+
+/// `@xms.on_node_created("LoadUSD")`: the decorator, for that type (or any).
+#[pyclass(module = "xms")]
+struct OnCreated {
+    ty: Option<String>,
+}
+
+#[pymethods]
+impl OnCreated {
+    fn __call__(&self, py: Python<'_>, f: Py<PyAny>) -> Py<PyAny> {
+        if let Ok(mut c) = CREATED.lock() {
+            c.push((self.ty.clone(), f.clone_ref(py)));
+        }
+        f
+    }
+}
+
+/// `@xms.on_node_created` (any operator) or `@xms.on_node_created("LoadUSD")`
+/// (of a type): the function called with each operator made in the window
+/// or by a script (not one read from a file).
+#[pyfunction]
+#[pyo3(signature = (r#type = None))]
+fn on_node_created(py: Python<'_>, r#type: Option<&Bound<'_, PyAny>>) -> PyResult<Py<PyAny>> {
+    match r#type {
+        Some(f) if f.is_callable() => {
+            CREATED
+                .lock()
+                .map_err(|e| OperationFailed::new_err(e.to_string()))?
+                .push((None, f.clone().unbind()));
+            Ok(f.clone().unbind())
+        }
+        Some(t) => Ok(Py::new(py, OnCreated { ty: Some(t.extract()?) })?.into_any()),
+        None => Ok(Py::new(py, OnCreated { ty: None })?.into_any()),
+    }
+}
+
+/// `@xms.on_save`: the function called with the path before the graph is
+/// saved; raising (`xms.OperationFailed("…")`) stops the save.
+#[pyfunction]
+fn on_save(py: Python<'_>, f: Py<PyAny>) -> PyResult<Py<PyAny>> {
+    SAVES
+        .lock()
+        .map_err(|e| OperationFailed::new_err(e.to_string()))?
+        .push(f.clone_ref(py));
+    Ok(f)
+}
+
+/// A menu in the window's menu bar, after Help.
+#[pyclass(module = "xms", name = "Menu")]
+struct Menu {
+    name: String,
+}
+
+#[pymethods]
+impl Menu {
+    /// Item `label` calling `f` (no arguments), with a `shortcut` (`Ctrl+Shift+P`)
+    /// when given. One of the same label replaced.
+    #[pyo3(signature = (label, f, shortcut = None))]
+    fn add(&self, py: Python<'_>, label: &str, f: Py<PyAny>, shortcut: Option<&str>) -> PyResult<()> {
+        if !f.bind(py).is_callable() {
+            return Err(OperationFailed::new_err(format!(
+                "{label}: what it calls is not a function"
+            )));
+        }
+        let mut m = MENUS.lock().map_err(|e| OperationFailed::new_err(e.to_string()))?;
+        m.retain(|i| !(i.menu == self.name && i.label == label));
+        m.push(MenuItem {
+            menu: self.name.clone(),
+            label: label.into(),
+            shortcut: shortcut.map(str::to_string),
+            call: f,
+        });
+        Ok(())
+    }
+
+    fn __repr__(&self) -> String {
+        format!("<xms.Menu {}>", self.name)
+    }
+}
+
+#[pyfunction]
+fn menu(name: &str) -> Menu {
+    Menu { name: name.into() }
 }
 
 /// Python started once, with `xms` importable.
@@ -975,6 +1342,46 @@ fn start() {
         pyo3::append_to_inittab!(xms);
         Python::initialize();
     });
+}
+
+/// Script `source` compiled under the name `file` (its tracebacks say it)
+/// and run in `globals`.
+fn exec(py: Python<'_>, source: &str, file: &str, globals: &Bound<'_, PyDict>) -> PyResult<()> {
+    let builtins = py.import("builtins")?;
+    if !globals.contains("__builtins__")? {
+        globals.set_item("__builtins__", &builtins)?;
+    }
+    globals.set_item("__file__", file)?;
+    let code = builtins.call_method1("compile", (source, file, "exec"))?;
+    builtins.call_method1("exec", (code, globals))?;
+    Ok(())
+}
+
+/// A namespace of its own called `__main__`.
+fn main_namespace(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+    let globals = PyDict::new(py);
+    globals.set_item("__name__", "__main__")?;
+    Ok(globals)
+}
+
+/// A script's end as an exit code: 0 done, `sys.exit(n)`'s n, 1 with an
+/// error (its traceback printed).
+fn exit_code(py: Python<'_>, r: PyResult<()>) -> i32 {
+    match r {
+        Ok(()) => 0,
+        Err(e) if e.is_instance_of::<PySystemExit>(py) => match e.value(py).getattr("code").ok() {
+            Some(c) if c.is_none() => 0,
+            Some(c) => c.extract::<i32>().unwrap_or_else(|_| {
+                eprintln!("{c}");
+                1
+            }),
+            None => 0,
+        },
+        Err(e) => {
+            e.print(py);
+            1
+        }
+    }
 }
 
 /// Script `source` (called `file` in its errors) run as `__main__`, `argv`
@@ -988,37 +1395,10 @@ fn run(source: &str, file: &str, argv: &[String]) -> i32 {
     lend(&mut graph, &mut subnets, &mut path, || {
         Python::attach(|py| {
             let go = || -> PyResult<()> {
-                let sys = py.import("sys")?;
-                sys.setattr("argv", PyList::new(py, argv)?)?;
-                // Compiled under its file's name (its tracebacks say it), run
-                // in a namespace of its own called `__main__`
-                let builtins = py.import("builtins")?;
-                let code = builtins.call_method1("compile", (source, file, "exec"))?;
-                let globals = PyDict::new(py);
-                globals.set_item("__name__", "__main__")?;
-                globals.set_item("__file__", file)?;
-                globals.set_item("__builtins__", &builtins)?;
-                builtins.call_method1("exec", (code, &globals))?;
-                Ok(())
+                py.import("sys")?.setattr("argv", PyList::new(py, argv)?)?;
+                exec(py, source, file, &main_namespace(py)?)
             };
-            match go() {
-                Ok(()) => 0,
-                Err(e) if e.is_instance_of::<PySystemExit>(py) => {
-                    let code = e.value(py).getattr("code").ok();
-                    match code {
-                        Some(c) if c.is_none() => 0,
-                        Some(c) => c.extract::<i32>().unwrap_or_else(|_| {
-                            eprintln!("{c}");
-                            1
-                        }),
-                        None => 0,
-                    }
-                }
-                Err(e) => {
-                    e.print(py);
-                    1
-                }
-            }
+            exit_code(py, go())
         })
     })
 }
@@ -1058,6 +1438,60 @@ mod tests {
         std::fs::create_dir_all(&tmp).unwrap();
         let source = format!("TMP = {:?}\n{script}", tmp.display().to_string());
         assert_eq!(run_source(&source), 0, "the script failed (its traceback above)");
+    }
+
+    /// The window's side: an editor run keeps its namespace, callbacks fire
+    /// for operators made by scripts and in the window, `on_save` may stop
+    /// a save, menu items run. One test, as these are shared by all runs.
+    #[test]
+    fn the_window_runs_scripts_callbacks_and_menus() {
+        use super::*;
+        let mut graph = NodeGraphState::default();
+        let mut subnets = IceGraphStore::default();
+        let mut path = None;
+        let mut go = |src: &str| run_in(&mut graph, &mut subnets, &mut path, src, "<test>");
+        assert!(go(r#"
+made = []
+@xms.on_node_created
+def any_made(node):
+    made.append(node.name)
+@xms.on_node_created("Merge")
+def merge_made(node):
+    made.append("merge " + node.name)
+def stop(path):
+    if path.endswith("no.xms"):
+        raise xms.OperationFailed("not that one")
+xms.on_save(stop)
+ran = []
+xms.menu("Test Tools").add("Note", lambda: ran.append(1), shortcut="Ctrl+Shift+N")
+xms.node("/").create_node("Cube")
+xms.node("/").create_node("Merge")
+print("hello from the editor")
+"#));
+        // What one run defined, the next sees
+        assert!(go("assert made == ['Cube1', 'Merge1', 'merge Merge1'], made"));
+        assert!(log().contains("hello from the editor"));
+        // Made in the window: told once a frame
+        let id = graph.add_node("Sphere".into(), of_type("Sphere").unwrap(), egui::Pos2::ZERO);
+        assert_eq!(graph.created, vec![id]);
+        let ids = std::mem::take(&mut graph.created);
+        fire_created(&mut graph, &mut subnets, &mut path, ids);
+        let mut go = |src: &str| run_in(&mut graph, &mut subnets, &mut path, src, "<test>");
+        assert!(go("assert made[-1] == 'Sphere1', made"));
+        // A save stopped by a script, its reason told; another let through
+        assert_eq!(
+            before_save(std::path::Path::new("/tmp/no.xms")),
+            Err("not that one".into())
+        );
+        assert!(before_save(std::path::Path::new("/tmp/yes.xms")).is_ok());
+        // A menu item
+        assert!(menu_items().contains(&("Test Tools".into(), "Note".into(), Some("Ctrl+Shift+N".into()))));
+        run_menu(&mut graph, &mut subnets, &mut path, "Test Tools", "Note");
+        let mut go = |src: &str| run_in(&mut graph, &mut subnets, &mut path, src, "<test>");
+        assert!(go("assert ran == [1], ran"));
+        // An error: false, its traceback in the output
+        assert!(!go("raise ValueError('on purpose')"));
+        assert!(log().contains("ValueError: on purpose"));
     }
 
     #[test]

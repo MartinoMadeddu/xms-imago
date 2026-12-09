@@ -28,6 +28,7 @@ Save As Shift+S, Quit Q.
 
 Viewer, Image Viewer, Node Graph, Curve Editor, UV Editor, Scene Explorer,
 History, Parameters, Primitive Inspector, Light Linker (a tab beside the Scene Explorer, bottom left; see [USD](usd.md#light-linking)),
+Script Editor (Python, closed to start with; see [the Python API](python-api.md)),
 each a tab, and the Tools, Selection and Timeline bars. **Window > Layout** has four layouts (xms_xsi_layout, the
 default; xms_3split_layout; xms_2split_layout; xms_4split_layout) and **Save
 current as default**. Imago opens in the default layout, and File > New and
@@ -56,7 +57,7 @@ each is shown (one saved with the Timeline as a tab shows its bar).
 | Keep a layout | Window > Save layout... and Load layout... |
 
 Most panes can be open in several tabs at once. One of a kind: the Viewer,
-History and Image Viewer.
+History, Image Viewer and Script Editor.
 
 - **Tools** (a bar) lists the add menu's categories down the left, each a
   button in the colour its operators have (File, Create, Primitives, Lights,

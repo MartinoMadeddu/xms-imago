@@ -18,6 +18,12 @@ version's heading when you tag it.
   from their definitions; graphs opened and saved; Write USD, Write Image
   and Render Command run (`execute`, a `Job`). Built with `--features
   python` (PyO3, Python 3.13); without it, Imago builds as before.
+- Python scripting, step 2: a Script Editor pane (Window > Script Editor:
+  run the selection or all of it with Ctrl+Enter, the output and errors
+  under it, the text kept between sessions); startup scripts
+  (`~/.xms/init.py`, `$JOB/xms/init.py`, `XMS_PYTHONPATH`);
+  `xms.on_node_created`, `xms.on_save` (raising stops the save) and
+  `xms.menu(name).add(label, fn, shortcut=None)`, menus after Help.
 - Image operators: Invert (All, RGB or one channel) and Defocus (a disc,
   Size and Aspect: bright points become discs), both with a Mask input.
 - Reformat: a Format list of common sizes (HD, UHD, DCI, Scope, Flat, PAL,

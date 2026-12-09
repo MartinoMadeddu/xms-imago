@@ -61,11 +61,53 @@ xms.save("/tmp/lift.xms")
   Arnold's `aa_samples`). Another
   operator's say they are not reached yet.
 
+## What works now (step 2): in the window
+
+- **The Script Editor** (Window > Script Editor; not in the layouts it
+  comes with). Python typed or loaded from a file, run on the open graph: Run (or
+  Ctrl+Enter) runs the selection, or all of it with none; Run all, all of
+  it. What scripts print and their tracebacks show under it (Clear output).
+  What one run defines, the next sees; `xms` is imported. A run is one step
+  of History, as any change made in one frame. The text is kept between
+  sessions (`script_editor.py` in the config folder); Load and Save read
+  and write the file named beside them. Plain text for now: no colouring,
+  no line history.
+- **Startup scripts,** when the window opens, in order: `$HOME/.xms/init.py`,
+  `$JOB/xms/init.py`, then `init.py` in each folder on `XMS_PYTHONPATH`.
+  Each folder goes on `sys.path` first, so an `init.py` can import its
+  neighbours. One that raises is told in the Script Editor's output and the
+  next runs. Python starts only when there is one, or when a script is
+  first run.
+- **Callbacks and menus:**
+
+  ```python
+  @xms.on_node_created("LoadUSD")      # or @xms.on_node_created: any type
+  def default_location(node):
+      node.parm("location").set("/root/$OPNAME")
+
+  @xms.on_save
+  def check_version(path):
+      if "_v" not in path:
+          raise xms.OperationFailed("Save with a version number: _v###")
+
+  xms.menu("Studio").add("Publish Layout", publish_layout,
+                         shortcut="Ctrl+Shift+P")
+  ```
+
+  `on_node_created` hears operators made from a menu, the Tools bar, a
+  paste or a script, not those read from a file. `on_save` hears
+  saves from the window and `xms.save`; raising stops the save, the message
+  shown as the reason. It sees the path, not the graph. A script's menus go
+  after Help, in the order added; an item of the same label is replaced.
+  A shortcut is `Ctrl`, `Shift`, `Alt` and a key joined by `+` (`Ctrl` is
+  Cmd on a Mac), pressed with no field being typed in. Callbacks and menus
+  last until Imago closes: running a script again adds them again (a menu
+  item is replaced, a callback is not).
+
 Not yet, as below: inside compounds and ICE graphs from Python, keyframes and
-references, frames and variables, scene queries, the Script Editor and
-startup scripts, the `pip` module. `undo_group` is there and does nothing
-headless; in the window (the Script Editor, step 2) a script's changes are
-one step of History anyway, made as they are in one frame.
+references, frames and variables, scene queries, the `pip` module.
+`undo_group` is there and does nothing: in the window a script's changes
+are one step of History anyway, made as they are in one frame.
 
 ---
 
