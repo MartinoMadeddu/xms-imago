@@ -663,8 +663,8 @@ What is drawn follows the explorer:
   shows as one box per root prim.
 - An open prim hands the decision to its children.
 - A mesh, curves or points prim whose parent is open is drawn as geometry.
-- The square at the right of a row draws that prim and everything below it as
-  geometry, however far it is opened.
+- The tick box at the right of a row draws that prim and everything below it
+  as geometry, however far it is opened.
 - "Show all geometry" in the explorer's header draws everything.
 
 Opening and closing does not cook the graph again. The boxes come from the

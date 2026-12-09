@@ -8,6 +8,22 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Double-click a node in an ICE or MaterialX graph: its Parameters in a
+  window, as an operator's (an ICE compound is gone into, as File >
+  Settings > General says). Shown while its graph is open.
+
+### Changed
+- Node Graph, P: its Parameters 100 wider to start with (480).
+- File > Open frames the graph, as F does.
+- Scene Explorer: the geometry toggle is Imago's tick box, further from the
+  right edge; Show all geometry's box the same.
+
+### Fixed
+- Putting down a MaterialX operator from the add menu with Enter went
+  inside it: the Enter was seen again by the graph.
+- Scene Explorer: a selected row hid its geometry toggle.
+
 ## [0.5.24] - 2026-12-08
 
 ### Added

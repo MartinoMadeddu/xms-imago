@@ -2081,6 +2081,32 @@ pub fn float_request_id() -> egui::Id {
     egui::Id::new("float_parameters_request")
 }
 
+/// A node inside an ICE or MaterialX graph, double-clicked for its
+/// Parameters window: its graph and itself.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum InnerNode {
+    Ice(crate::types::IceGraphId, crate::types::NodeId),
+    MaterialX(crate::types::NodeId, u32),
+}
+
+/// Where an ICE or MaterialX graph asks for a node's Parameters window:
+/// (the node, where it was double-clicked).
+pub fn inner_float_request_id() -> egui::Id {
+    egui::Id::new("float_inner_parameters_request")
+}
+
+/// Whether a double-click on a node opens its Parameters window, and whether
+/// it goes inside (`inside`: the node has a graph in it), as File > Settings
+/// > General says.
+pub fn double_click_does(inside: bool) -> (bool, bool) {
+    use crate::settings::DoubleClick;
+    match crate::settings::double_click() {
+        DoubleClick::GoInside => (false, inside),
+        DoubleClick::Both => (!inside, inside),
+        DoubleClick::Window => (true, false),
+    }
+}
+
 /// A Load Image's preview under its name, and its file, size and colour
 /// space under that.
 #[allow(clippy::too_many_arguments)]

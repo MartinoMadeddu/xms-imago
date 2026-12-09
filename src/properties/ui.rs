@@ -245,7 +245,7 @@ fn make_ice_graph(
 /// Every prim on each reference input of the ICE operator whose graph is
 /// `sid`, from input 1: what Get Reference, and a Snippet's References, pick
 /// from.
-fn reference_paths(graph: &NodeGraphState, sid: crate::types::IceGraphId) -> Vec<Vec<String>> {
+pub(crate) fn reference_paths(graph: &NodeGraphState, sid: crate::types::IceGraphId) -> Vec<Vec<String>> {
     let (_skip, pass) = crate::node_graph::without_ice();
     graph
         .nodes

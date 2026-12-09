@@ -136,8 +136,8 @@ History and Image Viewer.
   ground was clicked, merged into the scene viewed.
 - **P** over the Node Graph: its **Parameters** over the graph at its top
   right, under its buttons, in a thin border with no title, as in Houdini's
-  network editor, half the graph's height at first; P again hides them. Drag their left edge, bottom edge or
-  bottom left corner to size them, in width and height; the graph shows
+  network editor, 480 wide and half the graph's height at first; P again
+  hides them. Drag their left edge, bottom edge or bottom left corner to size them, in width and height; the graph shows
   under the rest. They show the selection, as a Parameters pane does. Clicks
   and the wheel over them are theirs, not the graph's.
 
@@ -176,6 +176,7 @@ Older `.json` graphs open too.
 
 - **Open or pick an example** over a graph with nodes asks whether to **Add**
   it beside them or **Open as new**.
+- A graph opened is framed, as F does.
 - Anything that replaces the graph asks first when it has unsaved changes:
   Save, Don't save or Cancel.
 - Nothing is written over an existing file without asking: Save As, Save
@@ -226,7 +227,7 @@ apart; `$$` is a `$`.
 | Copy, paste | Ctrl+C, Ctrl+V, also between windows and sessions (MaterialX nodes: between MaterialX graphs of this session) |
 | Duplicate | Ctrl+D: the selected nodes, beside them; the clipboard left as it is |
 | Go into an ICE or MaterialX graph, or a compound | Select it and press ↓ or Enter, or click the arrow at its bottom right; ↑ goes back |
-| Open an operator's Parameters in a window | Double-click it: its Parameters in a window of their own, pinned to it, titled with its name, moved by its title bar, closed by its cross or with it; one per operator, never docked. One holding a graph (ICE, MaterialX, a compound) is gone into instead, as File > Settings > General has it to start with |
+| Open an operator's Parameters in a window | Double-click it: its Parameters in a window of their own, pinned to it, titled with its name, moved by its title bar, closed by its cross or with it; one per operator, never docked. One holding a graph (ICE, MaterialX, a compound) is gone into instead, as File > Settings > General has it to start with. A node in an ICE or MaterialX graph the same: its window shows while its graph is open (an ICE compound is gone into) |
 
 Wires, ports and selection work the same in the scene, ICE and MaterialX
 graphs. In a MaterialX graph, a node goes into a wire by the types its

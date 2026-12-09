@@ -474,6 +474,12 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
     let ids: Vec<u32> = graph.nodes.iter().map(|n| n.id).collect();
     for id in ids {
         draw_node(ui, &painter, graph, id, &mut view, &to_screen, &to_canvas);
+        if let Some((node, at)) =
+            ui.data_mut(|d| d.remove_temp::<(u32, egui::Pos2)>(egui::Id::new("materialx_double_clicked")))
+        {
+            let ask = crate::node_graph::ui::InnerNode::MaterialX(op, node);
+            ui.data_mut(|d| d.insert_temp(crate::node_graph::ui::inner_float_request_id(), Some((ask, at))));
+        }
     }
     // A wire let go of over nothing: dropped. Wires picked up and let go of
     // over the canvas are so unplugged.
@@ -1107,6 +1113,15 @@ fn draw_node(
         }
     }
 
+    // Double-clicked: its Parameters in a window of their own (`draw` says
+    // whose graph), unless File > Settings > General says go inside only.
+    if (dr.double_clicked() || rows.double_clicked()) && crate::node_graph::ui::double_click_does(false).0 {
+        let at = dr
+            .interact_pointer_pos()
+            .or(rows.interact_pointer_pos())
+            .unwrap_or(dr.rect.center());
+        ui.data_mut(|d| d.insert_temp(egui::Id::new("materialx_double_clicked"), (id, at)));
+    }
     // A click selects the node; Shift+click adds it to the selection.
     if dr.clicked() || rows.clicked() {
         view.selected_wire = None;

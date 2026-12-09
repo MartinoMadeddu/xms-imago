@@ -83,7 +83,9 @@ pub fn search_keys(ui: &mut egui::Ui, id: egui::Id, text: &str, count: usize, op
         (
             i.consume_key(Modifiers::NONE, Key::ArrowDown),
             i.consume_key(Modifiers::NONE, Key::ArrowUp),
-            i.key_pressed(Key::Enter),
+            // Enter that picks is taken too: the graph would go into the
+            // node just put down (a MaterialX one) on the same press.
+            count > 0 && i.consume_key(Modifiers::NONE, Key::Enter),
         )
     });
     if down {

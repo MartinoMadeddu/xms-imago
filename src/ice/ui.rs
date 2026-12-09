@@ -2528,9 +2528,20 @@ fn draw_subnet_node(
         }
         graph.selected_node = Some(id);
     }
-    // A compound: double-click to go inside (after the nodes are drawn).
-    if dr.double_clicked() && matches!(node.node_type, IceGraphNodeType::Compound { .. }) {
-        ui.data_mut(|d| d.insert_temp(enter_id(), id));
+    // Double-clicked: its Parameters in a window of their own, or a
+    // compound's inside (after the nodes are drawn), as File > Settings >
+    // General says.
+    if dr.double_clicked() {
+        let compound = matches!(node.node_type, IceGraphNodeType::Compound { .. });
+        let (window, inside) = crate::node_graph::ui::double_click_does(compound);
+        if inside {
+            ui.data_mut(|d| d.insert_temp(enter_id(), id));
+        }
+        if window {
+            let at = dr.interact_pointer_pos().unwrap_or(dr.rect.center());
+            let ask = crate::node_graph::ui::InnerNode::Ice(graph.id, id);
+            ui.data_mut(|d| d.insert_temp(crate::node_graph::ui::inner_float_request_id(), Some((ask, at))));
+        }
     }
     let terminal = matches!(node.node_type, IceGraphNodeType::Root { .. });
     if !terminal {

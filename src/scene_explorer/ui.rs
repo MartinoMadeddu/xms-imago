@@ -55,7 +55,16 @@ pub fn draw_scene_explorer(ui: &mut egui::Ui, hierarchy: &mut SceneHierarchy) {
                     egui::RichText::new("Scene Explorer").strong().size(14.0));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let mut all = hierarchy.show_all_geometry;
-                    if ui.checkbox(&mut all, egui::RichText::new("Show all geometry").color(xsi::NAME()))
+                    // Imago's checkbox: its box on the panel
+                    let check = ui.scope(|ui| {
+                        let w = &mut ui.visuals_mut().widgets;
+                        for s in [&mut w.inactive, &mut w.hovered] {
+                            s.bg_stroke = egui::Stroke::new(1.0, crate::properties::form::ink::LABEL());
+                        }
+                        w.inactive.bg_fill = crate::properties::form::ink::PANEL_BG();
+                        ui.checkbox(&mut all, egui::RichText::new("Show all geometry").color(xsi::NAME()))
+                    }).inner;
+                    if check
                         .on_hover_text("Draw every composed stage as geometry. Off, a closed prim is drawn as the box around what is below it, and opening it shows what is inside")
                         .changed()
                     {
@@ -282,7 +291,7 @@ pub fn draw_scene_explorer(ui: &mut egui::Ui, hierarchy: &mut SceneHierarchy) {
 
                         // Prims of a composed stage: drawn as a box or as geometry.
                         let geo_rect = egui::Rect::from_center_size(
-                            egui::pos2(row_rect.max.x - 10.0, mid_y), egui::vec2(12.0, 12.0));
+                            egui::pos2(row_rect.max.x - GEO_RIGHT, mid_y), egui::vec2(14.0, 14.0));
                         let geometry_on = obj.stage_path.as_deref().map(|p| hierarchy.shows_geometry(p));
                         if let (Some(path), Some(on)) = (&obj.stage_path, geometry_on) {
                             let tip = if on { "Drawn as geometry. Click to draw it as a box when closed" }
@@ -298,12 +307,6 @@ pub fn draw_scene_explorer(ui: &mut egui::Ui, hierarchy: &mut SceneHierarchy) {
 
                         // Now safe to take the painter
                         let painter = ui.painter();
-                        if let Some(on) = geometry_on {
-                            let col = if hierarchy.show_all_geometry { xsi::DIVIDER() } else { xsi::TYPE_LABEL() };
-                            let r = egui::Rect::from_center_size(geo_rect.center(), egui::vec2(8.0, 8.0));
-                            if on || hierarchy.show_all_geometry { painter.rect_filled(r, 1.0, col); }
-                            else { painter.rect_stroke(r, 1.0, egui::Stroke::new(1.0_f32, col), egui::StrokeKind::Middle); }
-                        }
 
                         // Selection background; a lighter grey on a row with a
                         // selected prim below it.
@@ -311,6 +314,12 @@ pub fn draw_scene_explorer(ui: &mut egui::Ui, hierarchy: &mut SceneHierarchy) {
                             painter.rect_filled(row_rect, 0.0, xsi::SEL_BG());
                         } else if obj.path.as_ref().is_some_and(|p| hierarchy.above_selected().contains(p)) {
                             painter.rect_filled(row_rect, 0.0, xsi::ABOVE_SEL_BG());
+                        }
+
+                        // The geometry toggle, over the selection: Imago's
+                        // checkbox, its tick dimmed under Show all geometry.
+                        if let Some(on) = geometry_on {
+                            geometry_check(ui, painter, geo_rect, on || hierarchy.show_all_geometry, hierarchy.show_all_geometry);
                         }
 
                         // Tree lines
@@ -347,7 +356,7 @@ pub fn draw_scene_explorer(ui: &mut egui::Ui, hierarchy: &mut SceneHierarchy) {
 
                         // Type, in a column at the right, before the
                         // geometry square.
-                        let type_right = row_rect.max.x - 24.0;
+                        let type_right = row_rect.max.x - GEO_RIGHT - 14.0;
                         // A draw mode chosen here shows before the type, and
                         // before that whether the prim has variant sets.
                         let mut type_text = match obj.path.as_deref().and_then(|p| hierarchy.draw_mode_set(p)) {
@@ -474,4 +483,36 @@ fn chevron(painter: &egui::Painter, c: egui::Pos2, open: bool, col: egui::Color3
         ]
     };
     painter.add(egui::Shape::convex_polygon(pts, col, egui::Stroke::NONE));
+}
+
+/// The geometry toggle's centre, in from the row's right edge.
+const GEO_RIGHT: f32 = 18.0;
+
+/// A checkbox as `form::check` draws it (its box on the panel, a tick), here
+/// painted: a row's square is not a parameter.
+fn geometry_check(ui: &egui::Ui, painter: &egui::Painter, rect: egui::Rect, on: bool, dim: bool) {
+    use crate::properties::form::ink;
+    let (small, big) = ui.spacing().icon_rectangles(rect);
+    let w = &ui.visuals().widgets.inactive;
+    painter.rect(
+        big,
+        w.corner_radius,
+        ink::PANEL_BG(),
+        egui::Stroke::new(1.0, ink::LABEL()),
+        egui::StrokeKind::Inside,
+    );
+    if on {
+        let mut stroke = w.fg_stroke;
+        if dim {
+            stroke.color = xsi::DIVIDER();
+        }
+        painter.add(egui::Shape::line(
+            vec![
+                egui::pos2(small.left(), small.center().y),
+                egui::pos2(small.center().x, small.bottom()),
+                egui::pos2(small.right(), small.top()),
+            ],
+            stroke,
+        ));
+    }
 }

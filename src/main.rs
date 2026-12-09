@@ -768,6 +768,7 @@ pub(crate) fn draw_ui(
                 .show_inside(ui, &mut panes);
         });
         parameter_windows(root, &mut panes);
+        inner_windows(root, &mut panes);
     }
 
     for (pane, at) in new_tabs {
@@ -1277,8 +1278,8 @@ impl Panes<'_> {
     }
 
     /// The Parameters down the Node Graph's right (P over it): its first
-    /// width, and the narrowest it goes.
-    const PARAMETERS_OVER_WIDTH: f32 = 380.0;
+    /// width (four grid squares wider than it was), and the narrowest.
+    const PARAMETERS_OVER_WIDTH: f32 = 480.0;
     const PARAMETERS_OVER_MIN: f32 = 220.0;
     /// The shortest they go.
     const PARAMETERS_OVER_LOW: f32 = 120.0;
@@ -2448,6 +2449,8 @@ fn open_graph(
     match graph_io::load(graph, &mut fresh, path) {
         Ok(()) => {
             *subnets = fresh;
+            // Framed, as F does: the view the file kept may be anywhere.
+            graph.frame_request = true;
             history::note(format!("Open {}", file_name(path)));
             history.mark_clean();
             recent.add(path);
@@ -3808,6 +3811,140 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
         }
     }
     ctx.data_mut(|d| d.insert_temp(list_id, keep));
+}
+
+/// The Parameters windows of nodes inside ICE and MaterialX graphs (a
+/// double-click on one): each that node's, drawn as if it were selected,
+/// shown while its graph is open in the Node Graph, closed by its cross or
+/// with its node. Not docked.
+fn inner_windows(ctx: &egui::Context, panes: &mut Panes) {
+    use node_graph::ui::InnerNode;
+    let list_id = egui::Id::new("inner_parameter_windows");
+    // (the window's number, its node)
+    let mut wins: Vec<(u64, InnerNode)> = ctx.data(|d| d.get_temp(list_id)).unwrap_or_default();
+    let asked =
+        ctx.data_mut(|d| d.remove_temp::<Option<(InnerNode, egui::Pos2)>>(node_graph::ui::inner_float_request_id()));
+    if let Some(Some((node, at))) = asked {
+        if let Some(k) = wins.iter().position(|w| w.1 == node) {
+            let w = wins.remove(k);
+            ctx.move_to_top(egui::LayerId::new(
+                egui::Order::Middle,
+                egui::Id::new(("inner_parameter_window", w.0)),
+            ));
+            wins.push(w);
+        } else {
+            let n = wins.iter().map(|w| w.0).max().unwrap_or(0) + 1;
+            ctx.data_mut(|d| d.insert_temp(egui::Id::new(("inner_parameter_window_at", n)), at));
+            wins.push((n, node));
+        }
+    }
+    let mut keep = vec![];
+    for (n, node) in wins {
+        // Its node's name; gone: closed. Its graph not open: kept, hidden.
+        let (name, open_now) = match node {
+            InnerNode::Ice(sid, id) => {
+                let name = panes
+                    .subnets
+                    .get(sid)
+                    .and_then(|g| g.nodes.iter().find(|x| x.id == id))
+                    .map(|x| x.name.clone());
+                (name, panes.nav.current_subnet == Some(sid))
+            }
+            InnerNode::MaterialX(op, id) => {
+                let name = panes
+                    .graph
+                    .nodes
+                    .iter()
+                    .find(|x| x.id == op)
+                    .and_then(|x| match &x.node_type {
+                        NodeType::MaterialX { graph } => graph.node(id).map(|m| m.name.clone()),
+                        _ => None,
+                    });
+                (name, panes.nav.materialx == Some(op))
+            }
+        };
+        let Some(name) = name else { continue };
+        if !open_now {
+            keep.push((n, node));
+            continue;
+        }
+        let mut open = true;
+        let mut w = egui::Window::new(format!("Parameters · {name}"))
+            .id(egui::Id::new(("inner_parameter_window", n)))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(true)
+            .default_size(egui::vec2(380.0, 460.0));
+        if let Some(at) = ctx.data_mut(|d| d.remove_temp::<egui::Pos2>(egui::Id::new(("inner_parameter_window_at", n))))
+        {
+            // Just left of where it was double-clicked
+            w = w.current_pos(egui::pos2((at.x - 392.0).max(0.0), (at.y - 40.0).max(0.0)));
+        }
+        w.show(ctx, |ui| {
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                ui.push_id(("inner_parameters", n), |ui| inner_parameters(ui, panes, node));
+            });
+        });
+        if open {
+            keep.push((n, node));
+        }
+    }
+    ctx.data_mut(|d| d.insert_temp(list_id, keep));
+}
+
+/// A node inside an ICE or MaterialX graph's Parameters, as the Parameters
+/// pane draws the one selected: it is put as the selection while drawn.
+fn inner_parameters(ui: &mut egui::Ui, panes: &mut Panes, node: node_graph::ui::InnerNode) {
+    use node_graph::ui::InnerNode;
+    match node {
+        InnerNode::Ice(sid, id) => {
+            let references = crate::properties::ui::reference_paths(panes.graph, sid);
+            let scene_paths = panes.hierarchy.selected_prim_paths();
+            if let Some(sg) = panes.subnets.get_mut(sid) {
+                let kept = sg.selected_node.replace(id);
+                crate::ice::ui::draw_subnet_node_properties(ui, sg, &references, &scene_paths, panes.browser);
+                if sg.selected_node == Some(id) {
+                    sg.selected_node = kept;
+                }
+            }
+        }
+        InnerNode::MaterialX(op, id) => {
+            let mut view = materialx::view(ui.ctx(), op);
+            let kept = view.selected.replace(id);
+            materialx::set_view(ui.ctx(), op, view);
+            let mut tool = panes.poly_tool.tool;
+            let mut io = PanelIo {
+                browser: panes.browser,
+                batch: panes.batch,
+                action: None,
+                poly_input: None,
+                tool: &mut tool,
+                scene_paths: panes.hierarchy.selected_prim_paths(),
+                add: vec![],
+                bind_all: None,
+                ice_params: vec![],
+                ice_settings: vec![],
+                snippet_here: false,
+            };
+            let found = panes
+                .graph
+                .nodes
+                .iter_mut()
+                .find(|x| x.id == op)
+                .and_then(|x| match &mut x.node_type {
+                    NodeType::MaterialX { graph } => Some((x.name.clone(), graph)),
+                    _ => None,
+                });
+            if let Some((name, g)) = found {
+                crate::materialx::params::inner(ui, op, &name, g, &mut io);
+            }
+            let mut view = materialx::view(ui.ctx(), op);
+            if view.selected == Some(id) {
+                view.selected = kept;
+            }
+            materialx::set_view(ui.ctx(), op, view);
+        }
+    }
 }
 
 fn follow_choices(ui: &mut egui::Ui, graph: &NodeGraphState, now: Follows, level: u64) -> Option<Follows> {
