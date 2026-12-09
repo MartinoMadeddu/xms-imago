@@ -768,8 +768,8 @@ pub fn promote_setting(
         .name
         .clone();
     let renamed = if g.nodes.iter().filter(|m| m.name == named).count() > 1 {
-        let taken: Vec<String> = g.nodes.iter().map(|m| m.name.clone()).collect();
-        let name = unique(&named, &taken);
+        let taken: Vec<&str> = g.nodes.iter().map(|m| m.name.as_str()).collect();
+        let name = crate::node_graph::numbered_name(&named, &taken);
         if let Some(n) = g.nodes.iter_mut().find(|n| n.id == id) {
             n.name = name.clone();
         }
@@ -1170,7 +1170,7 @@ mod tests {
         let before = ys(&g.evaluate(&triangle(), &[]));
         let id = snippet_compound(&mut g, snippet).unwrap();
         let node = g.nodes.iter().find(|n| n.id == id).unwrap();
-        assert_eq!(node.name, "lift");
+        assert_eq!(node.name, "lift1");
         let ports: Vec<(&str, Option<Value>)> = node.inputs.iter().map(|i| (i.name.as_str(), i.value)).collect();
         assert_eq!(
             ports,
@@ -1188,7 +1188,7 @@ mod tests {
         let id = make_compound(&mut g, &[add, set], "Lift").unwrap();
         let base = ys(&triangle());
         enter(&mut g, id).unwrap();
-        assert_eq!(g.entered(), (vec!["Lift".to_string()], false));
+        assert_eq!(g.entered(), (vec!["Lift1".to_string()], false));
         if let Some(n) = g.nodes.iter_mut().find(|n| n.id == add) {
             n.inputs[1].value = Some(Value::Vec3([0.0, 3.0, 0.0]));
         }
@@ -1233,10 +1233,10 @@ mod tests {
         let id = make_compound(&mut g, &[add, set], "Lift").unwrap();
         enter(&mut g, id).unwrap();
         let told = promote_input(&mut g, add, 1).unwrap();
-        assert!(told.contains("Add B"), "{told}");
+        assert!(told.contains("Add1 B"), "{told}");
         leave(&mut g).unwrap();
         let node = g.nodes.iter_mut().find(|n| n.id == id).unwrap();
-        let k = node.inputs.iter().position(|i| i.name == "Add B").unwrap();
+        let k = node.inputs.iter().position(|i| i.name == "Add1 B").unwrap();
         assert_eq!(node.inputs[k].value, Some(Value::Vec3([0.0, 1.0, 0.0])));
         node.inputs[k].value = Some(Value::Vec3([0.0, 4.0, 0.0]));
         let base = ys(&triangle());
@@ -1255,11 +1255,11 @@ mod tests {
         assert!(told.contains("parameter"), "{told}");
         assert_eq!(
             parameters_of(&g),
-            vec![("Add B".to_string(), Value::Vec3([0.0, 1.0, 0.0]))]
+            vec![("Add1 B".to_string(), Value::Vec3([0.0, 1.0, 0.0]))]
         );
         crate::ice::set_params(
             [(
-                "Add B".to_string(),
+                "Add1 B".to_string(),
                 serde_json::to_value(Value::Vec3([0.0, 6.0, 0.0])).unwrap(),
             )]
             .into_iter()
@@ -1339,11 +1339,11 @@ mod tests {
         let a = g.add_node("Ref".into(), paths("/a"), egui::pos2(0.0, 0.0));
         let b = g.add_node("Ref".into(), paths("/b"), egui::pos2(0.0, 0.0));
         let name = |g: &IceGraph, id: NodeId| g.nodes.iter().find(|n| n.id == id).unwrap().name.clone();
-        assert_eq!((name(&g, a), name(&g, b)), ("Ref".to_string(), "Ref2".to_string()));
+        assert_eq!((name(&g, a), name(&g, b)), ("Ref".to_string(), "Ref1".to_string()));
         g.nodes.iter_mut().find(|n| n.id == b).unwrap().name = "Ref".into();
         let told = promote_setting(&mut g, b, "paths/0", "", vec![]).unwrap();
-        assert!(told.starts_with("Renamed Ref to Ref2"), "{told}");
-        assert_eq!(g.parameters[0].targets[0].node, "Ref2");
+        assert!(told.starts_with("Renamed Ref to Ref1"), "{told}");
+        assert_eq!(g.parameters[0].targets[0].node, "Ref1");
         assert_eq!(g.parameters[0].default, serde_json::json!(["/b"]));
     }
 

@@ -678,6 +678,16 @@ pub fn draw_subnet_node_properties(
         (graph_id.0, graph.selected_node.map(|n| n.0), &promoted).hash(&mut h);
         h.finish()
     };
+    // The other nodes' names: its own, when typed, made one of none of them
+    // (names are unique)
+    let others: Vec<String> = graph
+        .nodes
+        .iter()
+        .filter(|n| Some(n.id) != graph.selected_node)
+        .map(|n| n.name.clone())
+        .collect();
+    let name_id = egui::Id::new(("ice_node_name_typed", graph_id.0, graph.selected_node.map(|n| n.0)));
+    let typed: Option<String> = ui.data(|d| d.get_temp(name_id));
     let Some(node) = graph
         .selected_node
         .and_then(|s| graph.nodes.iter_mut().find(|n| n.id == s))
@@ -693,17 +703,31 @@ pub fn draw_subnet_node_properties(
     );
     // An ISnippet's node goes by the ISnippet's name: not shown.
     if !ui.data(|d| d.get_temp::<bool>(in_isnippet_id())).unwrap_or(false) {
+        // Typed into a buffer, the name settled when the field is left
+        let mut text = typed.clone().unwrap_or_else(|| node.name.clone());
+        let mut left = false;
         group(ui, &title, None, |f| {
-            f.text(
+            let r = f.text(
                 "Name",
-                Some("The node's name: one word, a space typed becomes an underscore"),
-                &mut node.name,
+                Some("The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number"),
+                &mut text,
                 "",
             );
+            left = r.lost_focus();
+            if r.has_focus() {
+                f.ui.data_mut(|d| d.insert_temp(name_id, text.clone()));
+            }
         });
-    }
-    if node.name.chars().any(char::is_whitespace) {
-        node.name = crate::node_graph::node_name(&node.name);
+        if left {
+            ui.data_mut(|d| d.remove_temp::<String>(name_id));
+            let base = crate::node_graph::node_name(text.trim());
+            if !base.is_empty() {
+                let taken: Vec<&str> = others.iter().map(String::as_str).collect();
+                node.name = crate::node_graph::free_name(&base, &taken);
+            }
+        } else if typed.is_some() && !ui.memory(|m| m.focused().is_some()) {
+            ui.data_mut(|d| d.remove_temp::<String>(name_id));
+        }
     }
     // Its settings promoted follow it by name.
     if node.name != named {

@@ -622,14 +622,36 @@ impl IceGraph {
             .map(|n| n.id)
     }
 
-    /// Add a node named `name`, or `name2`, `name3`… when a node has it:
-    /// its settings are promoted by its name, which has to be its own.
+    /// Add a node: names are unique in a graph (its settings are promoted by
+    /// it, a path to it from Python is by it). Given its type's default name
+    /// (from the add menu), numbered: `Scatter1`, `Add2`; given a name of its
+    /// own, that, numbered only when another has it. The root keeps its own.
     pub fn add_node(&mut self, name: String, t: IceGraphNodeType, pos: egui::Pos2) -> NodeId {
         let base = crate::node_graph::node_name(&name);
-        let name = (1..)
-            .map(|k| if k == 1 { base.clone() } else { format!("{base}{k}") })
-            .find(|n| !self.nodes.iter().any(|m| m.name == *n))
-            .unwrap_or_default();
+        let taken: Vec<&str> = self.nodes.iter().map(|n| n.name.as_str()).collect();
+        let default = match &t {
+            IceGraphNodeType::Root { .. } => false,
+            IceGraphNodeType::Compound { definition, .. } => base == crate::node_graph::node_name(definition),
+            t => base == crate::node_graph::node_name(crate::types::subnet_node_label(t)),
+        };
+        let name = if default {
+            crate::node_graph::numbered_name(&base, &taken)
+        } else {
+            crate::node_graph::free_name(&base, &taken)
+        };
+        self.add_node_named(name, t, pos)
+    }
+
+    /// A node added with a name kept as it is when free (a file read back:
+    /// its names as saved), else numbered.
+    pub fn add_node_kept(&mut self, name: String, t: IceGraphNodeType, pos: egui::Pos2) -> NodeId {
+        let base = crate::node_graph::node_name(&name);
+        let taken: Vec<&str> = self.nodes.iter().map(|n| n.name.as_str()).collect();
+        let name = crate::node_graph::free_name(&base, &taken);
+        self.add_node_named(name, t, pos)
+    }
+
+    fn add_node_named(&mut self, name: String, t: IceGraphNodeType, pos: egui::Pos2) -> NodeId {
         let id = NodeId(self.next_node_id);
         self.next_node_id += 1;
         let (inputs, outputs) = Self::create_sockets(&t);

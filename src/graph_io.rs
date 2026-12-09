@@ -836,7 +836,8 @@ fn graph_of(t: &SavedTree, sid: IceGraphId, root: bool) -> crate::ice::IceGraph 
         } else {
             n.name.clone()
         };
-        let id = sg.add_node(name, node_type, egui::pos2(n.position[0], n.position[1]));
+        // As saved; a repeat (an older file) numbered
+        let id = sg.add_node_kept(name, node_type, egui::pos2(n.position[0], n.position[1]));
         if let Some(node) = sg.nodes.iter_mut().find(|x| x.id == id) {
             node.id = NodeId(n.id);
             for (input, value) in node.inputs.iter_mut().zip(&n.values) {

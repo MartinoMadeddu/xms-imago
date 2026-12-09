@@ -204,7 +204,8 @@ Paths and command lines can hold variables, put in when they are used:
   the lowest number free. A name typed in Parameters is one word (spaces,
   `/`, `.` and `:` become `_`), taken when the field is left; another
   operator's, it is numbered (`Teapot1`). A file of an older Imago keeps
-  its names; one repeated gets a number.
+  its names; one repeated gets a number. Nodes in an ICE graph the same
+  (`Add1`, `Scatter2`; the Execution Ports keep their name).
 - **`$NAME`, built in:** `$OPNAME` (the operator's name), `$GNAME` and `$GDIR`
   (the graph's file name and folder), `$JOB` (the project), `$F`, `$F4`,
   `$FSTART`, `$FEND`, `$FPS`, the graph's own from **File > Variables**, then

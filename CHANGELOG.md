@@ -37,6 +37,11 @@ version's heading when you tag it.
   another has it; `/`, `.` and `:` made `_` as spaces are. Older files keep
   their names, a repeat numbered. The examples' operators of a default name
   are numbered too (the regression baseline written again).
+- ICE nodes the same: unique in their graph, numbered from the add menu
+  (`Add1`, `Scatter2`; it was `Add`, `Add2`), a name typed taken when its
+  field is left. A compound made from a selection or a snippet is numbered
+  as one placed (`Lift1`), and so is what its promoted ports are called
+  after (`Add1 B`).
 - Image operators' numbers have a slider beside their field (a typed value
   may go past it); colours (Gain, Offset, Constant) are one value and a
   slider with a square for the picker, red, green and blue apart once they
