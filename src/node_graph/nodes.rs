@@ -541,6 +541,8 @@ pub fn evaluate_node_type(
         | NodeType::Reformat { .. }
         | NodeType::Transform2D { .. }
         | NodeType::Blur { .. }
+        | NodeType::Invert { .. }
+        | NodeType::Defocus { .. }
         | NodeType::Premultiply { .. }
         | NodeType::WriteImage { .. }) => image_operator(t, inputs).map(|img| EvalResult::Image(img, String::new())),
         // The file of the frame cooked, as stored, with the colour space it
@@ -2290,7 +2292,17 @@ fn image_operator(t: &NodeType, inputs: &[EvalResult]) -> Option<Arc<crate::core
             height,
             fit,
             filter,
-        } => ops::reformat(first?, *width as usize, *height as usize, *fit, *filter),
+            preserve_bbox,
+            black_outside,
+            clamp,
+        } => {
+            let edges = ops::Edges {
+                black_outside: *black_outside,
+                clamp: *clamp,
+                preserve_bbox: *preserve_bbox,
+            };
+            ops::reformat_with(first?, *width as usize, *height as usize, *fit, *filter, edges)
+        }
         NodeType::Transform2D {
             translate,
             rotate,
@@ -2299,6 +2311,8 @@ fn image_operator(t: &NodeType, inputs: &[EvalResult]) -> Option<Arc<crate::core
             filter,
         } => ops::transform(first?, *translate, *rotate, *scale, *pivot, *filter),
         NodeType::Blur { size, gaussian } => ops::blur(first?, *size, *gaussian),
+        NodeType::Invert { channels } => ops::invert(first?, *channels),
+        NodeType::Defocus { size, aspect } => ops::defocus(first?, *size, *aspect),
         NodeType::Premultiply { undo } => ops::premultiply(first?, *undo),
         _ => return None,
     }))

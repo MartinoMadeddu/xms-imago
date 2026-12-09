@@ -71,6 +71,9 @@ pub(super) fn image_slate(g: &mut NodeGraphState, _: &mut IceGraphStore) -> Stri
             height: 720,
             fit: Fit::Fill,
             filter: Default::default(),
+            preserve_bbox: false,
+            black_outside: true,
+            clamp: false,
         },
         p(40.0, 100.0),
     );

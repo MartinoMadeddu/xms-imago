@@ -239,7 +239,7 @@ inputs and outputs take, not only its first.
 | Placeholder | Placeholder |
 | Organise | Set Variable, Pass Through, Compound Input, Compound Output, and Make Compound (see [Compounds](compounds.md)) |
 | File | Load USD, Write USD, Layer Break, Load Image, Load VDB, Load FBX, Load FBX Folder, Write FBX |
-| Image | Image Merge, Colour Correct, Shuffle, Delete Channels, Constant, Crop, Reformat, Transform 2D, Blur, Premultiply, Unpremultiply, Write Image |
+| Image | Image Merge, Colour Correct, Shuffle, Delete Channels, Constant, Crop, Reformat, Transform 2D, Blur, Defocus, Invert, Premultiply, Unpremultiply, Write Image |
 | Modify | Transform, Edit Poly, Wrap, Normals, Tangents, Merge, ICreationEngine, ISnippet |
 | Primitives | Pick Primitives, Prune Primitives, Set Attribute, Edit Primitive, Interactive Edit Session, Reparent, Rename, Duplicate, Collection, Delete Attribute, Rename Attribute, Variant, Unpack |
 | Materials | Material, MaterialX, Material Binding |

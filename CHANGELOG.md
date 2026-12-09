@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Image operators: Invert (All, RGB or one channel) and Defocus (a disc,
+  Size and Aspect: bright points become discs), both with a Mask input.
+- Reformat: a Format list of common sizes (HD, UHD, DCI, Scope, Flat, PAL,
+  NTSC, squares), Black outside, Clamp and Preserve bounding box.
 - Rray 0.3.45: light path expression AOVs. A RenderVar of Source Type
   `lpe` renders the light along the paths it matches (`C<RD>L`,
   `C.*<L.'key'>`); the Rray AOVs list a Light Paths group (diffuse and
@@ -26,6 +30,10 @@ version's heading when you tag it.
 - D over the Viewer opens Settings at its Viewer page.
 
 ### Changed
+- Image operators' numbers have a slider beside their field (a typed value
+  may go past it); colours (Gain, Offset, Constant) are one value and a
+  slider with a square for the picker, red, green and blue apart once they
+  differ; sizes and corners side by side, not one above the other.
 - Node Graph, P: its Parameters 100 wider to start with (480).
 - File > Open frames the graph, as F does.
 - Scene Explorer: the geometry toggle is Imago's checkbox, filled when on,

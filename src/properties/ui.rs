@@ -844,19 +844,19 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 let ops: Vec<(MergeOp, String)> = MergeOp::ALL.iter().map(|o| (*o, format!("{o:?}"))).collect();
                 let named: Vec<(MergeOp, &str)> = ops.iter().map(|(o, n)| (*o, n.as_str())).collect();
                 f.dropdown("Operation", Some("Over: A over B. Under: B over A. Plus, Minus, Multiply, Screen, Max, Min, Difference: channel by channel. In, Out: A inside or outside B's alpha. Atop: A over B, only inside B. Mask, Stencil: B inside or outside A's alpha"), op, &named);
-                f.row("Mix", Some("0: B as it was; 1: the merge"), |ui| form::number(ui, None, mix, |d| d.speed(0.01).range(0.0..=1.0)));
+                value_slider(f, "Mix", Some("0: B as it was; 1: the merge"), mix, 0.0..=1.0, 0.01);
                 f.choice("Bounds", Some("Which pixels the result has: every input's, B's or A's"), bounds, &[(Bounds::Union, "Union"), (Bounds::B, "B"), (Bounds::A, "A")]);
             });
         }
         NodeType::ColourCorrect { grade, layers } => {
             group(ui, "Colour Correct", Some("In this order, in the rendering space: exposure, contrast about the pivot, saturation, gamma, gain, offset, then the clamps"), |f| {
-                f.row("Exposure", Some("Stops: each one doubles"), |ui| form::number(ui, None, &mut grade.exposure, |d| d.speed(0.05)));
-                f.row("Contrast", None, |ui| form::number(ui, None, &mut grade.contrast, |d| d.speed(0.01).range(0.0..=10.0)));
-                f.row("Pivot", Some("The value contrast leaves where it is: 0.18, middle grey"), |ui| form::number(ui, None, &mut grade.pivot, |d| d.speed(0.005).range(0.001..=10.0)));
-                f.row("Saturation", Some("0 grey, 1 as it is"), |ui| form::number(ui, None, &mut grade.saturation, |d| d.speed(0.01).range(0.0..=10.0)));
-                f.row("Gamma", None, |ui| form::number(ui, None, &mut grade.gamma, |d| d.speed(0.01).range(0.01..=10.0)));
-                numbers(f, "Gain", Some("Red, green, blue: multiplied"), &mut grade.gain, 0.01);
-                numbers(f, "Offset", Some("Red, green, blue: added"), &mut grade.offset, 0.005);
+                value_slider(f, "Exposure", Some("Stops: each one doubles"), &mut grade.exposure, -5.0..=5.0, 0.05);
+                value_slider(f, "Contrast", None, &mut grade.contrast, 0.0..=2.0, 0.01);
+                value_slider(f, "Pivot", Some("The value contrast leaves where it is: 0.18, middle grey"), &mut grade.pivot, 0.0..=1.0, 0.005);
+                value_slider(f, "Saturation", Some("0 grey, 1 as it is"), &mut grade.saturation, 0.0..=2.0, 0.01);
+                value_slider(f, "Gamma", None, &mut grade.gamma, 0.2..=2.0, 0.01);
+                colour_slider(f, "Gain", Some("Multiplied: one value for all three, or a colour from the square (red, green, blue apart then)"), &mut grade.gain, 0.0..=4.0, 0.01);
+                colour_slider(f, "Offset", Some("Added: one value for all three, or a colour from the square (red, green, blue apart then)"), &mut grade.offset, -0.5..=0.5, 0.005);
                 f.toggle("Clamp black", Some("Nothing below 0"), &mut grade.clamp_black);
                 f.toggle("Clamp white", Some("Nothing above 1"), &mut grade.clamp_white);
                 f.text("Layers", Some("Other layers corrected too, by name: * any run of characters, ? one (diffuse* spec?); empty, the beauty only"), layers, "");
@@ -878,42 +878,46 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         }
         NodeType::Constant { colour, width, height } => {
             group(ui, "Constant", Some("A flat colour, in the rendering space, alpha premultiplied"), |f| {
-                numbers(f, "Colour", Some("Red, green, blue, alpha"), colour, 0.01);
-                f.row("Size", None, |ui| {
-                    form::number(ui, None, width, |d| d.speed(1).range(1..=16384));
-                    form::number(ui, None, height, |d| d.speed(1).range(1..=16384))
-                });
+                let mut rgb = [colour[0], colour[1], colour[2]];
+                colour_slider(f, "Colour", Some("One value for all three, or a colour from the square"), &mut rgb, 0.0..=1.0, 0.01);
+                colour[..3].copy_from_slice(&rgb);
+                value_slider(f, "Alpha", None, &mut colour[3], 0.0..=1.0, 0.01);
+                pair(f, "Size", None, width, height, ["W ", "H "], 1..=16384);
             });
         }
         NodeType::Crop { x, y, width, height, frame } => {
             group(ui, "Box", Some("In frame pixels, from the top left"), |f| {
-                f.row("Corner", None, |ui| {
-                    form::number(ui, None, x, |d| d.speed(1));
-                    form::number(ui, None, y, |d| d.speed(1))
-                });
-                f.row("Size", None, |ui| {
-                    form::number(ui, None, width, |d| d.speed(1).range(1..=65536));
-                    form::number(ui, None, height, |d| d.speed(1).range(1..=65536))
-                });
+                pair(f, "Corner", None, x, y, ["X ", "Y "], -65536..=65536);
+                pair(f, "Size", None, width, height, ["W ", "H "], 1..=65536);
                 f.toggle("Set the frame", Some("The frame becomes the box too; off, the frame stays and only pixels outside the box go"), frame);
             });
         }
-        NodeType::Reformat { width, height, fit, filter } => {
+        NodeType::Reformat { width, height, fit, filter, preserve_bbox, black_outside, clamp } => {
             use crate::core::image_ops::{Filter, Fit};
             group(ui, "Size", None, |f| {
-                f.row("Size", None, |ui| {
-                    form::number(ui, None, width, |d| d.speed(1).range(1..=65536));
-                    form::number(ui, None, height, |d| d.speed(1).range(1..=65536))
-                });
+                // A common size, or Custom: what the fields hold
+                let mut at = FORMATS.iter().position(|(_, w, h)| w == width && h == height).unwrap_or(FORMATS.len());
+                let mut choices: Vec<(usize, &str)> = FORMATS.iter().enumerate().map(|(k, (n, _, _))| (k, *n)).collect();
+                choices.push((FORMATS.len(), "Custom"));
+                f.dropdown("Format", Some("A common frame size; Custom, the size below"), &mut at, &choices);
+                if let Some((_, w, h)) = FORMATS.get(at) {
+                    (*width, *height) = (*w, *h);
+                }
+                pair(f, "Size", None, width, height, ["W ", "H "], 1..=65536);
                 f.choice("Fit", Some("Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched"), fit, &[(Fit::Fit, "Fit"), (Fit::Fill, "Fill"), (Fit::Distort, "Distort")]);
                 f.choice("Filter", Some("Box: the pixels covered, averaged (good for shrinking). Bilinear: soft. Cubic: sharp"), filter, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]);
+            });
+            group(ui, "Edges", None, |f| {
+                f.toggle("Black outside", Some("Outside the picture black; off, its outermost pixels carried on (camera shake, a texture)"), black_outside);
+                f.toggle("Clamp", Some("Cubic's result kept within the pixels it is made of: no dark or bright halo at hard edges"), clamp);
+                f.toggle("Preserve bounding box", Some("Pixels that land beyond the new frame kept, not cut off (overscan)"), preserve_bbox);
             });
         }
         NodeType::Transform2D { translate, rotate, scale, pivot, filter } => {
             use crate::core::image_ops::Filter;
             group(ui, "Transform", Some("In frame pixels: x right, y up; turned anticlockwise, in degrees, about the pivot"), |f| {
                 numbers(f, "Translate", None, translate, 1.0);
-                f.row("Rotate", None, |ui| form::number(ui, None, rotate, |d| d.speed(0.5)));
+                value_slider(f, "Rotate", None, rotate, -180.0..=180.0, 0.5);
                 numbers(f, "Scale", None, scale, 0.01);
                 numbers(f, "Pivot", Some("From the frame's top left, in pixels"), pivot, 1.0);
                 f.choice("Filter", None, filter, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]);
@@ -923,6 +927,19 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             group(ui, "Blur", Some("Every channel, by a width in pixels across and down"), |f| {
                 numbers(f, "Size", None, size, 0.25);
                 f.choice("Filter", None, gaussian, &[(true, "Gaussian"), (false, "Box")]);
+            });
+        }
+        NodeType::Invert { channels } => {
+            use crate::core::image_ops::InvertChannels;
+            group(ui, "Invert", Some("Each value v made 1 − v, in the channels chosen of the beauty"), |f| {
+                let choices: Vec<(InvertChannels, &str)> = InvertChannels::ALL.iter().map(|c| (*c, c.label())).collect();
+                f.choice("Channels", None, channels, &choices);
+            });
+        }
+        NodeType::Defocus { size, aspect } => {
+            group(ui, "Defocus", Some("Every channel spread over a disc, as a lens out of focus: bright points become discs. In the rendering space, so highlights stay bright"), |f| {
+                value_slider(f, "Size", Some("The disc across, in pixels"), size, 0.0..=100.0, 0.25);
+                value_slider(f, "Aspect", Some("The disc's height over its width: 1 round, 2 twice as tall (anamorphic)"), aspect, 0.25..=4.0, 0.01);
             });
         }
         NodeType::Premultiply { undo } => {
@@ -4205,6 +4222,129 @@ fn numbers(f: &mut Rows, label: &str, hint: Option<&str>, values: &mut [f32], sp
         .response
     });
 }
+
+/// Image operators' number fields: this wide, a slider beside.
+const FIELD_W: f32 = 64.0;
+
+/// A plain slider over `range` beside a field: the value shown where it
+/// is, a typed one past the ends kept (`SliderClamping::Never`).
+fn side_slider(ui: &mut egui::Ui, v: &mut f32, range: std::ops::RangeInclusive<f32>, width: f32) -> egui::Response {
+    ui.spacing_mut().slider_width = width.max(24.0);
+    ui.visuals_mut().widgets.inactive.bg_fill = form::ink::RAIL();
+    let before = *v;
+    let r = ui.add(
+        egui::Slider::new(v, range)
+            .show_value(false)
+            .clamping(egui::SliderClamping::Never),
+    );
+    // egui moves a slider under any button: not under the right one
+    if r.secondary_clicked() || (r.is_pointer_button_down_on() && ui.input(|i| i.pointer.secondary_down())) {
+        *v = before;
+    }
+    r
+}
+
+/// An image operator's number: its field, and a slider over `range` beside
+/// it (a typed value may go past it).
+fn value_slider(
+    f: &mut Rows,
+    label: &str,
+    hint: Option<&str>,
+    v: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    speed: f64,
+) {
+    f.row(label, hint, |ui| {
+        ui.horizontal(|ui| {
+            let h = ui.spacing().interact_size.y;
+            let field = form::number(ui, Some([FIELD_W, h]), v, |d| d.speed(speed).max_decimals(3));
+            let w = ui.available_width() - ui.spacing().item_spacing.x;
+            field | side_slider(ui, v, range, w)
+        })
+        .inner
+    });
+}
+
+/// An image operator's colour: one field and a slider for all three
+/// channels, and a square that opens the picker. Once they differ (picked),
+/// red, green and blue side by side, the square still there.
+fn colour_slider(
+    f: &mut Rows,
+    label: &str,
+    hint: Option<&str>,
+    rgb: &mut [f32; 3],
+    range: std::ops::RangeInclusive<f32>,
+    speed: f64,
+) {
+    f.row(label, hint, |ui| {
+        ui.horizontal(|ui| {
+            let h = ui.spacing().interact_size.y;
+            let gap = ui.spacing().item_spacing.x;
+            let square = h * 1.6 + gap;
+            let mut r = if rgb[0] == rgb[1] && rgb[1] == rgb[2] {
+                let mut v = rgb[0];
+                let field = form::number(ui, Some([FIELD_W, h]), &mut v, |d| d.speed(speed).max_decimals(3));
+                let w = ui.available_width() - square - gap;
+                let r = field | side_slider(ui, &mut v, range, w);
+                if v != rgb[0] {
+                    *rgb = [v; 3];
+                }
+                r
+            } else {
+                let w = ((ui.available_width() - square - 2.0 * gap) / 3.0).max(30.0);
+                let mut r = form::number(ui, Some([w, h]), &mut rgb[0], |d| d.speed(speed).prefix("R "));
+                r |= form::number(ui, Some([w, h]), &mut rgb[1], |d| d.speed(speed).prefix("G "));
+                r |= form::number(ui, Some([w, h]), &mut rgb[2], |d| d.speed(speed).prefix("B "));
+                r
+            };
+            r |= crate::colour_picker::rgb(ui, rgb);
+            r
+        })
+        .inner
+    });
+}
+
+/// Two whole numbers side by side (a size, a corner).
+fn pair<T: egui::emath::Numeric + form::Probed>(
+    f: &mut Rows,
+    label: &str,
+    hint: Option<&str>,
+    a: &mut T,
+    b: &mut T,
+    names: [&str; 2],
+    range: std::ops::RangeInclusive<T>,
+) {
+    f.row(label, hint, |ui| {
+        ui.horizontal(|ui| {
+            let gap = ui.spacing().item_spacing.x;
+            let h = ui.spacing().interact_size.y;
+            let w = ((ui.available_width() - gap) / 2.0).max(30.0);
+            let r = form::number(ui, Some([w, h]), a, |d| {
+                d.speed(1).range(range.clone()).prefix(names[0])
+            });
+            r | form::number(ui, Some([w, h]), b, |d| d.speed(1).range(range).prefix(names[1]))
+        })
+        .inner
+    });
+}
+
+/// Frame sizes Reformat offers: (name, width, height).
+const FORMATS: &[(&str, u32, u32)] = &[
+    ("HD 1080 (1920×1080)", 1920, 1080),
+    ("HD 720 (1280×720)", 1280, 720),
+    ("UHD 4K (3840×2160)", 3840, 2160),
+    ("2K DCI (2048×1080)", 2048, 1080),
+    ("2K Flat (1998×1080)", 1998, 1080),
+    ("2K Scope (2048×858)", 2048, 858),
+    ("4K DCI (4096×2160)", 4096, 2160),
+    ("4K Flat (3996×2160)", 3996, 2160),
+    ("4K Scope (4096×1716)", 4096, 1716),
+    ("PAL (720×576)", 720, 576),
+    ("NTSC (720×486)", 720, 486),
+    ("Square 1K (1024×1024)", 1024, 1024),
+    ("Square 2K (2048×2048)", 2048, 2048),
+    ("Square 4K (4096×4096)", 4096, 4096),
+];
 
 /// A unit's usual name, for a stage's metersPerUnit.
 fn unit_name(metres: f64) -> &'static str {

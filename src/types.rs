@@ -170,6 +170,15 @@ pub enum NodeType {
         fit: crate::core::image_ops::Fit,
         #[serde(default)]
         filter: crate::core::image_ops::Filter,
+        /// Pixels beyond the new frame kept
+        #[serde(default)]
+        preserve_bbox: bool,
+        /// Outside the source black; off, its edge carried on
+        #[serde(default = "true_bool")]
+        black_outside: bool,
+        /// A sharp filter kept from haloing
+        #[serde(default)]
+        clamp: bool,
     },
     /// Moved, turned (degrees) and scaled about a pivot, in frame pixels.
     Transform2D {
@@ -185,6 +194,18 @@ pub enum NodeType {
         size: [f32; 2],
         #[serde(default = "true_bool")]
         gaussian: bool,
+    },
+    /// The beauty's channels `channels` turned over (1 − v).
+    Invert {
+        #[serde(default)]
+        channels: crate::core::image_ops::InvertChannels,
+    },
+    /// Out of focus: spread over a disc `size` pixels across, `aspect` its
+    /// height over its width.
+    Defocus {
+        size: f32,
+        #[serde(default = "one_f32")]
+        aspect: f32,
     },
     /// The beauty's colour multiplied by its alpha, or (`undo`) divided.
     Premultiply {
@@ -1293,7 +1314,10 @@ impl NodeType {
     /// An image operator with a Mask input (on its right side): its change
     /// only where the mask's alpha is.
     pub fn takes_mask(&self) -> bool {
-        matches!(self, NodeType::ColourCorrect { .. } | NodeType::Blur { .. })
+        matches!(
+            self,
+            NodeType::ColourCorrect { .. } | NodeType::Blur { .. } | NodeType::Invert { .. } | NodeType::Defocus { .. }
+        )
     }
 
     pub fn gives_image(&self) -> bool {
@@ -1309,6 +1333,8 @@ impl NodeType {
                 | NodeType::Reformat { .. }
                 | NodeType::Transform2D { .. }
                 | NodeType::Blur { .. }
+                | NodeType::Invert { .. }
+                | NodeType::Defocus { .. }
                 | NodeType::Premultiply { .. }
                 | NodeType::WriteImage { .. }
         )
@@ -1393,6 +1419,8 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Transform2D { .. } => crate::icons::ARROWS_OUT_SIMPLE,
         NodeType::Blur { .. } => crate::icons::DROP_HALF,
         NodeType::Premultiply { .. } => crate::icons::CIRCLE_HALF,
+        NodeType::Invert { .. } => crate::icons::CIRCLE_HALF,
+        NodeType::Defocus { .. } => crate::icons::CIRCLE_DASHED,
         NodeType::WriteImage { .. } => crate::icons::FLOPPY_DISK,
         NodeType::WriteUsd { .. } => crate::icons::EXPORT,
         NodeType::PickPrims { .. } => crate::icons::CURSOR_CLICK,
@@ -1503,6 +1531,8 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Reformat { .. } => "Reformat",
         NodeType::Transform2D { .. } => "Transform 2D",
         NodeType::Blur { .. } => "Blur",
+        NodeType::Invert { .. } => "Invert",
+        NodeType::Defocus { .. } => "Defocus",
         NodeType::Premultiply { undo: false } => "Premultiply",
         NodeType::Premultiply { undo: true } => "Unpremultiply",
         NodeType::WriteImage { .. } => "Write Image",

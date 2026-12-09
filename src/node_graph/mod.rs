@@ -720,7 +720,10 @@ impl NodeGraphState {
             ),
             NodeType::Shuffle { .. } => (vec![i("Image"), i("Second")], vec![o("Image")]),
             // The image, and a mask on the right side.
-            NodeType::ColourCorrect { .. } | NodeType::Blur { .. } => (vec![i("Image"), i("Mask")], vec![o("Image")]),
+            NodeType::ColourCorrect { .. }
+            | NodeType::Blur { .. }
+            | NodeType::Invert { .. }
+            | NodeType::Defocus { .. } => (vec![i("Image"), i("Mask")], vec![o("Image")]),
             NodeType::DeleteChannels { .. }
             | NodeType::Crop { .. }
             | NodeType::Reformat { .. }

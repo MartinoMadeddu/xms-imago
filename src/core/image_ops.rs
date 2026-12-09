@@ -109,6 +109,76 @@ pub enum Fit {
     Distort,
 }
 
+/// Which of the beauty's channels Invert turns over.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum InvertChannels {
+    /// Red, green, blue and alpha.
+    #[default]
+    All,
+    Rgb,
+    Red,
+    Green,
+    Blue,
+    Alpha,
+}
+
+impl InvertChannels {
+    pub const ALL: [InvertChannels; 6] = [
+        InvertChannels::All,
+        InvertChannels::Rgb,
+        InvertChannels::Red,
+        InvertChannels::Green,
+        InvertChannels::Blue,
+        InvertChannels::Alpha,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            InvertChannels::All => "All (RGBA)",
+            InvertChannels::Rgb => "RGB",
+            InvertChannels::Red => "Red",
+            InvertChannels::Green => "Green",
+            InvertChannels::Blue => "Blue",
+            InvertChannels::Alpha => "Alpha",
+        }
+    }
+
+    /// Which of red, green, blue, alpha.
+    fn picks(self) -> [bool; 4] {
+        match self {
+            InvertChannels::All => [true; 4],
+            InvertChannels::Rgb => [true, true, true, false],
+            InvertChannels::Red => [true, false, false, false],
+            InvertChannels::Green => [false, true, false, false],
+            InvertChannels::Blue => [false, false, true, false],
+            InvertChannels::Alpha => [false, false, false, true],
+        }
+    }
+}
+
+/// Reformat's edges: what is outside the source, whether filters may ring,
+/// whether pixels beyond the new frame are kept.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Edges {
+    /// Outside the source black; off, its outermost pixels carried on.
+    pub black_outside: bool,
+    /// A sharp filter's result kept within the pixels it is made of (no
+    /// haloing).
+    pub clamp: bool,
+    /// Every pixel the source has kept, beyond the new frame too.
+    pub preserve_bbox: bool,
+}
+
+impl Default for Edges {
+    fn default() -> Self {
+        Edges {
+            black_outside: true,
+            clamp: false,
+            preserve_bbox: false,
+        }
+    }
+}
+
 /// The beauty's channels: red, green, blue, alpha.
 fn beauty(img: &Image) -> [Option<usize>; 4] {
     img.layers()
@@ -552,7 +622,21 @@ pub fn crop(img: &Image, b: (i32, i32, usize, usize), frame: bool) -> Image {
 /// A channel's value between pixels, at frame position `(x, y)` (pixel
 /// centres at .5), by `filter`; `scale` the footprint when shrinking (box).
 fn sample(img: &Image, ch: usize, x: f32, y: f32, filter: Filter, scale: (f32, f32)) -> f32 {
-    let get = |i: i32, j: i32| at(img, ch, i, j);
+    sample_with(img, ch, x, y, filter, scale, Edges::default())
+}
+
+/// `sample`, its edges as `edges` says (outside black or carried on; a sharp
+/// filter clamped to the pixels it reads).
+fn sample_with(img: &Image, ch: usize, x: f32, y: f32, filter: Filter, scale: (f32, f32), edges: Edges) -> f32 {
+    let (x0, y0) = img.origin;
+    let (x1, y1) = (x0 + img.width as i32 - 1, y0 + img.height as i32 - 1);
+    let get = |i: i32, j: i32| {
+        if edges.black_outside || img.width == 0 || img.height == 0 {
+            at(img, ch, i, j)
+        } else {
+            at(img, ch, i.clamp(x0, x1), j.clamp(y0, y1))
+        }
+    };
     match filter {
         Filter::Box => {
             // The pixels a destination pixel covers, averaged.
@@ -595,13 +679,24 @@ fn sample(img: &Image, ch: usize, x: f32, y: f32, filter: Filter, scale: (f32, f
             let (fx, fy) = (x - 0.5, y - 0.5);
             let (i, j) = (fx.floor() as i32, fy.floor() as i32);
             let mut sum = 0.0;
+            // The nearest four: what a clamped result stays within
+            let (mut lo, mut hi) = (f32::INFINITY, f32::NEG_INFINITY);
             for dj in -1..=2 {
                 let wy = w(fy - (j + dj) as f32);
                 for di in -1..=2 {
-                    sum += get(i + di, j + dj) * w(fx - (i + di) as f32) * wy;
+                    let v = get(i + di, j + dj);
+                    if (0..=1).contains(&di) && (0..=1).contains(&dj) {
+                        lo = lo.min(v);
+                        hi = hi.max(v);
+                    }
+                    sum += v * w(fx - (i + di) as f32) * wy;
                 }
             }
-            sum
+            if edges.clamp {
+                sum.clamp(lo, hi)
+            } else {
+                sum
+            }
         }
     }
 }
@@ -615,19 +710,39 @@ fn resampled(
     scale: (f32, f32),
     to_source: impl Fn(f32, f32) -> (f32, f32) + Sync,
 ) -> Image {
+    resampled_in(img, frame, frame, filter, scale, Edges::default(), to_source)
+}
+
+/// `resampled`, its pixels over `rect` (the frame `frame`), its edges as
+/// `edges` says.
+fn resampled_in(
+    img: &Image,
+    rect: (i32, i32, usize, usize),
+    frame: (i32, i32, usize, usize),
+    filter: Filter,
+    scale: (f32, f32),
+    edges: Edges,
+    to_source: impl Fn(f32, f32) -> (f32, f32) + Sync,
+) -> Image {
     let names: Vec<String> = img.channels.iter().map(|c| c.name.clone()).collect();
     let index: Vec<(String, usize)> = names.iter().cloned().zip(0..).collect();
-    made(&names, frame, frame, |name, x, y| {
+    made(&names, rect, frame, |name, x, y| {
         let Some((_, c)) = index.iter().find(|(n, _)| n.as_str() == name) else {
             return 0.0;
         };
         let (sx, sy) = to_source(x as f32 + 0.5, y as f32 + 0.5);
-        sample(img, *c, sx, sy, filter, scale)
+        sample_with(img, *c, sx, sy, filter, scale, edges)
     })
 }
 
 /// The image's frame made `w` by `h`, the picture fitted, filled or stretched.
 pub fn reformat(img: &Image, w: usize, h: usize, fit: Fit, filter: Filter) -> Image {
+    reformat_with(img, w, h, fit, filter, Edges::default())
+}
+
+/// `reformat`, its edges as `edges` says: outside black or the edge carried
+/// on, a sharp filter clamped, the pixels beyond the new frame kept.
+pub fn reformat_with(img: &Image, w: usize, h: usize, fit: Fit, filter: Filter, edges: Edges) -> Image {
     let (fx, fy, fw, fh) = img.frame;
     let (fw, fh) = (fw.max(1) as f32, fh.max(1) as f32);
     let (sx, sy) = match fit {
@@ -643,9 +758,96 @@ pub fn reformat(img: &Image, w: usize, h: usize, fit: Fit, filter: Filter) -> Im
     };
     // Centred in the new frame.
     let (ox, oy) = ((w as f32 - fw * sx) * 0.5, (h as f32 - fh * sy) * 0.5);
-    resampled(img, (0, 0, w, h), filter, (sx, sy), |x, y| {
+    // Its pixels: the new frame, and with the box kept, all the source's
+    // too, where they land
+    let mut rect = (0, 0, w, h);
+    if edges.preserve_bbox && img.width > 0 && img.height > 0 {
+        let to = |x: i32, y: i32| (((x - fx) as f32 * sx + ox), ((y - fy) as f32 * sy + oy));
+        let (ax, ay) = to(img.origin.0, img.origin.1);
+        let (bx, by) = to(img.origin.0 + img.width as i32, img.origin.1 + img.height as i32);
+        let (x0, y0) = (ax.min(0.0).floor() as i32, ay.min(0.0).floor() as i32);
+        let (x1, y1) = (bx.max(w as f32).ceil() as i32, by.max(h as f32).ceil() as i32);
+        rect = (x0, y0, (x1 - x0) as usize, (y1 - y0) as usize);
+    }
+    resampled_in(img, rect, (0, 0, w, h), filter, (sx, sy), edges, |x, y| {
         ((x - ox) / sx + fx as f32, (y - oy) / sy + fy as f32)
     })
+}
+
+/// The beauty's channels `which` turned over: each value v made 1 − v.
+pub fn invert(img: &Image, which: InvertChannels) -> Image {
+    let mut out = img.clone();
+    for (k, pick) in beauty(img).into_iter().zip(which.picks()) {
+        if let (Some(k), true) = (k, pick) {
+            for v in out.channels[k].values.iter_mut() {
+                *v = 1.0 - *v;
+            }
+        }
+    }
+    out
+}
+
+/// Out of focus: every channel spread over a disc `size` pixels across
+/// (`aspect` its height over its width), as a lens does; bright points
+/// become discs. The edges carried on.
+pub fn defocus(img: &Image, size: f32, aspect: f32) -> Image {
+    let rx = (size * 0.5).max(0.0);
+    let ry = rx * aspect.max(0.01);
+    if rx < 0.5 && ry < 0.5 || img.width == 0 || img.height == 0 {
+        return img.clone();
+    }
+    let (w, h) = (img.width, img.height);
+    // Each row of the disc: its half width (whole pixels, and the part of
+    // one more on each side, for a smooth edge), and their weight
+    let rows_y = ry.floor() as i32;
+    let spans: Vec<(i32, usize, f32)> = (-rows_y..=rows_y)
+        .map(|dy| {
+            let t = dy as f32 / ry.max(0.5);
+            let half = rx * (1.0 - t * t).max(0.0).sqrt();
+            let whole = half.floor();
+            (dy, whole as usize, half - whole)
+        })
+        .collect();
+    let total: f32 = spans.iter().map(|(_, n, f)| (2 * n + 1) as f32 + 2.0 * f).sum();
+    let pad = rx.ceil() as usize + 2;
+    let mut out = img.clone();
+    for ch in out.channels.iter_mut() {
+        let src = &ch.values;
+        // Per row, its running sums, the edge carried `pad` either side
+        let pw = w + 2 * pad;
+        let mut sums = vec![0.0f64; h * (pw + 1)];
+        let mut padded = vec![0.0f32; h * pw];
+        for y in 0..h {
+            let row = &src[y * w..(y + 1) * w];
+            let p = &mut padded[y * pw..(y + 1) * pw];
+            for (i, v) in p.iter_mut().enumerate() {
+                *v = row[(i as i64 - pad as i64).clamp(0, w as i64 - 1) as usize];
+            }
+            let s = &mut sums[y * (pw + 1)..(y + 1) * (pw + 1)];
+            for i in 0..pw {
+                s[i + 1] = s[i] + p[i] as f64;
+            }
+        }
+        let mut values = vec![0.0f32; w * h];
+        rows(&mut values, w, |y, row| {
+            for (x, v) in row.iter_mut().enumerate() {
+                let c = x + pad;
+                let mut acc = 0.0f64;
+                for &(dy, n, f) in &spans {
+                    let j = (y as i32 + dy).clamp(0, h as i32 - 1) as usize;
+                    let s = &sums[j * (pw + 1)..];
+                    acc += s[c + n + 1] - s[c - n];
+                    if f > 0.0 {
+                        let p = &padded[j * pw..];
+                        acc += f as f64 * (p[c - n - 1] + p[c + n + 1]) as f64;
+                    }
+                }
+                *v = (acc / total as f64) as f32;
+            }
+        });
+        ch.values = values;
+    }
+    out
 }
 
 /// Moved, turned (degrees, anticlockwise on screen) and scaled about `pivot`
@@ -810,6 +1012,106 @@ mod tests {
 
     fn pixel(img: &Image, name: &str, x: usize, y: usize) -> f32 {
         img.channels.iter().find(|c| c.name == name).unwrap().values[y * img.width + x]
+    }
+
+    #[test]
+    fn invert_turns_over_the_channels_chosen() {
+        let img = rgba(2, 2, [0.25, 0.5, 1.0, 0.75]);
+        let all = invert(&img, InvertChannels::All);
+        assert_eq!(
+            [pixel(&all, "R", 0, 0), pixel(&all, "B", 0, 0), pixel(&all, "A", 1, 1)],
+            [0.75, 0.0, 0.25]
+        );
+        let rgb = invert(&img, InvertChannels::Rgb);
+        assert_eq!([pixel(&rgb, "G", 0, 0), pixel(&rgb, "A", 0, 0)], [0.5, 0.75]);
+        let red = invert(&img, InvertChannels::Red);
+        assert_eq!([pixel(&red, "R", 0, 0), pixel(&red, "G", 0, 0)], [0.75, 0.5]);
+    }
+
+    #[test]
+    fn defocus_spreads_a_point_into_a_disc_and_keeps_the_light() {
+        let mut img = constant([0.0; 4], 41, 41);
+        let k = img.channels.iter().position(|c| c.name == "R").unwrap();
+        img.channels[k].values[20 * 41 + 20] = 100.0;
+        let out = defocus(&img, 20.0, 1.0);
+        let sum: f32 = out.channels[k].values.iter().sum();
+        assert!((sum - 100.0).abs() < 0.01, "the light kept: {sum}");
+        // Flat inside the disc, nothing past its edge
+        let (c, near, edge, out_of) = (
+            pixel(&out, "R", 20, 20),
+            pixel(&out, "R", 26, 20),
+            pixel(&out, "R", 20, 29),
+            pixel(&out, "R", 20, 32),
+        );
+        assert!((c - near).abs() < 1e-4 && c > 0.0, "{c} {near}");
+        assert!(edge > 0.0 && out_of == 0.0, "{edge} {out_of}");
+        // Taller with an aspect of 2
+        let tall = defocus(&img, 10.0, 2.0);
+        assert!(pixel(&tall, "R", 20, 28) > 0.0 && pixel(&tall, "R", 28, 20) == 0.0);
+        // A flat image stays as it is
+        let flat = defocus(&rgba(8, 8, [0.3, 0.3, 0.3, 1.0]), 6.0, 1.0);
+        assert!((pixel(&flat, "R", 0, 0) - 0.3).abs() < 1e-5);
+    }
+
+    #[test]
+    fn reformat_edges() {
+        // A white square on black, 4 by 4, made 8 by 8
+        let mut img = constant([0.0, 0.0, 0.0, 1.0], 4, 4);
+        let k = img.channels.iter().position(|c| c.name == "R").unwrap();
+        img.channels[k].values[5] = 1.0;
+        img.channels[k].values[6] = 1.0;
+        let sharp = reformat_with(&img, 8, 8, Fit::Fit, Filter::Cubic, Edges::default());
+        let ringing = sharp.channels[k].values.iter().any(|v| *v < -1e-4);
+        assert!(ringing, "cubic rings at a hard edge");
+        let clamped = reformat_with(
+            &img,
+            8,
+            8,
+            Fit::Fit,
+            Filter::Cubic,
+            Edges {
+                clamp: true,
+                ..Edges::default()
+            },
+        );
+        assert!(
+            clamped.channels[k]
+                .values
+                .iter()
+                .all(|v| (-1e-6..=1.0 + 1e-6).contains(v)),
+            "clamped: no halo"
+        );
+        // Fitted into a wider frame: black at the sides, or the edge carried on
+        let mut red = constant([1.0, 0.0, 0.0, 1.0], 2, 2);
+        red.frame = (0, 0, 2, 2);
+        let black = reformat_with(&red, 8, 4, Fit::Fit, Filter::Bilinear, Edges::default());
+        assert_eq!(pixel(&black, "R", 0, 2), 0.0);
+        let carried = reformat_with(
+            &red,
+            8,
+            4,
+            Fit::Fit,
+            Filter::Bilinear,
+            Edges {
+                black_outside: false,
+                ..Edges::default()
+            },
+        );
+        assert_eq!(pixel(&carried, "R", 0, 2), 1.0);
+        // Filled: the box kept beyond the new frame
+        let kept = reformat_with(
+            &red,
+            8,
+            4,
+            Fit::Fill,
+            Filter::Bilinear,
+            Edges {
+                preserve_bbox: true,
+                ..Edges::default()
+            },
+        );
+        assert_eq!((kept.frame, kept.width, kept.height), ((0, 0, 8, 4), 8, 8));
+        assert_eq!(kept.origin, (0, -2));
     }
 
     #[test]
