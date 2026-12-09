@@ -1120,3 +1120,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 09/12/2026: Unique ICE node names, numbered from 1 as operators are. (Martino)
 - 09/12/2026: Python API step 1: the xms module and xms --python, behind the python feature. (Martino)
 - 09/12/2026: Python API step 2: Script Editor, startup scripts, callbacks and script menus. (Martino)
+- 09/12/2026: Script Editor: callbacks replaced when run again, a floating-window button, the Python version by Imago's. (Martino)

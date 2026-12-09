@@ -1260,10 +1260,35 @@ struct OnCreated {
 #[pymethods]
 impl OnCreated {
     fn __call__(&self, py: Python<'_>, f: Py<PyAny>) -> Py<PyAny> {
-        if let Ok(mut c) = CREATED.lock() {
-            c.push((self.ty.clone(), f.clone_ref(py)));
-        }
+        add_created(py, self.ty.clone(), &f);
         f
+    }
+}
+
+/// Which function `f` is, to know it again when its script runs again: its
+/// file and name. None for a lambda or what has no name.
+fn known_as(py: Python<'_>, f: &Py<PyAny>) -> Option<(String, String)> {
+    let f = f.bind(py);
+    let name: String = f.getattr("__qualname__").ok()?.extract().ok()?;
+    let file: String = f
+        .getattr("__code__")
+        .ok()?
+        .getattr("co_filename")
+        .ok()?
+        .extract()
+        .ok()?;
+    (!name.contains("<lambda>")).then_some((file, name))
+}
+
+/// Callback `f` for operators of `ty` (or any): one of the same file, name
+/// and type replaced, so running a script again does not add it twice.
+fn add_created(py: Python<'_>, ty: Option<String>, f: &Py<PyAny>) {
+    let key = known_as(py, f);
+    if let Ok(mut c) = CREATED.lock() {
+        if key.is_some() {
+            c.retain(|(t, g)| !(*t == ty && known_as(py, g) == key));
+        }
+        c.push((ty, f.clone_ref(py)));
     }
 }
 
@@ -1275,11 +1300,9 @@ impl OnCreated {
 fn on_node_created(py: Python<'_>, r#type: Option<&Bound<'_, PyAny>>) -> PyResult<Py<PyAny>> {
     match r#type {
         Some(f) if f.is_callable() => {
-            CREATED
-                .lock()
-                .map_err(|e| OperationFailed::new_err(e.to_string()))?
-                .push((None, f.clone().unbind()));
-            Ok(f.clone().unbind())
+            let f = f.clone().unbind();
+            add_created(py, None, &f);
+            Ok(f)
         }
         Some(t) => Ok(Py::new(py, OnCreated { ty: Some(t.extract()?) })?.into_any()),
         None => Ok(Py::new(py, OnCreated { ty: None })?.into_any()),
@@ -1290,10 +1313,12 @@ fn on_node_created(py: Python<'_>, r#type: Option<&Bound<'_, PyAny>>) -> PyResul
 /// saved; raising (`xms.OperationFailed("…")`) stops the save.
 #[pyfunction]
 fn on_save(py: Python<'_>, f: Py<PyAny>) -> PyResult<Py<PyAny>> {
-    SAVES
-        .lock()
-        .map_err(|e| OperationFailed::new_err(e.to_string()))?
-        .push(f.clone_ref(py));
+    let key = known_as(py, &f);
+    let mut s = SAVES.lock().map_err(|e| OperationFailed::new_err(e.to_string()))?;
+    if key.is_some() {
+        s.retain(|g| known_as(py, g) != key);
+    }
+    s.push(f.clone_ref(py));
     Ok(f)
 }
 
@@ -1333,6 +1358,16 @@ impl Menu {
 #[pyfunction]
 fn menu(name: &str) -> Menu {
     Menu { name: name.into() }
+}
+
+/// The Python this Imago runs, `3.13`: the library it was linked with,
+/// asked without starting it.
+pub fn version() -> String {
+    // Py_GetVersion may be called before Python starts
+    let v = unsafe { std::ffi::CStr::from_ptr(pyo3::ffi::Py_GetVersion()) };
+    let v = v.to_string_lossy();
+    let full = v.split_whitespace().next().unwrap_or("");
+    full.split('.').take(2).collect::<Vec<_>>().join(".")
 }
 
 /// Python started once, with `xms` importable.
@@ -1470,6 +1505,14 @@ print("hello from the editor")
 "#));
         // What one run defined, the next sees
         assert!(go("assert made == ['Cube1', 'Merge1', 'merge Merge1'], made"));
+        // The same callback defined again replaces the first, not adds to it
+        assert!(go(r#"
+@xms.on_node_created
+def any_made(node):
+    made.append(node.name)
+xms.node("/").create_node("Cube", "TwiceProbe")
+assert made.count("TwiceProbe") == 1, made
+"#));
         assert!(log().contains("hello from the editor"));
         // Made in the window: told once a frame
         let id = graph.add_node("Sphere".into(), of_type("Sphere").unwrap(), egui::Pos2::ZERO);

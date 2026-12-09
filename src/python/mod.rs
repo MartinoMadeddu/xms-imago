@@ -25,6 +25,14 @@ pub fn available() -> bool {
     cfg!(feature = "python")
 }
 
+/// ` - py3.13` after the version, when built with Python; else nothing.
+pub fn version_tag() -> String {
+    #[cfg(feature = "python")]
+    return format!(" - py{}", api::version());
+    #[cfg(not(feature = "python"))]
+    String::new()
+}
+
 /// Script `source` run in the window on its graph (the Script Editor's):
 /// whether it went well; its output in `log`.
 pub fn run_in(

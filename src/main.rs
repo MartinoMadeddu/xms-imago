@@ -2445,9 +2445,10 @@ const GRAPH_FILES: &[&str] = &["xms", "json"];
 /// workflow when it compiles.
 pub(crate) fn version() -> String {
     let v = env!("CARGO_PKG_VERSION");
+    let py = python::version_tag();
     match (option_env!("XMS_BUILD"), option_env!("GITHUB_SHA")) {
-        (Some(n), Some(sha)) => format!("{v} · build {n} ({})", &sha[..sha.len().min(7)]),
-        _ => format!("{v} (local)"),
+        (Some(n), Some(sha)) => format!("{v}{py} · build {n} ({})", &sha[..sha.len().min(7)]),
+        _ => format!("{v}{py} (local)"),
     }
 }
 
@@ -2785,18 +2786,36 @@ fn window_menu(ui: &mut egui::Ui, layout: &mut Layout, browser: &mut FileBrowser
     ui.set_min_width(200.0);
     for pane in Pane::ALL {
         let mut open = layout.is_open(pane);
-        let label = if layout.is_floating(pane) {
+        let floating = layout.is_floating(pane);
+        let label = if floating {
             format!("{} (floating)", pane.title())
         } else {
             pane.title().to_string()
         };
-        if ui.add_enabled(!locked, egui::Checkbox::new(&mut open, label)).changed() {
-            if open {
-                layout.show(pane);
-            } else {
-                layout.hide(pane);
+        ui.horizontal(|ui| {
+            if ui.add_enabled(!locked, egui::Checkbox::new(&mut open, label)).changed() {
+                if open {
+                    layout.show(pane);
+                } else {
+                    layout.hide(pane);
+                }
             }
-        }
+            // The Script Editor, straight into a window of its own
+            if pane == Pane::ScriptEditor {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let b = egui::Button::new(egui::RichText::new("⧉").size(11.0)).small();
+                    if ui
+                        .add_enabled(!locked && !floating, b)
+                        .on_hover_text("Open it as a floating window")
+                        .clicked()
+                    {
+                        layout.show(pane);
+                        layout.float_pane(pane);
+                        ui.close();
+                    }
+                });
+            }
+        });
     }
     ui.separator();
     if ui

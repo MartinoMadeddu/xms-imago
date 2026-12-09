@@ -4,7 +4,9 @@
 
 Imago built with Python (`cargo build --release --features python`, Python
 3.13 and its headers on the machine; without the feature, Imago builds as
-before and `--python` says so). Scripts run headless:
+before and `--python` says so). 3.13 is the VFX Reference Platform's for
+CY2026, and its CY2027 draft keeps it. The Python it was built with shows
+after the version, in the title and by the wordmark: `0.5.24 - py3.13`. Scripts run headless:
 
 ```sh
 xms --python publish.py -- sh010     # sys.argv[1:] == ["sh010"]
@@ -63,8 +65,8 @@ xms.save("/tmp/lift.xms")
 
 ## What works now (step 2): in the window
 
-- **The Script Editor** (Window > Script Editor; not in the layouts it
-  comes with). Python typed or loaded from a file, run on the open graph: Run (or
+- **The Script Editor** (Window > Script Editor, or ⧉ beside it for a
+  floating window; not in the layouts it comes with). Python typed or loaded from a file, run on the open graph: Run (or
   Ctrl+Enter) runs the selection, or all of it with none; Run all, all of
   it. What scripts print and their tracebacks show under it (Clear output).
   What one run defines, the next sees; `xms` is imported. A run is one step
@@ -101,8 +103,9 @@ xms.save("/tmp/lift.xms")
   after Help, in the order added; an item of the same label is replaced.
   A shortcut is `Ctrl`, `Shift`, `Alt` and a key joined by `+` (`Ctrl` is
   Cmd on a Mac), pressed with no field being typed in. Callbacks and menus
-  last until Imago closes: running a script again adds them again (a menu
-  item is replaced, a callback is not).
+  last until Imago closes. Running a script again replaces them: a menu
+  item of the same label, a callback of the same name from the same file.
+  A lambda has no name, so each run adds another.
 
 Not yet, as below: inside compounds and ICE graphs from Python, keyframes and
 references, frames and variables, scene queries, the `pip` module.

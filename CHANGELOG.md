@@ -24,6 +24,9 @@ version's heading when you tag it.
   (`~/.xms/init.py`, `$JOB/xms/init.py`, `XMS_PYTHONPATH`);
   `xms.on_node_created`, `xms.on_save` (raising stops the save) and
   `xms.menu(name).add(label, fn, shortcut=None)`, menus after Help.
+  A callback defined again (same name, same file) replaces the first.
+  Window > Script Editor's ⧉ opens it as a floating window. Built with
+  Python, the version says which: `0.5.24 - py3.13`.
 - Image operators: Invert (All, RGB or one channel) and Defocus (a disc,
   Size and Aspect: bright points become discs), both with a Mask input.
 - Reformat: a Format list of common sizes (HD, UHD, DCI, Scope, Flat, PAL,
