@@ -10,11 +10,11 @@
     "triangles": 427364,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 57
+    "cook_ms": 84
   },
   "Attributes: normals, tangents, UVs": {
     "nodes": 11,
-    "viewed": "DeleteAttribute",
+    "viewed": "DeleteAttribute1",
     "output": 0,
     "kind": "prims",
     "prims": 2,
@@ -27,7 +27,7 @@
   },
   "Body Collide: into the car": {
     "nodes": 4,
-    "viewed": "BodyCollide",
+    "viewed": "BodyCollide1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -42,17 +42,17 @@
       "rate": "30/1",
       "skin": 32334,
       "hips_end": [
-        0.488,
-        0.426,
-        -1.104
+        0.53,
+        0.51,
+        -1.072
       ]
     },
-    "cook_ms": 1508,
+    "cook_ms": 5443,
     "solved": true
   },
   "Body Collide: obstacle course": {
     "nodes": 20,
-    "viewed": "BodyCollide",
+    "viewed": "BodyCollide1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -72,7 +72,7 @@
         -1.079
       ]
     },
-    "cook_ms": 1,
+    "cook_ms": 9,
     "solved": true
   },
   "Cage deform by near points": {
@@ -86,11 +86,11 @@
     "triangles": 2060,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 4
   },
   "Cameras": {
     "nodes": 8,
-    "viewed": "Merge",
+    "viewed": "Merge1",
     "output": 0,
     "kind": "prims",
     "prims": 5,
@@ -103,7 +103,7 @@
   },
   "Capture and Skin": {
     "nodes": 7,
-    "viewed": "Skin",
+    "viewed": "Skin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -123,7 +123,7 @@
         1.057
       ]
     },
-    "cook_ms": 1077
+    "cook_ms": 1403
   },
   "Clip basics": {
     "nodes": 5,
@@ -160,7 +160,7 @@
     "triangles": 0,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 393
+    "cook_ms": 575
   },
   "Composition: a street": {
     "nodes": 1,
@@ -173,7 +173,7 @@
     "triangles": 282,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 28
+    "cook_ms": 6
   },
   "Curves and points": {
     "nodes": 1,
@@ -186,11 +186,11 @@
     "triangles": 0,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 4
   },
   "DeLorean: lit and rendered": {
     "nodes": 10,
-    "viewed": "RenderSettings",
+    "viewed": "RenderSettings1",
     "output": 0,
     "kind": "prims",
     "prims": 56,
@@ -199,7 +199,7 @@
     "triangles": 461595,
     "materials": 30,
     "cameras": 1,
-    "cook_ms": 214
+    "cook_ms": 246
   },
   "Edit Poly: bolt": {
     "nodes": 2,
@@ -251,7 +251,7 @@
     "triangles": 792,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 1
   },
   "Edit Poly: sea mine": {
     "nodes": 2,
@@ -264,7 +264,7 @@
     "triangles": 19200,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 6
   },
   "Edit Poly: tower": {
     "nodes": 2,
@@ -303,11 +303,11 @@
     "triangles": 12,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 4
   },
   "FBX import": {
     "nodes": 2,
-    "viewed": "Trim",
+    "viewed": "Trim1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -327,7 +327,7 @@
         1.028
       ]
     },
-    "cook_ms": 65
+    "cook_ms": 0
   },
   "Hair deformed by guides": {
     "nodes": 7,
@@ -340,7 +340,7 @@
     "triangles": 0,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 13
+    "cook_ms": 71
   },
   "Hair deformed by guides (snippets)": {
     "nodes": 7,
@@ -353,7 +353,7 @@
     "triangles": 0,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 7
+    "cook_ms": 26
   },
   "Hair deformed by skin": {
     "nodes": 7,
@@ -366,7 +366,7 @@
     "triangles": 5768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 4
+    "cook_ms": 13
   },
   "Hair deformed by skin (snippets)": {
     "nodes": 7,
@@ -379,11 +379,11 @@
     "triangles": 5768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 5
+    "cook_ms": 16
   },
   "Human Limits": {
     "nodes": 3,
-    "viewed": "HumanLimits",
+    "viewed": "HumanLimits1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -403,7 +403,7 @@
         0.0
       ]
     },
-    "cook_ms": 6
+    "cook_ms": 10
   },
   "ICE graph: spherify": {
     "nodes": 3,
@@ -416,7 +416,7 @@
     "triangles": 768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 5
+    "cook_ms": 1
   },
   "ICE: logic and conversions": {
     "nodes": 2,
@@ -429,7 +429,7 @@
     "triangles": 32768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 14
+    "cook_ms": 30
   },
   "ICE: noise and maths": {
     "nodes": 2,
@@ -442,7 +442,7 @@
     "triangles": 28800,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 8
+    "cook_ms": 11
   },
   "ICE: rotations, matrices and arrays": {
     "nodes": 4,
@@ -455,7 +455,7 @@
     "triangles": 3072,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 5
   },
   "Instancing": {
     "nodes": 7,
@@ -468,7 +468,7 @@
     "triangles": 35624231,
     "materials": 30,
     "cameras": 0,
-    "cook_ms": 125
+    "cook_ms": 178
   },
   "Instancing: trees on a mountain": {
     "nodes": 4,
@@ -481,11 +481,11 @@
     "triangles": 471928,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 28
+    "cook_ms": 25
   },
   "Keys: a bouncing ball": {
     "nodes": 4,
-    "viewed": "Merge",
+    "viewed": "Merge1",
     "output": 0,
     "kind": "prims",
     "prims": 2,
@@ -494,11 +494,11 @@
     "triangles": 1280,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 0
   },
   "Lights and light linking": {
     "nodes": 13,
-    "viewed": "RenderVariables",
+    "viewed": "RenderVariables1",
     "output": 0,
     "kind": "prims",
     "prims": 13,
@@ -550,7 +550,7 @@
   },
   "Material bindings": {
     "nodes": 17,
-    "viewed": "WriteUSD",
+    "viewed": "WriteUSD1",
     "output": 0,
     "kind": "prims",
     "prims": 8,
@@ -559,11 +559,11 @@
     "triangles": 4308,
     "materials": 3,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 2
   },
   "MaterialX: three shaders": {
     "nodes": 12,
-    "viewed": "WriteUSD",
+    "viewed": "WriteUSD1",
     "output": 0,
     "kind": "prims",
     "prims": 6,
@@ -572,7 +572,7 @@
     "triangles": 13824,
     "materials": 3,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 3
   },
   "Mocap folder: retarget, skin, collide, write": {
     "nodes": 15,
@@ -596,7 +596,7 @@
         1.057
       ]
     },
-    "cook_ms": 59,
+    "cook_ms": 155,
     "solved": true
   },
   "Mocap split": {
@@ -638,7 +638,7 @@
   },
   "Mocap tools": {
     "nodes": 9,
-    "viewed": "Loop",
+    "viewed": "Loop1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -658,7 +658,7 @@
         1.026
       ]
     },
-    "cook_ms": 2
+    "cook_ms": 88
   },
   "Native instances: a hall of tables": {
     "nodes": 1,
@@ -671,11 +671,11 @@
     "triangles": 3852,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 5
+    "cook_ms": 15
   },
   "Novasci clip onto the character": {
     "nodes": 3,
-    "viewed": "Retarget",
+    "viewed": "Retarget1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -695,61 +695,59 @@
         0.062
       ]
     },
-    "cook_ms": 375
+    "cook_ms": 10
   },
   "Novasci clip: thumbs up (download)": {
     "nodes": 3,
-    "viewed": "Retarget",
+    "viewed": "Retarget1",
     "output": 0,
-    "kind": "clip",
+    "kind": "none",
     "prims": 0,
     "copies": 0,
     "points": 0,
     "triangles": 0,
     "materials": 0,
     "cameras": 0,
-    "clip": {
-      "frames": 85,
-      "joints": 342,
-      "rate": "30/1",
-      "skin": 32334,
-      "hips_end": [
-        0.004,
-        0.982,
-        0.062
-      ]
-    },
-    "cook_ms": 374
+    "missing": [
+      "mocap/novasci/ThumbsUp1.fbx"
+    ],
+    "cook_ms": 637
   },
   "Open assets: carbon frame bike (download)": {
     "nodes": 1,
     "viewed": "Bike",
     "output": 0,
-    "kind": "prims",
-    "prims": 331,
-    "copies": 331,
-    "points": 175462,
-    "triangles": 135648,
-    "materials": 31,
+    "kind": "none",
+    "prims": 0,
+    "copies": 0,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
     "cameras": 0,
-    "cook_ms": 430
+    "missing": [
+      "usd/carbon_frame_bike/CarbonFrameBike.usdz"
+    ],
+    "cook_ms": 0
   },
   "Open assets: elephant with monochord (download)": {
     "nodes": 1,
     "viewed": "Elephant",
     "output": 0,
-    "kind": "prims",
-    "prims": 3,
-    "copies": 3,
-    "points": 1972,
-    "triangles": 2762,
-    "materials": 2,
+    "kind": "none",
+    "prims": 0,
+    "copies": 0,
+    "points": 0,
+    "triangles": 0,
+    "materials": 0,
     "cameras": 0,
-    "cook_ms": 9
+    "missing": [
+      "usd/elephant/SoC-ElephantWithMonochord.usdc"
+    ],
+    "cook_ms": 0
   },
   "Open assets: teapot and car kit": {
     "nodes": 4,
-    "viewed": "Merge",
+    "viewed": "Merge1",
     "output": 0,
     "kind": "prims",
     "prims": 7,
@@ -758,11 +756,11 @@
     "triangles": 4460,
     "materials": 2,
     "cameras": 0,
-    "cook_ms": 12
+    "cook_ms": 0
   },
   "Organise: copies, names, parents, collections": {
     "nodes": 14,
-    "viewed": "WriteUSD",
+    "viewed": "WriteUSD1",
     "output": 0,
     "kind": "prims",
     "prims": 8,
@@ -771,7 +769,7 @@
     "triangles": 5972,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 1
   },
   "Point deformer": {
     "nodes": 6,
@@ -784,7 +782,7 @@
     "triangles": 533768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 103
+    "cook_ms": 430
   },
   "Point deformer (snippets)": {
     "nodes": 6,
@@ -797,7 +795,7 @@
     "triangles": 533768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 61
+    "cook_ms": 332
   },
   "Point instancer: a forest": {
     "nodes": 2,
@@ -810,7 +808,7 @@
     "triangles": 415006,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 8
+    "cook_ms": 26
   },
   "Purposes: street lamps": {
     "nodes": 1,
@@ -823,11 +821,11 @@
     "triangles": 1218,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 6
   },
   "Retarget": {
     "nodes": 5,
-    "viewed": "ProxySkin",
+    "viewed": "ProxySkin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -847,11 +845,11 @@
         1.032
       ]
     },
-    "cook_ms": 1
+    "cook_ms": 2
   },
   "Retarget onto a character": {
     "nodes": 5,
-    "viewed": "Reach",
+    "viewed": "Reach1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -871,11 +869,11 @@
         1.057
       ]
     },
-    "cook_ms": 103
+    "cook_ms": 581
   },
   "Rig: aeroplane": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 21,
@@ -884,11 +882,11 @@
     "triangles": 448,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 5
   },
   "Rig: car (DeLorean)": {
     "nodes": 6,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 43,
@@ -897,11 +895,11 @@
     "triangles": 461595,
     "materials": 30,
     "cameras": 0,
-    "cook_ms": 281
+    "cook_ms": 1092
   },
   "Rig: full human": {
     "nodes": 8,
-    "viewed": "Skin",
+    "viewed": "Skin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -921,11 +919,11 @@
         0.02
       ]
     },
-    "cook_ms": 535
+    "cook_ms": 3006
   },
   "Rig: gears and a piston": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 6,
@@ -934,11 +932,11 @@
     "triangles": 976,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 2
   },
   "Rig: helicopter": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 12,
@@ -947,11 +945,11 @@
     "triangles": 216,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 2
   },
   "Rig: human arm and hand": {
     "nodes": 10,
-    "viewed": "Skin",
+    "viewed": "Skin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -971,11 +969,11 @@
         0.02
       ]
     },
-    "cook_ms": 501
+    "cook_ms": 1627
   },
   "Rig: human leg": {
     "nodes": 10,
-    "viewed": "Skin",
+    "viewed": "Skin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -995,11 +993,11 @@
         0.02
       ]
     },
-    "cook_ms": 503
+    "cook_ms": 1782
   },
   "Rig: quadruped": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 38,
@@ -1008,11 +1006,11 @@
     "triangles": 456,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 5
   },
   "Rig: robot arm": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 8,
@@ -1021,11 +1019,11 @@
     "triangles": 200,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 2
   },
   "Rig: spine and neck": {
     "nodes": 9,
-    "viewed": "Skin",
+    "viewed": "Skin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -1045,11 +1043,11 @@
         0.02
       ]
     },
-    "cook_ms": 498
+    "cook_ms": 1920
   },
   "Rig: tank": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 141,
@@ -1058,11 +1056,11 @@
     "triangles": 2544,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 6
+    "cook_ms": 11
   },
   "Rig: tentacle": {
     "nodes": 5,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 16,
@@ -1071,11 +1069,11 @@
     "triangles": 192,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 1
   },
   "Rig: tractor (mini car kit)": {
     "nodes": 6,
-    "viewed": "RigidSkin",
+    "viewed": "RigidSkin1",
     "output": 0,
     "kind": "prims",
     "prims": 6,
@@ -1084,11 +1082,11 @@
     "triangles": 1988,
     "materials": 1,
     "cameras": 0,
-    "cook_ms": 19
+    "cook_ms": 28
   },
   "Rray: displacement": {
     "nodes": 10,
-    "viewed": "RenderSettings",
+    "viewed": "RenderSettings1",
     "output": 0,
     "kind": "prims",
     "prims": 7,
@@ -1123,7 +1121,7 @@
     "triangles": 768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 2
   },
   "Snippets: roughen and relax": {
     "nodes": 3,
@@ -1136,7 +1134,7 @@
     "triangles": 4608,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 2
+    "cook_ms": 5
   },
   "Snippets: stick to a surface": {
     "nodes": 5,
@@ -1149,11 +1147,11 @@
     "triangles": 768,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 3
   },
   "T-pose and export": {
     "nodes": 5,
-    "viewed": "ProxySkin",
+    "viewed": "ProxySkin1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -1177,7 +1175,7 @@
   },
   "Time Warp and Blend": {
     "nodes": 5,
-    "viewed": "Blend",
+    "viewed": "Blend1",
     "output": 0,
     "kind": "clip",
     "prims": 0,
@@ -1201,7 +1199,7 @@
   },
   "USD import": {
     "nodes": 4,
-    "viewed": "Merge",
+    "viewed": "Merge1",
     "output": 0,
     "kind": "prims",
     "prims": 8,
@@ -1210,7 +1208,7 @@
     "triangles": 82,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 48
   },
   "USD: heavy model": {
     "nodes": 1,
@@ -1223,7 +1221,7 @@
     "triangles": 461595,
     "materials": 30,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 187
   },
   "USD: material binding": {
     "nodes": 4,
@@ -1236,7 +1234,7 @@
     "triangles": 461595,
     "materials": 2,
     "cameras": 0,
-    "cook_ms": 0
+    "cook_ms": 1
   },
   "USD: pick and edit": {
     "nodes": 4,
@@ -1249,7 +1247,7 @@
     "triangles": 461595,
     "materials": 30,
     "cameras": 0,
-    "cook_ms": 7
+    "cook_ms": 51
   },
   "USD: prune": {
     "nodes": 2,
@@ -1262,7 +1260,7 @@
     "triangles": 72240,
     "materials": 2,
     "cameras": 0,
-    "cook_ms": 81
+    "cook_ms": 2
   },
   "USD: set attribute": {
     "nodes": 3,
@@ -1275,7 +1273,7 @@
     "triangles": 461595,
     "materials": 30,
     "cameras": 0,
-    "cook_ms": 3
+    "cook_ms": 5
   },
   "UV: UDIM tiles": {
     "nodes": 20,
@@ -1288,7 +1286,7 @@
     "triangles": 1108,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 3
+    "cook_ms": 4
   },
   "UV: unwrap the sea mine": {
     "nodes": 3,
@@ -1301,11 +1299,11 @@
     "triangles": 19200,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 241
+    "cook_ms": 311
   },
   "Variant set: cube or sphere": {
     "nodes": 6,
-    "viewed": "Variant",
+    "viewed": "Variant1",
     "output": 0,
     "kind": "prims",
     "prims": 2,
@@ -1314,11 +1312,11 @@
     "triangles": 212,
     "materials": 0,
     "cameras": 0,
-    "cook_ms": 1
+    "cook_ms": 0
   },
   "Variants: teapot or vehicle": {
     "nodes": 3,
-    "viewed": "Variant",
+    "viewed": "Variant1",
     "output": 0,
     "kind": "prims",
     "prims": 1,
@@ -1327,11 +1325,11 @@
     "triangles": 2472,
     "materials": 1,
     "cameras": 0,
-    "cook_ms": 31
+    "cook_ms": 40
   },
   "Wrap: a base head onto a scan": {
     "nodes": 5,
-    "viewed": "Wrap",
+    "viewed": "Wrap1",
     "output": 0,
     "kind": "prims",
     "prims": 1,
@@ -1340,6 +1338,6 @@
     "triangles": 10112,
     "materials": 1,
     "cameras": 0,
-    "cook_ms": 1326
+    "cook_ms": 1423
   }
 }

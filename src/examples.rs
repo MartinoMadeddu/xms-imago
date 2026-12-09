@@ -5354,7 +5354,13 @@ mod tests {
                 .unwrap_or_else(|| mesh.clone())
         };
         let node = match at {
-            Some(a) => g.nodes.iter().find(|n| n.name == a).unwrap().id,
+            Some(a) => {
+                g.nodes
+                    .iter()
+                    .find(|n| n.name == a || n.name == format!("{a}1"))
+                    .unwrap()
+                    .id
+            }
             None => g.view_flag.unwrap(),
         };
         let Some(crate::types::EvalResult::Named(prims)) =
@@ -5450,7 +5456,13 @@ mod tests {
         let carried = spheres(&ice_points(name, None, |_, _| {}));
         let still = spheres(&ice_points(name, None, |g, store| {
             // Deform carried by the rest head.
-            let id = |name: &str| g.nodes.iter().find(|n| n.name == name).unwrap().id;
+            let id = |name: &str| {
+                g.nodes
+                    .iter()
+                    .find(|n| n.name == name || n.name == format!("{name}1"))
+                    .unwrap()
+                    .id
+            };
             let (rest, deform) = (id("RestHead"), id("Deform"));
             g.add_connection(rest, 0, deform, 1);
             for sg in store.subnets.values_mut().filter(|sg| sg.name == "Deform") {
@@ -5581,7 +5593,13 @@ mod tests {
         assert_eq!(start.len(), 9534 * 13);
         let carried = hair(&ice_points(name, None, |_, _| {}));
         let still = hair(&ice_points(name, None, |g, store| {
-            let id = |name: &str| g.nodes.iter().find(|n| n.name == name).unwrap().id;
+            let id = |name: &str| {
+                g.nodes
+                    .iter()
+                    .find(|n| n.name == name || n.name == format!("{name}1"))
+                    .unwrap()
+                    .id
+            };
             let (rest, carry) = (id("RestHead"), id("Carry"));
             g.add_connection(rest, 0, carry, 1);
             for sg in store.subnets.values_mut().filter(|sg| sg.name == "Carry") {

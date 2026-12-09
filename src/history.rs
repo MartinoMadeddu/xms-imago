@@ -1316,10 +1316,10 @@ mod tests {
         h.update(&mut g, false);
         let c = cube(&mut g, 1.0);
         h.update(&mut g, false);
-        assert_eq!(label(&h), "Add Cube");
+        assert_eq!(label(&h), "Add Cube1");
         set_size(&mut g, c, 2.5);
         h.update(&mut g, false);
-        assert_eq!(label(&h), "Cube: size 1 to 2.5");
+        assert_eq!(label(&h), "Cube1: size 1 to 2.5");
         let mv = g.add_node(
             "Move".into(),
             NodeType::Transform {
@@ -1334,13 +1334,13 @@ mod tests {
         h.update(&mut g, false);
         g.add_connection(c, 0, mv, 0);
         h.update(&mut g, false);
-        assert_eq!(label(&h), "Connect Cube to Move");
+        assert_eq!(label(&h), "Connect Cube1 to Move");
         g.set_view_flag(mv);
         h.update(&mut g, false);
         assert_eq!(label(&h), "View Move");
         g.nodes.iter_mut().find(|n| n.id == c).unwrap().name = "Box".into();
         h.update(&mut g, false);
-        assert_eq!(label(&h), "Rename Cube to Box");
+        assert_eq!(label(&h), "Rename Cube1 to Box");
         g.nodes.iter_mut().find(|n| n.id == c).unwrap().position = egui::pos2(40.0, 10.0);
         h.update(&mut g, false);
         assert_eq!(label(&h), "Move Box");
@@ -1363,7 +1363,7 @@ mod tests {
         assert_eq!(h.len(), before);
         h.update(&mut g, false);
         assert_eq!(h.len(), before + 1);
-        assert_eq!(label(&h), "Cube: size 1 to 5.9");
+        assert_eq!(label(&h), "Cube1: size 1 to 5.9");
     }
 
     #[test]

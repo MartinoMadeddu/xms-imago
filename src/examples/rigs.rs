@@ -288,7 +288,13 @@ pub(super) fn rig_human_leg(g: &mut NodeGraphState, subnets: &mut IceGraphStore)
     );
     // The thigh's region grown down the leg and its boundary with the hips
     // tilted, before the weights are baked.
-    let named = |g: &NodeGraphState, name: &str| g.nodes.iter().find(|n| n.name == name).map(|n| n.id);
+    // By name, numbered or not (`HardBind1`: operators of a default name are)
+    let named = |g: &NodeGraphState, name: &str| {
+        g.nodes
+            .iter()
+            .find(|n| n.name.trim_end_matches(|c: char| c.is_ascii_digit()) == name)
+            .map(|n| n.id)
+    };
     if let (Some(hard), Some(build), Some(mush), Some(bake)) = (
         named(g, "HardBind"),
         named(g, "Skeleton"),

@@ -1381,7 +1381,7 @@ mod tests {
         let local = get(&rows, "Local Transform");
         assert_eq!(
             (local.from.as_str(), local.node),
-            ("InteractiveEditSession", Some(session))
+            ("InteractiveEditSession1", Some(session))
         );
         assert!(local.value.starts_with("T(5, 0, 0)"), "{}", local.value);
         assert!(xform_by(&g, session, &key, None).unwrap().writes);

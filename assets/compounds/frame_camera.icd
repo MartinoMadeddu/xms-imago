@@ -109,7 +109,7 @@
       {
         "bypassed": false,
         "id": 3,
-        "name": "Scene",
+        "name": "Scene1",
         "node_type": {
           "CompoundOutput": {
             "name": "Scene"
@@ -121,7 +121,7 @@
         ]
       }
     ],
-    "saved_with": "0.5.20 (local)",
+    "saved_with": "0.5.24 (local)",
     "scene": {
       "end": 120,
       "fps_den": 1,

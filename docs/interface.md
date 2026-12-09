@@ -198,6 +198,13 @@ Older `.json` graphs open too.
 
 Paths and command lines can hold variables, put in when they are used:
 
+- **Operator names are unique in their graph** (the top graph, or a
+  compound's inside), so a path to one (from Python) is by them. One made
+  from a menu or the Tools bar is numbered: `LoadUSD1`, `Merge1`, `Merge2`,
+  the lowest number free. A name typed in Parameters is one word (spaces,
+  `/`, `.` and `:` become `_`), taken when the field is left; another
+  operator's, it is numbered (`Teapot1`). A file of an older Imago keeps
+  its names; one repeated gets a number.
 - **`$NAME`, built in:** `$OPNAME` (the operator's name), `$GNAME` and `$GDIR`
   (the graph's file name and folder), `$JOB` (the project), `$F`, `$F4`,
   `$FSTART`, `$FEND`, `$FPS`, the graph's own from **File > Variables**, then
@@ -288,7 +295,7 @@ a wire between types that don't join is red. See [MaterialX](materialx.md).
 
 ## Parameters
 
-The selected operator's name (one word: spaces become `_`) and its parameters,
+The selected operator's name and its parameters,
 in groups, with explanations in the tooltips.
 
 - **A typed value takes effect on Enter** or when the field is left, as one

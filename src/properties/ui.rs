@@ -684,6 +684,17 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
     let attrs_in = super::rename::attrs_in(graph, sel_id);
     let variant_in = super::variant::variant_in(graph, sel_id);
 
+    // The other operators' names: its own, when typed, made one of none of
+    // them (names are unique)
+    let others: Vec<String> = graph
+        .nodes
+        .iter()
+        .filter(|n| n.id != sel_id)
+        .map(|n| n.name.clone())
+        .collect();
+    let name_id = egui::Id::new(("operator_name_typed", sel_id));
+    let typed: Option<String> = ui.data(|d| d.get_temp(name_id));
+
     let Some(node) = graph.nodes.iter_mut().find(|n| n.id == sel_id) else {
         return;
     };
@@ -695,19 +706,35 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         node_type_label(&node.node_type)
     );
     let named = node.name.clone();
+    // Typed into a buffer, the name settled when the field is left (Enter,
+    // or a click away): another operator's name typed on the way to one's
+    // own is not taken
+    let mut text = typed.clone().unwrap_or_else(|| node.name.clone());
+    let mut left = false;
     group(ui, &title, None, |f| {
         // A name is not a parameter: not promoted, nor referenced.
-        form::unprobed(|| {
+        let r = form::unprobed(|| {
             f.text(
                 "Name",
-                Some("The operator's name in the graph: one word, a space typed becomes an underscore"),
-                &mut node.name,
+                Some("The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number"),
+                &mut text,
                 "",
             )
         });
+        left = r.lost_focus();
+        if r.has_focus() {
+            f.ui.data_mut(|d| d.insert_temp(name_id, text.clone()));
+        }
     });
-    if node.name.chars().any(char::is_whitespace) {
-        node.name = crate::node_graph::node_name(&node.name);
+    if left {
+        ui.data_mut(|d| d.remove_temp::<String>(name_id));
+        let base = crate::node_graph::node_name(text.trim());
+        if !base.is_empty() {
+            let taken: Vec<&str> = others.iter().map(String::as_str).collect();
+            node.name = crate::node_graph::free_name(&base, &taken);
+        }
+    } else if typed.is_some() && !ui.memory(|m| m.focused().is_some()) {
+        ui.data_mut(|d| d.remove_temp::<String>(name_id));
     }
     // Inside a compound, its numbers promoted follow it by name.
     if node.name != named {

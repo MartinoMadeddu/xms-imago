@@ -313,7 +313,9 @@ pub fn from_json(graph: &mut NodeGraphState, subnets: &mut IceGraphStore, json: 
                 .map(|t| restore_tree(t, name, subnets, saved.version < 2))
                 .unwrap_or(IceGraphId(usize::MAX));
         }
-        let id = graph.add_node(n.name, node_type, egui::pos2(n.position[0], n.position[1]));
+        // Its name as saved; one another before it has (an older file),
+        // numbered: names are unique
+        let id = graph.add_node_kept(n.name, node_type, egui::pos2(n.position[0], n.position[1]));
         // Keep the saved ids so connections can be restored as written.
         if let Some(node) = graph.nodes.iter_mut().find(|x| x.id == id) {
             node.id = NodeId(n.id);

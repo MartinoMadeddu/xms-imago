@@ -31,6 +31,12 @@ version's heading when you tag it.
 - D over the Viewer opens Settings at its Viewer page.
 
 ### Changed
+- Operator names are unique in their graph, for a Python API to come: one
+  from a menu or the Tools bar numbered (`LoadUSD1`, `Merge1`, `Merge2`, the
+  lowest free); a name typed taken when its field is left, numbered when
+  another has it; `/`, `.` and `:` made `_` as spaces are. Older files keep
+  their names, a repeat numbered. The examples' operators of a default name
+  are numbered too (the regression baseline written again).
 - Image operators' numbers have a slider beside their field (a typed value
   may go past it); colours (Gain, Offset, Constant) are one value and a
   slider with a square for the picker, red, green and blue apart once they

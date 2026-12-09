@@ -258,7 +258,38 @@ const AFTER: f32 = 110.0;
 /// underscore, as it is typed. A name is how an operator is found and what a
 /// material is called, so it is one word.
 pub fn node_name(name: &str) -> String {
-    name.chars().map(|c| if c.is_whitespace() { '_' } else { c }).collect()
+    // One word: spaces, and what a path to it would split on (`/`, `.`, `:`),
+    // made underscores
+    name.chars()
+        .map(|c| {
+            if c.is_whitespace() || matches!(c, '/' | '.' | ':') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect()
+}
+
+/// `base`'s stem (its trailing digits off) with the lowest number from 1
+/// that no name in `taken` has: `Merge` → `Merge1`, then `Merge2`.
+pub fn numbered_name(base: &str, taken: &[&str]) -> String {
+    let stem = base.trim_end_matches(|c: char| c.is_ascii_digit());
+    let stem = if stem.is_empty() { "Node" } else { stem };
+    (1..)
+        .map(|k| format!("{stem}{k}"))
+        .find(|n| !taken.contains(&n.as_str()))
+        .unwrap()
+}
+
+/// `base` as it is when no name in `taken` has it, else numbered
+/// (`numbered_name`).
+pub fn free_name(base: &str, taken: &[&str]) -> String {
+    if !base.is_empty() && !taken.contains(&base) {
+        base.to_string()
+    } else {
+        numbered_name(base, taken)
+    }
 }
 
 /// What one Node Graph tab looks at and is in the middle of doing: where it
@@ -659,8 +690,43 @@ impl NodeGraphState {
         self.graph_version = self.graph_version.wrapping_add(1);
     }
 
+    /// An operator added: names are unique in a graph (a path to one, from
+    /// Python, is by them). Given its type's default name (from the menus,
+    /// the Tools bar), it is numbered: `LoadUSD1`, `Merge2`; given a name of
+    /// its own, that, numbered only when another has it.
     pub fn add_node(&mut self, name: String, node_type: NodeType, pos: egui::Pos2) -> NodeId {
         let name = node_name(&name);
+        let taken: Vec<&str> = self.nodes.iter().map(|n| n.name.as_str()).collect();
+        let name = if name == ui::default_name(&node_type) {
+            numbered_name(&name, &taken)
+        } else {
+            free_name(&name, &taken)
+        };
+        self.add_node_named(name, node_type, pos)
+    }
+
+    /// An operator added with a name kept as it is when free (a file read
+    /// back: its names as saved), else numbered.
+    pub fn add_node_kept(&mut self, name: String, node_type: NodeType, pos: egui::Pos2) -> NodeId {
+        let name = node_name(&name);
+        let taken: Vec<&str> = self.nodes.iter().map(|n| n.name.as_str()).collect();
+        let name = free_name(&name, &taken);
+        self.add_node_named(name, node_type, pos)
+    }
+
+    /// The name another operator here than `except` does not have, from
+    /// `base` (`free_name`).
+    pub fn free_name(&self, base: &str, except: NodeId) -> String {
+        let taken: Vec<&str> = self
+            .nodes
+            .iter()
+            .filter(|n| n.id != except)
+            .map(|n| n.name.as_str())
+            .collect();
+        free_name(&node_name(base), &taken)
+    }
+
+    fn add_node_named(&mut self, name: String, node_type: NodeType, pos: egui::Pos2) -> NodeId {
         let id = NodeId(self.next_node_id);
         self.next_node_id += 1;
         let (inputs, outputs) = Self::create_sockets(&node_type);
@@ -2615,6 +2681,45 @@ impl NodeGraphState {
         self.mark_dirty();
     }
 }
+#[cfg(test)]
+mod unique_names {
+    use super::*;
+
+    #[test]
+    fn operators_from_the_menus_are_numbered_and_names_never_repeat() {
+        let mut g = NodeGraphState::default();
+        let at = egui::pos2(0.0, 0.0);
+        let merge = || NodeType::merge();
+        let a = g.add_node(ui::default_name(&merge()), merge(), at);
+        let b = g.add_node(ui::default_name(&merge()), merge(), at);
+        let name = |g: &NodeGraphState, id| g.nodes.iter().find(|n| n.id == id).unwrap().name.clone();
+        assert_eq!((name(&g, a), name(&g, b)), ("Merge1".into(), "Merge2".into()));
+        // A name of its own kept; taken, numbered from its stem
+        let t = g.add_node("Teapot".into(), NodeType::cube(1.0), at);
+        let t2 = g.add_node("Teapot".into(), NodeType::cube(1.0), at);
+        let m = g.add_node("Merge2".into(), merge(), at);
+        assert_eq!(
+            (name(&g, t), name(&g, t2), name(&g, m)),
+            ("Teapot".into(), "Teapot1".into(), "Merge3".into())
+        );
+        // The lowest number free
+        g.nodes.retain(|n| n.id != a);
+        let c = g.add_node(ui::default_name(&merge()), merge(), at);
+        assert_eq!(name(&g, c), "Merge1");
+        // Kept as saved when free; a repeat numbered
+        let k = g.add_node_kept("Merge".into(), merge(), at);
+        let k2 = g.add_node_kept("Merge".into(), merge(), at);
+        assert_eq!((name(&g, k), name(&g, k2)), ("Merge".into(), "Merge4".into()));
+        assert_eq!(g.free_name("Teapot", t), "Teapot");
+        assert_eq!(g.free_name("Teapot", k), "Teapot2");
+        assert_eq!(node_name("a b/c.d:e"), "a_b_c_d_e");
+        let mut names: Vec<&str> = g.nodes.iter().map(|n| n.name.as_str()).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), g.nodes.len());
+    }
+}
+
 #[cfg(test)]
 mod cook_tests {
     use super::*;
