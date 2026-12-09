@@ -135,7 +135,13 @@ along the paths its Source Name matches (`C<RD>L` direct diffuse,
 `C.*<L.'key'>` the lights grouped `key`), named as the var. Rray reads them
 as OSL and Arnold write them, up to 16; its Light Paths group has diffuse
 and specular, direct and indirect. A light's **Light Group** (Contribution,
-`primvars:arnold:aov`) puts it in a group for them; empty is `default`.
+`primvars:arnold:aov`) puts it in a group for them; empty is the light's
+own name in Rray (`default` in Arnold).
+
+**Light Groups** (Rray, Lighting): the beauty split by light group, an AOV
+each named after the group (or the light), and `emission` for emissive
+surfaces; they add up to the beauty. Written as the Light Groups row's
+format.
 
 ### Renderer definitions
 

@@ -15,6 +15,9 @@ version's heading when you tag it.
   specular, direct and indirect).
 - Lights: Light Group (Contribution), written as `primvars:arnold:aov`:
   Rray's and Arnold's light group for LPEs.
+- Rray 0.3.46: Light Groups AOV (Lighting): an AOV per light group, named
+  after its Light Group or, with none, the light; with `emission`'s they
+  add up to the beauty.
 - Double-click a node in an ICE or MaterialX graph: its Parameters in a
   window, as an operator's (an ICE compound is gone into, as File >
   Settings > General says). Shown while its graph is open.

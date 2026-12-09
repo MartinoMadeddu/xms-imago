@@ -225,6 +225,10 @@ pub fn write_products(
 pub fn half_channels(prims: &[Prim], channels: &[String]) -> Vec<String> {
     use crate::core::render::RenderKind;
     let mut half = vec![];
+    // The RenderVars' names; Rray's light groups, a layer each with no var of
+    // its own, go as its `light_groups` var
+    let mut vars: Vec<String> = vec![];
+    let mut groups_half = false;
     for p in prims {
         let Some(r) = p.render.as_ref().filter(|r| r.kind == RenderKind::Var) else {
             continue;
@@ -234,18 +238,31 @@ pub fn half_channels(prims: &[Prim], channels: &[String]) -> Vec<String> {
             .get("driver:parameters:aov:format")
             .map(|a| a.display())
             .unwrap_or_default();
-        if !crate::core::render::is_half(&format) {
-            continue;
-        }
         let name = r
             .attrs
             .get(crate::core::render::AOV_NAME)
             .map(|a| a.display())
             .unwrap_or_else(|| p.path.rsplit('/').next().unwrap_or("").to_string());
+        vars.push(name.clone());
+        if !crate::core::render::is_half(&format) {
+            continue;
+        }
+        if name == "light_groups" {
+            groups_half = true;
+        }
         let prefix = format!("{name}.");
         for c in channels {
             let beauty = name == "RGBA" && ["R", "G", "B", "A"].contains(&c.as_str());
             if beauty || *c == name || c.starts_with(&prefix) {
+                half.push(c.clone());
+            }
+        }
+    }
+    if groups_half {
+        for c in channels {
+            let layer = c.split('.').next().unwrap_or(c);
+            let beauty = ["R", "G", "B", "A"].contains(&c.as_str());
+            if !beauty && !vars.iter().any(|v| v == layer) && !half.contains(c) {
                 half.push(c.clone());
             }
         }

@@ -1112,3 +1112,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 09/12/2026: Settings > Viewer Start with (shading, Show all geometry); filled geometry toggles; MaterialX window stops growing. (Martino)
 - 09/12/2026: Drop-downs edged in Dark schemes; D over the Viewer opens Settings > Viewer. (Martino)
 - 09/12/2026: Rray 0.3.45 light path expressions; Light Group on lights; Light Paths AOVs. (Martino)
+- 09/12/2026: Rray 0.3.46 Light Groups AOV, an AOV per light group adding up to the beauty. (Martino)

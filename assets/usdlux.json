@@ -9,7 +9,7 @@
     {"name": "inputs:normalize", "type": "bool", "default": false, "group": "Light", "label": "Normalize", "help": "Divide the power by the light's area, so its size does not change how bright it is."},
     {"name": "inputs:diffuse", "type": "float", "default": 1.0, "min": 0.0, "max": 10.0, "group": "Contribution", "label": "Diffuse", "help": "A multiplier on what it gives diffuse surfaces."},
     {"name": "inputs:specular", "type": "float", "default": 1.0, "min": 0.0, "max": 10.0, "group": "Contribution", "label": "Specular", "help": "A multiplier on what it gives specular reflections."},
-    {"name": "primvars:arnold:aov", "type": "string", "default": "", "group": "Contribution", "label": "Light Group", "help": "The light group it is in, for light path expression AOVs (C.*<L.'key'>); empty: default. Read by Rray and Arnold."}
+    {"name": "primvars:arnold:aov", "type": "string", "default": "", "group": "Contribution", "label": "Light Group", "help": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold."}
   ],
   "types": [
     {"name": "DomeLight", "label": "Dome Light", "params": [
