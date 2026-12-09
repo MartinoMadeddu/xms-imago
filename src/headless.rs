@@ -328,7 +328,7 @@ fn nodes(
 
 /// A Render Command's run, to its end: each line it prints, and its own
 /// progress (husk's percentages).
-fn wait_for(key: usize, name: &str, say: &dyn Fn(&str)) -> Result<(), String> {
+pub(crate) fn wait_for(key: usize, name: &str, say: &dyn Fn(&str)) -> Result<(), String> {
     use crate::core::command::{snapshot, State};
     let mut shown = 0;
     let mut told = None;
@@ -400,7 +400,7 @@ fn arnold() -> Result<crate::core::render::LiveRenderer, String> {
 
 /// The graph cooked at `frame`, every stage read: the scene's prims; with
 /// none (no view flag), why.
-fn cook(
+pub(crate) fn cook(
     graph: &mut NodeGraphState,
     subnets: &IceGraphStore,
     scene: &Path,

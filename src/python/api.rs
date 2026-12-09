@@ -1,0 +1,1187 @@
+//! The `xms` module: operators found by name or path, made, wired, their
+//! parameters read and set by the names `parms` declares, files opened and
+//! saved, writes and renders run. Scripts reach the graph lent to them
+//! (`lend`): the headless run's own, or (later) the window's.
+
+use std::cell::Cell;
+use std::path::PathBuf;
+
+use pyo3::exceptions::{PyException, PySystemExit};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
+
+use super::parms::{self, Parm as Decl, Source};
+use crate::ice::IceGraphStore;
+use crate::node_graph::NodeGraphState;
+use crate::types::{NodeId, NodeType};
+
+pyo3::create_exception!(
+    xms,
+    OperationFailed,
+    PyException,
+    "Something asked of Imago could not be done."
+);
+pyo3::create_exception!(
+    xms,
+    InvalidNode,
+    PyException,
+    "An operator that is not there (any more)."
+);
+pyo3::create_exception!(
+    xms,
+    InvalidParm,
+    PyException,
+    "A parameter an operator does not have, or a value it cannot hold."
+);
+
+// THE SESSION
+
+/// The graph a script works on, lent while it runs.
+#[derive(Clone, Copy)]
+struct Lent {
+    graph: *mut NodeGraphState,
+    subnets: *mut IceGraphStore,
+    path: *mut Option<PathBuf>,
+}
+
+thread_local! {
+    static LENT: Cell<Option<Lent>> = const { Cell::new(None) };
+}
+
+/// `f` run with the graph, its ICE graphs and its file lent to scripts (on
+/// this thread, while it runs).
+fn lend<R>(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+    f: impl FnOnce() -> R,
+) -> R {
+    struct Back(Option<Lent>);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            LENT.with(|l| l.set(self.0));
+        }
+    }
+    let lent = Lent { graph, subnets, path };
+    let _back = Back(LENT.with(|l| l.replace(Some(lent))));
+    f()
+}
+
+/// `f` with the graph lent; none lent, an error.
+fn with<R>(
+    f: impl FnOnce(&mut NodeGraphState, &mut IceGraphStore, &mut Option<PathBuf>) -> PyResult<R>,
+) -> PyResult<R> {
+    let l = LENT
+        .with(|l| l.get())
+        .ok_or_else(|| OperationFailed::new_err("No Imago session: scripts run inside Imago, or with xms --python"))?;
+    // Lent by `lend` for as long as it runs, on this thread, to one caller
+    // at a time: nothing here calls back into Python while it holds them.
+    unsafe { f(&mut *l.graph, &mut *l.subnets, &mut *l.path) }
+}
+
+// VALUES: through JSON, as Python's own `json` reads and writes them
+
+fn to_py(py: Python<'_>, v: &serde_json::Value) -> PyResult<Py<PyAny>> {
+    Ok(py.import("json")?.call_method1("loads", (v.to_string(),))?.unbind())
+}
+
+fn from_py(v: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
+    let text: String = v.py().import("json")?.call_method1("dumps", (v,))?.extract()?;
+    serde_json::from_str(&text).map_err(|e| InvalidParm::new_err(e.to_string()))
+}
+
+// OPERATORS
+
+/// An operator's name, or an error saying it is gone.
+fn node_name(g: &NodeGraphState, id: NodeId) -> PyResult<String> {
+    g.nodes
+        .iter()
+        .find(|n| n.id == id)
+        .map(|n| n.name.clone())
+        .ok_or_else(|| InvalidNode::new_err("The operator is gone"))
+}
+
+/// The operator a path or name names: `/` the scene graph, `/Merge1` or
+/// `Merge1` an operator in it.
+fn find(g: &NodeGraphState, path: &str) -> PyResult<Option<NodeId>> {
+    let p = path.trim();
+    if p == "/" || p.is_empty() {
+        return Ok(None);
+    }
+    let name = p.strip_prefix('/').unwrap_or(p);
+    if name.contains('/') {
+        return Err(InvalidNode::new_err(format!(
+            "{path}: operators inside compounds and ICE graphs are not reached from Python yet"
+        )));
+    }
+    g.nodes
+        .iter()
+        .find(|n| n.name == name)
+        .map(|n| Some(n.id))
+        .ok_or_else(|| InvalidNode::new_err(format!("No operator named {name}")))
+}
+
+/// An operator's type as Python names it: its add menu entry's name
+/// (`LoadUSD`, `DomeLight`).
+fn type_name(t: &NodeType) -> String {
+    crate::node_graph::ui::default_name(t)
+}
+
+/// A new operator of the add menu's entry `name`: its preset (a Dome Light
+/// is the Light operator, Dome).
+fn of_type(name: &str) -> PyResult<NodeType> {
+    let entries: Vec<NodeType> = crate::node_graph::ui::catalog()
+        .into_iter()
+        .flat_map(|(_, _, e)| e.into_iter().map(|(t, _)| t))
+        .collect();
+    if let Some(t) = entries.iter().find(|t| type_name(t) == name) {
+        return Ok(t.clone());
+    }
+    if let Some(t) = entries.iter().find(|t| type_name(t).eq_ignore_ascii_case(name)) {
+        return Ok(t.clone());
+    }
+    let mut near: Vec<String> = entries
+        .iter()
+        .map(type_name)
+        .filter(|n| {
+            let (a, b) = (n.to_ascii_lowercase(), name.to_ascii_lowercase());
+            a.contains(&b) || b.contains(&a)
+        })
+        .collect();
+    near.dedup();
+    let hint = if near.is_empty() {
+        String::new()
+    } else {
+        format!(" (did you mean {}?)", near.join(", "))
+    };
+    Err(OperationFailed::new_err(format!("No operator type {name}{hint}")))
+}
+
+/// An operator of the scene graph, or (`id` none) the scene graph itself.
+#[pyclass(module = "xms", name = "Node", frozen, eq, hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Node {
+    id: Option<NodeId>,
+}
+
+impl Node {
+    fn of(id: NodeId) -> Node {
+        Node { id: Some(id) }
+    }
+
+    fn own(&self) -> PyResult<NodeId> {
+        self.id
+            .ok_or_else(|| OperationFailed::new_err("The scene graph (/) is not an operator"))
+    }
+
+    fn decl(&self, g: &NodeGraphState, name: &str) -> PyResult<(Decl, Option<usize>)> {
+        let id = self.own()?;
+        let n = g
+            .nodes
+            .iter()
+            .find(|n| n.id == id)
+            .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+        let table = parms::table(&n.node_type);
+        if let Some(d) = table.iter().find(|d| d.name == name) {
+            return Ok((d.clone(), None));
+        }
+        // One channel of one with several: `translate_x`, `gain_r`
+        if let Some((base, ch)) = name.rsplit_once('_') {
+            if let Some(d) = table.iter().find(|d| d.name == base) {
+                let names = if d.colour { "rgba" } else { "xyzw" };
+                if let Some(k) = names.find(ch).filter(|_| ch.len() == 1) {
+                    return Ok((d.clone(), Some(k)));
+                }
+            }
+        }
+        let names: Vec<String> = table.iter().map(|d| d.name.clone()).collect();
+        Err(InvalidParm::new_err(if names.is_empty() {
+            format!(
+                "{} ({}) has no parameters reached from Python yet",
+                n.name,
+                type_name(&n.node_type)
+            )
+        } else {
+            format!("{} has no parameter {name}: it has {}", n.name, names.join(", "))
+        }))
+    }
+}
+
+/// A parameter's value as shown: keyed at the playhead, referenced, set, or
+/// its default.
+fn value(g: &NodeGraphState, id: NodeId, d: &Decl) -> PyResult<serde_json::Value> {
+    let n = g
+        .nodes
+        .iter()
+        .find(|n| n.id == id)
+        .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+    let missing = || InvalidParm::new_err(format!("{}: {} has no value", n.name, d.name));
+    match &d.source {
+        Source::Path(path) => g.shown_value(id, path).ok_or_else(missing),
+        Source::Light(attr) => match &n.node_type {
+            NodeType::Light { light, .. } => light.value(attr).map(|v| parms::value_json(&v)).ok_or_else(missing),
+            _ => Err(missing()),
+        },
+        Source::Renderer(attr) => match &n.node_type {
+            NodeType::RenderSettings { renderer } => {
+                let set = renderer.values.get(attr).cloned();
+                let default = crate::core::renderers::definition(&renderer.renderer)
+                    .and_then(|def| def.params.iter().find(|p| p.name == *attr).map(|p| p.default_value()));
+                set.or(default).map(|v| parms::value_json(&v)).ok_or_else(missing)
+            }
+            _ => Err(missing()),
+        },
+    }
+}
+
+/// A parameter set to `x`, kept to the kind it holds.
+fn put(g: &mut NodeGraphState, id: NodeId, d: &Decl, x: serde_json::Value) -> PyResult<()> {
+    let n = g
+        .nodes
+        .iter_mut()
+        .find(|n| n.id == id)
+        .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+    let name = n.name.clone();
+    let wrong = |what: &str| InvalidParm::new_err(format!("{name}: {} cannot be {what}", d.name));
+    match &d.source {
+        Source::Path(path) => {
+            if !n.put_value(path, x.clone()) {
+                return Err(wrong(&x.to_string()));
+            }
+        }
+        Source::Light(attr) => {
+            let NodeType::Light { light, .. } = &mut n.node_type else {
+                return Err(wrong("set"));
+            };
+            let p = light
+                .params()
+                .into_iter()
+                .find(|p| p.name == *attr)
+                .ok_or_else(|| wrong("set"))?;
+            light.set(attr, crate::core::render::value_of(p.value_type(), &x));
+        }
+        Source::Renderer(attr) => {
+            let NodeType::RenderSettings { renderer } = &mut n.node_type else {
+                return Err(wrong("set"));
+            };
+            let def = crate::core::renderers::definition(&renderer.renderer).ok_or_else(|| wrong("set"))?;
+            let p = def
+                .params
+                .iter()
+                .find(|p| p.name == *attr)
+                .ok_or_else(|| wrong("set"))?;
+            let v = crate::core::render::value_of(p.value_type(), &x);
+            if v == p.default_value() {
+                renderer.values.remove(attr);
+            } else {
+                renderer.values.insert(attr.clone(), v);
+            }
+        }
+    }
+    // A count of inputs changed: its sockets follow
+    g.sync_sockets(id);
+    g.mark_dirty();
+    Ok(())
+}
+
+/// One channel of a value of several, or all of it.
+fn channel(v: serde_json::Value, k: Option<usize>, what: &str) -> PyResult<serde_json::Value> {
+    match k {
+        None => Ok(v),
+        Some(k) => v
+            .get(k)
+            .cloned()
+            .ok_or_else(|| InvalidParm::new_err(format!("{what} has no channel {k}"))),
+    }
+}
+
+#[pymethods]
+impl Node {
+    /// Its name: unique in its graph. Set, another's name is numbered.
+    #[getter]
+    fn name(&self) -> PyResult<String> {
+        match self.id {
+            None => Ok(String::new()),
+            Some(id) => with(|g, _, _| node_name(g, id)),
+        }
+    }
+
+    #[setter]
+    fn set_name(&self, name: &str) -> PyResult<()> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let free = g.free_name(name, id);
+            if free.is_empty() {
+                return Err(OperationFailed::new_err("A name is one word, not empty"));
+            }
+            let n = g
+                .nodes
+                .iter_mut()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            n.name = free;
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    /// `/` for the scene graph, `/Merge1` for an operator in it.
+    #[getter]
+    fn path(&self) -> PyResult<String> {
+        Ok(format!("/{}", self.name()?))
+    }
+
+    /// Its type, as the add menu names it (`LoadUSD`, `DomeLight`); `""`
+    /// for the scene graph.
+    fn r#type(&self) -> PyResult<String> {
+        match self.id {
+            None => Ok(String::new()),
+            Some(id) => with(|g, _, _| {
+                g.nodes
+                    .iter()
+                    .find(|n| n.id == id)
+                    .map(|n| type_name(&n.node_type))
+                    .ok_or_else(|| InvalidNode::new_err("The operator is gone"))
+            }),
+        }
+    }
+
+    fn __repr__(&self) -> PyResult<String> {
+        match self.id {
+            None => Ok("<xms.Node />".into()),
+            Some(_) => Ok(format!("<xms.Node {} ({})>", self.path()?, self.r#type()?)),
+        }
+    }
+
+    /// The scene graph's operators (of the scene graph only).
+    fn children(&self) -> PyResult<Vec<Node>> {
+        if self.id.is_some() {
+            return Ok(vec![]);
+        }
+        with(|g, _, _| Ok(g.nodes.iter().map(|n| Node::of(n.id)).collect()))
+    }
+
+    /// A new operator of type `type` (the add menu's name: `LoadUSD`,
+    /// `Merge`, `DomeLight`), named `name` or numbered (`Merge2`), right of
+    /// those there. Made in the scene graph.
+    #[pyo3(signature = (r#type, name = None))]
+    fn create_node(&self, r#type: &str, name: Option<&str>) -> PyResult<Node> {
+        if self.id.is_some() {
+            return Err(OperationFailed::new_err(
+                "Operators are made in the scene graph: xms.node(\"/\").create_node(…)",
+            ));
+        }
+        let t = of_type(r#type)?;
+        with(|g, _, _| {
+            let x = g.nodes.iter().map(|n| n.position.x).fold(f32::MIN, f32::max);
+            let y = g.nodes.iter().map(|n| n.position.y).fold(f32::MAX, f32::min);
+            let at = if x == f32::MIN {
+                egui::pos2(200.0, 100.0)
+            } else {
+                egui::pos2(x + 220.0, y)
+            };
+            let name = name.map(str::to_string).unwrap_or_else(|| type_name(&t));
+            Ok(Node::of(g.add_node(name, t, at)))
+        })
+    }
+
+    /// What comes into each input: the operator, or `None`.
+    fn inputs(&self) -> PyResult<Vec<Option<Node>>> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let n = g
+                .nodes
+                .iter()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            Ok(n.inputs
+                .iter()
+                .map(|i| i.connected_output.map(|(src, _)| Node::of(src)))
+                .collect())
+        })
+    }
+
+    /// Its inputs' names, in order.
+    fn input_names(&self) -> PyResult<Vec<String>> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let n = g
+                .nodes
+                .iter()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            Ok(n.inputs.iter().map(|i| i.name.clone()).collect())
+        })
+    }
+
+    /// The operators its output feeds.
+    fn outputs(&self) -> PyResult<Vec<Node>> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let mut out: Vec<Node> = g
+                .connections
+                .iter()
+                .filter(|c| c.from_node == id)
+                .map(|c| Node::of(c.to_node))
+                .collect();
+            out.dedup();
+            Ok(out)
+        })
+    }
+
+    /// Input `input` (its number, or its name) fed by output `output` of
+    /// `node`; `None`, unwired. Merge and its kind keep an input free.
+    #[pyo3(signature = (input, node, output = 0))]
+    fn set_input(&self, input: &Bound<'_, PyAny>, node: Option<PyRef<'_, Node>>, output: usize) -> PyResult<()> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let n = g
+                .nodes
+                .iter()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            let k = match input.extract::<usize>() {
+                Ok(k) => k,
+                Err(_) => {
+                    let name: String = input.extract()?;
+                    n.inputs
+                        .iter()
+                        .position(|i| i.name == name)
+                        .ok_or_else(|| OperationFailed::new_err(format!("{} has no input {name}", n.name)))?
+                }
+            };
+            if k >= n.inputs.len() {
+                return Err(OperationFailed::new_err(format!(
+                    "{} has {} inputs",
+                    n.name,
+                    n.inputs.len()
+                )));
+            }
+            match node {
+                None => {
+                    let gone: Vec<_> = g
+                        .connections
+                        .iter()
+                        .filter(|c| c.to_node == id && c.to_input == k)
+                        .map(|c| c.id)
+                        .collect();
+                    for c in gone {
+                        g.remove_connection(c);
+                    }
+                }
+                Some(from) => {
+                    let src = from.own()?;
+                    let s = g
+                        .nodes
+                        .iter()
+                        .find(|n| n.id == src)
+                        .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+                    if output >= s.outputs.len() {
+                        return Err(OperationFailed::new_err(format!(
+                            "{} has {} outputs",
+                            s.name,
+                            s.outputs.len()
+                        )));
+                    }
+                    if src == id {
+                        return Err(OperationFailed::new_err("An operator does not feed itself"));
+                    }
+                    g.add_connection(src, output, id, k);
+                    g.keep_an_input_free(id);
+                    g.sync_sockets(id);
+                }
+            }
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    /// Viewed: what the Viewer shows and a headless render cooks.
+    #[pyo3(signature = (on = true))]
+    fn set_view_flag(&self, on: bool) -> PyResult<()> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            node_name(g, id)?;
+            if on {
+                g.set_view_flag(id);
+            } else if g.view_flag == Some(id) {
+                g.view_flag = None;
+            }
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    fn is_viewed(&self) -> PyResult<bool> {
+        let id = self.own()?;
+        with(|g, _, _| Ok(g.view_flag == Some(id)))
+    }
+
+    /// Bypassed: what comes in goes through it unchanged.
+    #[pyo3(signature = (on = true))]
+    fn set_bypass(&self, on: bool) -> PyResult<()> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let n = g
+                .nodes
+                .iter_mut()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            n.bypassed = on;
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    fn is_bypassed(&self) -> PyResult<bool> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            g.nodes
+                .iter()
+                .find(|n| n.id == id)
+                .map(|n| n.bypassed)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))
+        })
+    }
+
+    /// Deleted, its wires with it (the view flag passed up, as in the graph).
+    fn destroy(&self) -> PyResult<()> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            node_name(g, id)?;
+            let kept: Vec<NodeId> = g.selected_nodes.iter().copied().filter(|n| *n != id).collect();
+            g.selected_nodes = vec![id];
+            g.delete_selected();
+            g.selected_nodes = kept;
+            Ok(())
+        })
+    }
+
+    /// Its public parameters' names.
+    fn parms(&self) -> PyResult<Vec<String>> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let n = g
+                .nodes
+                .iter()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            Ok(parms::table(&n.node_type).into_iter().map(|d| d.name).collect())
+        })
+    }
+
+    /// Parameter `name` (`focal_length`, or one channel: `translate_x`).
+    fn parm(&self, name: &str) -> PyResult<Parm> {
+        with(|g, _, _| self.decl(g, name))?;
+        Ok(Parm {
+            node: self.own()?,
+            name: name.into(),
+        })
+    }
+
+    /// Parameter `name` of several values (`translate`), as a whole.
+    fn parm_tuple(&self, name: &str) -> PyResult<Parm> {
+        let (_, k) = with(|g, _, _| self.decl(g, name))?;
+        if k.is_some() {
+            return Err(InvalidParm::new_err(format!("{name} is one channel: parm(\"{name}\")")));
+        }
+        Ok(Parm {
+            node: self.own()?,
+            name: name.into(),
+        })
+    }
+
+    /// Parameter `name`'s value as shown (keyed at the playhead, referenced).
+    fn eval_parm(&self, py: Python<'_>, name: &str) -> PyResult<Py<PyAny>> {
+        self.parm(name)?.eval(py)
+    }
+
+    /// Several parameters set at once: `{"focal_length": 50, "f_stop": 2.8}`.
+    fn set_parms(&self, values: &Bound<'_, PyDict>) -> PyResult<()> {
+        for (k, v) in values.iter() {
+            let name: String = k.extract()?;
+            self.parm(&name)?.set(&v)?;
+        }
+        Ok(())
+    }
+
+    /// Run it: Write USD and Write Image write, Render Command runs (to its
+    /// end unless `wait` is false). `frames`: an iterable of frames, written
+    /// as one range from the first to the last; none, its own.
+    #[pyo3(signature = (frames = None, wait = true))]
+    fn execute(&self, frames: Option<&Bound<'_, PyAny>>, wait: bool) -> PyResult<Job> {
+        let id = self.own()?;
+        let range: Option<(i64, i64)> = match frames {
+            None => None,
+            Some(f) => {
+                let list: Vec<i64> = f.try_iter()?.map(|x| x?.extract::<i64>()).collect::<PyResult<_>>()?;
+                match (list.iter().min(), list.iter().max()) {
+                    (Some(a), Some(b)) => Some((*a, *b)),
+                    _ => return Err(OperationFailed::new_err("No frames given")),
+                }
+            }
+        };
+        with(|g, subnets, path| execute(g, subnets, path.as_deref(), id, range, wait))
+    }
+}
+
+/// A Write USD's, Write Image's or Render Command's run, its frames `range`
+/// when given (its own after).
+fn execute(
+    g: &mut NodeGraphState,
+    subnets: &IceGraphStore,
+    file: Option<&std::path::Path>,
+    id: NodeId,
+    range: Option<(i64, i64)>,
+    wait: bool,
+) -> PyResult<Job> {
+    use crate::types::WriteFrames;
+    let name = node_name(g, id)?;
+    let before = g
+        .nodes
+        .iter()
+        .find(|n| n.id == id)
+        .map(|n| n.node_type.clone())
+        .unwrap();
+    // The frames asked for, for this run
+    if let Some((a, b)) = range {
+        let n = g.nodes.iter_mut().find(|n| n.id == id).unwrap();
+        match &mut n.node_type {
+            NodeType::WriteUsd { frames, start, end, .. } | NodeType::WriteImage { frames, start, end, .. } => {
+                (*frames, *start, *end) = (WriteFrames::Custom, a, b);
+            }
+            NodeType::RenderCommand { command } => {
+                (command.custom_range, command.start, command.end) = (true, a, b);
+            }
+            _ => {}
+        }
+    }
+    let scene = file
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_default().join("untitled.xms"));
+    let first = range.map_or(g.scene.start, |r| r.0);
+    let result = (|| -> Result<Job, String> {
+        match &before {
+            NodeType::WriteUsd { .. } => {
+                // Every stage read before anything is written, as headless does
+                crate::headless::cook(g, subnets, &scene, first)?;
+                crate::write_usd(g, subnets, id);
+                match crate::usd_write::last(id) {
+                    Some(Ok(r)) => Ok(Job::finished(&name, r.notes.join("\n"))),
+                    Some(Err(e)) => Err(e),
+                    None => Err("nothing written".into()),
+                }
+            }
+            NodeType::WriteImage { .. } => {
+                crate::headless::cook(g, subnets, &scene, first)?;
+                crate::write_image(g, subnets, id);
+                match crate::core::image_ops::last(id) {
+                    Some(Ok(done)) => Ok(Job::finished(&name, done)),
+                    Some(Err(e)) => Err(e),
+                    None => Err("nothing written".into()),
+                }
+            }
+            NodeType::RenderCommand { .. } => {
+                crate::headless::cook(g, subnets, &scene, first)?;
+                crate::run_command(g, subnets, id);
+                let mut job = Job {
+                    node: name.clone(),
+                    key: Some(id.0),
+                    done: false,
+                    ok: false,
+                    log: String::new(),
+                };
+                if wait {
+                    job.finish()?;
+                }
+                Ok(job)
+            }
+            other => Err(format!("a {} is not run", type_name(other))),
+        }
+    })();
+    // Its own frames back
+    if range.is_some() {
+        if let Some(n) = g.nodes.iter_mut().find(|n| n.id == id) {
+            n.node_type = before;
+        }
+    }
+    result.map_err(|e| OperationFailed::new_err(format!("{name}: {e}")))
+}
+
+/// A write or a render run by `execute`.
+#[pyclass(module = "xms", name = "Job")]
+pub struct Job {
+    node: String,
+    /// A Render Command's run, by its operator's key, until it ends
+    key: Option<usize>,
+    done: bool,
+    ok: bool,
+    log: String,
+}
+
+impl Job {
+    fn finished(node: &str, log: String) -> Job {
+        Job {
+            node: node.into(),
+            key: None,
+            done: true,
+            ok: true,
+            log,
+        }
+    }
+
+    fn finish(&mut self) -> Result<(), String> {
+        if let Some(key) = self.key.filter(|_| !self.done) {
+            let r = crate::headless::wait_for(key, &self.node, &|s| println!("{s}"));
+            self.done = true;
+            self.ok = r.is_ok();
+            if let Err(e) = r {
+                self.log = e.clone();
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+}
+
+#[pymethods]
+impl Job {
+    /// To its end; an error when it failed.
+    fn wait(&mut self) -> PyResult<()> {
+        self.finish()
+            .map_err(|e| OperationFailed::new_err(format!("{}: {e}", self.node)))
+    }
+
+    #[getter]
+    fn done(&self) -> bool {
+        self.done
+    }
+
+    /// 0 when it went well, 1 when not; `None` while running.
+    #[getter]
+    fn exit_code(&self) -> Option<i32> {
+        self.done.then_some(if self.ok { 0 } else { 1 })
+    }
+
+    /// What it said.
+    #[getter]
+    fn log(&self) -> String {
+        self.log.clone()
+    }
+
+    fn __repr__(&self) -> String {
+        format!("<xms.Job {} {}>", self.node, if self.done { "done" } else { "running" })
+    }
+}
+
+// PARAMETERS
+
+/// A parameter of an operator, by its Python name (a channel of one:
+/// `translate_x`).
+#[pyclass(module = "xms", name = "Parm")]
+pub struct Parm {
+    node: NodeId,
+    name: String,
+}
+
+#[pymethods]
+impl Parm {
+    #[getter]
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+
+    /// Its label in Parameters.
+    #[getter]
+    fn label(&self) -> PyResult<String> {
+        with(|g, _, _| Ok(Node::of(self.node).decl(g, &self.name)?.0.label))
+    }
+
+    fn node(&self) -> Node {
+        Node::of(self.node)
+    }
+
+    /// Its value as shown: keyed at the playhead, referenced, set, or its
+    /// default. Several values: a list.
+    fn eval(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let v = with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            channel(value(g, self.node, &d)?, k, &self.name)
+        })?;
+        to_py(py, &v)
+    }
+
+    /// Set (one value, or a tuple or list for several; a choice by its name).
+    fn set(&self, v: &Bound<'_, PyAny>) -> PyResult<()> {
+        let x = from_py(v)?;
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let x = match k {
+                None => x,
+                Some(k) => {
+                    let mut all = value(g, self.node, &d)?;
+                    match all.get_mut(k) {
+                        Some(slot) => *slot = x,
+                        None => return Err(InvalidParm::new_err(format!("{} has no channel {k}", d.name))),
+                    }
+                    all
+                }
+            };
+            put(g, self.node, &d, x)
+        })
+    }
+
+    fn __repr__(&self) -> String {
+        format!("<xms.Parm {}>", self.name)
+    }
+}
+
+// THE MODULE
+
+/// The operator named by path or name (`/Merge1`, `Merge1`; `/` the scene
+/// graph).
+#[pyfunction]
+fn node(path: &str) -> PyResult<Node> {
+    with(|g, _, _| Ok(Node { id: find(g, path)? }))
+}
+
+/// The scene graph's operators, of type `type` when given.
+#[pyfunction]
+#[pyo3(signature = (r#type = None))]
+fn nodes(r#type: Option<&str>) -> PyResult<Vec<Node>> {
+    with(|g, _, _| {
+        Ok(g.nodes
+            .iter()
+            .filter(|n| r#type.is_none_or(|t| type_name(&n.node_type) == t))
+            .map(|n| Node::of(n.id))
+            .collect())
+    })
+}
+
+/// The operators selected in the Node Graph.
+#[pyfunction]
+fn selected_nodes() -> PyResult<Vec<Node>> {
+    with(|g, _, _| Ok(g.selected_nodes.iter().map(|id| Node::of(*id)).collect()))
+}
+
+/// A graph file opened, in place of the one there.
+#[pyfunction]
+fn open(path: &str) -> PyResult<()> {
+    let file = PathBuf::from(path);
+    let file = file
+        .canonicalize()
+        .map_err(|e| OperationFailed::new_err(format!("{path}: {e}")))?;
+    with(|g, subnets, at| {
+        let mut graph = NodeGraphState::default();
+        let mut trees = IceGraphStore::default();
+        crate::graph_io::load(&mut graph, &mut trees, &file)
+            .map_err(|e| OperationFailed::new_err(format!("{path}: {e}")))?;
+        *g = graph;
+        *subnets = trees;
+        *at = Some(file);
+        Ok(())
+    })
+}
+
+/// A new, empty graph, in place of the one there.
+#[pyfunction]
+fn new() -> PyResult<()> {
+    with(|g, subnets, at| {
+        *g = NodeGraphState::default();
+        *subnets = IceGraphStore::default();
+        *at = None;
+        Ok(())
+    })
+}
+
+/// The graph saved: to `path`, or the file it was opened from or last saved
+/// to.
+#[pyfunction]
+#[pyo3(signature = (path = None))]
+fn save(path: Option<&str>) -> PyResult<()> {
+    with(|g, subnets, at| {
+        let file = match path {
+            Some(p) => PathBuf::from(p),
+            None => at
+                .clone()
+                .ok_or_else(|| OperationFailed::new_err("Never saved: give it a path"))?,
+        };
+        crate::graph_io::save(g, subnets, &file)
+            .map_err(|e| OperationFailed::new_err(format!("{}: {e}", file.display())))?;
+        *at = Some(file);
+        Ok(())
+    })
+}
+
+/// The file the graph was opened from or saved to; `None` for a new one.
+#[pyfunction]
+fn path() -> PyResult<Option<String>> {
+    with(|_, _, at| Ok(at.as_ref().map(|p| p.display().to_string())))
+}
+
+/// Changes made in it one step of History (`with xms.undo_group("…"):`).
+#[pyclass(module = "xms", name = "UndoGroup")]
+pub struct UndoGroup {
+    label: String,
+}
+
+#[pymethods]
+impl UndoGroup {
+    fn __enter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+
+    #[pyo3(signature = (*_args))]
+    fn __exit__(&self, _args: &Bound<'_, pyo3::types::PyTuple>) -> bool {
+        false
+    }
+
+    fn __repr__(&self) -> String {
+        format!("<xms.UndoGroup {}>", self.label)
+    }
+}
+
+#[pyfunction]
+fn undo_group(label: &str) -> UndoGroup {
+    UndoGroup { label: label.into() }
+}
+
+#[pymodule]
+fn xms(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    let py = m.py();
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    m.add("OperationFailed", py.get_type::<OperationFailed>())?;
+    m.add("InvalidNode", py.get_type::<InvalidNode>())?;
+    m.add("InvalidParm", py.get_type::<InvalidParm>())?;
+    m.add_class::<Node>()?;
+    m.add_class::<Parm>()?;
+    m.add_class::<Job>()?;
+    m.add_class::<UndoGroup>()?;
+    m.add_function(wrap_pyfunction!(node, m)?)?;
+    m.add_function(wrap_pyfunction!(nodes, m)?)?;
+    m.add_function(wrap_pyfunction!(selected_nodes, m)?)?;
+    m.add_function(wrap_pyfunction!(open, m)?)?;
+    m.add_function(wrap_pyfunction!(new, m)?)?;
+    m.add_function(wrap_pyfunction!(save, m)?)?;
+    m.add_function(wrap_pyfunction!(path, m)?)?;
+    m.add_function(wrap_pyfunction!(undo_group, m)?)?;
+    Ok(())
+}
+
+/// Python started once, with `xms` importable.
+fn start() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        pyo3::append_to_inittab!(xms);
+        Python::initialize();
+    });
+}
+
+/// Script `source` (called `file` in its errors) run as `__main__`, `argv`
+/// its `sys.argv`, on a graph of its own (empty until it opens one): its
+/// exit code (an error printed with its traceback: 1; `sys.exit(n)`: n).
+fn run(source: &str, file: &str, argv: &[String]) -> i32 {
+    start();
+    let mut graph = NodeGraphState::default();
+    let mut subnets = IceGraphStore::default();
+    let mut path: Option<PathBuf> = None;
+    lend(&mut graph, &mut subnets, &mut path, || {
+        Python::attach(|py| {
+            let go = || -> PyResult<()> {
+                let sys = py.import("sys")?;
+                sys.setattr("argv", PyList::new(py, argv)?)?;
+                // Compiled under its file's name (its tracebacks say it), run
+                // in a namespace of its own called `__main__`
+                let builtins = py.import("builtins")?;
+                let code = builtins.call_method1("compile", (source, file, "exec"))?;
+                let globals = PyDict::new(py);
+                globals.set_item("__name__", "__main__")?;
+                globals.set_item("__file__", file)?;
+                globals.set_item("__builtins__", &builtins)?;
+                builtins.call_method1("exec", (code, &globals))?;
+                Ok(())
+            };
+            match go() {
+                Ok(()) => 0,
+                Err(e) if e.is_instance_of::<PySystemExit>(py) => {
+                    let code = e.value(py).getattr("code").ok();
+                    match code {
+                        Some(c) if c.is_none() => 0,
+                        Some(c) => c.extract::<i32>().unwrap_or_else(|_| {
+                            eprintln!("{c}");
+                            1
+                        }),
+                        None => 0,
+                    }
+                }
+                Err(e) => {
+                    e.print(py);
+                    1
+                }
+            }
+        })
+    })
+}
+
+/// `xms --python script.py -- args`: the script run, no window. Its exit
+/// code.
+pub fn run_file(script: &str, args: &[String]) -> i32 {
+    match std::fs::read_to_string(script) {
+        Ok(source) => {
+            let argv: Vec<String> = std::iter::once(script.to_string())
+                .chain(args.iter().cloned())
+                .collect();
+            let code = run(&source, script, &argv);
+            crate::image_viewer::clean_up();
+            code
+        }
+        Err(e) => {
+            eprintln!("{script}: {e}");
+            2
+        }
+    }
+}
+
+/// Script `source` run as `run_file` runs one.
+#[cfg(test)]
+pub fn run_source(source: &str) -> i32 {
+    run(source, "<script>", &["<script>".to_string()])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run_source;
+
+    /// A script run, its asserts its own: 0 when they hold.
+    fn ok(script: &str) {
+        let tmp = std::env::temp_dir().join(format!("xms-python-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let source = format!("TMP = {:?}\n{script}", tmp.display().to_string());
+        assert_eq!(run_source(&source), 0, "the script failed (its traceback above)");
+    }
+
+    #[test]
+    fn a_graph_is_built_saved_and_opened_again() {
+        ok(r#"
+import os, xms
+root = xms.node("/")
+cube = root.create_node("Cube")
+move = root.create_node("Transform", "Lift")
+merge = root.create_node("Merge")
+assert (cube.name, move.name, merge.name) == ("Cube1", "Lift", "Merge1"), (cube.name, move.name, merge.name)
+assert cube.type() == "Cube" and cube.path == "/Cube1"
+move.set_input(0, cube)
+merge.set_input(0, move)
+merge.set_input(1, cube)
+assert len(merge.input_names()) == 3, merge.input_names()   # one kept free
+merge.set_view_flag()
+assert merge.is_viewed()
+move.parm_tuple("translate").set((1, 2, 3))
+move.parm("translate_y").set(5)
+cube.set_parms({"size": 2.5, "location": "/box"})
+assert move.eval_parm("translate") == [1, 5, 3]
+assert xms.node("Merge1").inputs()[0] == move
+assert [n.name for n in xms.nodes(type="Merge")] == ["Merge1"]
+other = root.create_node("Merge")
+assert other.name == "Merge2"
+other.name = "Lift"
+assert other.name == "Lift1", other.name
+other.destroy()
+try:
+    other.name
+    raise SystemExit("a destroyed operator still answers")
+except xms.InvalidNode:
+    pass
+path = os.path.join(TMP, "built.xms")
+xms.save(path)
+xms.new()
+assert xms.nodes() == []
+xms.open(path)
+assert [n.name for n in xms.nodes()] == ["Cube1", "Lift", "Merge1"]
+assert xms.node("/Lift").eval_parm("translate") == [1, 5, 3]
+assert xms.node("Cube1").eval_parm("size") == 2.5
+assert xms.node("Merge1").inputs()[1] == xms.node("Cube1")
+assert xms.path() == path
+"#);
+    }
+
+    #[test]
+    fn parameters_say_what_they_cannot_be() {
+        ok(r#"
+import xms
+root = xms.node("/")
+cam = root.create_node("Camera")
+cam.parm("focal_length").set(35)
+assert cam.eval_parm("focal_length") == 35
+assert cam.parm("focal_length").label == "Focal Length"
+for bad in [lambda: cam.parm("focal"), lambda: cam.parm("focal_length").set("long")]:
+    try:
+        bad()
+        raise SystemExit("no error")
+    except xms.InvalidParm as e:
+        assert "focal" in str(e)
+load = root.create_node("LoadUSD")
+load.parm("mode").set("Reference")
+assert load.eval_parm("mode") == "Reference"
+try:
+    load.parm("mode").set("Nonsense")
+    raise SystemExit("no error")
+except xms.InvalidParm:
+    pass
+try:
+    root.create_node("Merj")
+    raise SystemExit("no error")
+except xms.OperationFailed:
+    pass
+try:
+    xms.node("Nowhere")
+    raise SystemExit("no error")
+except xms.InvalidNode:
+    pass
+"#);
+    }
+
+    #[test]
+    fn lights_and_render_settings_take_their_definitions_names() {
+        ok(r#"
+import xms
+root = xms.node("/")
+dome = root.create_node("DomeLight")
+assert dome.type() == "DomeLight", dome.type()
+assert "intensity" in dome.parms() and "texture_file" in dome.parms(), dome.parms()
+dome.parm("intensity").set(1.5)
+assert abs(dome.eval_parm("intensity") - 1.5) < 1e-6
+rs = root.create_node("RenderSettings")
+assert rs.eval_parm("renderer") == "rray", rs.eval_parm("renderer")
+before = rs.eval_parm("samples_per_pixel")
+rs.parm("samples_per_pixel").set(before + 7)
+assert rs.eval_parm("samples_per_pixel") == before + 7
+rs.parm("samples_per_pixel").set(before)
+assert rs.eval_parm("samples_per_pixel") == before
+"#);
+    }
+
+    #[test]
+    fn write_usd_writes_when_executed() {
+        ok(r#"
+import os, xms
+root = xms.node("/")
+cube = root.create_node("Cube")
+w = root.create_node("WriteUSD")
+w.set_input(0, cube)
+out = os.path.join(TMP, "cube.usda")
+w.parm("path").set(out)
+job = w.execute(frames=[1])
+assert job.done and job.exit_code == 0
+assert os.path.exists(out)
+assert "Cube" in open(out).read() or "cube" in open(out).read()
+"#);
+    }
+
+    #[test]
+    fn a_script_s_exit_code_is_the_run_s() {
+        assert_eq!(run_source("import sys\nsys.exit(3)"), 3);
+        assert_eq!(run_source("raise ValueError('no')"), 1);
+        assert_eq!(run_source("import sys\nsys.exit()"), 0);
+    }
+}

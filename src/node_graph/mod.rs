@@ -686,7 +686,7 @@ impl NodeGraphState {
     }
 
     // ✅ Increment version whenever graph changes
-    fn mark_dirty(&mut self) {
+    pub(crate) fn mark_dirty(&mut self) {
         self.graph_version = self.graph_version.wrapping_add(1);
     }
 
@@ -715,7 +715,8 @@ impl NodeGraphState {
     }
 
     /// The name another operator here than `except` does not have, from
-    /// `base` (`free_name`).
+    /// `base` (`free_name`). Python's renames.
+    #[cfg_attr(not(feature = "python"), allow(dead_code))]
     pub fn free_name(&self, base: &str, except: NodeId) -> String {
         let taken: Vec<&str> = self
             .nodes

@@ -639,12 +639,8 @@ pub fn crop(img: &Image, b: (i32, i32, usize, usize), frame: bool) -> Image {
 
 /// A channel's value between pixels, at frame position `(x, y)` (pixel
 /// centres at .5), by `filter`; `scale` the footprint when shrinking (box).
-fn sample(img: &Image, ch: usize, x: f32, y: f32, filter: Filter, scale: (f32, f32)) -> f32 {
-    sample_with(img, ch, x, y, filter, scale, Edges::default())
-}
-
-/// `sample`, its edges as `edges` says (outside black or carried on; a sharp
-/// filter clamped to the pixels it reads).
+/// Its edges as `edges` says: outside black or carried on; a sharp filter
+/// clamped to the pixels it reads.
 fn sample_with(img: &Image, ch: usize, x: f32, y: f32, filter: Filter, scale: (f32, f32), edges: Edges) -> f32 {
     let (x0, y0) = img.origin;
     let (x1, y1) = (x0 + img.width as i32 - 1, y0 + img.height as i32 - 1);
@@ -754,6 +750,7 @@ fn resampled_in(
 }
 
 /// The image's frame made `w` by `h`, the picture fitted, filled or stretched.
+#[cfg(test)]
 pub fn reformat(img: &Image, w: usize, h: usize, fit: Fit, filter: Filter) -> Image {
     reformat_with(img, w, h, fit, filter, Edges::default())
 }

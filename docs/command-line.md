@@ -12,7 +12,13 @@ xms --headless scene.xms --render 1-100    render in Imago (Arnold or Rray)
 xms --headless scene.xms --write 1-100     write the scene (Write USD nodes)
 xms --headless scene.xms --run 1-100       run the Render Command nodes
 xms --headless scene.xms --tx              make .tx files of the textures
+xms --python script.py -- sh010            a Python script, no window
 ```
+
+`--python` runs a script with the `xms` module, no window: its arguments are
+`sys.argv[1:]` (after `--`); it ends with the script's exit code (1 when it
+raises, `sys.exit(n)`'s). Imago built with `--features python` (Python 3.13);
+see [the Python API](python-api.md).
 
 `--headless` runs Imago without its window, for a farm or a script:
 

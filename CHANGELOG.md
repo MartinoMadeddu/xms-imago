@@ -9,6 +9,15 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Python scripting, step 1 (`docs/python-api.md`): the `xms` module, run
+  with `xms --python script.py -- args` (no window; the script's exit code).
+  Operators found by name or path, made by the add menu's names
+  (`create_node("DomeLight")`), wired, viewed, bypassed, deleted; their
+  parameters by declared Python names (`parm`, `parm_tuple`, `eval_parm`,
+  `set_parms`, channels as `translate_x`), lights' and render settings'
+  from their definitions; graphs opened and saved; Write USD, Write Image
+  and Render Command run (`execute`, a `Job`). Built with `--features
+  python` (PyO3, Python 3.13); without it, Imago builds as before.
 - Image operators: Invert (All, RGB or one channel) and Defocus (a disc,
   Size and Aspect: bright points become discs), both with a Mask input.
 - Reformat: a Format list of common sizes (HD, UHD, DCI, Scope, Flat, PAL,

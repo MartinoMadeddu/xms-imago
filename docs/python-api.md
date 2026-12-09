@@ -1,4 +1,75 @@
-# XMS | Imago: the Python API (plan)
+# XMS | Imago: the Python API
+
+## What works now (step 1)
+
+Imago built with Python (`cargo build --release --features python`, Python
+3.13 and its headers on the machine; without the feature, Imago builds as
+before and `--python` says so). Scripts run headless:
+
+```sh
+xms --python publish.py -- sh010     # sys.argv[1:] == ["sh010"]
+```
+
+```python
+import xms
+
+root = xms.node("/")                        # the scene graph
+cube = root.create_node("Cube")             # Cube1: numbered, as from the menu
+move = root.create_node("Transform", "Lift")
+move.set_input(0, cube)
+move.parm_tuple("translate").set((0, 1, 0))
+move.parm("translate_y").set(2)             # one channel
+merge = root.create_node("Merge")
+merge.set_input(0, move)                    # by number, or by name: "Scene"
+merge.set_view_flag()
+
+w = root.create_node("WriteUSD")
+w.set_input(0, merge)
+w.set_parms({"path": "$GDIR/out.usda", "flatten": True})
+w.execute(frames=range(1, 11))              # a Job, done
+
+xms.save("/tmp/lift.xms")
+```
+
+- **The module:** `node(path_or_name)`, `nodes(type=None)`, `selected_nodes()`,
+  `open(path)`, `new()`, `save(path=None)`, `path()`, `undo_group(label)`,
+  `__version__`; errors `OperationFailed`, `InvalidNode`, `InvalidParm`.
+- **`Node`:** `name` (set: numbered when taken), `path`, `type()`,
+  `children()` and `create_node(type, name=None)` on `/`, `inputs()`,
+  `input_names()`, `outputs()`, `set_input(input, node, output=0)` (`None`
+  unwires; Merge and its kind keep an input free), `set_view_flag(on=True)`,
+  `is_viewed()`, `set_bypass(on=True)`, `is_bypassed()`, `destroy()`,
+  `parms()`, `parm(name)`, `parm_tuple(name)`, `eval_parm(name)`,
+  `set_parms(dict)`, `execute(frames=None, wait=True)`.
+- **`Parm`:** `name`, `label`, `node()`, `eval()` (keyed at the playhead,
+  referenced), `set(v)`. Several values are lists (set from a tuple or list);
+  one channel is `name_x`, `_y`, `_z` (`_r`, `_g`, `_b` for colours); a
+  choice is its name (`"Reference"`, `"Custom"`).
+- **`execute`:** Write USD and Write Image write (every stage read first, as
+  `--write` does); Render Command runs, to its end unless `wait=False`
+  (`job.wait()`). `frames`: written as one range, first to last. The `Job`:
+  `done`, `exit_code`, `log`, `wait()`.
+- **Operator types** are the add menu's names, without spaces: `LoadUSD`,
+  `Merge`, `DomeLight`, `RenderSettings`, `ColourCorrect`, `Unpremultiply`.
+- **Parameters** are declared per operator (`src/python/parms.rs`), with
+  Python names from the interface, never Rust's fields: the Create operators,
+  Transform, Merge, Camera, Light, Load USD, Write USD, Render Command,
+  RenderNode, Render Settings, Load Image, Write Image and every Image
+  operator. A light's are its USD attributes, `inputs:` off, snake_case
+  (`intensity`, `texture_file`, `shaping_cone_angle`); Render Settings' are
+  its renderer's settings, namespace off (Rray's `samples_per_pixel`,
+  Arnold's `aa_samples`). Another
+  operator's say they are not reached yet.
+
+Not yet, as below: inside compounds and ICE graphs from Python, keyframes and
+references, frames and variables, scene queries, the Script Editor and
+startup scripts, the `pip` module. `undo_group` is there and does nothing
+headless; in the window (the Script Editor, step 2) a script's changes are
+one step of History anyway, made as they are in one frame.
+
+---
+
+# The plan
 
 *Agreed 2 December 2026 (review points settled the same day). For whoever builds it: read this whole file, then `LLM_instructions.md`, `ARCHITECTURE.md` and `VOCABULARY.md` in the repository. Put a copy in the repository as `docs/python-api.md`, and turn its examples into the API's documentation once built.*
 

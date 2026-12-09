@@ -37,6 +37,7 @@ mod modelling;
 mod node_graph;
 mod prim_inspector;
 mod properties;
+mod python;
 mod ragdoll;
 mod ramp;
 mod recent;
@@ -85,8 +86,23 @@ use types::{IceGraphId, MeshData, PrimInspectorState, SceneHierarchy};
 fn main() {
     #[cfg(target_os = "linux")]
     arnold_library_path();
-    // `--headless`: a scene rendered without the window.
     let args: Vec<String> = std::env::args().collect();
+    // `--python script.py -- args`: a script run without the window.
+    if let Some((script, rest)) = python::script_of(&args) {
+        #[cfg(feature = "python")]
+        {
+            let code = python::run_file(&script, &rest);
+            live::end();
+            std::process::exit(code);
+        }
+        #[cfg(not(feature = "python"))]
+        {
+            let _ = (script, rest);
+            eprintln!("This Imago was built without Python: build it with --features python");
+            std::process::exit(2);
+        }
+    }
+    // `--headless`: a scene rendered without the window.
     if let Some(job) = headless::job(&args) {
         let done = job.and_then(|j| headless::run(&j));
         live::end();
@@ -3023,7 +3039,7 @@ fn submit_render(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::Nod
 
 /// Run a Render Command: the Write USD above it writes its layer first when it
 /// says so, then its command lines start, in the background.
-fn run_command(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
+pub(crate) fn run_command(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
     let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
         return;
     };
@@ -4014,7 +4030,7 @@ fn follows_letter(f: Follows) -> &'static str {
 }
 
 /// Run a Write USD node: evaluate what enters it and write its edits.
-fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
+pub(crate) fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
     let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
         return;
     };
@@ -4162,7 +4178,7 @@ fn image_frames(graph: &NodeGraphState, node: &crate::node_graph::GraphNode) -> 
 
 /// Write Image: its input at each of its frames, in the colour space asked
 /// (alpha made straight for an 8-bit file), to its file.
-fn write_image(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
+pub(crate) fn write_image(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeId) {
     let Some(node) = graph.nodes.iter().find(|n| n.id == id) else {
         return;
     };
