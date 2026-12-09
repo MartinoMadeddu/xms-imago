@@ -788,6 +788,7 @@ pub(crate) fn draw_ui(
         });
         parameter_windows(root, &mut panes);
         inner_windows(root, &mut panes);
+        script_editor::window(root, panes.graph, panes.subnets, &mut panes.graph_file.path);
     }
 
     for (pane, at) in new_tabs {
@@ -2356,7 +2357,16 @@ pub(crate) fn history_frame(ctx: &egui::Context, app: &mut AppState) {
         static FOLLOWED: std::cell::RefCell<crate::node_graph::links::Followed> = Default::default();
     }
     FOLLOWED.with(|f| graph.follow_kept(&mut f.borrow_mut()));
-    history.set_ice(subnets.content_hash());
+    // The ICE graphs and the Script Editor's text: unsaved when changed, not
+    // steps of History
+    let outside = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        subnets.content_hash().hash(&mut h);
+        graph.script.hash(&mut h);
+        h.finish()
+    };
+    history.set_ice(outside);
     let typing = ctx.egui_wants_keyboard_input();
     if !typing && !browser.is_open() {
         let (redo, undo) = ctx.input_mut(|i| {
@@ -2792,7 +2802,7 @@ fn window_menu(ui: &mut egui::Ui, layout: &mut Layout, browser: &mut FileBrowser
         } else {
             pane.title().to_string()
         };
-        ui.horizontal(|ui| {
+        let row = |ui: &mut egui::Ui| {
             if ui.add_enabled(!locked, egui::Checkbox::new(&mut open, label)).changed() {
                 if open {
                     layout.show(pane);
@@ -2800,20 +2810,19 @@ fn window_menu(ui: &mut egui::Ui, layout: &mut Layout, browser: &mut FileBrowser
                     layout.hide(pane);
                 }
             }
-            // The Script Editor, straight into a window of its own
-            if pane == Pane::ScriptEditor {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let b = egui::Button::new(egui::RichText::new("⧉").size(11.0)).small();
-                    if ui
-                        .add_enabled(!locked && !floating, b)
-                        .on_hover_text("Open it as a floating window")
-                        .clicked()
-                    {
-                        layout.show(pane);
-                        layout.float_pane(pane);
-                        ui.close();
-                    }
-                });
+        };
+        if pane != Pane::ScriptEditor {
+            row(ui);
+            continue;
+        }
+        // The Script Editor: also a window of its own, as a double-clicked
+        // node's Parameters
+        ui.horizontal(|ui| {
+            row(ui);
+            let b = egui::Button::new(egui::RichText::new("⧉").size(11.0)).small();
+            if ui.add(b).on_hover_text("Open it in a floating window").clicked() {
+                script_editor::open_window();
+                ui.close();
             }
         });
     }

@@ -94,6 +94,9 @@ struct SavedGraph {
     /// (`save`): not whether they are shown. Left out when there are none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     display_attributes: Vec<crate::viewer::attributes::Shown>,
+    /// The Script Editor's text. Left out when there is none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    script: String,
 }
 
 /// The graphs inside these nodes' ICE nodes, as saved: as they are at the top,
@@ -190,6 +193,7 @@ fn json_listing(
         scene: graph.scene,
         variables: graph.variables.clone(),
         display_attributes,
+        script: graph.script.clone(),
     };
     let mut value = serde_json::to_value(&saved).unwrap_or_default();
     unknown_back(&mut value, graph.nodes.iter().map(|n| &n.node_type));
@@ -348,6 +352,7 @@ pub fn from_json(graph: &mut NodeGraphState, subnets: &mut IceGraphStore, json: 
     graph.view_output = saved.view_output;
     graph.scene = saved.scene;
     graph.variables = saved.variables;
+    graph.script = saved.script;
     // A graph saved with nothing viewed views the end of its last chain.
     graph.repair_view_flag(None);
     Ok(())
@@ -718,6 +723,7 @@ pub fn paste(
         trees: vec![],
         variables: Default::default(),
         display_attributes: vec![],
+        script: String::new(),
     };
     upgrade(&mut saved);
     let corner = saved.nodes.iter().fold(egui::pos2(f32::MAX, f32::MAX), |c, n| {
@@ -1140,6 +1146,7 @@ pub(crate) fn clear(graph: &mut NodeGraphState) {
     graph.view_output = 0;
     graph.scene = Default::default();
     graph.variables = Default::default();
+    graph.script.clear();
     graph.dragging_node = None;
     graph.connecting_from = None;
     // What frozen operators held goes with them.
@@ -1224,6 +1231,23 @@ pub fn mocap_split_example(graph: &mut NodeGraphState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Script Editor's text goes with the graph: saved, read back, gone
+    /// with a new graph; a graph without one writes no `script`.
+    #[test]
+    fn the_script_is_saved_with_the_graph() {
+        let mut g = NodeGraphState::default();
+        let subnets = IceGraphStore::default();
+        assert!(!to_json(&g, &subnets).contains("\"script\""));
+        g.script = "print('hi')\n".into();
+        let text = to_json(&g, &subnets);
+        let mut back = NodeGraphState::default();
+        let mut s = IceGraphStore::default();
+        from_json(&mut back, &mut s, &text).unwrap();
+        assert_eq!(back.script, "print('hi')\n");
+        clear(&mut back);
+        assert!(back.script.is_empty());
+    }
 
     #[test]
     fn bypass_passes_the_first_input_through() {

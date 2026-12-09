@@ -20,12 +20,13 @@ version's heading when you tag it.
   python` (PyO3, Python 3.13); without it, Imago builds as before.
 - Python scripting, step 2: a Script Editor pane (Window > Script Editor:
   run the selection or all of it with Ctrl+Enter, the output and errors
-  under it, the text kept between sessions); startup scripts
+  under it, the text saved with the graph); startup scripts
   (`~/.xms/init.py`, `$JOB/xms/init.py`, `XMS_PYTHONPATH`);
   `xms.on_node_created`, `xms.on_save` (raising stops the save) and
   `xms.menu(name).add(label, fn, shortcut=None)`, menus after Help.
   A callback defined again (same name, same file) replaces the first.
-  Window > Script Editor's ⧉ opens it as a floating window. Built with
+  Window > Script Editor's ⧉ opens it in a window of its own, as a
+  double-clicked node's Parameters (not a pane, so not docked). Built with
   Python, the version says which: `0.5.24 - py3.13`.
 - Image operators: Invert (All, RGB or one channel) and Defocus (a disc,
   Size and Aspect: bright points become discs), both with a Mask input.

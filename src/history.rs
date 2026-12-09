@@ -365,8 +365,9 @@ impl History {
         self.clean_pending = true;
     }
 
-    /// What the ICE graphs compute now (`IceGraphStore::content_hash`). Not
-    /// undone with the graph; only told apart from what was saved.
+    /// What the ICE graphs compute now (`IceGraphStore::content_hash`), with
+    /// the Script Editor's text. Not undone with the graph; only told apart
+    /// from what was saved.
     pub fn set_ice(&mut self, hash: u64) {
         self.ice = hash;
     }

@@ -397,6 +397,8 @@ pub struct NodeGraphState {
     pub scene: SceneRange,
     /// The graph's own variables and `$JOB` (File > Variables), saved with it.
     pub variables: crate::core::vars::Variables,
+    /// The Script Editor's text, saved with the graph (not part of History).
+    pub script: String,
     /// For the graph inside a compound: what comes into the instance's ports,
     /// read by its Compound Input operators (`compound::Fed`).
     pub fed: Option<std::sync::Arc<compound::Fed>>,
@@ -548,6 +550,7 @@ impl Default for NodeGraphState {
             eval_time: Default::default(),
             scene: SceneRange::default(),
             variables: Default::default(),
+            script: String::new(),
             fed: None,
             inside: Default::default(),
             make_compound_request: None,

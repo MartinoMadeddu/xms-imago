@@ -1,19 +1,20 @@
 //! The Script Editor: Python typed or loaded, run on the open graph
 //! (`python::run_in`), its output and errors under it. A run is one step of
 //! History, as any change made in one frame. What it defines stays for the
-//! next run. The text is kept between sessions (`script_editor.py` in the
-//! config folder). Also the menus scripts add to the menu bar (`menus`).
+//! next run. The text is the graph's (`NodeGraphState::script`): saved with
+//! it, gone with File > New. A pane, or a window of its own (`window`), as a
+//! double-clicked node's Parameters. Also the menus scripts add to the menu
+//! bar (`menus`).
 
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::ice::IceGraphStore;
 use crate::node_graph::NodeGraphState;
 
 #[derive(Default)]
 struct Editor {
-    text: String,
-    loaded: bool,
     /// The file it was last loaded from or saved to, shown and saved to again
     file: String,
 }
@@ -22,15 +23,49 @@ thread_local! {
     static EDITOR: RefCell<Editor> = RefCell::new(Editor::default());
 }
 
-/// Where the text is kept between sessions.
-fn kept() -> Option<PathBuf> {
-    crate::file_browser::config_path("script_editor.py")
+const HINT: &str = "# Python, with the xms module (docs/python-api.md). Ctrl+Enter runs it:\n\
+# root = xms.node(\"/\")\n# cube = root.create_node(\"Cube\")\n# cube.parm(\"size\").set(2)\n\
+# Kept with the graph when it is saved.";
+
+/// Whether the Script Editor's window is open.
+static WINDOW: AtomicBool = AtomicBool::new(false);
+
+/// The Script Editor in a window of its own (Window > Script Editor's ⧉).
+pub fn open_window() {
+    WINDOW.store(true, Ordering::Relaxed);
 }
 
-const HINT: &str = "# Python, with the xms module (docs/python-api.md). Ctrl+Enter runs it:\n\
-# root = xms.node(\"/\")\n# cube = root.create_node(\"Cube\")\n# cube.parm(\"size\").set(2)\n";
+/// The window, when open: not a pane, so not docked into the layout.
+pub fn window(
+    ctx: &egui::Context,
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    path: &mut Option<PathBuf>,
+) {
+    let mut open = WINDOW.load(Ordering::Relaxed);
+    if !open {
+        return;
+    }
+    egui::Window::new("Script Editor")
+        .id(egui::Id::new("script_editor_window"))
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(true)
+        .default_size(egui::vec2(640.0, 520.0))
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(crate::properties::form::ink::PANEL_BG())
+                .inner_margin(4.0)
+                .show(ui, |ui| {
+                    ui.set_min_size(ui.available_size());
+                    ui.push_id("script_editor_window_body", |ui| draw(ui, graph, subnets, path));
+                });
+        });
+    WINDOW.store(open, Ordering::Relaxed);
+}
 
-/// The pane: the text above, the output below.
+/// The editor: the text above, the output below, both as tall as the space
+/// they are given lets them.
 pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGraphStore, path: &mut Option<PathBuf>) {
     if !crate::python::available() {
         ui.add_space(8.0);
@@ -41,12 +76,6 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
     }
     EDITOR.with(|e| {
         let mut e = e.borrow_mut();
-        if !e.loaded {
-            e.loaded = true;
-            e.text = kept()
-                .and_then(|f| std::fs::read_to_string(f).ok())
-                .unwrap_or_else(|| HINT.to_string());
-        }
         let text_id = ui.id().with("script_text");
         // Ctrl+Enter (⌘↩) while typing: run, the newline not typed
         let mut run = ui.memory(|m| m.has_focus(text_id))
@@ -79,7 +108,7 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
                 .clicked()
             {
                 match std::fs::read_to_string(e.file.trim()) {
-                    Ok(t) => e.text = t,
+                    Ok(t) => graph.script = t,
                     Err(err) => say_error(&format!("{}: {err}", e.file.trim())),
                 }
             }
@@ -88,57 +117,59 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
                 .on_hover_text("This text written to the file")
                 .clicked()
             {
-                if let Err(err) = std::fs::write(e.file.trim(), &e.text) {
+                if let Err(err) = std::fs::write(e.file.trim(), &graph.script) {
                     say_error(&format!("{}: {err}", e.file.trim()));
                 }
             }
         });
-        let full = ui.available_height();
-        let input_h = (full * 0.6).max(80.0);
-        let before = e.text.clone();
+        // The text gets 60% of the height, the output the rest
+        let gap = ui.spacing().item_spacing.y * 2.0 + 6.0;
+        let room = (ui.available_height() - gap).max(120.0);
+        let input_h = (room * 0.6).round();
+        let output_h = room - input_h;
+        let width = ui.available_width();
         let mut selected: Option<String> = None;
         egui::ScrollArea::vertical()
             .id_salt("script_input")
             .max_height(input_h)
+            .min_scrolled_height(input_h)
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                let out = egui::TextEdit::multiline(&mut e.text)
+                let out = egui::TextEdit::multiline(&mut graph.script)
                     .id(text_id)
                     .code_editor()
+                    .hint_text(HINT)
+                    .min_size(egui::vec2(width, input_h))
                     .desired_width(f32::INFINITY)
-                    .desired_rows(12)
                     .lock_focus(true)
                     .show(ui);
                 if let Some(r) = out.cursor_range.filter(|r| !r.is_empty()) {
                     let [a, b] = r.sorted_cursors();
-                    let chars: Vec<char> = e.text.chars().collect();
+                    let chars: Vec<char> = graph.script.chars().collect();
                     let (a, b) = (a.index.0.min(chars.len()), b.index.0.min(chars.len()));
                     selected = Some(chars[a..b].iter().collect());
                 }
             });
-        if e.text != before {
-            if let Some(f) = kept() {
-                let _ = std::fs::write(f, &e.text);
-            }
-        }
         ui.separator();
         // The output, the newest at the bottom
         let mut log = crate::python::log();
         egui::ScrollArea::vertical()
             .id_salt("script_output")
+            .max_height(output_h)
+            .min_scrolled_height(output_h)
             .stick_to_bottom(true)
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.add(
                     egui::TextEdit::multiline(&mut log)
                         .code_editor()
+                        .min_size(egui::vec2(width, output_h))
                         .desired_width(f32::INFINITY)
-                        .interactive(true)
                         .hint_text("What scripts print, and their errors"),
                 );
             });
         if run {
-            let source = if whole { None } else { selected }.unwrap_or_else(|| e.text.clone());
+            let source = if whole { None } else { selected }.unwrap_or_else(|| graph.script.clone());
             let name = if e.file.trim().is_empty() {
                 "<Script Editor>".to_string()
             } else {

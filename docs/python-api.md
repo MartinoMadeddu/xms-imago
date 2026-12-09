@@ -65,14 +65,17 @@ xms.save("/tmp/lift.xms")
 
 ## What works now (step 2): in the window
 
-- **The Script Editor** (Window > Script Editor, or ⧉ beside it for a
-  floating window; not in the layouts it comes with). Python typed or loaded from a file, run on the open graph: Run (or
+- **The Script Editor:** a pane (Window > Script Editor; not in the
+  layouts it comes with), or a window of its own (the ⧉ beside it), as a
+  double-clicked node's Parameters: it floats over the layout and does not
+  dock into it. Python typed or loaded from a file, run on the open graph: Run (or
   Ctrl+Enter) runs the selection, or all of it with none; Run all, all of
   it. What scripts print and their tracebacks show under it (Clear output).
   What one run defines, the next sees; `xms` is imported. A run is one step
-  of History, as any change made in one frame. The text is kept between
-  sessions (`script_editor.py` in the config folder); Load and Save read
-  and write the file named beside them. Plain text for now: no colouring,
+  of History, as any change made in one frame. The text belongs to the
+  graph: saved in its file, back when it is opened, gone with File > New.
+  Changing it makes the graph unsaved (not a step of History), so closing
+  asks first. Load and Save read and write the file named beside them. Plain text for now: no colouring,
   no line history.
 - **Startup scripts,** when the window opens, in order: `$HOME/.xms/init.py`,
   `$JOB/xms/init.py`, then `init.py` in each folder on `XMS_PYTHONPATH`.
