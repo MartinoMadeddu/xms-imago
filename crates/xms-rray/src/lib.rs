@@ -289,7 +289,7 @@ impl Rray {
             if width == 0 || height == 0 || a.data.len() < width * height * ch {
                 continue;
             }
-            self.pixels.bucket(a.aov.name(), ch, (0, 0, w, h), |i| {
+            self.pixels.bucket(&a.name, ch, (0, 0, w, h), |i| {
                 let (x, y) = (i % w, i / w);
                 let k = ((y * height / h).min(height - 1) * width + (x * width / w).min(width - 1)) * ch;
                 match ch {
@@ -320,7 +320,7 @@ impl Rray {
             for &(x0, y0, x1, y1) in rects {
                 let bw = x1 - x0;
                 self.pixels
-                    .bucket(a.aov.name(), ch, (x0 as i32, y0 as i32, bw, y1 - y0), |i| {
+                    .bucket(&a.name, ch, (x0 as i32, y0 as i32, bw, y1 - y0), |i| {
                         let k = ((y0 + i / bw) * width + x0 + i % bw) * ch;
                         match ch {
                             1 => [a.data[k], a.data[k], a.data[k], 1.0],

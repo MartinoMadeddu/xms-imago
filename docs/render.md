@@ -130,6 +130,13 @@ type (`color3h`, `color4h`, `half`, `half3`), else the float one (`color3f`,
 files follow it. AOVs of whole numbers (IDs) are left as they are. Each
 AOV's row shows the format it is written in.
 
+**Light path expressions:** a RenderVar of Source Type `lpe` is the light
+along the paths its Source Name matches (`C<RD>L` direct diffuse,
+`C.*<L.'key'>` the lights grouped `key`), named as the var. Rray reads them
+as OSL and Arnold write them, up to 16; its Light Paths group has diffuse
+and specular, direct and indirect. A light's **Light Group** (Contribution,
+`primvars:arnold:aov`) puts it in a group for them; empty is `default`.
+
 ### Renderer definitions
 
 A renderer is a JSON file: its name, label and namespace, its settings, its

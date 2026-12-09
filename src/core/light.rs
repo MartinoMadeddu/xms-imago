@@ -219,7 +219,7 @@ impl Light {
             else {
                 continue;
             };
-            if matches!(&v, Value::Asset(s) if s.trim().is_empty()) {
+            if matches!(&v, Value::Asset(s) | Value::String(s) if s.trim().is_empty()) {
                 continue;
             }
             out.push(format!(

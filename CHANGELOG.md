@@ -9,6 +9,12 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Rray 0.3.45: light path expression AOVs. A RenderVar of Source Type
+  `lpe` renders the light along the paths it matches (`C<RD>L`,
+  `C.*<L.'key'>`); the Rray AOVs list a Light Paths group (diffuse and
+  specular, direct and indirect).
+- Lights: Light Group (Contribution), written as `primvars:arnold:aov`:
+  Rray's and Arnold's light group for LPEs.
 - Double-click a node in an ICE or MaterialX graph: its Parameters in a
   window, as an operator's (an ICE compound is gone into, as File >
   Settings > General says). Shown while its graph is open.
