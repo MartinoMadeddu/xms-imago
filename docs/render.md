@@ -642,19 +642,19 @@ apart, so images of different sizes and places line up by their frames.
 | **Delete Channels** | Channels deleted, or only some kept, by name (`depth.* P.?`) |
 | **Constant** | A flat colour of a size |
 | **Crop** | The pixels inside a box of the frame; optionally the frame too |
-| **Reformat** | A new size (a common format from the list, or Custom), the picture fitted, filled or stretched; Box (good for shrinking), Bilinear or Cubic. Black outside (on): outside the picture black, else its edge carried on. Clamp: Cubic's result kept within the pixels it reads, no halo. Preserve bounding box: pixels beyond the new frame kept |
+| **Reformat** | A new size (a common format from the list, or Custom), the picture fitted, filled, stretched, or None (not scaled, centred: a crop both ways); Box (good for shrinking), Bilinear or Cubic. Black outside (on): outside the picture black, else its edge carried on. Clamp: Cubic's result kept within the pixels it reads, no halo. Preserve bounding box: pixels beyond the new frame kept |
 | **Transform 2D** | Moved, turned and scaled about a pivot, in frame pixels |
 | **Blur** | Gaussian or box, across and down |
 | **Defocus** | Out of focus, as a lens: every channel spread over a disc Size pixels across (Aspect its height over its width), so bright points become discs |
 | **Invert** | 1 − the value, in the beauty's channels chosen: All (RGBA), RGB, or one |
 | **Premultiply, Unpremultiply** | The colour multiplied or divided by alpha |
-| **Write Image** | Its image written when its **Write** is pressed: EXR with every channel as floats, or PNG, JPEG, TIFF, TGA as 8-bit with straight alpha; in a colour space (Automatic: EXR in the rendering space, others sRGB); a frame, the scene's range or its own (`$F4` in the name). Its image passes through |
+| **Write Image** | Its image written when its **Write** is pressed: EXR with every channel as floats, or PNG, JPEG, TIFF, TGA as 8-bit with straight alpha; Automatic: EXR in the rendering space, and PNG, JPEG, TIFF, TGA as the Image Viewer shows them (its display and view baked in, its exposure not), so the file matches the screen; or converted to a colour space chosen; a frame, the scene's range or its own (`$F4` in the name). Its image passes through |
 
 Colour Correct, Blur, Defocus and Invert have a **Mask** input on their right
 side: their change only where the mask's alpha is.
 
-Their numbers have a slider beside the field, over a usual range; a value typed
-past it is kept. A colour (Gain, Offset, Constant's) is one value for all
+Their numbers have a slider beside the field (a thin bar on a rail), over a
+usual range; a value typed past it is kept. A colour (Gain, Offset, Constant's) is one value for all
 three channels, with a square that opens the colour picker; once the channels
 differ, red, green and blue show side by side. Pairs (a size, a corner) sit
 side by side.

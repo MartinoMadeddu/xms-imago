@@ -1114,3 +1114,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 09/12/2026: Rray 0.3.45 light path expressions; Light Group on lights; Light Paths AOVs. (Martino)
 - 09/12/2026: Rray 0.3.46 Light Groups AOV, an AOV per light group adding up to the beauty. (Martino)
 - 09/12/2026: Image operators: sliders and colour squares; Invert, Defocus; Reformat formats, black outside, clamp, preserve bbox. (Martino)
+- 09/12/2026: Bar sliders on image ops; picker no longer closes on first drag; Reformat Fit None; Write Image matches the Image Viewer. (Martino)

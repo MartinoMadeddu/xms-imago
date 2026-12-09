@@ -4197,9 +4197,15 @@ fn write_image(graph: &NodeGraphState, subnets: &IceGraphStore, id: types::NodeI
                 return Err(format!("Frame {f}: no image comes in"));
             };
             let img = crate::core::image_ops::working(&img, &space)?;
-            let target = crate::core::image_file::colour_space(colour, file);
-            let straight = !file.to_ascii_lowercase().ends_with(".exr");
-            let img = crate::core::image_ops::to_space(&img, &target, straight)?;
+            let exr = file.to_ascii_lowercase().ends_with(".exr");
+            let img = if colour.is_empty() && !exr {
+                // Automatic, an 8-bit file: as the Image Viewer shows it
+                let v = crate::colour::view(crate::colour::Pane::ImageViewer);
+                crate::core::image_ops::to_view(&img, &v, true)?
+            } else {
+                let target = crate::core::image_file::colour_space(colour, file);
+                crate::core::image_ops::to_space(&img, &target, !exr)?
+            };
             xms_image::write(&img, std::path::Path::new(file))?;
         }
         Ok(match frames.as_slice() {

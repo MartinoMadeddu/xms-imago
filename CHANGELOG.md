@@ -13,6 +13,7 @@ version's heading when you tag it.
   Size and Aspect: bright points become discs), both with a Mask input.
 - Reformat: a Format list of common sizes (HD, UHD, DCI, Scope, Flat, PAL,
   NTSC, squares), Black outside, Clamp and Preserve bounding box.
+- Reformat Fit None (Crop): not scaled, centred, a crop both ways.
 - Rray 0.3.45: light path expression AOVs. A RenderVar of Source Type
   `lpe` renders the light along the paths it matches (`C<RD>L`,
   `C.*<L.'key'>`); the Rray AOVs list a Light Paths group (diffuse and
@@ -34,12 +35,20 @@ version's heading when you tag it.
   may go past it); colours (Gain, Offset, Constant) are one value and a
   slider with a square for the picker, red, green and blue apart once they
   differ; sizes and corners side by side, not one above the other.
+- Image operators' sliders: a thin bar on a thin rail, as the snapshots
+  bar's, not a round knob.
+- Write Image, Automatic, for PNG, JPEG, TIFF and TGA: as the Image Viewer
+  shows it (its display and view baked in), so the file matches the screen;
+  it was sRGB-encoded with no view, brighter and harsher than the screen.
 - Node Graph, P: its Parameters 100 wider to start with (480).
 - File > Open frames the graph, as F does.
 - Scene Explorer: the geometry toggle is Imago's checkbox, filled when on,
   further from the right edge; Show all geometry's box the same.
 
 ### Fixed
+- An image operator's colour picker closed on the first drag on its
+  wheel: the row's layout changed as the channels parted, and the picker
+  with it.
 - Dark schemes: drop-downs barely showed on the panel; they have a lighter
   grey edge, as Light's darker one (Light unchanged).
 - Putting down a MaterialX operator from the add menu with Enter went

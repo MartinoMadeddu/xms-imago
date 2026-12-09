@@ -904,7 +904,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                     (*width, *height) = (*w, *h);
                 }
                 pair(f, "Size", None, width, height, ["W ", "H "], 1..=65536);
-                f.choice("Fit", Some("Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched"), fit, &[(Fit::Fit, "Fit"), (Fit::Fill, "Fill"), (Fit::Distort, "Distort")]);
+                f.choice("Fit", Some("Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched. None: not scaled, centred: a crop both ways (pixels added round it, or cut from it)"), fit, &[(Fit::Fit, "Fit"), (Fit::Fill, "Fill"), (Fit::Distort, "Distort"), (Fit::None, "None (Crop)")]);
                 f.choice("Filter", Some("Box: the pixels covered, averaged (good for shrinking). Bilinear: soft. Cubic: sharp"), filter, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]);
             });
             group(ui, "Edges", None, |f| {
@@ -953,8 +953,8 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 let file = crate::core::image_file::path_at(path, crate::core::vars::globals().frame);
                 if !path.trim().is_empty() && file != path.trim() { f.status(Status::Info, format!("→ {file}")); }
             });
-            group(ui, "Colour", Some("The colour space it is written in. Automatic: an EXR in the rendering space, other files as sRGB"), |f| {
-                colour_space_row(f, colour, path, egui::Id::new(("write_image_colour", sel_id)));
+            group(ui, "Colour", Some("The colour it is written in. Automatic: an EXR in the rendering space; PNG, JPEG, TIFF and TGA as the Image Viewer shows it (its display and view, the look baked in), so the file matches the screen. A colour space chosen: converted to it, no view"), |f| {
+                colour_space_row(f, colour, path, egui::Id::new(("write_image_colour", sel_id)), true);
             });
             group(ui, "Frames", None, |f| {
                 use crate::types::WriteFrames;
@@ -1012,7 +1012,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 }
             });
             group(ui, "Colour", Some("The colour space the file's pixels are in, from the colour config: they are brought into the rendering space (ACEScg) as they are read, as a Nuke Read node does, and the Image Viewer shows them through its view. Automatic: an EXR or HDR already in the rendering space, other files as sRGB. A display space (sRGB - Display) undoes the view, so a picture made for a screen shows as it was"), |f| {
-                colour_space_row(f, colour, path, egui::Id::new(("load_image_colour", sel_id)));
+                colour_space_row(f, colour, path, egui::Id::new(("load_image_colour", sel_id)), false);
             });
         }
         NodeType::LoadVdb { path, location } => {
@@ -4170,9 +4170,14 @@ fn path_status(f: &mut Rows, typed: &str) {
 
 /// A colour space from the config, or Automatic (empty): by the file `path`,
 /// an EXR or HDR in the rendering space, other files sRGB.
-fn colour_space_row(f: &mut Rows, colour: &mut String, path: &str, id: egui::Id) {
+fn colour_space_row(f: &mut Rows, colour: &mut String, path: &str, id: egui::Id, write: bool) {
     let auto = crate::core::image_file::colour_space("", path);
-    let shown = if colour.is_empty() {
+    let exr = path.trim().to_ascii_lowercase().ends_with(".exr");
+    let shown = if colour.is_empty() && write && !exr {
+        // Written as the Image Viewer shows it
+        let v = crate::colour::view(crate::colour::Pane::ImageViewer);
+        format!("Automatic (as the Image Viewer: {} / {})", v.display, v.view)
+    } else if colour.is_empty() {
         format!(
             "Automatic ({})",
             if auto.is_empty() {
@@ -4226,20 +4231,48 @@ fn numbers(f: &mut Rows, label: &str, hint: Option<&str>, values: &mut [f32], sp
 /// Image operators' number fields: this wide, a slider beside.
 const FIELD_W: f32 = 64.0;
 
-/// A plain slider over `range` beside a field: the value shown where it
-/// is, a typed one past the ends kept (`SliderClamping::Never`).
+/// A slider over `range` beside a field, as the Image Viewer's snapshots
+/// bar: a thin rail, a thin upright bar where the value is (at an end when
+/// a typed value is past it, the value kept). Dragged or clicked with the
+/// left button.
 fn side_slider(ui: &mut egui::Ui, v: &mut f32, range: std::ops::RangeInclusive<f32>, width: f32) -> egui::Response {
-    ui.spacing_mut().slider_width = width.max(24.0);
-    ui.visuals_mut().widgets.inactive.bg_fill = form::ink::RAIL();
-    let before = *v;
-    let r = ui.add(
-        egui::Slider::new(v, range)
-            .show_value(false)
-            .clamping(egui::SliderClamping::Never),
-    );
-    // egui moves a slider under any button: not under the right one
-    if r.secondary_clicked() || (r.is_pointer_button_down_on() && ui.input(|i| i.pointer.secondary_down())) {
-        *v = before;
+    let h = ui.spacing().interact_size.y;
+    let (rect, mut r) = ui.allocate_exact_size(egui::vec2(width.max(24.0), h), egui::Sense::click_and_drag());
+    let (lo, hi) = (*range.start(), *range.end());
+    // Inset by half the bar, so the ends are reached
+    let inset = 3.0;
+    let (left, span) = (rect.left() + inset, (rect.width() - 2.0 * inset).max(1.0));
+    let primary = ui.input(|i| i.pointer.primary_down() || i.pointer.primary_released());
+    if let Some(p) = r
+        .interact_pointer_pos()
+        .filter(|_| primary && (r.dragged() || r.clicked() || r.is_pointer_button_down_on()))
+    {
+        let t = ((p.x - left) / span).clamp(0.0, 1.0);
+        let nv = lo + (hi - lo) * t;
+        if nv != *v {
+            *v = nv;
+            r.mark_changed();
+        }
+    }
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let mid = rect.center().y;
+        let rail = egui::Rect::from_min_max(egui::pos2(left, mid - 1.5), egui::pos2(left + span, mid + 1.5));
+        painter.rect_filled(rail, 1.0, form::ink::RAIL());
+        let t = if hi > lo {
+            ((*v - lo) / (hi - lo)).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let x = left + span * t;
+        let bar = egui::Rect::from_center_size(egui::pos2(x, mid), egui::vec2(3.0, h - 6.0));
+        let lit = r.hovered() || r.dragged();
+        let col = if lit {
+            ui.visuals().widgets.hovered.fg_stroke.color
+        } else {
+            form::ink::LABEL()
+        };
+        painter.rect_filled(bar, 1.0, col);
     }
     r
 }
@@ -4297,7 +4330,11 @@ fn colour_slider(
                 r |= form::number(ui, Some([w, h]), &mut rgb[2], |d| d.speed(speed).prefix("B "));
                 r
             };
-            r |= crate::colour_picker::rgb(ui, rgb);
+            // Its own id: the row changes layout when the channels part, and
+            // an open picker is kept by it
+            r |= ui
+                .push_id("colour_square", |ui| crate::colour_picker::rgb(ui, rgb))
+                .inner;
             r
         })
         .inner

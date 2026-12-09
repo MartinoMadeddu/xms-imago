@@ -107,6 +107,9 @@ pub enum Fit {
     Fill,
     /// Stretched to the new size.
     Distort,
+    /// Not scaled, centred: a crop both ways, pixels added round it or cut
+    /// from it.
+    None,
 }
 
 /// Which of the beauty's channels Invert turns over.
@@ -329,6 +332,21 @@ pub fn working(img: &Arc<Image>, space: &str) -> Result<Arc<Image>, String> {
 /// in `space`): its colour converted, and alpha made straight again for a
 /// file that keeps it so (`straight`).
 pub fn to_space(img: &Image, space: &str, straight: bool) -> Result<Image, String> {
+    if space.is_empty() {
+        return to_cpu(img, None, straight);
+    }
+    to_cpu(img, Some(crate::colour::Colour::get().convert("", space)?), straight)
+}
+
+/// The image as a display and view show it (the Image Viewer's): the view's
+/// look baked in, for an 8-bit file that matches the screen.
+pub fn to_view(img: &Image, v: &xms_colour::View, straight: bool) -> Result<Image, String> {
+    to_cpu(img, Some(crate::colour::Colour::get().cpu("", v)?), straight)
+}
+
+/// The beauty through `cpu` (none: as it is), its colour straight first
+/// with `straight`.
+fn to_cpu(img: &Image, cpu: Option<xms_colour::Cpu>, straight: bool) -> Result<Image, String> {
     let mut out = img.clone();
     let [Some(r), Some(g), Some(b), a] = beauty(&out) else {
         return Ok(out);
@@ -349,8 +367,8 @@ pub fn to_space(img: &Image, space: &str, straight: bool) -> Result<Image, Strin
             ]
         })
         .collect();
-    if !space.is_empty() {
-        crate::colour::Colour::get().convert("", space)?.apply(&mut px);
+    if let Some(cpu) = cpu {
+        cpu.apply(&mut px);
     }
     for (i, p) in px.iter().enumerate() {
         out.channels[r].values[i] = p[0];
@@ -755,6 +773,7 @@ pub fn reformat_with(img: &Image, w: usize, h: usize, fit: Fit, filter: Filter, 
             let s = (w as f32 / fw).max(h as f32 / fh);
             (s, s)
         }
+        Fit::None => (1.0, 1.0),
     };
     // Centred in the new frame.
     let (ox, oy) = ((w as f32 - fw * sx) * 0.5, (h as f32 - fh * sy) * 0.5);
@@ -1112,6 +1131,28 @@ mod tests {
         );
         assert_eq!((kept.frame, kept.width, kept.height), ((0, 0, 8, 4), 8, 8));
         assert_eq!(kept.origin, (0, -2));
+    }
+
+    #[test]
+    fn reformat_with_no_fit_crops_both_ways() {
+        let img = constant([1.0, 0.0, 0.0, 1.0], 4, 2);
+        // Wider: pixels added round it, black; the picture not scaled
+        let wide = reformat_with(&img, 8, 2, Fit::None, Filter::Cubic, Edges::default());
+        assert_eq!(
+            [
+                pixel(&wide, "R", 1, 0),
+                pixel(&wide, "R", 2, 0),
+                pixel(&wide, "R", 5, 1),
+                pixel(&wide, "R", 6, 1)
+            ],
+            [0.0, 1.0, 1.0, 0.0]
+        );
+        // Narrower: cut from it
+        let narrow = reformat_with(&img, 2, 2, Fit::None, Filter::Cubic, Edges::default());
+        assert_eq!(
+            (narrow.width, pixel(&narrow, "R", 0, 0), pixel(&narrow, "R", 1, 1)),
+            (2, 1.0, 1.0)
+        );
     }
 
     #[test]
