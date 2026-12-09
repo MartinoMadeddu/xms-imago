@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.25] - 2026-12-09
+
 ### Added
 - Python scripting, step 1 (`docs/python-api.md`): the `xms` module, run
   with `xms --python script.py -- args` (no window; the script's exit code).
@@ -50,6 +52,7 @@ version's heading when you tag it.
 - D over the Viewer opens Settings at its Viewer page.
 
 ### Changed
+- README: a Python (in progress) section.
 - Operator names are unique in their graph, for a Python API to come: one
   from a menu or the Tools bar numbered (`LoadUSD1`, `Merge1`, `Merge2`, the
   lowest free); a name typed taken when its field is left, numbered when

@@ -1122,3 +1122,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 09/12/2026: Python API step 2: Script Editor, startup scripts, callbacks and script menus. (Martino)
 - 09/12/2026: Script Editor: callbacks replaced when run again, a floating-window button, the Python version by Imago's. (Martino)
 - 09/12/2026: Script Editor: its own window, filling its space, its script saved with the graph. (Martino)
+- 09/12/2026: Release 0.5.25: Python API steps 1 and 2, unique names, image ops, LPEs and Light Groups; README on Python. (Martino)

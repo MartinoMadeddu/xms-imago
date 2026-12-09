@@ -28,9 +28,9 @@
         "group": "  Cube",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Cube",
+        "value": "Cube1",
         "when": []
       },
       {
@@ -148,9 +148,9 @@
         "group": "  Sphere",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Sphere",
+        "value": "Sphere1",
         "when": []
       },
       {
@@ -280,9 +280,9 @@
         "group": "  Grid",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Grid",
+        "value": "Grid1",
         "when": []
       },
       {
@@ -424,9 +424,9 @@
         "group": "  Camera",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Camera",
+        "value": "Camera1",
         "when": []
       },
       {
@@ -628,7 +628,7 @@
         "group": "Given Below",
         "group_hint": "What this operator publishes for every operator below it, over any of the same name from above",
         "label": "{camera}",
-        "hint": "From Camera",
+        "hint": "From Camera1",
         "kind": "",
         "value": "",
         "when": []
@@ -664,7 +664,7 @@
         "group": "  Test Clip",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Test_Clip",
         "when": []
@@ -726,9 +726,9 @@
         "group": "  Placeholder",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Placeholder",
+        "value": "Placeholder1",
         "when": []
       },
       {
@@ -788,7 +788,7 @@
         "group": "  Set Variable",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Set_Variable",
         "when": []
@@ -862,7 +862,7 @@
         "group": "  Pass Through",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Pass_Through",
         "when": []
@@ -898,7 +898,7 @@
         "group": "  Compound Input",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Compound_Input",
         "when": []
@@ -948,7 +948,7 @@
         "group": "  Compound Output",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Compound_Output",
         "when": []
@@ -998,7 +998,7 @@
         "group": "  Load USD",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Load_USD",
         "when": []
@@ -1102,7 +1102,7 @@
         "group": "  Write USD",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Write_USD",
         "when": []
@@ -1254,7 +1254,7 @@
         "group": "  Layer Break",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Layer_Break",
         "when": []
@@ -1290,7 +1290,7 @@
         "group": "  Load Image",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Load_Image",
         "when": []
@@ -1350,7 +1350,7 @@
         "group": "  Load VDB",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Load_VDB",
         "when": []
@@ -1412,7 +1412,7 @@
         "group": "  Load FBX",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Load_FBX",
         "when": []
@@ -1460,7 +1460,7 @@
         "group": "  Load FBX Folder",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Load_FBX_Folder",
         "when": []
@@ -1510,7 +1510,7 @@
         "group": "  Write FBX",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Write_FBX",
         "when": []
@@ -1597,7 +1597,7 @@
         "group": "  Image Merge",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Image_Merge",
         "when": []
@@ -1672,7 +1672,7 @@
         "group": "  Colour Correct",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Colour_Correct",
         "when": []
@@ -1744,7 +1744,7 @@
         "group": "Colour Correct",
         "group_hint": "In this order, in the rendering space: exposure, contrast about the pivot, saturation, gamma, gain, offset, then the clamps",
         "label": "Gain",
-        "hint": "Red, green, blue: multiplied",
+        "hint": "Multiplied: one value for all three, or a colour from the square (red, green, blue apart then)",
         "kind": "Number",
         "value": "1",
         "when": []
@@ -1756,7 +1756,7 @@
         "group": "Colour Correct",
         "group_hint": "In this order, in the rendering space: exposure, contrast about the pivot, saturation, gamma, gain, offset, then the clamps",
         "label": "Offset",
-        "hint": "Red, green, blue: added",
+        "hint": "Added: one value for all three, or a colour from the square (red, green, blue apart then)",
         "kind": "Number",
         "value": "0",
         "when": []
@@ -1831,9 +1831,9 @@
         "group": "  Shuffle",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Shuffle",
+        "value": "Shuffle1",
         "when": []
       },
       {
@@ -1929,7 +1929,7 @@
         "group": "  Delete Channels",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Delete_Channels",
         "when": []
@@ -1977,9 +1977,9 @@
         "group": "  Constant",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Constant",
+        "value": "Constant1",
         "when": []
       },
       {
@@ -1989,9 +1989,21 @@
         "group": "Constant",
         "group_hint": "A flat colour, in the rendering space, alpha premultiplied",
         "label": "Colour",
-        "hint": "Red, green, blue, alpha",
+        "hint": "One value for all three, or a colour from the square",
         "kind": "Number",
         "value": "0.18",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Constant",
+        "group_hint": "A flat colour, in the rendering space, alpha premultiplied",
+        "label": "Alpha",
+        "hint": "",
+        "kind": "Number",
+        "value": "1",
         "when": []
       },
       {
@@ -2039,9 +2051,9 @@
         "group": "  Crop",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Crop",
+        "value": "Crop1",
         "when": []
       },
       {
@@ -2113,9 +2125,21 @@
         "group": "  Reformat",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Reformat",
+        "value": "Reformat1",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Size",
+        "group_hint": "",
+        "label": "Format",
+        "hint": "A common frame size; Custom, the size below",
+        "kind": "One of: HD 1080 (1920×1080), HD 720 (1280×720), UHD 4K (3840×2160), 2K DCI (2048×1080), 2K Flat (1998×1080), 2K Scope (2048×858), 4K DCI (4096×2160), 4K Flat (3996×2160), 4K Scope (4096×1716), PAL (720×576), NTSC (720×486), Square 1K (1024×1024), Square 2K (2048×2048), Square 4K (4096×4096), Custom",
+        "value": "HD 1080 (1920×1080)",
         "when": []
       },
       {
@@ -2137,8 +2161,8 @@
         "group": "Size",
         "group_hint": "",
         "label": "Fit",
-        "hint": "Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched",
-        "kind": "One of: Fit, Fill, Distort",
+        "hint": "Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched. None: not scaled, centred: a crop both ways (pixels added round it, or cut from it)",
+        "kind": "One of: Fit, Fill, Distort, None (Crop)",
         "value": "Fit",
         "when": []
       },
@@ -2152,6 +2176,42 @@
         "hint": "Box: the pixels covered, averaged (good for shrinking). Bilinear: soft. Cubic: sharp",
         "kind": "One of: Box, Bilinear, Cubic",
         "value": "Cubic",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Edges",
+        "group_hint": "",
+        "label": "Black outside",
+        "hint": "Outside the picture black; off, its outermost pixels carried on (camera shake, a texture)",
+        "kind": "On or off",
+        "value": "On",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Edges",
+        "group_hint": "",
+        "label": "Clamp",
+        "hint": "Cubic's result kept within the pixels it is made of: no dark or bright halo at hard edges",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Edges",
+        "group_hint": "",
+        "label": "Preserve bounding box",
+        "hint": "Pixels that land beyond the new frame kept, not cut off (overscan)",
+        "kind": "On or off",
+        "value": "Off",
         "when": []
       }
     ]
@@ -2187,7 +2247,7 @@
         "group": "  Transform 2D",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Transform_2D",
         "when": []
@@ -2286,9 +2346,9 @@
         "group": "  Blur",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Blur",
+        "value": "Blur1",
         "when": []
       },
       {
@@ -2313,6 +2373,120 @@
         "hint": "",
         "kind": "One of: Gaussian, Box",
         "value": "Gaussian",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Image",
+    "name": "Defocus",
+    "description": "Out of focus, as a lens: bright points become discs",
+    "inputs": [
+      "Image",
+      "Mask"
+    ],
+    "outputs": [
+      "Image"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Defocus",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
+        "kind": "Text",
+        "value": "Defocus1",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Defocus",
+        "group_hint": "Every channel spread over a disc, as a lens out of focus: bright points become discs. In the rendering space, so highlights stay bright",
+        "label": "Size",
+        "hint": "The disc across, in pixels",
+        "kind": "Number",
+        "value": "10",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Defocus",
+        "group_hint": "Every channel spread over a disc, as a lens out of focus: bright points become discs. In the rendering space, so highlights stay bright",
+        "label": "Aspect",
+        "hint": "The disc's height over its width: 1 round, 2 twice as tall (anamorphic)",
+        "kind": "Number",
+        "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Image",
+    "name": "Invert",
+    "description": "Channels turned over: 1 − the value",
+    "inputs": [
+      "Image",
+      "Mask"
+    ],
+    "outputs": [
+      "Image"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Invert",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
+        "kind": "Text",
+        "value": "Invert1",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Invert",
+        "group_hint": "Each value v made 1 − v, in the channels chosen of the beauty",
+        "label": "Channels",
+        "hint": "",
+        "kind": "One of: All (RGBA), RGB, Red, Green, Blue, Alpha",
+        "value": "All (RGBA)",
         "when": []
       }
     ]
@@ -2348,9 +2522,9 @@
         "group": "  Premultiply",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Premultiply",
+        "value": "Premultiply1",
         "when": []
       }
     ]
@@ -2386,9 +2560,9 @@
         "group": "  Unpremultiply",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Unpremultiply",
+        "value": "Unpremultiply1",
         "when": []
       }
     ]
@@ -2424,7 +2598,7 @@
         "group": "  Write Image",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Write_Image",
         "when": []
@@ -2446,7 +2620,7 @@
           "Parameters"
         ],
         "group": "Colour",
-        "group_hint": "The colour space it is written in. Automatic: an EXR in the rendering space, other files as sRGB",
+        "group_hint": "The colour it is written in. Automatic: an EXR in the rendering space; PNG, JPEG, TIFF and TGA as the Image Viewer shows it (its display and view, the look baked in), so the file matches the screen. A colour space chosen: converted to it, no view",
         "label": "Colour space",
         "hint": "",
         "kind": "",
@@ -2554,9 +2728,9 @@
         "group": "  Transform",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Transform",
+        "value": "Transform1",
         "when": []
       },
       {
@@ -2656,7 +2830,7 @@
         "group": "  Edit Poly",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Edit_Poly",
         "when": []
@@ -2839,7 +3013,7 @@
         "group": "  Wrap Landmarks",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Wrap_Landmarks",
         "when": []
@@ -2903,7 +3077,7 @@
         "group": "  Align Scan",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Align_Scan",
         "when": []
@@ -2956,9 +3130,9 @@
         "group": "  Wrap",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Wrap",
+        "value": "Wrap1",
         "when": []
       },
       {
@@ -3058,9 +3232,9 @@
         "group": "  Normals",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Normals",
+        "value": "Normals1",
         "when": []
       },
       {
@@ -3138,9 +3312,9 @@
         "group": "  Tangents",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Tangents",
+        "value": "Tangents1",
         "when": []
       },
       {
@@ -3225,9 +3399,9 @@
         "group": "  Merge",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Merge",
+        "value": "Merge1",
         "when": []
       },
       {
@@ -3292,9 +3466,9 @@
         "group": "  ICreationEngine",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "ICreationEngine",
+        "value": "ICreationEngine1",
         "when": []
       }
     ]
@@ -3335,9 +3509,9 @@
         "group": "  ISnippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "ISnippet",
+        "value": "ISnippet1",
         "when": []
       }
     ]
@@ -3373,7 +3547,7 @@
         "group": "  Pick Primitives",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Pick_Primitives",
         "when": []
@@ -3427,7 +3601,7 @@
         "group": "  Prune Primitives",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Prune_Primitives",
         "when": []
@@ -3481,7 +3655,7 @@
         "group": "  Set Attribute",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Set_Attribute",
         "when": []
@@ -3535,7 +3709,7 @@
         "group": "  Edit Primitive",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Edit_Primitive",
         "when": []
@@ -3585,7 +3759,7 @@
         "group": "  Interactive Edit Session",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Interactive_Edit_Session",
         "when": []
@@ -3627,9 +3801,9 @@
         "group": "  Reparent",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Reparent",
+        "value": "Reparent1",
         "when": []
       },
       {
@@ -3705,9 +3879,9 @@
         "group": "  Rename",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Rename",
+        "value": "Rename1",
         "when": []
       },
       {
@@ -3795,9 +3969,9 @@
         "group": "  Duplicate",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Duplicate",
+        "value": "Duplicate1",
         "when": []
       },
       {
@@ -3893,9 +4067,9 @@
         "group": "  Collection",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Collection",
+        "value": "Collection1",
         "when": []
       },
       {
@@ -3971,7 +4145,7 @@
         "group": "  Delete Attribute",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Delete_Attribute",
         "when": []
@@ -4037,7 +4211,7 @@
         "group": "  Rename Attribute",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rename_Attribute",
         "when": []
@@ -4111,9 +4285,9 @@
         "group": "  Variant",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Variant",
+        "value": "Variant1",
         "when": []
       },
       {
@@ -4217,9 +4391,9 @@
         "group": "  Unpack",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Unpack",
+        "value": "Unpack1",
         "when": []
       },
       {
@@ -4277,9 +4451,9 @@
         "group": "  Material",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Material",
+        "value": "Material1",
         "when": []
       },
       {
@@ -4517,9 +4691,9 @@
         "group": "  MaterialX",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "MaterialX",
+        "value": "MaterialX1",
         "when": []
       },
       {
@@ -4620,7 +4794,7 @@
         "group": "  Material Binding",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Material_Binding",
         "when": []
@@ -4694,7 +4868,7 @@
         "group": "  Dome Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Dome_Light",
         "when": []
@@ -4883,6 +5057,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Texture",
@@ -4972,7 +5158,7 @@
         "group": "  Rect Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rect_Light",
         "when": []
@@ -5173,6 +5359,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Width",
@@ -5250,7 +5448,7 @@
         "group": "  Point Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Point_Light",
         "when": []
@@ -5451,6 +5649,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Radius",
@@ -5516,7 +5726,7 @@
         "group": "  Sphere Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Sphere_Light",
         "when": []
@@ -5717,6 +5927,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Radius",
@@ -5782,7 +6004,7 @@
         "group": "  Disk Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Disk_Light",
         "when": []
@@ -5983,6 +6205,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Radius",
@@ -6036,7 +6270,7 @@
         "group": "  Cylinder Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Cylinder_Light",
         "when": []
@@ -6237,6 +6471,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Length",
@@ -6314,7 +6560,7 @@
         "group": "  Distant Light",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Distant_Light",
         "when": []
@@ -6503,6 +6749,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Contribution",
+        "group_hint": "",
+        "label": "Light Group",
+        "hint": "The light group it is in, for Rray's Light Groups AOV and light path expressions (C.*<L.'key'>); empty: the light's own name in Rray, default in Arnold.\n\nprimvars:arnold:aov",
+        "kind": "Text",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Shape",
         "group_hint": "",
         "label": "Angle",
@@ -6571,7 +6829,7 @@
         "group": "  Light Linker",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Light_Linker",
         "when": []
@@ -6583,7 +6841,7 @@
         "group": "  Light Linker",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Light_Linker",
         "when": []
@@ -6621,7 +6879,7 @@
         "group": "  Paint Attribute",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Paint_Attribute",
         "when": []
@@ -6731,7 +6989,7 @@
         "group": "  Render Commons",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Render_Commons",
         "when": []
@@ -6956,7 +7214,7 @@
         "group": "  Render Settings",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Render_Settings",
         "when": []
@@ -7551,7 +7809,7 @@
         "group": "  Render Variables",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Render_Variables",
         "when": []
@@ -7629,7 +7887,7 @@
         "group": "  Geometry Render Settings",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Geometry_Render_Settings",
         "when": []
@@ -7752,9 +8010,9 @@
         "group": "  RenderNode",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "RenderNode",
+        "value": "RenderNode1",
         "when": []
       },
       {
@@ -7901,7 +8159,7 @@
         "group": "  Render Command",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Render_Command",
         "when": []
@@ -8043,7 +8301,7 @@
         "group": "  UV Unwrap",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "UV_Unwrap",
         "when": []
@@ -8143,7 +8401,7 @@
         "group": "  UV Transform",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "UV_Transform",
         "when": []
@@ -8217,7 +8475,7 @@
         "group": "  UV Edit",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "UV_Edit",
         "when": []
@@ -8255,7 +8513,7 @@
         "group": "  Local Animation",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Local_Animation",
         "when": []
@@ -8354,7 +8612,7 @@
         "group": "  Merge Animation",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Merge_Animation",
         "when": []
@@ -8428,7 +8686,7 @@
         "group": "  Rename Joints",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rename_Joints",
         "when": []
@@ -8514,9 +8772,9 @@
         "group": "  Trim",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Trim",
+        "value": "Trim1",
         "when": []
       },
       {
@@ -8576,9 +8834,9 @@
         "group": "  Retime",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Retime",
+        "value": "Retime1",
         "when": []
       },
       {
@@ -8638,7 +8896,7 @@
         "group": "  Set Timecode",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Set_Timecode",
         "when": []
@@ -8700,7 +8958,7 @@
         "group": "  Time Warp",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Time_Warp",
         "when": []
@@ -8763,9 +9021,9 @@
         "group": "  Blend",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Blend",
+        "value": "Blend1",
         "when": []
       },
       {
@@ -8825,9 +9083,9 @@
         "group": "  Loop",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Loop",
+        "value": "Loop1",
         "when": []
       },
       {
@@ -8875,9 +9133,9 @@
         "group": "  Mirror",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Mirror",
+        "value": "Mirror1",
         "when": []
       }
     ]
@@ -8913,9 +9171,9 @@
         "group": "  Smooth",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Smooth",
+        "value": "Smooth1",
         "when": []
       },
       {
@@ -8987,7 +9245,7 @@
         "group": "  In Place",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "In_Place",
         "when": []
@@ -9049,9 +9307,9 @@
         "group": "  Floor",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Floor",
+        "value": "Floor1",
         "when": []
       },
       {
@@ -9099,7 +9357,7 @@
         "group": "  Prune Joints",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Prune_Joints",
         "when": []
@@ -9150,7 +9408,7 @@
         "group": "  Split Characters",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Split_Characters",
         "when": []
@@ -9212,9 +9470,9 @@
         "group": "  Characterize",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Characterize",
+        "value": "Characterize1",
         "when": []
       }
     ]
@@ -9251,9 +9509,9 @@
         "group": "  Retarget",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Retarget",
+        "value": "Retarget1",
         "when": []
       }
     ]
@@ -9290,9 +9548,9 @@
         "group": "  Reach",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Reach",
+        "value": "Reach1",
         "when": []
       },
       {
@@ -9401,7 +9659,7 @@
         "group": "  Human Limits",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Human_Limits",
         "when": []
@@ -9476,9 +9734,9 @@
         "group": "  Capture",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Capture",
+        "value": "Capture1",
         "when": []
       },
       {
@@ -9528,9 +9786,9 @@
         "group": "  Skin",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Skin",
+        "value": "Skin1",
         "when": []
       }
     ]
@@ -9566,7 +9824,7 @@
         "group": "  Auto T-Pose",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Auto_T-Pose",
         "when": []
@@ -9628,7 +9886,7 @@
         "group": "  Fix Pose",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Fix_Pose",
         "when": []
@@ -9666,7 +9924,7 @@
         "group": "  Proxy Skin",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Proxy_Skin",
         "when": []
@@ -9717,7 +9975,7 @@
         "group": "  Body Collide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Body_Collide",
         "when": []
@@ -9972,7 +10230,7 @@
         "group": "  Spine Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Spine_Guide",
         "when": []
@@ -10440,7 +10698,7 @@
         "group": "  Neck Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Neck_Guide",
         "when": []
@@ -10908,7 +11166,7 @@
         "group": "  Arm Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Arm_Guide",
         "when": []
@@ -11399,7 +11657,7 @@
         "group": "  Hand Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Hand_Guide",
         "when": []
@@ -12097,7 +12355,7 @@
         "group": "  Leg Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Leg_Guide",
         "when": []
@@ -12600,7 +12858,7 @@
         "group": "  Animal Leg Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Animal_Leg_Guide",
         "when": []
@@ -13080,7 +13338,7 @@
         "group": "  Chain Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Chain_Guide",
         "when": []
@@ -13532,7 +13790,7 @@
         "group": "  Body Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Body_Guide",
         "when": []
@@ -14000,7 +14258,7 @@
         "group": "  Hinge Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Hinge_Guide",
         "when": []
@@ -14442,7 +14700,7 @@
         "group": "  Rotor Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rotor_Guide",
         "when": []
@@ -14882,7 +15140,7 @@
         "group": "  Piston Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Piston_Guide",
         "when": []
@@ -15312,7 +15570,7 @@
         "group": "  Wheel Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Wheel_Guide",
         "when": []
@@ -15750,7 +16008,7 @@
         "group": "  Gear Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Gear_Guide",
         "when": []
@@ -16194,7 +16452,7 @@
         "group": "  Tread Guide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Tread_Guide",
         "when": []
@@ -16635,7 +16893,7 @@
         "group": "  Build Skeleton",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Build_Skeleton",
         "when": []
@@ -16770,7 +17028,7 @@
         "group": "  Hard Bind",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Hard_Bind",
         "when": []
@@ -16821,9 +17079,9 @@
         "group": "  Envelope",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Envelope",
+        "value": "Envelope1",
         "when": []
       },
       {
@@ -16883,7 +17141,7 @@
         "group": "  Range of Motion",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Range_of_Motion",
         "when": []
@@ -16971,7 +17229,7 @@
         "group": "  Delta Mush",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Delta_Mush",
         "when": []
@@ -17059,7 +17317,7 @@
         "group": "  Bake Weights",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Bake_Weights",
         "when": []
@@ -17146,7 +17404,7 @@
         "group": "  Rigid Bind",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rigid_Bind",
         "when": []
@@ -17198,7 +17456,7 @@
         "group": "  Rigid Skin",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rigid_Skin",
         "when": []
@@ -17248,7 +17506,7 @@
         "group": "  Rig Proxy",
         "group_hint": "",
         "label": "Name",
-        "hint": "The operator's name in the graph: one word, a space typed becomes an underscore",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
         "value": "Rig_Proxy",
         "when": []

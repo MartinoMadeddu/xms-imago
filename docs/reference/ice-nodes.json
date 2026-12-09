@@ -32,9 +32,9 @@
         "group": "  Get Data",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Get_Data",
+        "value": "Get_Data1",
         "when": []
       },
       {
@@ -94,9 +94,9 @@
         "group": "  Set Data",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Set_Data",
+        "value": "Set_Data1",
         "when": []
       },
       {
@@ -170,9 +170,9 @@
         "group": "  Scalar",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Scalar",
+        "value": "Scalar1",
         "when": []
       },
       {
@@ -204,9 +204,9 @@
         "group": "  Integer",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Integer",
+        "value": "Integer1",
         "when": []
       },
       {
@@ -238,9 +238,9 @@
         "group": "  2D Vector",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "2D_Vector",
+        "value": "2D_Vector1",
         "when": []
       },
       {
@@ -272,9 +272,9 @@
         "group": "  3D Vector",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "3D_Vector",
+        "value": "3D_Vector1",
         "when": []
       },
       {
@@ -306,9 +306,9 @@
         "group": "  4D Vector",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "4D_Vector",
+        "value": "4D_Vector1",
         "when": []
       },
       {
@@ -340,9 +340,9 @@
         "group": "  Boolean",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Boolean",
+        "value": "Boolean1",
         "when": []
       },
       {
@@ -374,9 +374,9 @@
         "group": "  Rotation",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Rotation",
+        "value": "Rotation1",
         "when": []
       },
       {
@@ -408,9 +408,9 @@
         "group": "  Matrix",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Matrix",
+        "value": "Matrix1",
         "when": []
       },
       {
@@ -493,9 +493,9 @@
         "group": "  Random Value",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Random_Value",
+        "value": "Random_Value1",
         "when": []
       },
       {
@@ -605,9 +605,9 @@
         "group": "  Scatter on Surface",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Scatter_on_Surface",
+        "value": "Scatter_on_Surface1",
         "when": []
       },
       {
@@ -685,9 +685,9 @@
         "group": "  Get Array Data",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Get_Array_Data",
+        "value": "Get_Array_Data1",
         "when": []
       },
       {
@@ -739,9 +739,9 @@
         "group": "  Get Bounds",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Get_Bounds",
+        "value": "Get_Bounds1",
         "when": []
       }
     ]
@@ -787,9 +787,9 @@
         "group": "  Closest Point on Surface",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Closest_Point_on_Surface",
+        "value": "Closest_Point_on_Surface1",
         "when": []
       },
       {
@@ -876,9 +876,9 @@
         "group": "  Near Points",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Near_Points",
+        "value": "Near_Points1",
         "when": []
       },
       {
@@ -981,9 +981,9 @@
         "group": "  Random Orientation",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Random_Orientation",
+        "value": "Random_Orientation1",
         "when": []
       },
       {
@@ -1075,9 +1075,9 @@
         "group": "  Get Reference",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Get_Reference",
+        "value": "Get_Reference1",
         "when": []
       },
       {
@@ -1135,9 +1135,9 @@
         "group": "  Instancer",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Instancer",
+        "value": "Instancer1",
         "when": []
       },
       {
@@ -1255,9 +1255,9 @@
         "group": "  Ramp",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Ramp",
+        "value": "Ramp1",
         "when": []
       },
       {
@@ -1295,9 +1295,9 @@
         "group": "  Colour Ramp",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Ramp",
+        "value": "Ramp1",
         "when": [
           "Gives: Colour"
         ]
@@ -1327,9 +1327,9 @@
         "group": "  Colour Ramp",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Colour_Ramp",
+        "value": "Colour_Ramp1",
         "when": []
       },
       {
@@ -1367,9 +1367,9 @@
         "group": "  Ramp",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Colour_Ramp",
+        "value": "Colour_Ramp1",
         "when": [
           "Gives: Float"
         ]
@@ -1409,9 +1409,9 @@
         "group": "  Compose",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Compose",
+        "value": "Compose1",
         "when": []
       },
       {
@@ -1517,9 +1517,9 @@
         "group": "  Decompose",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Decompose",
+        "value": "Decompose1",
         "when": []
       },
       {
@@ -1577,9 +1577,9 @@
         "group": "  Array Size",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Array_Size",
+        "value": "Array_Size1",
         "when": []
       }
     ]
@@ -1612,9 +1612,9 @@
         "group": "  Select in Array",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Select_in_Array",
+        "value": "Select_in_Array1",
         "when": []
       },
       {
@@ -1662,9 +1662,9 @@
         "group": "  Array Sum",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Array_Sum",
+        "value": "Array_Sum1",
         "when": []
       }
     ]
@@ -1692,9 +1692,9 @@
         "group": "  Array Average",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Array_Average",
+        "value": "Array_Average1",
         "when": []
       }
     ]
@@ -1716,9 +1716,9 @@
         "group": "  Compound Input",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Compound_Input",
+        "value": "Compound_Input1",
         "when": []
       },
       {
@@ -1771,9 +1771,9 @@
         "group": "  Compound Output",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Compound_Output",
+        "value": "Compound_Output1",
         "when": []
       },
       {
@@ -1805,9 +1805,9 @@
         "group": "  Parameter",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Parameter",
+        "value": "Parameter1",
         "when": []
       },
       {
@@ -1865,9 +1865,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet",
+        "value": "Snippet1",
         "when": []
       },
       {
@@ -1930,9 +1930,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_roughen_(noise)",
+        "value": "Snippet__roughen_(noise)",
         "when": []
       },
       {
@@ -2020,9 +2020,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_relax_(near_points)",
+        "value": "Snippet__relax_(near_points)",
         "when": []
       },
       {
@@ -2129,9 +2129,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_stick_(closest_point)",
+        "value": "Snippet__stick_(closest_point)",
         "when": []
       },
       {
@@ -2189,9 +2189,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_capture_(bind_to_a_surface)",
+        "value": "Snippet__capture_(bind_to_a_surface)",
         "when": []
       },
       {
@@ -2229,9 +2229,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_deform_(by_a_bound_surface)",
+        "value": "Snippet__deform_(by_a_bound_surface)",
         "when": []
       },
       {
@@ -2269,9 +2269,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_root_bind_(curves)",
+        "value": "Snippet__root_bind_(curves)",
         "when": []
       },
       {
@@ -2309,9 +2309,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_carry_(curves)",
+        "value": "Snippet__carry_(curves)",
         "when": []
       },
       {
@@ -2343,9 +2343,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_carry_points_(by_their_curve)",
+        "value": "Snippet__carry_points_(by_their_curve)",
         "when": []
       },
       {
@@ -2383,9 +2383,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_guide_bind_(curves)",
+        "value": "Snippet__guide_bind_(curves)",
         "when": []
       },
       {
@@ -2428,9 +2428,9 @@
         "group": "  Snippet",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Snippet:_guide_deform",
+        "value": "Snippet__guide_deform",
         "when": []
       },
       {
@@ -2473,9 +2473,9 @@
         "group": "  Concatenate Arrays",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Concatenate_Arrays",
+        "value": "Concatenate_Arrays1",
         "when": []
       }
     ]
@@ -2518,9 +2518,9 @@
         "group": "  Compose Matrix",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Compose_Matrix",
+        "value": "Compose_Matrix1",
         "when": []
       },
       {
@@ -2650,9 +2650,9 @@
         "group": "  Decompose Matrix",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Decompose_Matrix",
+        "value": "Decompose_Matrix1",
         "when": []
       },
       {
@@ -2745,9 +2745,9 @@
         "group": "  Add",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Add",
+        "value": "Add1",
         "when": []
       },
       {
@@ -2820,9 +2820,9 @@
         "group": "  Subtract",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Subtract",
+        "value": "Subtract1",
         "when": []
       },
       {
@@ -2895,9 +2895,9 @@
         "group": "  Multiply",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Multiply",
+        "value": "Multiply1",
         "when": []
       },
       {
@@ -2970,9 +2970,9 @@
         "group": "  Divide",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Divide",
+        "value": "Divide1",
         "when": []
       },
       {
@@ -3045,9 +3045,9 @@
         "group": "  Minimum",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Minimum",
+        "value": "Minimum1",
         "when": []
       },
       {
@@ -3120,9 +3120,9 @@
         "group": "  Maximum",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Maximum",
+        "value": "Maximum1",
         "when": []
       },
       {
@@ -3200,9 +3200,9 @@
         "group": "  Linear Interpolate",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Linear_Interpolate",
+        "value": "Linear_Interpolate1",
         "when": []
       },
       {
@@ -3290,9 +3290,9 @@
         "group": "  Negate",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Negate",
+        "value": "Negate1",
         "when": []
       },
       {
@@ -3340,9 +3340,9 @@
         "group": "  Absolute Value",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Absolute_Value",
+        "value": "Absolute_Value1",
         "when": []
       },
       {
@@ -3390,9 +3390,9 @@
         "group": "  Sine",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Sine",
+        "value": "Sine1",
         "when": []
       },
       {
@@ -3440,9 +3440,9 @@
         "group": "  Cosine",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Cosine",
+        "value": "Cosine1",
         "when": []
       },
       {
@@ -3495,9 +3495,9 @@
         "group": "  Dot Product",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Dot_Product",
+        "value": "Dot_Product1",
         "when": []
       },
       {
@@ -3570,9 +3570,9 @@
         "group": "  Cross Product",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Cross_Product",
+        "value": "Cross_Product1",
         "when": []
       },
       {
@@ -3640,9 +3640,9 @@
         "group": "  Length",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Length",
+        "value": "Length1",
         "when": []
       },
       {
@@ -3690,9 +3690,9 @@
         "group": "  Normalize",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Normalize",
+        "value": "Normalize1",
         "when": []
       },
       {
@@ -3745,9 +3745,9 @@
         "group": "  Distance",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Distance",
+        "value": "Distance1",
         "when": []
       },
       {
@@ -3820,9 +3820,9 @@
         "group": "  Rotate Vector",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Rotate_Vector",
+        "value": "Rotate_Vector1",
         "when": []
       },
       {
@@ -3895,9 +3895,9 @@
         "group": "  Rotation from Axis and Angle",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Rotation_from_Axis_and_Angle",
+        "value": "Rotation_from_Axis_and_Angle1",
         "when": []
       },
       {
@@ -3965,9 +3965,9 @@
         "group": "  Rotation from Euler Angles",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Rotation_from_Euler_Angles",
+        "value": "Rotation_from_Euler_Angles1",
         "when": []
       },
       {
@@ -4015,9 +4015,9 @@
         "group": "  Invert Matrix",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Invert_Matrix",
+        "value": "Invert_Matrix1",
         "when": []
       },
       {
@@ -4095,9 +4095,9 @@
         "group": "  Transpose Matrix",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Transpose_Matrix",
+        "value": "Transpose_Matrix1",
         "when": []
       },
       {
@@ -4180,9 +4180,9 @@
         "group": "  Transform Point",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Transform_Point",
+        "value": "Transform_Point1",
         "when": []
       },
       {
@@ -4285,9 +4285,9 @@
         "group": "  Transform Vector",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Transform_Vector",
+        "value": "Transform_Vector1",
         "when": []
       },
       {
@@ -4390,9 +4390,9 @@
         "group": "  Less Than",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Less_Than",
+        "value": "Less_Than1",
         "when": []
       },
       {
@@ -4465,9 +4465,9 @@
         "group": "  Less Than or Equal",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Less_Than_or_Equal",
+        "value": "Less_Than_or_Equal1",
         "when": []
       },
       {
@@ -4540,9 +4540,9 @@
         "group": "  Greater Than",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Greater_Than",
+        "value": "Greater_Than1",
         "when": []
       },
       {
@@ -4615,9 +4615,9 @@
         "group": "  Greater Than or Equal",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Greater_Than_or_Equal",
+        "value": "Greater_Than_or_Equal1",
         "when": []
       },
       {
@@ -4690,9 +4690,9 @@
         "group": "  Equal",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Equal",
+        "value": "Equal1",
         "when": []
       },
       {
@@ -4765,9 +4765,9 @@
         "group": "  Not Equal",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Not_Equal",
+        "value": "Not_Equal1",
         "when": []
       },
       {
@@ -4840,9 +4840,9 @@
         "group": "  And",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "And",
+        "value": "And1",
         "when": []
       },
       {
@@ -4915,9 +4915,9 @@
         "group": "  Or",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Or",
+        "value": "Or1",
         "when": []
       },
       {
@@ -4985,9 +4985,9 @@
         "group": "  Not",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Not",
+        "value": "Not1",
         "when": []
       },
       {
@@ -5045,9 +5045,9 @@
         "group": "  If",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "If",
+        "value": "If1",
         "when": []
       },
       {
@@ -5135,9 +5135,9 @@
         "group": "  Square Root",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Square_Root",
+        "value": "Square_Root1",
         "when": []
       },
       {
@@ -5190,9 +5190,9 @@
         "group": "  Power",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Power",
+        "value": "Power1",
         "when": []
       },
       {
@@ -5260,9 +5260,9 @@
         "group": "  Exponential",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Exponential",
+        "value": "Exponential1",
         "when": []
       },
       {
@@ -5310,9 +5310,9 @@
         "group": "  Logarithm",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Logarithm",
+        "value": "Logarithm1",
         "when": []
       },
       {
@@ -5360,9 +5360,9 @@
         "group": "  Floor",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Floor",
+        "value": "Floor1",
         "when": []
       },
       {
@@ -5410,9 +5410,9 @@
         "group": "  Ceiling",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Ceiling",
+        "value": "Ceiling1",
         "when": []
       },
       {
@@ -5460,9 +5460,9 @@
         "group": "  Round",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Round",
+        "value": "Round1",
         "when": []
       },
       {
@@ -5510,9 +5510,9 @@
         "group": "  Sign",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Sign",
+        "value": "Sign1",
         "when": []
       },
       {
@@ -5565,9 +5565,9 @@
         "group": "  Modulo",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Modulo",
+        "value": "Modulo1",
         "when": []
       },
       {
@@ -5635,9 +5635,9 @@
         "group": "  Tangent",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Tangent",
+        "value": "Tangent1",
         "when": []
       },
       {
@@ -5685,9 +5685,9 @@
         "group": "  Arcsine",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Arcsine",
+        "value": "Arcsine1",
         "when": []
       },
       {
@@ -5735,9 +5735,9 @@
         "group": "  Arccosine",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Arccosine",
+        "value": "Arccosine1",
         "when": []
       },
       {
@@ -5790,9 +5790,9 @@
         "group": "  Arctangent of Y over X",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Arctangent_of_Y_over_X",
+        "value": "Arctangent_of_Y_over_X1",
         "when": []
       },
       {
@@ -5860,9 +5860,9 @@
         "group": "  Perlin Noise",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Perlin_Noise",
+        "value": "Perlin_Noise1",
         "when": []
       },
       {
@@ -5910,9 +5910,9 @@
         "group": "  Simplex Noise",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Simplex_Noise",
+        "value": "Simplex_Noise1",
         "when": []
       },
       {
@@ -5960,9 +5960,9 @@
         "group": "  Cell Noise",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "Cell_Noise",
+        "value": "Cell_Noise1",
         "when": []
       },
       {
@@ -6010,9 +6010,9 @@
         "group": "  To Integer",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "To_Integer",
+        "value": "To_Integer1",
         "when": []
       },
       {
@@ -6060,9 +6060,9 @@
         "group": "  To Float",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "To_Float",
+        "value": "To_Float1",
         "when": []
       },
       {
@@ -6110,9 +6110,9 @@
         "group": "  To Vector",
         "group_hint": "",
         "label": "Name",
-        "hint": "The node's name: one word, a space typed becomes an underscore",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
         "kind": "Text",
-        "value": "To_Vector",
+        "value": "To_Vector1",
         "when": []
       },
       {

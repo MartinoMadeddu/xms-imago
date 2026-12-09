@@ -121,6 +121,28 @@ set its folder in File > Settings > Renderers (or `$ARNOLD_PATH`). On Linux,
 Imago puts the SDK's `bin` on the library path itself, as Arnold's plugins
 need. Without a licence, Arnold's images are watermarked.
 
+## Python (in progress)
+
+A Python API is being built, a step at a time: the `xms` module, after
+Houdini's `hou` and Nuke's `nuke`. Built with Python
+(`cargo build --release --features python`, Python 3.13, the VFX Reference
+Platform's for CY2026), Imago runs scripts without a window,
+
+```
+xms --python publish.py -- sh010           a script, its arguments after --
+```
+
+and in the window: a Script Editor (Window > Script Editor), startup
+scripts (`~/.xms/init.py`, `$JOB/xms/init.py`, `XMS_PYTHONPATH`),
+callbacks on new operators and saves, and menus of your own. Operators are
+made, wired and set by their parameters' Python names; graphs opened and
+saved; Write USD, Write Image and Render Command run. Keyframes, scene
+queries, ICE graphs and a `pip` module come next. Without the feature,
+Imago builds as before. The downloads and the build scripts are built
+without it for now: build by hand with the feature to try it. What works now
+and the plan:
+[The Python API](docs/python-api.md).
+
 ## Get it
 
 - **Documentation and website:** [martinomadeddu.github.io/xms-imago](https://martinomadeddu.github.io/xms-imago/):
