@@ -14,6 +14,7 @@ version's heading when you tag it.
   Settings > General says). Shown while its graph is open.
 - Settings > Viewer, Start with: the shading (Hidden Lines to start with)
   and Show all geometry a new Imago's Viewer has.
+- D over the Viewer opens Settings at its Viewer page.
 
 ### Changed
 - Node Graph, P: its Parameters 100 wider to start with (480).
@@ -22,6 +23,8 @@ version's heading when you tag it.
   further from the right edge; Show all geometry's box the same.
 
 ### Fixed
+- Dark schemes: drop-downs barely showed on the panel; they have a lighter
+  grey edge, as Light's darker one (Light unchanged).
 - Putting down a MaterialX operator from the add menu with Enter went
   inside it: the Enter was seen again by the graph.
 - Scene Explorer: a selected row hid its geometry toggle.

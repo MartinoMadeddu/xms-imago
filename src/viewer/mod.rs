@@ -1095,6 +1095,15 @@ impl Viewer {
         if ctx.egui_wants_keyboard_input() {
             return;
         }
+        // D over the Viewer: Settings at its Viewer page.
+        let settings = ctx.input(|i| {
+            i.key_pressed(egui::Key::D)
+                && i.modifiers.is_none()
+                && i.pointer.hover_pos().is_some_and(|p| rect.contains(p))
+        });
+        if settings {
+            crate::settings::open(ctx, crate::settings::Page::Viewer);
+        }
         let (selection, all, held, pointer) = ctx.input(|i| {
             let k = |key| i.key_pressed(key);
             (

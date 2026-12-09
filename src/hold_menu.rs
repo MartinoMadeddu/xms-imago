@@ -127,6 +127,19 @@ impl HoldCombo for egui::ComboBox {
                 v.widgets.active.weak_bg_fill = shade(0.9);
                 v.widgets.open.weak_bg_fill = shade(0.9);
                 v.window_fill = shade(0.94);
+                // Dark schemes draw buttons with no edge: a drop-down's
+                // shade then barely shows on the panel. A lighter grey edge,
+                // as Light's darker one (Light left as it is).
+                if crate::theme::is_dark() {
+                    let lighter = |k: f32| {
+                        egui::Color32::from_rgb(
+                            (panel.r() as f32 + (255.0 - panel.r() as f32) * k) as u8,
+                            (panel.g() as f32 + (255.0 - panel.g() as f32) * k) as u8,
+                            (panel.b() as f32 + (255.0 - panel.b() as f32) * k) as u8,
+                        )
+                    };
+                    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, lighter(0.28));
+                }
                 self.show_ui(ui, contents)
             })
             .inner;

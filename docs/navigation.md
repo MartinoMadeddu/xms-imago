@@ -18,6 +18,7 @@ In every style:
 
 - The mouse wheel zooms while the cursor is over the Viewer.
 - F frames the mesh.
+- D opens Settings at its Viewer page (the cursor over the Viewer).
 - Cmd or Super works in place of Alt.
 - "Invert zoom drag" in the menu swaps the zoom direction.
 

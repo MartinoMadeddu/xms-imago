@@ -1110,3 +1110,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 08/12/2026: Release 0.5.24: RenderNode, colour picker, half float AOVs and EXR compression, Rray 0.3.44 subsurface. (Martino)
 - 09/12/2026: Parameters windows for ICE and MaterialX nodes; wider P; Open frames; MaterialX no auto-dive; Scene Explorer tick boxes. (Martino)
 - 09/12/2026: Settings > Viewer Start with (shading, Show all geometry); filled geometry toggles; MaterialX window stops growing. (Martino)
+- 09/12/2026: Drop-downs edged in Dark schemes; D over the Viewer opens Settings > Viewer. (Martino)

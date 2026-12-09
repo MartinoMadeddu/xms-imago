@@ -1021,7 +1021,10 @@ pub(crate) fn draw_ui(
                                 "Space: play  |  Left/Right: step"
                             };
                             let nav_lines = style.help();
-                            for line in nav_lines.iter().chain(["Scroll: zoom", "F: focus", play].iter()) {
+                            for line in nav_lines
+                                .iter()
+                                .chain(["Scroll: zoom", "F: focus", "D: Viewer settings", play].iter())
+                            {
                                 ui.label(egui::RichText::new(*line).color(egui::Color32::from_rgb(190, 190, 190)));
                             }
                         });
