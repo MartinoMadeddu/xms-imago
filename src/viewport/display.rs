@@ -2,7 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum DisplayMode {
     /// Polygon edges only, with those behind a surface hidden.
     HiddenLine,
@@ -41,8 +41,9 @@ impl DisplayMode {
     }
 }
 
-/// Hidden Line Removal whenever Imago starts (Shaded in tests): the mode is
-/// kept neither with the graph nor between sessions.
+/// Hidden Line Removal when Imago starts, unless Settings > Viewer says
+/// another (`settings::viewer_defaults`; Shaded in tests): the mode is not
+/// kept with the graph.
 static MODE: AtomicU8 = AtomicU8::new(if cfg!(test) { 2 } else { 1 });
 
 /// The current mode.

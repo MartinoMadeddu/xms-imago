@@ -47,8 +47,14 @@ impl ImagoApp {
         // wires, outlines and frames. Text keeps egui's own weight.
         cc.egui_ctx
             .tessellation_options_mut(|t| t.feathering_size_in_pixels = 1.4);
+        // The Viewer's shading and Show all geometry, as Settings > Viewer
+        // has them.
+        let start = crate::settings::viewer_defaults();
+        crate::viewport::display::set_mode(start.shading);
+        let mut app = AppState::default();
+        app.hierarchy.set_show_all_geometry(start.show_all_geometry);
         Self {
-            app: AppState::default(),
+            app,
             poly_tool: modelling::PolyTool::default(),
             nav_settings: viewport::nav::NavSettings::default(),
             viewer: crate::viewer::Viewer::default(),

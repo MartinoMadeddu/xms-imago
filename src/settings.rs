@@ -142,6 +142,94 @@ fn set_double_click(d: DoubleClick) {
     }
 }
 
+/// What the Viewer starts with, as chosen in Settings > Viewer (kept between
+/// sessions): its shading, and Show all geometry.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ViewerDefaults {
+    pub shading: crate::viewport::display::DisplayMode,
+    pub show_all_geometry: bool,
+}
+
+impl Default for ViewerDefaults {
+    fn default() -> Self {
+        ViewerDefaults {
+            shading: crate::viewport::display::DisplayMode::HiddenLine,
+            show_all_geometry: false,
+        }
+    }
+}
+
+fn viewer_defaults_file() -> Option<std::path::PathBuf> {
+    crate::file_browser::config_path("viewer_defaults.txt")
+}
+
+/// The Viewer's defaults, read from their file (Hidden Lines, Show all
+/// geometry off, when there is none).
+pub fn viewer_defaults() -> ViewerDefaults {
+    use crate::viewport::display::DisplayMode;
+    let mut d = ViewerDefaults::default();
+    let text = viewer_defaults_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .unwrap_or_default();
+    for line in text.lines() {
+        match line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
+            Some(("shading", v)) => {
+                if let Some(m) = DisplayMode::ALL.into_iter().find(|m| m.label() == v) {
+                    d.shading = m;
+                }
+            }
+            Some(("show_all_geometry", v)) => d.show_all_geometry = v == "1",
+            _ => {}
+        }
+    }
+    d
+}
+
+fn set_viewer_defaults(d: ViewerDefaults) {
+    if let Some(f) = viewer_defaults_file() {
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let text = format!(
+            "shading={}\nshow_all_geometry={}\n",
+            d.shading.label(),
+            d.show_all_geometry as u8
+        );
+        let _ = std::fs::write(f, text);
+    }
+}
+
+/// Settings > Viewer, Start with: the shading and Show all geometry a new
+/// Imago starts with. Changing them changes nothing until then.
+fn viewer_start(ui: &mut egui::Ui) {
+    use crate::viewport::display::DisplayMode;
+    let dim = crate::properties::form::ink::DIM();
+    let id = egui::Id::new("settings_viewer_defaults");
+    let now: ViewerDefaults = ui.data(|d| d.get_temp(id)).unwrap_or_else(viewer_defaults);
+    let mut d = now;
+    ui.strong("Start with");
+    ui.horizontal(|ui| {
+        ui.label("Shading");
+        let choices: Vec<(DisplayMode, &str)> = DisplayMode::ALL.iter().map(|m| (*m, m.label())).collect();
+        crate::properties::form::choice_widget(ui, egui::Id::new("settings_viewer_shading"), &mut d.shading, &choices);
+    });
+    ui.horizontal(|ui| {
+        crate::properties::form::check(ui, &mut d.show_all_geometry)
+            .on_hover_text("Every composed stage drawn as geometry, not closed prims as their boxes: the Scene Explorer's toggle, on to start with");
+        ui.label("Show all geometry");
+    });
+    if d != now {
+        set_viewer_defaults(d);
+    }
+    ui.data_mut(|m| m.insert_temp(id, d));
+    ui.label(
+        egui::RichText::new("What a new Imago's Viewer starts with: its menus change them for now")
+            .small()
+            .color(dim),
+    );
+    ui.add_space(8.0);
+}
+
 /// The General page: how the graphs answer the mouse.
 fn general(ui: &mut egui::Ui) {
     let dim = crate::properties::form::ink::DIM();
@@ -252,6 +340,7 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
         crate::viewer::info::settings(ui);
         return;
     }
+    viewer_start(ui);
     let dim = crate::properties::form::ink::DIM();
     ui.strong("Navigation");
     let before = *nav;

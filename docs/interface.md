@@ -533,9 +533,10 @@ listed down its left:
 - **Scene:** the up axis, unit and frames a second every layer Imago writes
   says, saved with the graph (Imago itself works in Y-up metres; see
   [USD](usd.md#the-scenes-axes-unit-and-rate)).
-- **Viewer:** the navigation style and zoom drag (see [Viewer
-  navigation](navigation.md)), and the View and Display the scene is shown in:
-  the Image Viewer's (As Image Viewer, to start with) or its own (see
+- **Viewer:** **Start with**: the shading (Hidden Lines to start with) and
+  Show all geometry (off) a new Imago's Viewer has; the navigation style
+  and zoom drag (see [Viewer navigation](navigation.md)), and the View and
+  Display the scene is shown in: the Image Viewer's (As Image Viewer, to start with) or its own (see
   [Colour](colour.md)). Its **Overlays** tab shows info over the Viewer, at
   its top right: **FPS** (frames drawn in the last second, and the last
   frame's time; low while nothing moves, as the Viewer draws only on a

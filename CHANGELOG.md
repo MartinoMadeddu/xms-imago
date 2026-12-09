@@ -12,17 +12,20 @@ version's heading when you tag it.
 - Double-click a node in an ICE or MaterialX graph: its Parameters in a
   window, as an operator's (an ICE compound is gone into, as File >
   Settings > General says). Shown while its graph is open.
+- Settings > Viewer, Start with: the shading (Hidden Lines to start with)
+  and Show all geometry a new Imago's Viewer has.
 
 ### Changed
 - Node Graph, P: its Parameters 100 wider to start with (480).
 - File > Open frames the graph, as F does.
-- Scene Explorer: the geometry toggle is Imago's tick box, further from the
-  right edge; Show all geometry's box the same.
+- Scene Explorer: the geometry toggle is Imago's checkbox, filled when on,
+  further from the right edge; Show all geometry's box the same.
 
 ### Fixed
 - Putting down a MaterialX operator from the add menu with Enter went
   inside it: the Enter was seen again by the graph.
 - Scene Explorer: a selected row hid its geometry toggle.
+- A MaterialX node's Parameters window grew wider every frame.
 
 ## [0.5.24] - 2026-12-08
 

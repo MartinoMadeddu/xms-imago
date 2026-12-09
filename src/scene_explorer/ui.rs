@@ -488,11 +488,12 @@ fn chevron(painter: &egui::Painter, c: egui::Pos2, open: bool, col: egui::Color3
 /// The geometry toggle's centre, in from the row's right edge.
 const GEO_RIGHT: f32 = 18.0;
 
-/// A checkbox as `form::check` draws it (its box on the panel, a tick), here
-/// painted: a row's square is not a parameter.
+/// The box `form::check` draws (on the panel, its edge), here painted: a
+/// row's square is not a parameter. On, filled, dimmed under Show all
+/// geometry.
 fn geometry_check(ui: &egui::Ui, painter: &egui::Painter, rect: egui::Rect, on: bool, dim: bool) {
     use crate::properties::form::ink;
-    let (small, big) = ui.spacing().icon_rectangles(rect);
+    let (_, big) = ui.spacing().icon_rectangles(rect);
     let w = &ui.visuals().widgets.inactive;
     painter.rect(
         big,
@@ -502,17 +503,7 @@ fn geometry_check(ui: &egui::Ui, painter: &egui::Painter, rect: egui::Rect, on: 
         egui::StrokeKind::Inside,
     );
     if on {
-        let mut stroke = w.fg_stroke;
-        if dim {
-            stroke.color = xsi::DIVIDER();
-        }
-        painter.add(egui::Shape::line(
-            vec![
-                egui::pos2(small.left(), small.center().y),
-                egui::pos2(small.center().x, small.bottom()),
-                egui::pos2(small.right(), small.top()),
-            ],
-            stroke,
-        ));
+        let fill = if dim { xsi::DIVIDER() } else { ink::LABEL() };
+        painter.rect_filled(big.shrink(3.0), 1.0, fill);
     }
 }

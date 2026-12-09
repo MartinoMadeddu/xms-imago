@@ -3802,7 +3802,7 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
             w = w.current_pos(egui::pos2((at.x - 392.0).max(0.0), (at.y - 40.0).max(0.0)));
         }
         w.show(ctx, |ui| {
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 egui_dock::TabViewer::ui(panes, ui, &mut t);
             });
         });
@@ -3881,8 +3881,15 @@ fn inner_windows(ctx: &egui::Context, panes: &mut Panes) {
             w = w.current_pos(egui::pos2((at.x - 392.0).max(0.0), (at.y - 40.0).max(0.0)));
         }
         w.show(ctx, |ui| {
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                ui.push_id(("inner_parameters", n), |ui| inner_parameters(ui, panes, node));
+            // Both ways, as the Parameters pane: rows sized to the width
+            // they are given would widen the window each frame.
+            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+                ui.push_id(("inner_parameters", n), |ui| {
+                    egui::Frame::NONE
+                        .fill(crate::properties::form::ink::PANEL_BG())
+                        .inner_margin(6.0)
+                        .show(ui, |ui| inner_parameters(ui, panes, node));
+                });
             });
         });
         if open {
