@@ -843,57 +843,64 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 use crate::core::image_ops::{Bounds, MergeOp};
                 let ops: Vec<(MergeOp, String)> = MergeOp::ALL.iter().map(|o| (*o, format!("{o:?}"))).collect();
                 let named: Vec<(MergeOp, &str)> = ops.iter().map(|(o, n)| (*o, n.as_str())).collect();
-                f.dropdown("Operation", Some("Over: A over B. Under: B over A. Plus, Minus, Multiply, Screen, Max, Min, Difference: channel by channel. In, Out: A inside or outside B's alpha. Atop: A over B, only inside B. Mask, Stencil: B inside or outside A's alpha"), op, &named);
-                value_slider(f, "Mix", Some("0: B as it was; 1: the merge"), mix, 0.0..=1.0, 0.01);
-                f.choice("Bounds", Some("Which pixels the result has: every input's, B's or A's"), bounds, &[(Bounds::Union, "Union"), (Bounds::B, "B"), (Bounds::A, "A")]);
+                dflt(f, op, MergeOp::default(), |f, v| { f.dropdown("Operation", Some("Over: A over B. Under: B over A. Plus, Minus, Multiply, Screen, Max, Min, Difference: channel by channel. In, Out: A inside or outside B's alpha. Atop: A over B, only inside B. Mask, Stencil: B inside or outside A's alpha"), v, &named); });
+                dflt(f, mix, 1.0, |f, v| value_slider(f, "Mix", Some("0: B as it was; 1: the merge"), v, 0.0..=1.0, 0.01));
+                dflt(f, bounds, Bounds::default(), |f, v| { f.choice("Bounds", Some("Which pixels the result has: every input's, B's or A's"), v, &[(Bounds::Union, "Union"), (Bounds::B, "B"), (Bounds::A, "A")]); });
             });
         }
         NodeType::ColourCorrect { grade, layers } => {
             group(ui, "Colour Correct", Some("In this order, in the rendering space: exposure, contrast about the pivot, saturation, gamma, gain, offset, then the clamps"), |f| {
-                value_slider(f, "Exposure", Some("Stops: each one doubles"), &mut grade.exposure, -5.0..=5.0, 0.05);
-                value_slider(f, "Contrast", None, &mut grade.contrast, 0.0..=2.0, 0.01);
-                value_slider(f, "Pivot", Some("The value contrast leaves where it is: 0.18, middle grey"), &mut grade.pivot, 0.0..=1.0, 0.005);
-                value_slider(f, "Saturation", Some("0 grey, 1 as it is"), &mut grade.saturation, 0.0..=2.0, 0.01);
-                value_slider(f, "Gamma", None, &mut grade.gamma, 0.2..=2.0, 0.01);
-                colour_slider(f, "Gain", Some("Multiplied: one value for all three, or a colour from the square (red, green, blue apart then)"), &mut grade.gain, 0.0..=4.0, 0.01);
-                colour_slider(f, "Offset", Some("Added: one value for all three, or a colour from the square (red, green, blue apart then)"), &mut grade.offset, -0.5..=0.5, 0.005);
-                f.toggle("Clamp black", Some("Nothing below 0"), &mut grade.clamp_black);
-                f.toggle("Clamp white", Some("Nothing above 1"), &mut grade.clamp_white);
-                f.text("Layers", Some("Other layers corrected too, by name: * any run of characters, ? one (diffuse* spec?); empty, the beauty only"), layers, "");
+                let d = crate::core::image_ops::Grade::default();
+                dflt(f, &mut grade.exposure, d.exposure, |f, v| value_slider(f, "Exposure", Some("Stops: each one doubles"), v, -5.0..=5.0, 0.05));
+                dflt(f, &mut grade.contrast, d.contrast, |f, v| value_slider(f, "Contrast", None, v, 0.0..=2.0, 0.01));
+                dflt(f, &mut grade.pivot, d.pivot, |f, v| value_slider(f, "Pivot", Some("The value contrast leaves where it is: 0.18, middle grey"), v, 0.0..=1.0, 0.005));
+                dflt(f, &mut grade.saturation, d.saturation, |f, v| value_slider(f, "Saturation", Some("0 grey, 1 as it is"), v, 0.0..=2.0, 0.01));
+                dflt(f, &mut grade.gamma, d.gamma, |f, v| value_slider(f, "Gamma", None, v, 0.2..=2.0, 0.01));
+                dflt(f, &mut grade.gain, d.gain, |f, v| colour_slider(f, "Gain", Some("Multiplied: one value for all three, or a colour from the square (red, green, blue apart then)"), v, 0.0..=4.0, 0.01));
+                dflt(f, &mut grade.offset, d.offset, |f, v| colour_slider(f, "Offset", Some("Added: one value for all three, or a colour from the square (red, green, blue apart then)"), v, -0.5..=0.5, 0.005));
+                dflt(f, &mut grade.clamp_black, d.clamp_black, |f, v| { f.toggle("Clamp black", Some("Nothing below 0"), v); });
+                dflt(f, &mut grade.clamp_white, d.clamp_white, |f, v| { f.toggle("Clamp white", Some("Nothing above 1"), v); });
+                dflt(f, layers, String::new(), |f, v| { f.text("Layers", Some("Other layers corrected too, by name: * any run of characters, ? one (diffuse* spec?); empty, the beauty only"), v, ""); });
             });
         }
         NodeType::Shuffle { sources, to } => {
             group(ui, "Channels", Some("Each of red, green, blue and alpha from a channel of the image (R, diffuse.r), of the second input (2:R), or a number (0, 1); empty, left as it is. Swapping works (R from G, G from R)"), |f| {
-                for (label, source) in ["Red", "Green", "Blue", "Alpha"].iter().zip(sources.iter_mut()) {
-                    f.text(label, None, source, "");
+                for ((label, own), source) in ["Red", "Green", "Blue", "Alpha"].iter().zip(["R", "G", "B", "A"]).zip(sources.iter_mut()) {
+                    dflt(f, source, own.to_string(), |f, v| { f.text(label, None, v, ""); });
                 }
-                f.text("Into layer", Some("Where they go: empty, the beauty (R, G, B, A); a name, that layer (name.r, .g, .b, .a), the beauty left as it is"), to, "");
+                dflt(f, to, String::new(), |f, v| { f.text("Into layer", Some("Where they go: empty, the beauty (R, G, B, A); a name, that layer (name.r, .g, .b, .a), the beauty left as it is"), v, ""); });
             });
         }
         NodeType::DeleteChannels { pattern, keep } => {
             group(ui, "Channels", Some("By name: * any run of characters, ? one; several apart by spaces (depth.* P.?)"), |f| {
-                f.text("Channels", None, pattern, "");
-                f.choice("", None, keep, &[(false, "Delete them"), (true, "Keep only them")]);
+                dflt(f, pattern, String::new(), |f, v| { f.text("Channels", None, v, ""); });
+                dflt(f, keep, false, |f, v| { f.choice("", None, v, &[(false, "Delete them"), (true, "Keep only them")]); });
             });
         }
         NodeType::Constant { colour, width, height } => {
             group(ui, "Constant", Some("A flat colour, in the rendering space, alpha premultiplied"), |f| {
                 let mut rgb = [colour[0], colour[1], colour[2]];
-                colour_slider(f, "Colour", Some("One value for all three, or a colour from the square"), &mut rgb, 0.0..=1.0, 0.01);
+                dflt(f, &mut rgb, [0.18; 3], |f, v| colour_slider(f, "Colour", Some("One value for all three, or a colour from the square"), v, 0.0..=1.0, 0.01));
                 colour[..3].copy_from_slice(&rgb);
-                value_slider(f, "Alpha", None, &mut colour[3], 0.0..=1.0, 0.01);
-                pair(f, "Size", None, width, height, ["W ", "H "], 1..=16384);
+                dflt(f, &mut colour[3], 1.0, |f, v| value_slider(f, "Alpha", None, v, 0.0..=1.0, 0.01));
+                let mut wh = (*width, *height);
+                dflt(f, &mut wh, (1920, 1080), |f, v| pair(f, "Size", None, &mut v.0, &mut v.1, ["W ", "H "], 1..=16384));
+                (*width, *height) = wh;
             });
         }
         NodeType::Crop { x, y, width, height, frame } => {
             group(ui, "Box", Some("In frame pixels, from the top left"), |f| {
-                pair(f, "Corner", None, x, y, ["X ", "Y "], -65536..=65536);
-                pair(f, "Size", None, width, height, ["W ", "H "], 1..=65536);
-                f.toggle("Set the frame", Some("The frame becomes the box too; off, the frame stays and only pixels outside the box go"), frame);
+                let mut xy = (*x, *y);
+                dflt(f, &mut xy, (0, 0), |f, v| pair(f, "Corner", None, &mut v.0, &mut v.1, ["X ", "Y "], -65536..=65536));
+                (*x, *y) = xy;
+                let mut wh = (*width, *height);
+                dflt(f, &mut wh, (1920, 1080), |f, v| pair(f, "Size", None, &mut v.0, &mut v.1, ["W ", "H "], 1..=65536));
+                (*width, *height) = wh;
+                dflt(f, frame, true, |f, v| { f.toggle("Set the frame", Some("The frame becomes the box too; off, the frame stays and only pixels outside the box go"), v); });
             });
         }
         NodeType::Reformat { width, height, fit, filter, preserve_bbox, black_outside, clamp } => {
-            use crate::core::image_ops::{Filter, Fit};
+            use crate::core::image_ops::{Edges, Filter, Fit};
             group(ui, "Size", None, |f| {
                 // A common size, or Custom: what the fields hold
                 let mut at = FORMATS.iter().position(|(_, w, h)| w == width && h == height).unwrap_or(FORMATS.len());
@@ -903,43 +910,46 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 if let Some((_, w, h)) = FORMATS.get(at) {
                     (*width, *height) = (*w, *h);
                 }
-                pair(f, "Size", None, width, height, ["W ", "H "], 1..=65536);
-                f.choice("Fit", Some("Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched. None: not scaled, centred: a crop both ways (pixels added round it, or cut from it)"), fit, &[(Fit::Fit, "Fit"), (Fit::Fill, "Fill"), (Fit::Distort, "Distort"), (Fit::None, "None (Crop)")]);
-                f.choice("Filter", Some("Box: the pixels covered, averaged (good for shrinking). Bilinear: soft. Cubic: sharp"), filter, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]);
+                let mut wh = (*width, *height);
+                dflt(f, &mut wh, (1920, 1080), |f, v| pair(f, "Size", None, &mut v.0, &mut v.1, ["W ", "H "], 1..=65536));
+                (*width, *height) = wh;
+                dflt(f, fit, Fit::default(), |f, v| { f.choice("Fit", Some("Fit: all of it inside, its shape kept. Fill: the size filled, what is beyond cut. Distort: stretched. None: not scaled, centred: a crop both ways (pixels added round it, or cut from it)"), v, &[(Fit::Fit, "Fit"), (Fit::Fill, "Fill"), (Fit::Distort, "Distort"), (Fit::None, "None (Crop)")]); });
+                dflt(f, filter, Filter::default(), |f, v| { f.choice("Filter", Some("Box: the pixels covered, averaged (good for shrinking). Bilinear: soft. Cubic: sharp"), v, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]); });
             });
             group(ui, "Edges", None, |f| {
-                f.toggle("Black outside", Some("Outside the picture black; off, its outermost pixels carried on (camera shake, a texture)"), black_outside);
-                f.toggle("Clamp", Some("Cubic's result kept within the pixels it is made of: no dark or bright halo at hard edges"), clamp);
-                f.toggle("Preserve bounding box", Some("Pixels that land beyond the new frame kept, not cut off (overscan)"), preserve_bbox);
+                let d = Edges::default();
+                dflt(f, black_outside, d.black_outside, |f, v| { f.toggle("Black outside", Some("Outside the picture black; off, its outermost pixels carried on (camera shake, a texture)"), v); });
+                dflt(f, clamp, d.clamp, |f, v| { f.toggle("Clamp", Some("Cubic's result kept within the pixels it is made of: no dark or bright halo at hard edges"), v); });
+                dflt(f, preserve_bbox, d.preserve_bbox, |f, v| { f.toggle("Preserve bounding box", Some("Pixels that land beyond the new frame kept, not cut off (overscan)"), v); });
             });
         }
         NodeType::Transform2D { translate, rotate, scale, pivot, filter } => {
             use crate::core::image_ops::Filter;
             group(ui, "Transform", Some("In frame pixels: x right, y up; turned anticlockwise, in degrees, about the pivot"), |f| {
-                numbers(f, "Translate", None, translate, 1.0);
-                value_slider(f, "Rotate", None, rotate, -180.0..=180.0, 0.5);
-                numbers(f, "Scale", None, scale, 0.01);
-                numbers(f, "Pivot", Some("From the frame's top left, in pixels"), pivot, 1.0);
-                f.choice("Filter", None, filter, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]);
+                dflt(f, translate, [0.0; 2], |f, v| numbers(f, "Translate", None, v, 1.0));
+                dflt(f, rotate, 0.0, |f, v| value_slider(f, "Rotate", None, v, -180.0..=180.0, 0.5));
+                dflt(f, scale, [1.0; 2], |f, v| numbers(f, "Scale", None, v, 0.01));
+                dflt(f, pivot, [960.0, 540.0], |f, v| numbers(f, "Pivot", Some("From the frame's top left, in pixels"), v, 1.0));
+                dflt(f, filter, Filter::default(), |f, v| { f.choice("Filter", None, v, &[(Filter::Box, "Box"), (Filter::Bilinear, "Bilinear"), (Filter::Cubic, "Cubic")]); });
             });
         }
         NodeType::Blur { size, gaussian } => {
             group(ui, "Blur", Some("Every channel, by a width in pixels across and down"), |f| {
-                numbers(f, "Size", None, size, 0.25);
-                f.choice("Filter", None, gaussian, &[(true, "Gaussian"), (false, "Box")]);
+                dflt(f, size, [4.0; 2], |f, v| numbers(f, "Size", None, v, 0.25));
+                dflt(f, gaussian, true, |f, v| { f.choice("Filter", None, v, &[(true, "Gaussian"), (false, "Box")]); });
             });
         }
         NodeType::Invert { channels } => {
             use crate::core::image_ops::InvertChannels;
             group(ui, "Invert", Some("Each value v made 1 − v, in the channels chosen of the beauty"), |f| {
                 let choices: Vec<(InvertChannels, &str)> = InvertChannels::ALL.iter().map(|c| (*c, c.label())).collect();
-                f.choice("Channels", None, channels, &choices);
+                dflt(f, channels, InvertChannels::default(), |f, v| { f.choice("Channels", None, v, &choices); });
             });
         }
         NodeType::Defocus { size, aspect } => {
             group(ui, "Defocus", Some("Every channel spread over a disc, as a lens out of focus: bright points become discs. In the rendering space, so highlights stay bright"), |f| {
-                value_slider(f, "Size", Some("The disc across, in pixels"), size, 0.0..=100.0, 0.25);
-                value_slider(f, "Aspect", Some("The disc's height over its width: 1 round, 2 twice as tall (anamorphic)"), aspect, 0.25..=4.0, 0.01);
+                dflt(f, size, 10.0, |f, v| value_slider(f, "Size", Some("The disc across, in pixels"), v, 0.0..=100.0, 0.25));
+                dflt(f, aspect, 1.0, |f, v| value_slider(f, "Aspect", Some("The disc's height over its width: 1 round, 2 twice as tall (anamorphic)"), v, 0.25..=4.0, 0.01));
             });
         }
         NodeType::Premultiply { undo } => {
@@ -4266,11 +4276,14 @@ fn side_slider(ui: &mut egui::Ui, v: &mut f32, range: std::ops::RangeInclusive<f
         };
         let x = left + span * t;
         let bar = egui::Rect::from_center_size(egui::pos2(x, mid), egui::vec2(3.0, h - 6.0));
+        // Imago's dark field grey (a light grey on a dark scheme), a step
+        // lighter under the pointer
         let lit = r.hovered() || r.dragged();
-        let col = if lit {
-            ui.visuals().widgets.hovered.fg_stroke.color
-        } else {
-            form::ink::LABEL()
+        let col = match (crate::theme::is_dark(), lit) {
+            (false, false) => form::ink::FIELD_HOVER(),
+            (false, true) => egui::Color32::from_gray(96),
+            (true, false) => form::ink::DIM(),
+            (true, true) => form::ink::VALUE(),
         };
         painter.rect_filled(bar, 1.0, col);
     }
@@ -4363,6 +4376,16 @@ fn pair<T: egui::emath::Numeric + form::Probed>(
         })
         .inner
     });
+}
+
+/// A row whose value has a default: off it, its label dotted and a reset
+/// button at its end (`Rows::defaulted`); pressed, the default put back.
+fn dflt<T: PartialEq + Clone>(f: &mut Rows, v: &mut T, default: T, draw: impl FnOnce(&mut Rows, &mut T)) {
+    f.defaulted(*v != default);
+    draw(f, v);
+    if f.take_reset() {
+        *v = default;
+    }
 }
 
 /// Frame sizes Reformat offers: (name, width, height).

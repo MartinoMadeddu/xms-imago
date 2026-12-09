@@ -654,7 +654,8 @@ Colour Correct, Blur, Defocus and Invert have a **Mask** input on their right
 side: their change only where the mask's alpha is.
 
 Their numbers have a slider beside the field (a thin bar on a rail), over a
-usual range; a value typed past it is kept. A colour (Gain, Offset, Constant's) is one value for all
+usual range; a value typed past it is kept. A parameter off its default has a
+dot by its name and a reset button (↺) at the end of its row. A colour (Gain, Offset, Constant's) is one value for all
 three channels, with a square that opens the colour picker; once the channels
 differ, red, green and blue show side by side. Pairs (a size, a corner) sit
 side by side.

@@ -35,8 +35,10 @@ version's heading when you tag it.
   may go past it); colours (Gain, Offset, Constant) are one value and a
   slider with a square for the picker, red, green and blue apart once they
   differ; sizes and corners side by side, not one above the other.
-- Image operators' sliders: a thin bar on a thin rail, as the snapshots
-  bar's, not a round knob.
+- Image operators' sliders: a thin dark grey bar on a thin rail, as the
+  snapshots bar's, not a round knob.
+- Image operators: a parameter off its default has a dot by its name and a
+  reset button at the end of its row, as Render Settings' have.
 - Write Image, Automatic, for PNG, JPEG, TIFF and TGA: as the Image Viewer
   shows it (its display and view baked in), so the file matches the screen;
   it was sRGB-encoded with no view, brighter and harsher than the screen.

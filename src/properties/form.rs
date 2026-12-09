@@ -113,6 +113,11 @@ pub enum Status {
 pub struct Rows<'a> {
     pub ui: &'a mut egui::Ui,
     label_w: f32,
+    /// The next row's value has a default (see `defaulted`): whether it is
+    /// off it
+    next_default: Option<bool>,
+    /// A row's reset button was pressed (see `take_reset`)
+    reset: bool,
 }
 
 /// Width of the label column: the same in every group of a panel.
@@ -172,7 +177,12 @@ pub fn group_with(
             ui.spacing_mut().item_spacing.y = 4.0;
             let outer = PROBING.with(|p| std::mem::replace(&mut p.borrow_mut().group, Some(title.to_string())));
             let recorded = record_group(title, hint);
-            body(&mut Rows { ui, label_w });
+            body(&mut Rows {
+                ui,
+                label_w,
+                next_default: None,
+                reset: false,
+            });
             record_group_end(recorded);
             PROBING.with(|p| p.borrow_mut().group = outer);
         });
@@ -181,18 +191,40 @@ pub fn group_with(
 
 impl<'a> Rows<'a> {
     /// A row: the label, then whatever `value` draws in the value column.
+    /// The next row's value has a default, and is off it (`changed`): its
+    /// label marked with a dot, a button at its end puts the default back
+    /// (`take_reset` says it was pressed).
+    pub fn defaulted(&mut self, changed: bool) {
+        self.next_default = Some(changed);
+    }
+
+    /// Whether the last row's reset button was pressed (once).
+    pub fn take_reset(&mut self) -> bool {
+        std::mem::take(&mut self.reset)
+    }
+
     pub fn row<R>(&mut self, label: &str, hint: Option<&str>, value: impl FnOnce(&mut egui::Ui) -> R) -> R {
         record_row(label, hint);
         let label_w = self.label_w;
-        self.ui
+        let changed = self.next_default.take() == Some(true);
+        let mut reset = false;
+        let out = self
+            .ui
             .horizontal(|ui| {
                 let h = ui.spacing().interact_size.y;
                 let (rect, resp) = ui.allocate_exact_size(egui::vec2(label_w, h), egui::Sense::hover());
                 let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+                // Off its default: a dot after the label (beside it, so
+                // the label stays the row's name)
+                let shown = if changed {
+                    format!("{label} •")
+                } else {
+                    label.to_string()
+                };
                 painter.text(
                     rect.right_center() - egui::vec2(8.0, 0.0),
                     egui::Align2::RIGHT_CENTER,
-                    label,
+                    shown,
                     egui::FontId::proportional(12.5),
                     ink::LABEL(),
                 );
@@ -201,20 +233,43 @@ impl<'a> Rows<'a> {
                 } else if label.len() > 16 {
                     resp.on_hover_text(label);
                 }
-                let w = ui.available_width();
-                ui.allocate_ui_with_layout(egui::vec2(w, h), egui::Layout::top_down(egui::Align::Min), |ui| {
-                    ui.set_width(w);
-                    value(ui)
-                })
-                .inner
+                // Room for the reset button
+                let room = if changed { 24.0 } else { 0.0 };
+                let w = (ui.available_width() - room).max(20.0);
+                let out = ui
+                    .allocate_ui_with_layout(egui::vec2(w, h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.set_width(w);
+                        value(ui)
+                    })
+                    .inner;
+                if changed
+                    && ui
+                        .small_button(crate::icons::ARROW_COUNTER_CLOCKWISE)
+                        .on_hover_text("Back to the default")
+                        .clicked()
+                {
+                    reset = true;
+                }
+                out
             })
-            .inner
+            .inner;
+        if reset {
+            self.reset = true;
+        }
+        out
     }
 
     /// Rows that are greyed out and cannot be changed while `on` is false.
     pub fn enabled(&mut self, on: bool, body: impl FnOnce(&mut Rows)) {
         let label_w = self.label_w;
-        self.ui.add_enabled_ui(on, |ui| body(&mut Rows { ui, label_w }));
+        self.ui.add_enabled_ui(on, |ui| {
+            body(&mut Rows {
+                ui,
+                label_w,
+                next_default: None,
+                reset: false,
+            })
+        });
     }
 
     /// Content across the whole group, without a label.
