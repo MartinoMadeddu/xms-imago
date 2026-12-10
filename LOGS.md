@@ -1130,3 +1130,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 10/12/2026: Scripting area (Settings > Interface): snippets and the Script Editor drawn as Dark (the default), Light or as the theme; a button at their top right switches Dark and as the theme. The theme's visuals made one function (`theme::visuals`). (Claude)
 - 10/12/2026: Python API steps 3 and 4: keys, references, frames, variables; scene and image queries as NumPy; NumPy 2.3.5 shipped. (Martino)
 - 10/12/2026: Python API step 5: ICE graphs (create, wire, set) and compounds by definition name, promoted parameters. (Martino)
+- 10/12/2026: Arnold: Autodesk's analytics window (privacy settings) no longer opens when Imago starts Arnold (`AiADPDisableDialogWindow` before `AiBegin`). (Claude)

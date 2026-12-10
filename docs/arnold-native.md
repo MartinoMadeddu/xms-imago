@@ -50,6 +50,10 @@ This is the first backend of a **renderer interface** that rray will fit next.
    read, as kick does today.
 4. Without a licence, `skip_license_check` is set: the render starts at once,
    watermarked, rather than waiting for a licence server.
+5. Autodesk's analytics window (the privacy settings Arnold asks for when
+   it starts) is kept from opening (`AiADPDisableDialogWindow`, before
+   `AiBegin`), as on a farm. Whatever was chosen in it before, in another
+   Autodesk program, still holds.
 
 ### 2. Render progressively
 

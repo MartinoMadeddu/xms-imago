@@ -203,6 +203,16 @@ impl Api {
         Api::from(Library::open(&path)?)
     }
 
+    /// Keeps Autodesk's analytics window (the privacy settings Arnold asks
+    /// for on starting) from opening, as on a farm: Imago opens no window of
+    /// Arnold's. Before `AiBegin`; nothing with an Arnold that has none.
+    pub fn no_analytics_window(&self) {
+        if let Ok(f) = self._lib.symbol("AiADPDisableDialogWindow") {
+            // SAFETY: Arnold's `void AiADPDisableDialogWindow()` (ai_adp.h).
+            unsafe { std::mem::transmute::<Ptr, unsafe extern "C" fn()>(f)() };
+        }
+    }
+
     pub fn string(&self, s: &str) -> AtString {
         let c = CString::new(s).unwrap_or_default();
         // SAFETY: Arnold copies the text and keeps it for the process.

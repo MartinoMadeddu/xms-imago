@@ -108,6 +108,7 @@ fn begin(ai: &Api, sdk: &Path) {
     let mut begun = BEGUN.lock().unwrap_or_else(|e| e.into_inner());
     if begun.is_none() {
         environment(sdk);
+        ai.no_analytics_window();
         // SAFETY: before any call that needs it, once until `AiEnd`; the
         // callback is a function of this crate, its data none.
         unsafe {
