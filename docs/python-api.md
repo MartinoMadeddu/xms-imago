@@ -5,7 +5,8 @@
 Imago built with Python (`cargo build --release --features python`, Python
 3.13 and its headers on the machine; without the feature, Imago builds as
 before and `--python` says so). 3.13 is the VFX Reference Platform's for
-CY2026, and its CY2027 draft keeps it. The Python it was built with shows
+CY2026, and its CY2027 draft keeps it. The tests on GitHub run with the
+feature; the downloads are built without it for now. The Python it was built with shows
 after the version, in the title and by the wordmark: `0.5.24 - py3.13`. Scripts run headless:
 
 ```sh

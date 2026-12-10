@@ -110,6 +110,12 @@ indented under another sits under it.
   definition files
 - [Native edits](native-edits.md): a plan not yet agreed: what Imago computes
   sent to the renderer natively
+- [The Python API](python-api.md): the `xms` module, what works now and the
+  steps still to come
+- [Gather Database](gather-database.md): planned, not built yet: one operator
+  asking a pipeline what belongs to a shot and bringing it in
+- [Deadline](deadline.md): planned, not built yet: submitting from the
+  RenderNode to a Deadline 10 farm
 
 ## Release notes
 

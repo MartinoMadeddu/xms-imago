@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Two plans in the documentation, not built yet: Gather Database
+  (`docs/gather-database.md`) and submitting to Deadline
+  (`docs/deadline.md`). The Python API's page is listed in the index.
+
+### Changed
+- The tests on GitHub build and run with the python feature (Python 3.13).
+  The downloads are still built without it.
+
 ## [0.5.25] - 2026-12-09
 
 ### Added
