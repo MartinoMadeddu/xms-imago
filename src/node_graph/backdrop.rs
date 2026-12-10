@@ -1,0 +1,305 @@
+//! Backdrops: titled, coloured boxes behind operators that group a part of
+//! the graph and say what it does, as Gaffer's and Nuke's. Not operators:
+//! nothing cooks them, nothing wires to them. Saved with the graph and part
+//! of History.
+//!
+//! Tab > Backdrop draws one around the selected operators (or where the menu
+//! was opened). Its title band selects and moves it, with the operators and
+//! backdrops on it; its bottom right corner resizes it; the rest of it is the
+//! canvas, so a marquee can start on it. Selected, the Parameters pane edits
+//! its title, description and colour.
+
+use super::{GraphNode, NodeGraphState};
+use crate::types::NodeId;
+
+/// The title band's height, in the graph's units.
+const BAND: f32 = 30.0;
+/// The room left around the operators a backdrop is drawn around.
+const ROOM: f32 = 30.0;
+/// The smallest a backdrop is resized to.
+const SMALLEST: egui::Vec2 = egui::vec2(140.0, BAND + 40.0);
+
+/// Colours to pick from in its Parameters, besides any: the first the one a
+/// new backdrop has.
+pub const SWATCHES: [[u8; 3]; 7] = [
+    [118, 124, 134],
+    [92, 122, 168],
+    [84, 140, 108],
+    [170, 142, 72],
+    [176, 100, 72],
+    [150, 84, 110],
+    [112, 96, 160],
+];
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Backdrop {
+    pub title: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Its top left corner, in the graph's units.
+    pub min: [f32; 2],
+    pub size: [f32; 2],
+    /// sRGB.
+    pub colour: [u8; 3],
+}
+
+impl Backdrop {
+    pub fn rect(&self) -> egui::Rect {
+        egui::Rect::from_min_size(
+            egui::pos2(self.min[0], self.min[1]),
+            egui::vec2(self.size[0], self.size[1]),
+        )
+    }
+
+    /// An operator is on it when its middle is.
+    fn holds(&self, n: &GraphNode) -> bool {
+        self.rect().contains(node_rect(n).center())
+    }
+}
+
+fn node_rect(n: &GraphNode) -> egui::Rect {
+    egui::Rect::from_min_size(
+        n.position,
+        egui::vec2(super::ui::node_width(n), super::ui::node_height(n)),
+    )
+}
+
+impl NodeGraphState {
+    /// A backdrop around the selected operators, or of a size of its own
+    /// with its middle at `at`; selected, the operators not.
+    pub fn add_backdrop(&mut self, at: egui::Pos2) {
+        let around = self
+            .nodes
+            .iter()
+            .filter(|n| self.selected_nodes.contains(&n.id))
+            .fold(egui::Rect::NOTHING, |r, n| r.union(node_rect(n)));
+        let rect = match around.is_positive() {
+            true => egui::Rect::from_min_max(
+                around.min - egui::vec2(ROOM, ROOM + BAND),
+                around.max + egui::vec2(ROOM, ROOM),
+            ),
+            false => egui::Rect::from_center_size(at, egui::vec2(360.0, 240.0)),
+        };
+        self.backdrops.push(Backdrop {
+            title: "Title".into(),
+            description: String::new(),
+            min: [rect.min.x, rect.min.y],
+            size: [rect.width(), rect.height()],
+            colour: SWATCHES[0],
+        });
+        self.selected_backdrop = Some(self.backdrops.len() - 1);
+        self.selected_nodes.clear();
+        self.selected_node = None;
+        self.selected_connection = None;
+    }
+}
+
+/// What a backdrop's band, pressed, carries while it is dragged: the
+/// operators and the backdrops on it when the drag began.
+#[derive(Clone, Default)]
+struct Carried {
+    nodes: Vec<NodeId>,
+    backdrops: Vec<usize>,
+}
+
+/// Draws the graph's backdrops, under its wires and operators, and takes
+/// their clicks and drags. Before the operators are drawn, so they are above.
+pub fn draw(
+    ui: &mut egui::Ui,
+    painter: &egui::Painter,
+    graph: &mut NodeGraphState,
+    to_screen: &dyn Fn(egui::Pos2) -> egui::Pos2,
+    zoom: f32,
+) {
+    // An operator selected since: the backdrop is not.
+    if graph.selected_node.is_some() || graph.selected_backdrop.is_some_and(|i| i >= graph.backdrops.len()) {
+        graph.selected_backdrop = None;
+    }
+    for i in 0..graph.backdrops.len() {
+        let b = &graph.backdrops[i];
+        let rect = egui::Rect::from_min_max(to_screen(b.rect().min), to_screen(b.rect().max));
+        let [r, g, bl] = b.colour;
+        let edge = egui::Color32::from_rgb(r, g, bl);
+        let corner = 4.0 * zoom;
+        let selected = graph.selected_backdrop == Some(i);
+        if selected {
+            let w = super::ui::ring_width(zoom, true);
+            painter.rect_filled(rect.expand(w), corner + w, crate::theme::graph_selection());
+        }
+        painter.rect_filled(rect, corner, egui::Color32::from_rgba_unmultiplied(r, g, bl, 90));
+        let band = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), BAND * zoom));
+        painter.rect_filled(
+            band,
+            egui::CornerRadius {
+                nw: corner as u8,
+                ne: corner as u8,
+                sw: 0,
+                se: 0,
+            },
+            edge,
+        );
+        painter.rect_stroke(rect, corner, egui::Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+        // Light text on a dark colour, dark on a light one.
+        let light = u32::from(r) * 299 + u32::from(g) * 587 + u32::from(bl) * 114 < 140_000;
+        let ink = if light {
+            egui::Color32::from_gray(245)
+        } else {
+            egui::Color32::from_gray(20)
+        };
+        let clip = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
+        clip.text(
+            band.center(),
+            egui::Align2::CENTER_CENTER,
+            &b.title,
+            egui::FontId::proportional(16.0 * zoom),
+            ink,
+        );
+        if !b.description.is_empty() && zoom > 0.3 {
+            let pad = 10.0 * zoom;
+            let text = clip.layout(
+                b.description.clone(),
+                egui::FontId::proportional(12.0 * zoom),
+                ui.visuals().text_color(),
+                (rect.width() - 2.0 * pad).max(1.0),
+            );
+            clip.galley(
+                band.left_bottom() + egui::vec2(pad, pad),
+                text,
+                ui.visuals().text_color(),
+            );
+        }
+        // The corner it is resized by.
+        let grip = egui::Rect::from_min_max(rect.max - egui::vec2(14.0, 14.0), rect.max);
+        painter.add(egui::Shape::convex_polygon(
+            vec![grip.right_top(), grip.right_bottom(), grip.left_bottom()],
+            edge,
+            egui::Stroke::NONE,
+        ));
+
+        let id = ui.id().with(("backdrop", i));
+        let held = ui
+            .interact(band, id, egui::Sense::click_and_drag())
+            .on_hover_text("Drag to move it with what is on it; select it to edit it");
+        if held.clicked() || held.drag_started() {
+            graph.selected_backdrop = Some(i);
+            graph.selected_nodes.clear();
+            graph.selected_node = None;
+            graph.selected_connection = None;
+        }
+        if held.drag_started() {
+            let b = &graph.backdrops[i];
+            let carried = Carried {
+                nodes: graph.nodes.iter().filter(|n| b.holds(n)).map(|n| n.id).collect(),
+                backdrops: (0..graph.backdrops.len())
+                    .filter(|&k| k != i && b.rect().contains_rect(graph.backdrops[k].rect()))
+                    .collect(),
+            };
+            ui.data_mut(|d| d.insert_temp(id, carried));
+        }
+        if held.dragged() {
+            let delta = held.drag_delta() / zoom;
+            let carried: Carried = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+            for k in carried.backdrops.into_iter().chain([i]) {
+                if let Some(b) = graph.backdrops.get_mut(k) {
+                    b.min = [b.min[0] + delta.x, b.min[1] + delta.y];
+                }
+            }
+            for n in graph.nodes.iter_mut().filter(|n| carried.nodes.contains(&n.id)) {
+                n.position += delta;
+            }
+        }
+        let resize = ui
+            .interact(grip, id.with("resize"), egui::Sense::drag())
+            .on_hover_cursor(egui::CursorIcon::ResizeNwSe);
+        if resize.dragged() {
+            let b = &mut graph.backdrops[i];
+            let size = (egui::vec2(b.size[0], b.size[1]) + resize.drag_delta() / zoom).max(SMALLEST);
+            b.size = [size.x, size.y];
+        }
+    }
+}
+
+/// A selected backdrop's Parameters: its title, description and colour.
+pub fn parameters(ui: &mut egui::Ui, b: &mut Backdrop) {
+    ui.strong("Backdrop");
+    ui.add_space(6.0);
+    egui::Grid::new("backdrop_parameters")
+        .num_columns(2)
+        .spacing([10.0, 8.0])
+        .show(ui, |ui| {
+            ui.label("Title");
+            ui.add(egui::TextEdit::singleline(&mut b.title).desired_width(f32::INFINITY));
+            ui.end_row();
+            ui.label("Description");
+            ui.add(
+                egui::TextEdit::multiline(&mut b.description)
+                    .desired_rows(6)
+                    .desired_width(f32::INFINITY)
+                    .hint_text("What this part of the graph does"),
+            );
+            ui.end_row();
+            ui.label("Colour");
+            ui.horizontal(|ui| {
+                ui.color_edit_button_srgb(&mut b.colour);
+                for c in SWATCHES {
+                    let [r, g, bl] = c;
+                    let (rect, r_) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::click());
+                    ui.painter().rect_filled(rect, 3.0, egui::Color32::from_rgb(r, g, bl));
+                    if b.colour == c {
+                        ui.painter().rect_stroke(
+                            rect.expand(1.0),
+                            3.0,
+                            egui::Stroke::new(2.0, crate::theme::graph_selection()),
+                            egui::StrokeKind::Outside,
+                        );
+                    }
+                    if r_.clicked() {
+                        b.colour = c;
+                    }
+                }
+            });
+            ui.end_row();
+        });
+    ui.add_space(8.0);
+    ui.weak("Drag its title to move it with what is on it, its bottom right corner to resize it. Delete removes it, not what is on it.");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::NodeType;
+
+    #[test]
+    fn a_backdrop_goes_around_the_selected_operators_and_is_selected() {
+        let mut g = NodeGraphState::default();
+        let a = g.add_node("A".into(), NodeType::cube(1.0), egui::pos2(0.0, 0.0));
+        let b = g.add_node("B".into(), NodeType::cube(1.0), egui::pos2(0.0, 200.0));
+        g.selected_nodes = vec![a, b];
+        g.selected_node = Some(a);
+        g.add_backdrop(egui::pos2(500.0, 500.0));
+        let d = &g.backdrops[0];
+        assert!(g.nodes.iter().all(|n| d.holds(n)));
+        assert_eq!(d.min, [-ROOM, -ROOM - BAND]);
+        assert_eq!((g.selected_backdrop, g.selected_node), (Some(0), None));
+        assert!(g.selected_nodes.is_empty());
+    }
+
+    #[test]
+    fn with_nothing_selected_it_is_where_the_menu_was() {
+        let mut g = NodeGraphState::default();
+        g.add_backdrop(egui::pos2(100.0, 100.0));
+        assert_eq!(g.backdrops[0].rect().center(), egui::pos2(100.0, 100.0));
+    }
+
+    #[test]
+    fn delete_takes_the_backdrop_and_leaves_what_is_on_it() {
+        let mut g = NodeGraphState::default();
+        let a = g.add_node("A".into(), NodeType::cube(1.0), egui::pos2(0.0, 0.0));
+        g.selected_nodes = vec![a];
+        g.add_backdrop(egui::Pos2::ZERO);
+        g.delete_selected();
+        assert!(g.backdrops.is_empty());
+        assert_eq!(g.nodes.len(), 1);
+        assert_eq!(g.selected_backdrop, None);
+    }
+}

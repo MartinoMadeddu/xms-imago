@@ -246,7 +246,7 @@ inputs and outputs take, not only its first.
 |---|---|
 | Create | Cube, Sphere, Grid, Camera, Test Clip |
 | Placeholder | Placeholder |
-| Organise | Set Variable, Pass Through, Compound Input, Compound Output, and Make Compound (see [Compounds](compounds.md)) |
+| Organise | Set Variable, Pass Through, Compound Input, Compound Output, Backdrop, and Make Compound (see [Compounds](compounds.md)) |
 | File | Load USD, Write USD, Layer Break, Load Image, Load VDB, Load FBX, Load FBX Folder, Write FBX |
 | Image | Image Merge, Colour Correct, Shuffle, Delete Channels, Constant, Crop, Reformat, Transform 2D, Blur, Defocus, Invert, Premultiply, Unpremultiply, Write Image |
 | Modify | Transform, Edit Poly, Wrap, Normals, Tangents, Merge, ICreationEngine, ISnippet |
@@ -270,6 +270,25 @@ side (a violet arrow): their change only where the mask's alpha is (its red
 when it has none), the image as it came elsewhere, matched by place in the
 frame. Load Image is larger: the frame it reads, through the Image Viewer's
 view, then the file, its size and colour space.
+
+### Backdrops
+
+A **Backdrop** (Tab > Organise, or type "backdrop") is a titled, coloured box
+behind operators, to group a part of the graph and say what it does, as
+Gaffer's and Nuke's. It is drawn around the selected operators, with room
+around them, or where the menu was opened when none is selected. It is not an
+operator: nothing cooks it or wires to it.
+
+- **Its title band** selects it and, dragged, moves it with the operators
+  (those whose middle is on it) and the backdrops inside it.
+- **Its bottom right corner** resizes it. The rest of it is the canvas: a
+  marquee starts on it, a click there clears the selection.
+- **Selected,** the Parameters pane edits its **Title**, **Description**
+  (shown under the title) and **Colour** (any, or one of seven swatches).
+- **Delete** removes it and leaves what is on it.
+
+Backdrops are saved with the graph (compounds' too) and every change is a
+step of History. F frames them with the operators.
 
 ### Data type colours
 

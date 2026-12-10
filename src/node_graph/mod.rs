@@ -1,3 +1,4 @@
+pub mod backdrop;
 pub mod compound;
 pub mod from_above;
 pub mod keying;
@@ -408,6 +409,12 @@ pub struct NodeGraphState {
     /// Operators the add menu's Make Compound asked to pack, carried out by
     /// the pane (it holds the ICE graphs they take with them).
     pub make_compound_request: Option<Vec<NodeId>>,
+    /// Boxes behind operators, titled and coloured (`backdrop`). Saved, and
+    /// part of History.
+    pub backdrops: Vec<backdrop::Backdrop>,
+    /// The backdrop selected, by its place in `backdrops`: its Parameters
+    /// show while no operator is selected.
+    pub selected_backdrop: Option<usize>,
 }
 
 /// The scene's frames (first, last and rate) and the up axis and unit its
@@ -554,6 +561,8 @@ impl Default for NodeGraphState {
             fed: None,
             inside: Default::default(),
             make_compound_request: None,
+            backdrops: vec![],
+            selected_backdrop: None,
         };
         s
     }
@@ -1077,6 +1086,13 @@ impl NodeGraphState {
     }
 
     pub fn delete_selected(&mut self) {
+        // A backdrop selected: it goes, what is on it stays.
+        if let Some(i) = self.selected_backdrop.take().filter(|_| self.selected_nodes.is_empty()) {
+            if i < self.backdrops.len() {
+                self.backdrops.remove(i);
+            }
+            return;
+        }
         // Delete selected connection first (if any), nodes take priority if both set
         if !self.selected_nodes.is_empty() {
             let to_delete: Vec<NodeId> = self.selected_nodes.drain(..).collect();

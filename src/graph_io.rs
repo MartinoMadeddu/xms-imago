@@ -97,6 +97,9 @@ struct SavedGraph {
     /// The Script Editor's text. Left out when there is none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     script: String,
+    /// The graph's backdrops. Left out when there are none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    backdrops: Vec<crate::node_graph::backdrop::Backdrop>,
 }
 
 /// The graphs inside these nodes' ICE nodes, as saved: as they are at the top,
@@ -194,6 +197,7 @@ fn json_listing(
         variables: graph.variables.clone(),
         display_attributes,
         script: graph.script.clone(),
+        backdrops: graph.backdrops.clone(),
     };
     let mut value = serde_json::to_value(&saved).unwrap_or_default();
     unknown_back(&mut value, graph.nodes.iter().map(|n| &n.node_type));
@@ -353,6 +357,8 @@ pub fn from_json(graph: &mut NodeGraphState, subnets: &mut IceGraphStore, json: 
     graph.scene = saved.scene;
     graph.variables = saved.variables;
     graph.script = saved.script;
+    graph.backdrops = saved.backdrops;
+    graph.selected_backdrop = None;
     // A graph saved with nothing viewed views the end of its last chain.
     graph.repair_view_flag(None);
     Ok(())
@@ -724,6 +730,7 @@ pub fn paste(
         variables: Default::default(),
         display_attributes: vec![],
         script: String::new(),
+        backdrops: vec![],
     };
     upgrade(&mut saved);
     let corner = saved.nodes.iter().fold(egui::pos2(f32::MAX, f32::MAX), |c, n| {

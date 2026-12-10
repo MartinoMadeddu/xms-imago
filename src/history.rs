@@ -47,6 +47,7 @@ pub struct Doc {
     view_output: usize,
     scene: crate::node_graph::SceneRange,
     variables: crate::core::vars::Variables,
+    backdrops: Vec<crate::node_graph::backdrop::Backdrop>,
     next_node: usize,
     next_conn: usize,
 }
@@ -126,6 +127,7 @@ fn doc_hashes(g: &NodeGraphState) -> (u64, u64) {
         g.view_output.hash(h);
         let _ = serde_json::to_string(&g.scene).map(|t| t.hash(h));
         g.variables.hash(h);
+        let _ = serde_json::to_writer(HashWriter(h, 0), &g.backdrops);
     }
     (full.finish(), core.finish())
 }
@@ -161,6 +163,7 @@ impl Doc {
                 view_output: g.view_output,
                 scene: g.scene,
                 variables: g.variables.clone(),
+                backdrops: g.backdrops.clone(),
                 next_node: g.next_node_id,
                 next_conn: g.next_connection_id,
             },
@@ -178,6 +181,8 @@ impl Doc {
         g.view_output = self.view_output;
         g.scene = self.scene;
         g.variables = self.variables.clone();
+        g.backdrops = self.backdrops.clone();
+        g.selected_backdrop = g.selected_backdrop.filter(|&i| i < g.backdrops.len());
         g.next_node_id = g.next_node_id.max(self.next_node);
         g.next_connection_id = g.next_connection_id.max(self.next_conn);
         g.dragging_node = None;
@@ -651,6 +656,31 @@ impl History {
 
 // LABELS
 
+/// A change to the backdrops, named: added, deleted, moved (with what is on
+/// it), resized, or its title, description or colour.
+fn backdrop_step(
+    a: &[crate::node_graph::backdrop::Backdrop],
+    b: &[crate::node_graph::backdrop::Backdrop],
+) -> (String, Kind) {
+    if b.len() > a.len() {
+        return (format!("Add backdrop {}", b[b.len() - 1].title), Kind::Edit);
+    }
+    if b.len() < a.len() {
+        let gone = a.iter().find(|x| !b.contains(x)).unwrap_or(&a[0]);
+        return (format!("Delete backdrop {}", gone.title), Kind::Edit);
+    }
+    let Some((x, y)) = a.iter().zip(b).find(|(x, y)| x != y) else {
+        return ("Backdrops".into(), Kind::Edit);
+    };
+    if x.min != y.min {
+        (format!("Move backdrop {}", y.title), Kind::Move)
+    } else if x.size != y.size {
+        (format!("Resize backdrop {}", y.title), Kind::Move)
+    } else {
+        (format!("Backdrop {}", y.title), Kind::Edit)
+    }
+}
+
 /// Name, kind and nodes of the change from `a` to `b`.
 fn describe(a: &Doc, b: &Doc) -> (String, Kind, Vec<NodeId>) {
     let name = |d: &Doc, id: NodeId| {
@@ -849,6 +879,8 @@ fn describe(a: &Doc, b: &Doc) -> (String, Kind, Vec<NodeId>) {
         )
     } else if a.variables != b.variables {
         ("Variables".into(), Kind::Edit)
+    } else if a.backdrops != b.backdrops {
+        backdrop_step(&a.backdrops, &b.backdrops)
     } else if view_moved {
         match b.view_flag {
             // An operator with several outputs says which is viewed.

@@ -436,6 +436,12 @@ fn reach_report(ui: &mut egui::Ui, anim: &AnimContext, reach: bool) {
 }
 
 pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &AnimContext, io: &mut PanelIo) {
+    // A backdrop selected, no operator: its title, description and colour.
+    let backdrop = graph.selected_backdrop.filter(|_| graph.selected_node.is_none());
+    if let Some(b) = backdrop.and_then(|i| graph.backdrops.get_mut(i)) {
+        crate::node_graph::backdrop::parameters(ui, b);
+        return;
+    }
     let Some(sel_id) = graph.selected_node else {
         ui.colored_label(ink::DIM(), "Select a node to see its parameters.");
         return;

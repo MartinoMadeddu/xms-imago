@@ -301,6 +301,9 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
                 egui::vec2(node_width(node), node_height(node)),
             ));
         }
+        for b in &graph.backdrops {
+            bounds = bounds.union(b.rect());
+        }
         let room = canvas_rect.size() - egui::vec2(60.0, 70.0);
         // Not so small that the names cannot be read: a graph too large
         // for that is shown from its middle.
@@ -500,6 +503,9 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
         );
         y += grid_spacing;
     }
+
+    // Backdrops, under the wires and operators.
+    super::backdrop::draw(ui, &painter, graph, &to_screen, zoom);
 
     // Connections. A node dragged with Shift held over a wire it can go
     // into lights the wire; let go of, it goes in.
@@ -755,6 +761,7 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
         graph.selected_nodes.clear();
         graph.selected_node = None;
         graph.selected_connection = None;
+        graph.selected_backdrop = None;
     }
 
     // Pan (shift+drag or MMB)
@@ -1897,7 +1904,7 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
             let text = text.to_lowercase();
             words.split_whitespace().all(|w| text.contains(w))
         };
-        let mut found: Vec<(String, String, Option<NodeType>)> = catalog()
+        let mut found: Vec<(String, String, Pick)> = catalog()
             .into_iter()
             .flat_map(|(_, category, nodes)| nodes.into_iter().map(move |(t, hint)| (t, hint, category)))
             .filter(|(t, hint, category)| matches(&format!("{} {} {}", node_type_label(t), category, hint)))
@@ -1905,7 +1912,7 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
                 (
                     format!("{}  {}   {category}", node_type_icon(&t), node_type_label(&t)),
                     hint.to_string(),
-                    Some(t),
+                    Pick::Node(t),
                 )
             })
             .collect();
@@ -1915,7 +1922,11 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
                 0 => format!("{}  Make Compound   Organise", crate::icons::DIAMOND),
                 n => format!("{}  Make Compound ({n} selected)   Organise", crate::icons::DIAMOND),
             };
-            found.push((label, MAKE_COMPOUND_HINT.to_string(), None));
+            found.push((label, MAKE_COMPOUND_HINT.to_string(), Pick::MakeCompound));
+        }
+        if matches("backdrop organise box group title note") {
+            let label = format!("{}  Backdrop   Organise", crate::icons::SQUARE);
+            found.push((label, BACKDROP_HINT.to_string(), Pick::Backdrop));
         }
         for f in crate::compounds::library().of_context(crate::compounds::Context::Scene) {
             let d = &f.definition;
@@ -1928,7 +1939,7 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
                 found.push((
                     format!("{icon}  {}   Compounds", d.name),
                     d.help.clone(),
-                    Some(instance_of(d)),
+                    Pick::Node(instance_of(d)),
                 ));
             }
         }
@@ -1941,7 +1952,7 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
         };
         for (k, (label, hint, t)) in found.iter().enumerate() {
             // Make Compound needs operators selected.
-            let enabled = t.is_some() || selected > 0;
+            let enabled = !matches!(t, Pick::MakeCompound) || selected > 0;
             let r = ui
                 .add_enabled_ui(enabled, |ui| ui.selectable_label(k == hi, label.as_str()))
                 .inner
@@ -1958,7 +1969,7 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
             ui.label("No node by that name");
         }
         match chosen.and_then(|k| found.get(k)) {
-            Some((_, _, Some(t))) => {
+            Some((_, _, Pick::Node(t))) => {
                 let name = match t {
                     NodeType::Compound { definition, .. } => super::node_name(definition),
                     t => default_name(t),
@@ -1966,8 +1977,12 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
                 graph.add_node(name, t.clone(), cp);
                 added = true;
             }
-            Some((_, _, None)) if selected > 0 => {
+            Some((_, _, Pick::MakeCompound)) if selected > 0 => {
                 graph.make_compound_request = Some(graph.selected_nodes.clone());
+                added = true;
+            }
+            Some((_, _, Pick::Backdrop)) => {
+                graph.add_backdrop(cp);
                 added = true;
             }
             _ => {}
@@ -2030,14 +2045,33 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
                     ui.close();
                 }
             }
-            if category == "Organise" && make_compound_item(ui, graph) {
-                added = true;
-                ui.close();
+            if category == "Organise" {
+                let backdrop = ui
+                    .button(format!("{}  Backdrop", crate::icons::SQUARE))
+                    .on_hover_text(BACKDROP_HINT)
+                    .clicked();
+                if backdrop {
+                    graph.add_backdrop(cp);
+                }
+                if backdrop || make_compound_item(ui, graph) {
+                    added = true;
+                    ui.close();
+                }
             }
         });
     }
     added
 }
+
+/// What the Tab menu's search found: an operator, or one of Organise's actions.
+enum Pick {
+    Node(NodeType),
+    MakeCompound,
+    Backdrop,
+}
+
+/// What Backdrop does, for its tooltip.
+const BACKDROP_HINT: &str = "A titled, coloured box around the selected operators (or here), to group them and say what they do. Select it to edit its title, description and colour";
 
 /// What Make Compound does, for its tooltip.
 const MAKE_COMPOUND_HINT: &str = "Pack the selected operators into a compound, in their place: the wires crossing the selection become its ports. It is editable; Save as Definition in its parameters writes it to the library";
