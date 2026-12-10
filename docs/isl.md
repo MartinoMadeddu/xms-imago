@@ -39,7 +39,9 @@ The functions: [ISL functions](isl-functions.md).
 In both, **Run Over** chooses the context the body runs over (the graph's
 own unless set). The code is applied with **Ctrl+Enter** (Cmd+Enter on
 macOS) or by leaving the editor; what is wrong shows under it, with its line
-and column, and on the node. When its parameters change, the wires of those
+and column, and on the node. The editor colours the code as VS Code does
+(keywords, types, numbers, strings, comments, `@attributes`, calls) and
+underlines the line that does not parse while it is typed. When its parameters change, the wires of those
 still there stay, by name.
 
 **Make Compound** makes a snippet a compound, its free parameters its ports,

@@ -293,11 +293,24 @@ fn snippet_editor(
                 i.consume_key(egui::Modifiers::CTRL, egui::Key::Enter)
                     || i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)
             });
+        // Coloured, and the line that does not parse underlined, as it is typed
+        let broken = xms_ice::lang::parse(&draft).err().map(|e| e.pos.line);
+        let mut layouter = |ui: &egui::Ui, t: &dyn egui::TextBuffer, wrap: f32| {
+            crate::code_colours::layout(
+                ui,
+                t.as_str(),
+                crate::code_colours::Lang::Isl,
+                font.clone(),
+                wrap,
+                broken,
+            )
+        };
         let edit = ui.add(
             egui::TextEdit::multiline(&mut draft)
                 .id(edit_id)
-                .font(font)
+                .font(font.clone())
                 .code_editor()
+                .layouter(&mut layouter)
                 .desired_rows(10)
                 .desired_width(f32::INFINITY),
         );

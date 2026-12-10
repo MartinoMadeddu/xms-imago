@@ -129,6 +129,17 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
         let output_h = room - input_h;
         let width = ui.available_width();
         let mut selected: Option<String> = None;
+        let font = egui::TextStyle::Monospace.resolve(ui.style());
+        let mut layouter = |ui: &egui::Ui, t: &dyn egui::TextBuffer, wrap: f32| {
+            crate::code_colours::layout(
+                ui,
+                t.as_str(),
+                crate::code_colours::Lang::Python,
+                font.clone(),
+                wrap,
+                None,
+            )
+        };
         egui::ScrollArea::vertical()
             .id_salt("script_input")
             .max_height(input_h)
@@ -138,6 +149,7 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
                 let out = egui::TextEdit::multiline(&mut graph.script)
                     .id(text_id)
                     .code_editor()
+                    .layouter(&mut layouter)
                     .hint_text(HINT)
                     .min_size(egui::vec2(width, input_h))
                     .desired_width(f32::INFINITY)

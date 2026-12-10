@@ -1,5 +1,6 @@
 mod app;
 mod batch;
+mod code_colours;
 mod colour;
 mod colour_picker;
 mod compounds;
