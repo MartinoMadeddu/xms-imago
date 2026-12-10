@@ -2098,17 +2098,16 @@ pub(crate) fn menu_label(t: &IceGraphNodeType) -> String {
     }
 }
 
-/// Every entry of the add menu: the nodes, Make Compound, and the library's
-/// ICE compounds.
 /// Every node the add menu makes, compounds included, with its entry's
-/// label (Python's `create_node`).
+/// group and label (Python's `create_node`).
 #[cfg_attr(not(feature = "python"), allow(dead_code))]
-pub(crate) fn types() -> Vec<(String, IceGraphNodeType)> {
+pub(crate) fn types() -> Vec<(String, String, IceGraphNodeType)> {
     entries()
         .into_iter()
         .filter_map(|e| match e.added {
             // The label after its icon
             Added::Node(t) => Some((
+                e.category,
                 e.label.split_once("  ").map_or(e.label.clone(), |(_, l)| l.to_string()),
                 t,
             )),
@@ -2117,6 +2116,8 @@ pub(crate) fn types() -> Vec<(String, IceGraphNodeType)> {
         .collect()
 }
 
+/// Every entry of the add menu: the nodes, Make Compound, and the library's
+/// ICE compounds.
 fn entries() -> Vec<Entry> {
     let mut out: Vec<Entry> = catalog()
         .into_iter()

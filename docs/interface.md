@@ -28,7 +28,7 @@ Save As Shift+S, Quit Q.
 
 Viewer, Image Viewer, Node Graph, Curve Editor, UV Editor, Scene Explorer,
 History, Parameters, Primitive Inspector, Light Linker (a tab beside the Scene Explorer, bottom left; see [USD](usd.md#light-linking)),
-Script Editor (Python, closed to start with; see [the Python API](python-api.md)),
+Script Editor (Python, closed to start with; see [Python](python.md)),
 each a tab, and the Tools, Selection and Timeline bars. **Window > Layout** has four layouts (xms_xsi_layout, the
 default; xms_3split_layout; xms_2split_layout; xms_4split_layout) and **Save
 current as default**. Imago opens in the default layout, and File > New and

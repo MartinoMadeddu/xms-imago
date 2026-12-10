@@ -2734,6 +2734,17 @@ fn examples_menu(ui: &mut egui::Ui) -> Option<usize> {
                 }
             });
         }
+        // Scripts: put in the Script Editor, to read and run
+        ui.separator();
+        crate::menus::menu(ui, "Python", |ui| {
+            for (k, (name, text)) in script_editor::EXAMPLES.iter().enumerate() {
+                let hint = format!("{} (opens it in the Script Editor)", script_editor::example_hint(text));
+                if ui.button(*name).on_hover_text(hint).clicked() {
+                    script_editor::pick_example(k);
+                    ui.close();
+                }
+            }
+        });
     });
     picked
 }

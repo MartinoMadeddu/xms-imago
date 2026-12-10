@@ -63,7 +63,7 @@ into `examples/`.
   licence, Arnold's images are watermarked. See [Rendering](render.md).
 - **Rray** needs nothing: it is built in. See [Rray](rray.md).
 - **Python** needs nothing: Imago ships with its own Python 3.13, in
-  `python/` beside the program. See [the Python API](python-api.md).
+  `python/` beside the program. See [Python](python.md).
 
 ## Build from source
 

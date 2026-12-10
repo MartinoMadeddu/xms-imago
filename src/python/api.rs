@@ -19,13 +19,13 @@ pyo3::create_exception!(
     xms,
     OperationFailed,
     PyException,
-    "Something asked of Imago could not be done."
+    "Something asked of Imago could not be done: a file not read or written, a type that does not exist, a run that failed. The message says what."
 );
 pyo3::create_exception!(
     xms,
     InvalidNode,
     PyException,
-    "An operator that is not there (any more)."
+    "An operator or ICE node that is not there, or no longer: deleted, or a path that names nothing."
 );
 pyo3::create_exception!(
     xms,
@@ -165,7 +165,17 @@ fn of_type(name: &str) -> PyResult<NodeType> {
     Err(OperationFailed::new_err(format!("No operator type {name}{hint}")))
 }
 
-/// An operator of the scene graph, or (`id` none) the scene graph itself.
+/// An operator of the scene graph, or the scene graph itself.
+///
+/// Got with `xms.node("/Merge1")`, `xms.nodes()`, or made with
+/// `xms.node("/").create_node("Cube")`. Two `Node`s are equal when they are the
+/// same operator. An operator deleted (in the window, or by `destroy`) raises
+/// `InvalidNode` when used.
+///
+///     root = xms.node("/")
+///     cube = root.create_node("Cube")
+///     cube.parm("size").set(2)
+///     cube.set_view_flag()
 #[pyclass(module = "xms", name = "Node", frozen, eq, hash)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Node {
@@ -218,18 +228,30 @@ impl Node {
 /// A parameter's value as shown: keyed, referenced, set, or its default; at
 /// the playhead, or at `frame`.
 fn value(g: &NodeGraphState, id: NodeId, d: &Decl, frame: Option<f64>) -> PyResult<serde_json::Value> {
+    match frame {
+        // At another frame: the graph's time there for the read, as a cook
+        // sets it, so a referenced parameter reads its source there too
+        Some(f) => g.with_time(g.scene.seconds(f), || value_now(g, id, d, true)),
+        None => value_now(g, id, d, false),
+    }
+}
+
+/// A parameter's value at the graph's time. `moved`: the time is not the
+/// playhead's (`with_time`), so it is read from the keys there, not the
+/// value Parameters shows.
+fn value_now(g: &NodeGraphState, id: NodeId, d: &Decl, moved: bool) -> PyResult<serde_json::Value> {
     let n = g
         .nodes
         .iter()
         .find(|n| n.id == id)
         .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
     let missing = || InvalidParm::new_err(format!("{}: {} has no value", n.name, d.name));
-    let shown = || g.shown_at(n, frame.unwrap_or_else(|| g.node_frame(n)));
+    let shown = || g.shown_at(n, g.node_frame(n));
     match &d.source {
-        Source::Path(path) => match frame {
-            None => g.shown_value(id, path),
-            Some(_) if crate::node_graph::links::kept(path) => n.value_at(path),
-            Some(_) => serde_json::to_value(&*shown())
+        Source::Path(path) => match moved {
+            false => g.shown_value(id, path),
+            true if crate::node_graph::links::kept(path) => n.value_at(path),
+            true => serde_json::to_value(&*shown())
                 .ok()
                 .and_then(|v| crate::compounds::get(&v, path).cloned()),
         }
@@ -447,7 +469,12 @@ fn channel(v: serde_json::Value, k: Option<usize>, what: &str) -> PyResult<serde
 
 #[pymethods]
 impl Node {
-    /// Its name: unique in its graph. Set, another's name is numbered.
+    /// The operator's name, unique in the scene graph (`Merge1`); empty for the
+    /// scene graph.
+    ///
+    /// Rename it by setting it: `node.name = "KeyLight"`. A name taken by
+    /// another
+    /// operator is numbered (`KeyLight1`).
     #[getter]
     fn name(&self) -> PyResult<String> {
         match self.id {
@@ -475,14 +502,20 @@ impl Node {
         })
     }
 
-    /// `/` for the scene graph, `/Merge1` for an operator in it.
+    /// The operator's path: `/Merge1`, or `/` for the scene graph.
     #[getter]
     fn path(&self) -> PyResult<String> {
         Ok(format!("/{}", self.name()?))
     }
 
-    /// Its type, as the add menu names it (`LoadUSD`, `DomeLight`); `""`
-    /// for the scene graph.
+    /// The operator's type, as the add menu names it.
+    ///
+    /// The type `create_node` takes to make another: `LoadUSD`, `Merge`,
+    /// `DomeLight` (one Light operator, of type Dome), `RenderSettings`; a
+    /// compound's definition name (`Frame Camera`).
+    ///
+    /// Returns:
+    ///     str: The type.
     fn r#type(&self) -> PyResult<String> {
         match self.id {
             None => Ok(String::new()),
@@ -503,7 +536,10 @@ impl Node {
         }
     }
 
-    /// The scene graph's operators (of the scene graph only).
+    /// The operators in it: the scene graph's, for `xms.node("/")`.
+    ///
+    /// Returns:
+    ///     list[Node]: The operators; empty for an operator.
     fn children(&self) -> PyResult<Vec<Node>> {
         if self.id.is_some() {
             return Ok(vec![]);
@@ -511,9 +547,26 @@ impl Node {
         with(|g, _, _| Ok(g.nodes.iter().map(|n| Node::of(n.id)).collect()))
     }
 
-    /// A new operator of type `type` (the add menu's name: `LoadUSD`,
-    /// `Merge`, `DomeLight`), named `name` or numbered (`Merge2`), right of
-    /// those there. Made in the scene graph.
+    /// Make an operator in the scene graph.
+    ///
+    /// Called on the scene graph (`xms.node("/")`). The operator is placed to
+    /// the right of the others in the Node Graph. `on_node_created` callbacks
+    /// run.
+    ///
+    /// Args:
+    ///     type: The add menu's name for it: `Cube`, `LoadUSD`, `Merge`,
+    ///         `DomeLight`, `RenderSettings`, `ICreationEngine`, `Grade`…; or a
+    ///         compound's definition name (`xms.compounds()`).
+    ///     name: Its name; its type's, numbered (`Cube1`), when None. A name
+    ///         taken
+    ///         is numbered.
+    ///
+    /// Returns:
+    ///     Node: The new operator.
+    ///
+    /// Raises:
+    ///     OperationFailed: No such type (the message suggests near names), or
+    ///         this is not the scene graph.
     #[pyo3(signature = (r#type, name = None))]
     fn create_node(&self, py: Python<'_>, r#type: &str, name: Option<&str>) -> PyResult<Node> {
         if self.id.is_some() {
@@ -548,7 +601,11 @@ impl Node {
         .inspect(|n| created(py, n.id.into_iter().collect()))
     }
 
-    /// What comes into each input: the operator, or `None`.
+    /// What is wired into each of its inputs.
+    ///
+    /// Returns:
+    ///     list[Node | None]: For each input in order, the operator wired there,
+    ///         or None.
     fn inputs(&self) -> PyResult<Vec<Option<Node>>> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -564,7 +621,11 @@ impl Node {
         })
     }
 
-    /// Its inputs' names, in order.
+    /// Its inputs' names, in order (`Scene`, `Mask`; `Input 1`, `Input 2` on a
+    /// Merge).
+    ///
+    /// Returns:
+    ///     list[str]: The names.
     fn input_names(&self) -> PyResult<Vec<String>> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -577,7 +638,10 @@ impl Node {
         })
     }
 
-    /// The operators its output feeds.
+    /// The operators its output is wired into.
+    ///
+    /// Returns:
+    ///     list[Node]: Each operator once.
     fn outputs(&self) -> PyResult<Vec<Node>> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -592,8 +656,21 @@ impl Node {
         })
     }
 
-    /// Input `input` (its number, or its name) fed by output `output` of
-    /// `node`; `None`, unwired. Merge and its kind keep an input free.
+    /// Wire an operator into one of its inputs, or unwire it.
+    ///
+    /// A Merge grows an input when its last is wired, as in the window.
+    ///
+    ///     merge.set_input(0, cube)
+    ///     grade.set_input("Mask", roto)
+    ///     merge.set_input(1, None)        # unwired
+    ///
+    /// Args:
+    ///     input: The input's number (from 0) or name (`"Scene"`).
+    ///     node: The operator wired in; None to unwire the input.
+    ///     output: Which of `node`'s outputs, from 0.
+    ///
+    /// Raises:
+    ///     OperationFailed: No such input or output, or the operator itself.
     #[pyo3(signature = (input, node, output = 0))]
     fn set_input(&self, input: &Bound<'_, PyAny>, node: Option<PyRef<'_, Node>>, output: usize) -> PyResult<()> {
         let id = self.own()?;
@@ -659,7 +736,12 @@ impl Node {
         })
     }
 
-    /// Viewed: what the Viewer shows and a headless render cooks.
+    /// Set the view flag: what the Viewer shows and a headless render cooks.
+    ///
+    /// Only one operator has it: setting it on one takes it off the other.
+    ///
+    /// Args:
+    ///     on: True to set it, False to take it off.
     #[pyo3(signature = (on = true))]
     fn set_view_flag(&self, on: bool) -> PyResult<()> {
         let id = self.own()?;
@@ -675,12 +757,20 @@ impl Node {
         })
     }
 
+    /// Whether it has the view flag.
+    ///
+    /// Returns:
+    ///     bool: True when the Viewer shows it.
     fn is_viewed(&self) -> PyResult<bool> {
         let id = self.own()?;
         with(|g, _, _| Ok(g.view_flag == Some(id)))
     }
 
-    /// Bypassed: what comes in goes through it unchanged.
+    /// Bypass the operator: what comes into its first input goes through
+    /// unchanged.
+    ///
+    /// Args:
+    ///     on: True to bypass, False to stop.
     #[pyo3(signature = (on = true))]
     fn set_bypass(&self, on: bool) -> PyResult<()> {
         let id = self.own()?;
@@ -696,6 +786,10 @@ impl Node {
         })
     }
 
+    /// Whether it is bypassed.
+    ///
+    /// Returns:
+    ///     bool: True when bypassed.
     fn is_bypassed(&self) -> PyResult<bool> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -707,7 +801,10 @@ impl Node {
         })
     }
 
-    /// Deleted, its wires with it (the view flag passed up, as in the graph).
+    /// Delete the operator and its wires.
+    ///
+    /// Its view flag goes to the operator its first input comes from, as in the
+    /// window. The `Node` raises `InvalidNode` from then on.
     fn destroy(&self) -> PyResult<()> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -720,7 +817,13 @@ impl Node {
         })
     }
 
-    /// Its public parameters' names.
+    /// The names of its parameters reached from Python.
+    ///
+    /// Each is a declared, stable name (`focal_length`, `translate`), not the
+    /// label in Parameters; a compound's are its promoted parameters' names.
+    ///
+    /// Returns:
+    ///     list[str]: The names, in Parameters' order.
     fn parms(&self) -> PyResult<Vec<String>> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -733,7 +836,21 @@ impl Node {
         })
     }
 
-    /// Parameter `name` (`focal_length`, or one channel: `translate_x`).
+    /// One of its parameters, by name.
+    ///
+    /// A parameter of several numbers is reached whole (`translate`) or by one
+    /// channel: `translate_x`, `translate_y`, `translate_z`; a colour's
+    /// `colour_r`, `colour_g`, `colour_b`, `colour_a`.
+    ///
+    /// Args:
+    ///     name: The parameter's name (`parms()` lists them).
+    ///
+    /// Returns:
+    ///     Parm: The parameter.
+    ///
+    /// Raises:
+    ///     InvalidParm: It has no parameter of that name (the message lists
+    ///         those it has).
     fn parm(&self, name: &str) -> PyResult<Parm> {
         with(|g, _, _| self.decl(g, name))?;
         Ok(Parm {
@@ -742,7 +859,20 @@ impl Node {
         })
     }
 
-    /// Parameter `name` of several values (`translate`), as a whole.
+    /// A parameter of several values, as a whole: `parm_tuple("translate")`.
+    ///
+    /// The same as `parm(name)` for a whole parameter; there for scripts
+    /// written
+    /// the Houdini way.
+    ///
+    /// Args:
+    ///     name: The parameter's name.
+    ///
+    /// Returns:
+    ///     Parm: The parameter.
+    ///
+    /// Raises:
+    ///     InvalidParm: It has no parameter of that name.
     fn parm_tuple(&self, name: &str) -> PyResult<Parm> {
         let (_, k) = with(|g, _, _| self.decl(g, name))?;
         if k.is_some() {
@@ -754,15 +884,32 @@ impl Node {
         })
     }
 
-    /// Parameter `name`'s value as shown (keyed, referenced), at the
-    /// playhead or at `frame`.
+    /// A parameter's value: `node.parm(name).eval(frame)` in one call.
+    ///
+    /// Args:
+    ///     name: The parameter's name, or one channel's (`translate_x`).
+    ///     frame: The frame; the playhead's when None.
+    ///
+    /// Returns:
+    ///     The value: a number, bool or str, or a list for several numbers.
+    ///
+    /// Raises:
+    ///     InvalidParm: No such parameter.
     #[pyo3(signature = (name, frame = None))]
     fn eval_parm(&self, py: Python<'_>, name: &str, frame: Option<f64>) -> PyResult<Py<PyAny>> {
         self.parm(name)?.eval(py, frame)
     }
 
-    /// Its ICE graph (an ICE operator's, an ISnippet's): its nodes made, set
-    /// and wired from Python (`IceGraph`).
+    /// Its ICE graph, for an ICE operator (`ICreationEngine`) or an `ISnippet`.
+    ///
+    ///     ice = xms.node("ICreationEngine1").ice_graph()
+    ///     scatter = ice.create_node("ScatterOnSurface")
+    ///
+    /// Returns:
+    ///     IceGraph: The graph, its nodes made, set and wired from Python.
+    ///
+    /// Raises:
+    ///     OperationFailed: It is not an ICE operator.
     fn ice_graph(&self) -> PyResult<super::ice::IceGraph> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -778,21 +925,58 @@ impl Node {
         })
     }
 
-    /// The scene it outputs, at the playhead or at `frame`: its primitives
-    /// and attributes (`Scene`).
+    /// Cook the scene it outputs, at a frame, for reading.
+    ///
+    /// Cooked as Write USD cooks it (the USD stages it reads are read first),
+    /// without moving the playhead; the `Scene` keeps it as it was then.
+    ///
+    ///     scene = xms.node("Merge1").scene(frame=1001)
+    ///     for prim in scene.traverse(type="Mesh"):
+    ///         print(prim.path, prim.bound())
+    ///
+    /// Args:
+    ///     frame: The frame; the playhead's when None.
+    ///
+    /// Returns:
+    ///     Scene: Its primitives.
+    ///
+    /// Raises:
+    ///     OperationFailed: It outputs nothing at that frame, or an image.
     #[pyo3(signature = (frame = None))]
     fn scene(&self, frame: Option<f64>) -> PyResult<super::scene::Scene> {
         super::scene::scene_of(self.own()?, frame)
     }
 
-    /// The image it outputs (an image operator), at the playhead or at
-    /// `frame`: its pixels (`Image`).
+    /// Cook the image an image operator outputs, at a frame, for reading.
+    ///
+    ///     img = xms.node("Grade1").image(frame=1001)
+    ///     rgba = img.pixels("R", "G", "B", "A")
+    ///
+    /// Args:
+    ///     frame: The frame; the playhead's when None.
+    ///
+    /// Returns:
+    ///     Image: Its pixels.
+    ///
+    /// Raises:
+    ///     OperationFailed: It outputs nothing at that frame, or a scene.
     #[pyo3(signature = (frame = None))]
     fn image(&self, frame: Option<f64>) -> PyResult<super::scene::Image> {
         super::scene::image_of(self.own()?, frame)
     }
 
-    /// Several parameters set at once: `{"focal_length": 50, "f_stop": 2.8}`.
+    /// Set several parameters at once.
+    ///
+    ///     cam.set_parms({"focal_length": 50, "f_stop": 2.8,
+    ///                    "translate": (0, 1.7, 12)})
+    ///
+    /// Args:
+    ///     values: A dict of parameter names to values, as `Parm.set` takes
+    ///         them.
+    ///
+    /// Raises:
+    ///     InvalidParm: A name it does not have, or a value a parameter cannot
+    ///         hold. Those before it in the dict are set.
     fn set_parms(&self, values: &Bound<'_, PyDict>) -> PyResult<()> {
         for (k, v) in values.iter() {
             let name: String = k.extract()?;
@@ -801,9 +985,31 @@ impl Node {
         Ok(())
     }
 
-    /// Run it: Write USD and Write Image write, Render Command runs (to its
-    /// end unless `wait` is false). `frames`: an iterable of frames, written
-    /// as one range from the first to the last; none, its own.
+    /// Run the operator: Write USD and Write Image write, Render Command
+    /// renders.
+    ///
+    /// The graph is cooked at each frame, as File > Write does. With `wait`, it
+    /// returns when done; without, at once, the `Job` telling how it goes (in
+    /// the
+    /// window, a long write then does not freeze it).
+    ///
+    ///     job = xms.node("WriteUSD1").execute(frames=range(1001, 1101))
+    ///     print(job.exit_code, job.log)
+    ///
+    /// Args:
+    ///     frames: Any iterable of frames (`range(1001, 1101)`, `[1001,
+    ///         1100]`),
+    ///         written as one range from the lowest to the highest; the
+    ///         operator's own frames when None.
+    ///     wait: True to return when done.
+    ///
+    /// Returns:
+    ///     Job: The run.
+    ///
+    /// Raises:
+    ///     OperationFailed: It is not an operator that runs, or (waiting) the
+    ///         run
+    ///         failed: its log is in the message.
     #[pyo3(signature = (frames = None, wait = true))]
     fn execute(&self, frames: Option<&Bound<'_, PyAny>>, wait: bool) -> PyResult<Job> {
         let id = self.own()?;
@@ -904,7 +1110,12 @@ fn execute(
     result.map_err(|e| OperationFailed::new_err(format!("{name}: {e}")))
 }
 
-/// A write or a render run by `execute`.
+/// A write or render run by `Node.execute`.
+///
+///     job = node.execute(wait=False)
+///     ...
+///     job.wait()
+///     print(job.exit_code, job.log)
 #[pyclass(module = "xms", name = "Job")]
 pub struct Job {
     node: String,
@@ -942,24 +1153,28 @@ impl Job {
 
 #[pymethods]
 impl Job {
-    /// To its end; an error when it failed.
+    /// Wait for it to end.
+    ///
+    /// Raises:
+    ///     OperationFailed: It failed: its log is in the message.
     fn wait(&mut self) -> PyResult<()> {
         self.finish()
             .map_err(|e| OperationFailed::new_err(format!("{}: {e}", self.node)))
     }
 
+    /// Whether it has ended.
     #[getter]
     fn done(&self) -> bool {
         self.done
     }
 
-    /// 0 when it went well, 1 when not; `None` while running.
+    /// How it ended: 0 when it went well, 1 when not; None while it runs.
     #[getter]
     fn exit_code(&self) -> Option<i32> {
         self.done.then_some(if self.ok { 0 } else { 1 })
     }
 
-    /// What it said.
+    /// What it has said so far: one line per frame written, and any error.
     #[getter]
     fn log(&self) -> String {
         self.log.clone()
@@ -972,8 +1187,17 @@ impl Job {
 
 // PARAMETERS
 
-/// A parameter of an operator, by its Python name (a channel of one:
-/// `translate_x`).
+/// A parameter of an operator, or one channel of one.
+///
+/// Got with `node.parm("focal_length")`, `node.parm("translate_x")` or
+/// `node.parm_tuple("translate")`. Values are Python numbers, bools and
+/// strings; a parameter of several numbers takes and gives a list or tuple; a
+/// choice is set by its name.
+///
+///     t = cam.parm_tuple("translate")
+///     t.set((0, 1.7, 12))
+///     t.set_keyframe(1001)
+///     print(t.eval(frame=1050))
 #[pyclass(module = "xms", name = "Parm")]
 pub struct Parm {
     node: NodeId,
@@ -982,23 +1206,37 @@ pub struct Parm {
 
 #[pymethods]
 impl Parm {
+    /// Its name, as `Node.parm` takes it (`focal_length`, `translate_x`).
     #[getter]
     fn name(&self) -> String {
         self.name.clone()
     }
 
-    /// Its label in Parameters.
+    /// Its label in Parameters (`Focal Length`).
     #[getter]
     fn label(&self) -> PyResult<String> {
         with(|g, _, _| Ok(Node::of(self.node).decl(g, &self.name)?.0.label))
     }
 
+    /// The operator it belongs to.
+    ///
+    /// Returns:
+    ///     Node: The operator.
     fn node(&self) -> Node {
         Node::of(self.node)
     }
 
-    /// Its value as shown: keyed, referenced, set, or its default; at the
-    /// playhead, or at `frame`. Several values: a list.
+    /// Its value as the operator sees it at a frame.
+    ///
+    /// Keyed: the curve's value there. Referenced: the value it follows. Else
+    /// the
+    /// value set, or its default.
+    ///
+    /// Args:
+    ///     frame: The frame; the playhead's when None.
+    ///
+    /// Returns:
+    ///     A number, bool or str; a list for several numbers.
     #[pyo3(signature = (frame = None))]
     fn eval(&self, py: Python<'_>, frame: Option<f64>) -> PyResult<Py<PyAny>> {
         let v = with(|g, _, _| {
@@ -1008,9 +1246,21 @@ impl Parm {
         to_py(py, &v)
     }
 
-    /// Set (one value, or a tuple or list for several; a choice by its name).
-    /// Keyed: keyed at the playhead with it. Referenced: what it follows is
-    /// set, as Parameters does.
+    /// Set its value.
+    ///
+    /// As in Parameters: keyed, it is keyed at the playhead with the value;
+    /// referenced, the parameter it follows is set.
+    ///
+    ///     cam.parm("focal_length").set(35)
+    ///     cam.parm("translate").set((0, 1.7, 12))
+    ///     light.parm("type").set("Dome")
+    ///
+    /// Args:
+    ///     v: A number, bool or str; a tuple or list for several numbers; a
+    ///         choice by its name.
+    ///
+    /// Raises:
+    ///     InvalidParm: A value it cannot hold.
     fn set(&self, v: &Bound<'_, PyAny>) -> PyResult<()> {
         let x = from_py(v)?;
         with(|g, _, _| {
@@ -1035,8 +1285,25 @@ impl Parm {
         })
     }
 
-    /// A key at `frame`: with `value` (a number, or a tuple for several), or
-    /// the value it has there.
+    /// Key it at a frame.
+    ///
+    ///     p.set_keyframe(1001, 0.0)
+    ///     p.set_keyframe(1100)            # its value at 1100, keyed
+    ///
+    /// Every number of a parameter of several is keyed. A light's or render
+    /// setting's value at its default is keyed too.
+    ///
+    /// Args:
+    ///     frame: The frame.
+    ///     value: The value: a number, or a tuple for several. Its value at
+    ///         that
+    ///         frame when None.
+    ///
+    /// Raises:
+    ///     InvalidParm: It is not a number (a string, a choice, a path), or
+    ///         `value` has the wrong count of numbers.
+    ///     OperationFailed: It follows another parameter: `unreference` it
+    ///         first.
     #[pyo3(signature = (frame, value = None))]
     fn set_keyframe(&self, frame: f64, value: Option<&Bound<'_, PyAny>>) -> PyResult<()> {
         let x = value.map(from_py).transpose()?;
@@ -1062,8 +1329,13 @@ impl Parm {
         })
     }
 
-    /// Its keys, in frame order: `(frame, value)`, the value a tuple for
-    /// several numbers (each at that frame, keyed there or not).
+    /// Its keys, in frame order.
+    ///
+    /// Returns:
+    ///     list[tuple[float, value]]: `(frame, value)` for each frame any of its
+    ///         numbers is keyed at; for several numbers the value is a list,
+    ///             each
+    ///         number at that frame.
     fn keyframes(&self, py: Python<'_>) -> PyResult<Vec<(f64, Py<PyAny>)>> {
         let keys = with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1090,6 +1362,9 @@ impl Parm {
     }
 
     /// Whether any of its numbers is keyed.
+    ///
+    /// Returns:
+    ///     bool: True when keyed.
     fn is_keyed(&self) -> PyResult<bool> {
         with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1101,8 +1376,12 @@ impl Parm {
         })
     }
 
-    /// Its keys at `frame` taken away, or all of them (none left: it keeps
-    /// the value it had there).
+    /// Delete its keys at a frame, or all of them.
+    ///
+    /// With none left, it keeps the value it had at the playhead.
+    ///
+    /// Args:
+    ///     frame: The frame whose keys go; all of them when None.
     #[pyo3(signature = (frame = None))]
     fn delete_keyframes(&self, frame: Option<f64>) -> PyResult<()> {
         with(|g, _, _| {
@@ -1129,8 +1408,21 @@ impl Parm {
         })
     }
 
-    /// It follows `other` (as Parameters' Reference), number by number:
-    /// both a single number, or as many.
+    /// Make it follow another parameter, as Parameters' Reference does.
+    ///
+    /// It takes the other's value from then on, at every frame, until
+    /// `unreference`. Number by number: a single number follows a single
+    /// number,
+    /// three follow three (`translate` follows another `translate`).
+    ///
+    /// Args:
+    ///     other: The parameter followed (of this operator or another).
+    ///
+    /// Raises:
+    ///     InvalidParm: Either is not a number, or their counts of numbers
+    ///         differ.
+    ///     OperationFailed: The reference cannot be made (the message says
+    ///         why).
     fn reference(&self, other: PyRef<'_, Parm>) -> PyResult<()> {
         with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1154,7 +1446,7 @@ impl Parm {
         })
     }
 
-    /// It follows nothing any more, keeping the value it had.
+    /// Stop following another parameter, keeping the value it had.
     fn unreference(&self) -> PyResult<()> {
         with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1171,6 +1463,9 @@ impl Parm {
     }
 
     /// Whether any of its numbers follows another parameter.
+    ///
+    /// Returns:
+    ///     bool: True when referenced.
     fn is_referenced(&self) -> PyResult<bool> {
         with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1180,8 +1475,11 @@ impl Parm {
         })
     }
 
-    /// What it holds: `bool`, `int`, `float`, `string`, or a tuple of
-    /// numbers (`float3`, `colour3`, `int2`).
+    /// The kind of value it holds.
+    ///
+    /// Returns:
+    ///     str: `bool`, `int`, `float`, `string`, or a tuple's kind and size:
+    ///         `float3`, `int2`, `colour3`, `colour4`.
     fn r#type(&self) -> PyResult<String> {
         with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1208,7 +1506,10 @@ impl Parm {
         })
     }
 
-    /// Its default: what a new operator of its type has.
+    /// Its default: the value a new operator of its type has.
+    ///
+    /// Returns:
+    ///     The default value.
     fn default(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let v = with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
@@ -1217,7 +1518,7 @@ impl Parm {
         to_py(py, &v)
     }
 
-    /// Back to its default, its keys and reference gone.
+    /// Set it back to its default, its keys and reference gone.
     fn revert_to_default(&self, py: Python<'_>) -> PyResult<()> {
         self.delete_keyframes(None)?;
         self.unreference()?;
@@ -1239,14 +1540,30 @@ impl Parm {
 
 // THE MODULE
 
-/// The operator named by path or name (`/Merge1`, `Merge1`; `/` the scene
-/// graph).
+/// The operator at `path`, or the scene graph itself for `"/"`.
+///
+/// Args:
+///     path: The operator's path (`"/Merge1"`) or its name alone (`"Merge1"`);
+///         `"/"` is the scene graph, whose `create_node` makes operators.
+///
+/// Returns:
+///     Node: The operator.
+///
+/// Raises:
+///     InvalidNode: No operator has that path.
 #[pyfunction]
 fn node(path: &str) -> PyResult<Node> {
     with(|g, _, _| Ok(Node { id: find(g, path)? }))
 }
 
-/// The scene graph's operators, of type `type` when given.
+/// The scene graph's operators, in the order they were made.
+///
+/// Args:
+///     type: Only operators of this type (`"LoadUSD"`, `"DomeLight"`), as
+///         `Node.type()` names them. All of them when None.
+///
+/// Returns:
+///     list[Node]: The operators.
 #[pyfunction]
 #[pyo3(signature = (r#type = None))]
 fn nodes(r#type: Option<&str>) -> PyResult<Vec<Node>> {
@@ -1260,12 +1577,27 @@ fn nodes(r#type: Option<&str>) -> PyResult<Vec<Node>> {
 }
 
 /// The operators selected in the Node Graph.
+///
+/// Headless, nothing is selected: an empty list.
+///
+/// Returns:
+///     list[Node]: The selected operators, the one shown in Parameters first.
 #[pyfunction]
 fn selected_nodes() -> PyResult<Vec<Node>> {
     with(|g, _, _| Ok(g.selected_nodes.iter().map(|id| Node::of(*id)).collect()))
 }
 
-/// A graph file opened, in place of the one there.
+/// Open a graph file in place of the graph there.
+///
+/// Its operators, ICE graphs, variables and Script Editor text replace the
+/// current graph's; unsaved changes are lost. In the window, it is one step of
+/// History.
+///
+/// Args:
+///     path: The `.xms` file.
+///
+/// Raises:
+///     OperationFailed: The file cannot be read.
 #[pyfunction]
 fn open(path: &str) -> PyResult<()> {
     let file = PathBuf::from(path);
@@ -1284,7 +1616,9 @@ fn open(path: &str) -> PyResult<()> {
     })
 }
 
-/// A new, empty graph, in place of the one there.
+/// Start a new, empty graph in place of the one there.
+///
+/// Unsaved changes are lost.
 #[pyfunction]
 fn new() -> PyResult<()> {
     with(|g, subnets, at| {
@@ -1295,8 +1629,17 @@ fn new() -> PyResult<()> {
     })
 }
 
-/// The graph saved: to `path`, or the file it was opened from or last saved
-/// to.
+/// Save the graph.
+///
+/// The `on_save` callbacks run first; one of them raising stops the save.
+///
+/// Args:
+///     path: The `.xms` file to save to. None: the file the graph was opened
+///         from or last saved to.
+///
+/// Raises:
+///     OperationFailed: The graph has never been saved and no path is given,
+///         an `on_save` callback refused, or the file cannot be written.
 #[pyfunction]
 #[pyo3(signature = (path = None))]
 fn save(path: Option<&str>) -> PyResult<()> {
@@ -1315,15 +1658,50 @@ fn save(path: Option<&str>) -> PyResult<()> {
     })
 }
 
-/// The file the graph was opened from or saved to; `None` for a new one.
+/// The file the graph was opened from or last saved to.
+///
+/// Returns:
+///     str | None: Its path; None for a graph never saved.
 #[pyfunction]
 fn path() -> PyResult<Option<String>> {
     with(|_, _, at| Ok(at.as_ref().map(|p| p.display().to_string())))
 }
 
-/// Changes made in it one step of History (`with xms.undo_group("…"):`).
-/// The compound definitions in the library (`create_node` takes their
-/// names): the scene graph's, or (`context="ice"`) ICE graphs'.
+/// The operator types `create_node` makes.
+///
+/// The add menu's entries without spaces (`Cube`, `LoadUSD`, `DomeLight`,
+/// `Grade`), each once; compounds are listed by `compounds()`.
+///
+/// Returns:
+///     list[str]: The types' names, in the add menu's order.
+#[pyfunction]
+fn node_types() -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    for (_, _, entries) in crate::node_graph::ui::catalog() {
+        for (t, _) in entries {
+            let name = type_name(&t);
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
+    out
+}
+
+/// The compound definitions in the library, by name.
+///
+/// `create_node` takes these names: `root.create_node("Frame Camera")` places
+/// a scene compound, `ice.create_node(name)` an ICE one.
+///
+/// Args:
+///     context: `"scene"` for the scene graph's compounds, `"ice"` for ICE
+///         graphs'.
+///
+/// Returns:
+///     list[str]: Their names, sorted.
+///
+/// Raises:
+///     OperationFailed: `context` is neither `"scene"` nor `"ice"`.
 #[pyfunction]
 #[pyo3(signature = (context = "scene"))]
 fn compounds(context: &str) -> PyResult<Vec<String>> {
@@ -1344,12 +1722,21 @@ fn compounds(context: &str) -> PyResult<Vec<String>> {
 // TIME AND VARIABLES
 
 /// The playhead's frame.
+///
+/// Returns:
+///     float: The frame (whole unless the playhead is between frames).
 #[pyfunction]
 fn frame() -> PyResult<f64> {
     with(|g, _, _| Ok(g.frame()))
 }
 
-/// The playhead moved to `frame`.
+/// Move the playhead to `frame`.
+///
+/// What is cooked from then on (`eval`, `scene`, `image` without a frame,
+/// `execute`) is at that frame. In the window, the Timeline follows.
+///
+/// Args:
+///     frame: The frame.
 #[pyfunction]
 fn set_frame(frame: f64) -> PyResult<()> {
     with(|g, _, _| {
@@ -1358,14 +1745,25 @@ fn set_frame(frame: f64) -> PyResult<()> {
     })
 }
 
-/// The scene's first and last frames.
+/// The scene's frame range, as the Timeline and Settings > Scene have it.
+///
+/// Returns:
+///     tuple[int, int]: The first and last frames.
 #[pyfunction]
 fn frame_range() -> PyResult<(i64, i64)> {
     with(|g, _, _| Ok((g.scene.start, g.scene.end)))
 }
 
-/// The scene's first and last frames, and its rate when given (`24`,
-/// `23.976`).
+/// Set the scene's frame range, and its rate when given.
+///
+/// Args:
+///     start: The first frame.
+///     end: The last frame, not before `start`.
+///     fps: Frames a second (`24`, `25`, `23.976`; the NTSC rates are kept
+///         exact, 24000/1001). The rate is unchanged when None.
+///
+/// Raises:
+///     OperationFailed: `end` is before `start`, or `fps` is not above 0.
 #[pyfunction]
 #[pyo3(signature = (start, end, fps = None))]
 fn set_frame_range(start: i64, end: i64, fps: Option<f64>) -> PyResult<()> {
@@ -1394,7 +1792,10 @@ fn set_frame_range(start: i64, end: i64, fps: Option<f64>) -> PyResult<()> {
     })
 }
 
-/// The scene's rate, in frames a second.
+/// The scene's rate.
+///
+/// Returns:
+///     float: Frames a second (`23.976…` for 24000/1001).
 #[pyfunction]
 fn fps() -> PyResult<f64> {
     with(|g, _, _| Ok(g.scene.fps()))
@@ -1432,8 +1833,21 @@ pub(super) fn at_frame<R>(g: &NodeGraphState, path: &Option<PathBuf>, frame: f64
     r
 }
 
-/// `text` with its variables put in (`$JOB/render/$SHOT/$GNAME.$F4.exr`), at
-/// the playhead or at `frame`.
+/// Put the variables into `text`, as a path parameter does.
+///
+/// Every variable a path parameter knows is put in: `$JOB` and the graph's own
+/// (File > Variables), `$GNAME` and `$GDIR` (the graph's file), `$F`, `$F4`
+/// (the frame, padded), `$FSTART`, `$FEND`, `$FPS`, and the environment's.
+/// Per-operator ones (`$OPNAME`) are not, there being no operator.
+///
+///     xms.expand("$JOB/render/$SHOT/$GNAME.$F4.exr", frame=1001)
+///
+/// Args:
+///     text: The text, variables written `$NAME` or `${NAME}`.
+///     frame: The frame for `$F`; the playhead's when None.
+///
+/// Returns:
+///     str: The text with its variables put in.
 #[pyfunction]
 #[pyo3(signature = (text, frame = None))]
 fn expand(text: &str, frame: Option<f64>) -> PyResult<String> {
@@ -1443,7 +1857,18 @@ fn expand(text: &str, frame: Option<f64>) -> PyResult<String> {
     })
 }
 
-/// The graph's own variables and `$JOB` (File > Variables): `xms.variables`.
+/// The graph's own variables and `$JOB` (File > Variables), as
+/// `xms.variables`.
+///
+/// They are saved with the graph, and every path parameter and `xms.expand`
+/// puts them in. `JOB` is the graph's own `$JOB`, before the environment's.
+/// `xms.variables["SHOT"]` reads one (`KeyError` when there is none),
+/// `xms.variables["SHOT"] = "sh010"` sets one, `"SHOT" in xms.variables`
+/// asks whether there is one.
+///
+///     xms.variables["SHOT"] = "sh010"
+///     xms.variables.set("SEQ", "sq01")
+///     print(xms.variables.names(), "SHOT" in xms.variables)
 #[pyclass(module = "xms", name = "Variables")]
 struct Variables;
 
@@ -1462,8 +1887,14 @@ fn variable_name(name: &str) -> PyResult<&str> {
 
 #[pymethods]
 impl Variables {
-    /// Its value, None when there is no such variable. `JOB`: the graph's
-    /// own, not the environment's.
+    /// A variable's value.
+    ///
+    /// Args:
+    ///     name: Its name, without `$`.
+    ///
+    /// Returns:
+    ///     str | None: Its value (it can hold other variables: `$JOB/assets`);
+    ///         None when there is no such variable.
     fn get(&self, name: &str) -> PyResult<Option<String>> {
         with(|g, _, _| {
             let v = &g.variables;
@@ -1475,7 +1906,14 @@ impl Variables {
         })
     }
 
-    /// Made, or given a new value (it can hold variables: `$JOB/assets`).
+    /// Make a variable, or give it a new value.
+    ///
+    /// Args:
+    ///     name: Its name: letters, digits and `_`, not starting with a digit.
+    ///     value: Its value; it can hold other variables (`$JOB/assets`).
+    ///
+    /// Raises:
+    ///     OperationFailed: Not a variable's name.
     fn set(&self, name: &str, value: &str) -> PyResult<()> {
         let name = variable_name(name)?;
         with(|g, _, _| {
@@ -1492,7 +1930,13 @@ impl Variables {
         })
     }
 
-    /// Taken away; whether there was one.
+    /// Delete a variable.
+    ///
+    /// Args:
+    ///     name: Its name.
+    ///
+    /// Returns:
+    ///     bool: True when there was one.
     fn remove(&self, name: &str) -> PyResult<bool> {
         with(|g, _, _| {
             let v = &mut g.variables;
@@ -1510,7 +1954,10 @@ impl Variables {
         })
     }
 
-    /// Their names, `JOB` first when set, then in the order they were made.
+    /// The variables' names.
+    ///
+    /// Returns:
+    ///     list[str]: `JOB` first when set, then in the order they were made.
     fn names(&self) -> PyResult<Vec<String>> {
         with(|g, _, _| {
             let v = &g.variables;
@@ -1522,15 +1969,19 @@ impl Variables {
         })
     }
 
+    /// `xms.variables["SHOT"]`: a variable's value; `KeyError` when there is
+    /// none.
     fn __getitem__(&self, name: &str) -> PyResult<String> {
         self.get(name)?
             .ok_or_else(|| pyo3::exceptions::PyKeyError::new_err(name.to_string()))
     }
 
+    /// `xms.variables["SHOT"] = "sh010"`: the same as `set`.
     fn __setitem__(&self, name: &str, value: &str) -> PyResult<()> {
         self.set(name, value)
     }
 
+    /// `"SHOT" in xms.variables`: whether there is such a variable.
     fn __contains__(&self, name: &str) -> PyResult<bool> {
         Ok(self.get(name)?.is_some())
     }
@@ -1540,6 +1991,8 @@ impl Variables {
     }
 }
 
+/// What `xms.undo_group(label)` gives: a `with` block grouping changes into
+/// one step of History.
 #[pyclass(module = "xms", name = "UndoGroup")]
 pub struct UndoGroup {
     label: String,
@@ -1561,6 +2014,17 @@ impl UndoGroup {
     }
 }
 
+/// Group changes into one step of History, as a `with` block.
+///
+///     with xms.undo_group("Light rig"):
+///         ...
+///
+/// In the window, every change a script makes in one run is already one step
+/// of History, so this changes nothing yet; it is there so scripts written
+/// with it keep working when finer steps come.
+///
+/// Args:
+///     label: The step's name in History.
 #[pyfunction]
 fn undo_group(label: &str) -> UndoGroup {
     UndoGroup { label: label.into() }
@@ -1587,12 +2051,14 @@ fn xms(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(undo_group, m)?)?;
     m.add_class::<Menu>()?;
     m.add_function(wrap_pyfunction!(compounds, m)?)?;
+    m.add_function(wrap_pyfunction!(node_types, m)?)?;
     m.add_function(wrap_pyfunction!(frame, m)?)?;
     m.add_function(wrap_pyfunction!(set_frame, m)?)?;
     m.add_function(wrap_pyfunction!(frame_range, m)?)?;
     m.add_function(wrap_pyfunction!(set_frame_range, m)?)?;
     m.add_function(wrap_pyfunction!(fps, m)?)?;
     m.add_function(wrap_pyfunction!(expand, m)?)?;
+    m.add_class::<Variables>()?;
     m.add("variables", Variables)?;
     super::scene::register(m)?;
     super::ice::register(m)?;
@@ -1619,7 +2085,7 @@ pub fn clear_log() {
     }
 }
 
-fn say(s: &str) {
+pub(super) fn say(s: &str) {
     if let Ok(mut l) = LOG.lock() {
         l.push_str(s);
         // The last megabyte kept
@@ -1917,9 +2383,27 @@ fn add_created(py: Python<'_>, ty: Option<String>, f: &Py<PyAny>) {
     }
 }
 
-/// `@xms.on_node_created` (any operator) or `@xms.on_node_created("LoadUSD")`
-/// (of a type): the function called with each operator made in the window
-/// or by a script (not one read from a file).
+/// Call a function for every operator made from now on, as a decorator.
+///
+///     @xms.on_node_created
+///     def any_made(node): ...
+///
+///     @xms.on_node_created("LoadUSD")
+///     def load_made(node):
+///         node.parm("location").set("/root/$OPNAME")
+///
+/// The function is called with the new `Node`, for operators made from the
+/// add menu, the Tools bar, a paste or a script; not for those read from a
+/// file. It is replaced when defined again (the same name in the same file),
+/// so running a script twice does not call it twice. An error it raises is
+/// printed to the Script Editor's output.
+///
+/// Args:
+///     type: Only operators of this type (`"LoadUSD"`); all of them when used
+///         bare.
+///
+/// Returns:
+///     The decorator (bare: the function itself).
 #[pyfunction]
 #[pyo3(signature = (r#type = None))]
 fn on_node_created(py: Python<'_>, r#type: Option<&Bound<'_, PyAny>>) -> PyResult<Py<PyAny>> {
@@ -1934,8 +2418,23 @@ fn on_node_created(py: Python<'_>, r#type: Option<&Bound<'_, PyAny>>) -> PyResul
     }
 }
 
-/// `@xms.on_save`: the function called with the path before the graph is
-/// saved; raising (`xms.OperationFailed("…")`) stops the save.
+/// Call a function before the graph is saved, as a decorator.
+///
+///     @xms.on_save
+///     def check_version(path):
+///         if "_v" not in path:
+///             raise xms.OperationFailed("Save with a version: _v###")
+///
+/// The function is called with the path the graph is about to be saved to,
+/// from the window (File > Save) and from `xms.save`. Raising stops the save,
+/// and the message is shown as the reason. It is replaced when defined again
+/// (the same name in the same file).
+///
+/// Args:
+///     f: The function, taking the path.
+///
+/// Returns:
+///     The function itself.
 #[pyfunction]
 fn on_save(py: Python<'_>, f: Py<PyAny>) -> PyResult<Py<PyAny>> {
     let key = known_as(py, &f);
@@ -1947,7 +2446,7 @@ fn on_save(py: Python<'_>, f: Py<PyAny>) -> PyResult<Py<PyAny>> {
     Ok(f)
 }
 
-/// A menu in the window's menu bar, after Help.
+/// A menu of the window's menu bar, from `xms.menu(name)`.
 #[pyclass(module = "xms", name = "Menu")]
 struct Menu {
     name: String,
@@ -1955,8 +2454,25 @@ struct Menu {
 
 #[pymethods]
 impl Menu {
-    /// Item `label` calling `f` (no arguments), with a `shortcut` (`Ctrl+Shift+P`)
-    /// when given. One of the same label replaced.
+    /// Add an item to the menu, or replace the item of the same label.
+    ///
+    ///     xms.menu("Studio").add("Publish Layout", publish_layout,
+    ///                            shortcut="Ctrl+Shift+P")
+    ///
+    /// The function runs with the graph like any script, its output and errors
+    /// in
+    /// the Script Editor's output. The shortcut works when no field is being
+    /// typed
+    /// in.
+    ///
+    /// Args:
+    ///     label: The item's label.
+    ///     f: The function it calls, taking no arguments.
+    ///     shortcut: `Ctrl`, `Shift`, `Alt` and a key joined by `+`
+    ///         (`"Ctrl+Shift+P"`, `"Alt+F5"`); `Ctrl` is Cmd on a Mac.
+    ///
+    /// Raises:
+    ///     OperationFailed: `f` is not a function.
     #[pyo3(signature = (label, f, shortcut = None))]
     fn add(&self, py: Python<'_>, label: &str, f: Py<PyAny>, shortcut: Option<&str>) -> PyResult<()> {
         if !f.bind(py).is_callable() {
@@ -1980,6 +2496,17 @@ impl Menu {
     }
 }
 
+/// A menu of the window's menu bar, made when first asked for.
+///
+/// Scripts' menus come after Help, in the order they were first asked for.
+///
+///     xms.menu("Studio").add("Publish", publish, shortcut="Ctrl+Shift+P")
+///
+/// Args:
+///     name: The menu's name.
+///
+/// Returns:
+///     Menu: The menu, to `add` items to.
 #[pyfunction]
 fn menu(name: &str) -> Menu {
     Menu { name: name.into() }
@@ -2157,10 +2684,28 @@ mod tests {
 
     /// A script run, its asserts its own: 0 when they hold.
     fn ok(script: &str) {
+        let _one = one_at_a_time();
         let tmp = std::env::temp_dir().join(format!("xms-python-{}", std::process::id()));
         std::fs::create_dir_all(&tmp).unwrap();
         let source = format!("TMP = {:?}\n{script}", tmp.display().to_string());
-        assert_eq!(run_source(&source), 0, "the script failed (its traceback above)");
+        let code = run_source(&source);
+        forget_callbacks();
+        assert_eq!(code, 0, "the script failed (its traceback above)");
+    }
+
+    /// Scripts' callbacks and menus are the session's, shared by every run:
+    /// tests take turns, each starting with none.
+    fn one_at_a_time() -> std::sync::MutexGuard<'static, ()> {
+        static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let guard = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        forget_callbacks();
+        guard
+    }
+
+    fn forget_callbacks() {
+        super::CREATED.lock().map(|mut c| c.clear()).ok();
+        super::SAVES.lock().map(|mut c| c.clear()).ok();
+        super::MENUS.lock().map(|mut c| c.clear()).ok();
     }
 
     /// The window's side: an editor run keeps its namespace, callbacks fire
@@ -2169,6 +2714,7 @@ mod tests {
     #[test]
     fn the_window_runs_scripts_callbacks_and_menus() {
         use super::*;
+        let _one = one_at_a_time();
         let mut graph = NodeGraphState::default();
         let mut subnets = IceGraphStore::default();
         let mut path = None;
@@ -2342,6 +2888,14 @@ cam.parm("focal_length").set(85)
 assert f2.is_referenced() and f2.eval() == 85, f2.eval()
 f2.unreference()
 assert not f2.is_referenced() and f2.eval() == 85
+# A reference to a keyed parameter follows its keys, at any frame
+src = cam.parm("focal_length")
+src.set_keyframe(1, 20)
+src.set_keyframe(11, 40)
+f2.reference(src)
+assert abs(f2.eval(frame=11) - 40) < 1e-6 and abs(f2.eval(frame=1) - 20) < 1e-6, (f2.eval(frame=1), f2.eval(frame=11))
+f2.unreference()
+src.delete_keyframes()
 try:
     t.reference(cam.parm("focal_length"))
     raise SystemExit("three numbers followed one")
@@ -2419,6 +2973,61 @@ except xms.OperationFailed:
 "#);
     }
 
+    /// The example scripts Imago ships run, one after another, as a user
+    /// would run them on a new graph.
+    #[test]
+    fn the_examples_run() {
+        let all: Vec<String> = crate::script_editor::EXAMPLES
+            .iter()
+            .map(|(name, text)| format!("print('-- {name}')\nexec(compile({text:?}, {name:?}, 'exec'), {{}})"))
+            .collect();
+        ok(&format!(
+            "{}\nimport xms\nassert abs(xms.node('WitnessCam').parm('focal_length').eval(frame=48) - 50) < 1e-6",
+            all.join("\n")
+        ));
+    }
+
+    /// Every public name of `xms` has a docstring, and is on the reference
+    /// page (`reference.py`): a new one cannot go in undocumented.
+    #[test]
+    fn every_python_name_is_documented() {
+        ok(&format!("OUT = None\n{}", include_str!("reference.py")));
+    }
+
+    /// The guide's examples run: its sections' code, in order, that needs
+    /// nothing but what the guide makes (`docs/python.md`).
+    #[test]
+    fn the_guide_runs() {
+        let guide = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/python.md");
+        ok(&format!(
+            r#"
+import re
+RUN = ["A first script", "Parameters", "Keys and references", "Frames and variables",
+       "ICE graphs", "Files", "In the window: callbacks and menus", "Errors", "Recipes"]
+SKIP = ("xms.open(", "xms.save(", "WriteUSD1", "Scatter1", "LoadImage1", "Grade1", "Merge1\").scene")
+text = open({guide:?}, encoding="utf-8").read()
+for section in re.split(r"\n## ", text)[1:]:
+    title = section.split("\n", 1)[0]
+    if title not in RUN:
+        continue
+    for block in re.findall(r"```python\n(.*?)```", section, re.S):
+        if any(s in block for s in SKIP):
+            continue
+        print("--", title)
+        exec(compile(block, title, "exec"), globals())
+"#
+        ));
+    }
+
+    /// Writes `docs/python-reference.md` from the docstrings:
+    /// `cargo test --bin xms-imago python_reference -- --ignored`.
+    #[test]
+    #[ignore]
+    fn python_reference() {
+        let out = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/python-reference.md");
+        ok(&format!("OUT = {out:?}\n{}", include_str!("reference.py")));
+    }
+
     /// Step 5: an ICE operator's graph made, set and wired from Python.
     #[test]
     fn ice_graphs_are_built() {
@@ -2433,6 +3042,9 @@ assert ice.owner() == eng
 names = xms.ice_types()
 assert len(names) == len(set(names)), sorted(n for n in names if names.count(n) > 1)
 assert "ScatterOnSurface" in names and "Multiply" in names and "GetData" in names, names
+# Two entries of one label: the second with its group's name
+assert "Tangent" in names and "GeometryTangent" in names, names
+assert ice.create_node("GeometryTangent").type() == "GeometryTangent"
 rand = ice.create_node("RandomValue")
 # Named as the window names it: the menu's label, numbered
 assert rand.name == "Random_Value1" and rand.type() == "RandomValue", (rand.name, rand.type())

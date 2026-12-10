@@ -1,258 +1,36 @@
-# XMS | Imago: the Python API
+# XMS | Imago: the Python API (plan)
 
-## What works now (step 1)
+*The plan the `xms` module is built from. To use the module, read [the
+guide](python.md); every function and class is in [the
+reference](python-reference.md).*
 
-Imago ships with its own Python 3.13, nothing to install: 3.13 is the VFX
-Reference Platform's for CY2026, and its CY2027 draft keeps it. It is
+## Where it stands
+
+Steps 1 to 5 of the plan below are built (marked *Done*): scripts in the
+window and headless, operators and parameters, keys and references, frames
+and variables, scenes and images as NumPy arrays, ICE graphs and compounds,
+callbacks and menus. Step 6, `pip install xms-imago`, is to come.
+
+**The Python Imago ships with:** Python 3.13 and NumPy 2.3 (the VFX
+Reference Platform's for CY2026; its CY2027 draft keeps Python at 3.13),
 [python-build-standalone](https://github.com/astral-sh/python-build-standalone)'s
-build, pinned in `ci/python.txt`, in `python/` beside the program (on
-Windows its DLLs beside the program too). Imago starts it only when a
-script runs, or when there is a startup script; opening the window is not
-slower. The version shows after Imago's, in the title and by the wordmark:
-`0.5.25 - py3.13`.
+build pinned in `ci/python.txt`, in `python/` beside the program (on Windows
+its DLLs beside the program too).
 
-Building: the build scripts and the workflows fetch that Python once into
-`target/python` (`ci/python.sh`; `build.ps1` on Windows) and build with it
-(`PYO3_CONFIG_FILE`); `build.rs` points the program at it, beside it or
-where it was fetched. Python is the default feature: `cargo build` by hand
-links whatever Python 3 PyO3 finds, and `--no-default-features` builds
-without (then `--python` says so). Scripts run headless:
+**Building:** the build scripts and the workflows fetch that Python once
+into `target/python` (`ci/python.sh`; `build.ps1` on Windows), NumPy with
+it, and build with it (`PYO3_CONFIG_FILE`); `build.rs` points the program at
+it, beside it or where it was fetched. Python is the default feature:
+`cargo build` by hand links whatever Python 3 PyO3 finds, and
+`--no-default-features` builds without (then `--python` says so).
 
-```sh
-xms --python publish.py -- sh010     # sys.argv[1:] == ["sh010"]
-```
-
-```python
-import xms
-
-root = xms.node("/")                        # the scene graph
-cube = root.create_node("Cube")             # Cube1: numbered, as from the menu
-move = root.create_node("Transform", "Lift")
-move.set_input(0, cube)
-move.parm_tuple("translate").set((0, 1, 0))
-move.parm("translate_y").set(2)             # one channel
-merge = root.create_node("Merge")
-merge.set_input(0, move)                    # by number, or by name: "Scene"
-merge.set_view_flag()
-
-w = root.create_node("WriteUSD")
-w.set_input(0, merge)
-w.set_parms({"path": "$GDIR/out.usda", "flatten": True})
-w.execute(frames=range(1, 11))              # a Job, done
-
-xms.save("/tmp/lift.xms")
-```
-
-- **The module:** `node(path_or_name)`, `nodes(type=None)`, `selected_nodes()`,
-  `open(path)`, `new()`, `save(path=None)`, `path()`, `undo_group(label)`,
-  `__version__`; errors `OperationFailed`, `InvalidNode`, `InvalidParm`.
-- **`Node`:** `name` (set: numbered when taken), `path`, `type()`,
-  `children()` and `create_node(type, name=None)` on `/`, `inputs()`,
-  `input_names()`, `outputs()`, `set_input(input, node, output=0)` (`None`
-  unwires; Merge and its kind keep an input free), `set_view_flag(on=True)`,
-  `is_viewed()`, `set_bypass(on=True)`, `is_bypassed()`, `destroy()`,
-  `parms()`, `parm(name)`, `parm_tuple(name)`, `eval_parm(name)`,
-  `set_parms(dict)`, `execute(frames=None, wait=True)`.
-- **`Parm`:** `name`, `label`, `node()`, `eval()` (keyed at the playhead,
-  referenced), `set(v)`. Several values are lists (set from a tuple or list);
-  one channel is `name_x`, `_y`, `_z` (`_r`, `_g`, `_b` for colours); a
-  choice is its name (`"Reference"`, `"Custom"`).
-- **`execute`:** Write USD and Write Image write (every stage read first, as
-  `--write` does); Render Command runs, to its end unless `wait=False`
-  (`job.wait()`). `frames`: written as one range, first to last. The `Job`:
-  `done`, `exit_code`, `log`, `wait()`.
-- **Operator types** are the add menu's names, without spaces: `LoadUSD`,
-  `Merge`, `DomeLight`, `RenderSettings`, `ColourCorrect`, `Unpremultiply`.
-- **Parameters** are declared per operator (`src/python/parms.rs`), with
-  Python names from the interface, never Rust's fields: the Create operators,
-  Transform, Merge, Camera, Light, Load USD, Write USD, Render Command,
-  RenderNode, Render Settings, Load Image, Write Image and every Image
-  operator. A light's are its USD attributes, `inputs:` off, snake_case
-  (`intensity`, `texture_file`, `shaping_cone_angle`); Render Settings' are
-  its renderer's settings, namespace off (Rray's `samples_per_pixel`,
-  Arnold's `aa_samples`). Another
-  operator's say they are not reached yet.
-
-## What works now (step 2): in the window
-
-- **The Script Editor:** a pane (Window > Script Editor; not in the
-  layouts it comes with), or a window of its own (the ⧉ beside it), as a
-  double-clicked node's Parameters: it floats over the layout and does not
-  dock into it. Python typed or loaded from a file, run on the open graph: Run (or
-  Ctrl+Enter) runs the selection, or all of it with none; Run all, all of
-  it. What scripts print and their tracebacks show under it (Clear output).
-  What one run defines, the next sees; `xms` is imported. A run is one step
-  of History, as any change made in one frame. The text belongs to the
-  graph: saved in its file, back when it is opened, gone with File > New.
-  Changing it makes the graph unsaved (not a step of History), so closing
-  asks first. Load and Save read and write the file named beside them. The code is
-  coloured as VS Code colours Python (Dark+ on a dark field, Light+ on a light
-  one), and drawn dark in every theme unless set otherwise (the button at its
-  top right, or Settings > Interface > Scripting area); no line history yet.
-- **Startup scripts,** when the window opens, in order: `$HOME/.xms/init.py`,
-  `$JOB/xms/init.py`, then `init.py` in each folder on `XMS_PYTHONPATH`.
-  Each folder goes on `sys.path` first, so an `init.py` can import its
-  neighbours. One that raises is told in the Script Editor's output and the
-  next runs. Python starts only when there is one, or when a script is
-  first run.
-- **Callbacks and menus:**
-
-  ```python
-  @xms.on_node_created("LoadUSD")      # or @xms.on_node_created: any type
-  def default_location(node):
-      node.parm("location").set("/root/$OPNAME")
-
-  @xms.on_save
-  def check_version(path):
-      if "_v" not in path:
-          raise xms.OperationFailed("Save with a version number: _v###")
-
-  xms.menu("Studio").add("Publish Layout", publish_layout,
-                         shortcut="Ctrl+Shift+P")
-  ```
-
-  `on_node_created` hears operators made from a menu, the Tools bar, a
-  paste or a script, not those read from a file. `on_save` hears
-  saves from the window and `xms.save`; raising stops the save, the message
-  shown as the reason. It sees the path, not the graph. A script's menus go
-  after Help, in the order added; an item of the same label is replaced.
-  A shortcut is `Ctrl`, `Shift`, `Alt` and a key joined by `+` (`Ctrl` is
-  Cmd on a Mac), pressed with no field being typed in. Callbacks and menus
-  last until Imago closes. Running a script again replaces them: a menu
-  item of the same label, a callback of the same name from the same file.
-  A lambda has no name, so each run adds another.
-
-## What works now (step 3): keys, references, frames and variables
-
-```python
-cam = xms.node("Camera1")
-t = cam.parm_tuple("translate")
-t.set_keyframe(1001, (0, 1.7, 12))
-t.set_keyframe(1100, (0, 1.7, 4))
-print(t.eval(frame=1050), t.keyframes())     # [(1001.0, [0, 1.7, 12]), …]
-cam.parm("translate_y").set_keyframe(1001)   # one channel, its value there
-cam.parm("focal_length").reference(xms.node("Camera2").parm("focal_length"))
-
-xms.set_frame_range(1001, 1100, fps=23.976)
-xms.set_frame(1050)
-xms.variables["SHOT"] = "sh010"
-print(xms.expand("$JOB/render/$SHOT/$GNAME.$F4.exr"))
-```
-
-- **On a parameter:** `eval(frame=None)`, `set`, `set_keyframe(frame,
-  value=None)` (the value it has there when none), `keyframes()`,
-  `is_keyed()`, `delete_keyframes(frame=None)` (all with none),
-  `reference(other)`, `unreference()` (keeping the value it had),
-  `is_referenced()`, `type()` (`float`, `int`, `bool`, `string`, `float3`,
-  `colour3`…), `default()`, `revert_to_default()` (its keys and reference
-  gone too). `eval_parm(name, frame=None)` on a node.
-- **As in Parameters:** `set` on a keyed parameter keys it at the playhead;
-  on one that follows another, it sets the one followed. A light's or render
-  setting's value is keyed from its default as well.
-- **Numbers only** are keyed and referenced: a string, a choice or a path
-  says so (`InvalidParm`). A parameter of several numbers references one
-  of as many.
-- **Time:** `frame()`, `set_frame(f)`, `frame_range()`,
-  `set_frame_range(start, end, fps=None)` (`23.976` and the like are
-  NTSC's 24000/1001), `fps()`.
-- **Variables:** `xms.variables` is the graph's own and `$JOB` (File >
-  Variables): `get`, `set`, `remove`, `names()`, and `variables["SHOT"]`.
-  `xms.expand(text, frame=None)` puts in every variable, `$F4`, `$GNAME` and
-  the graph's own included.
-
-## What works now (step 4): scenes and images
-
-```python
-scene = xms.node("Merge1").scene(frame=1001)
-for prim in scene.traverse("/root/island", type="Mesh"):
-    print(prim.path, prim.type(), prim.bound())
-
-rock = scene.prim("/root/island/rockA")
-pts = rock.attribute("P")                    # NumPy, N×3 float32
-print(pts.mean(axis=0), rock.attribute_names(), rock.world_transform())
-scene.write_usd("/tmp/check.usda")
-
-img = xms.node("Grade1").image(frame=1001)
-beauty = img.pixels("R", "G", "B", "A")      # NumPy, height × width × 4
-print(img.size(), img.channel_names(), img.colour_space)
-```
-
-- **`node.scene(frame=None)`** cooks what the operator outputs at that frame
-  (the playhead's), as Write USD cooks it, the stages it reads read first,
-  and keeps it as it was: a `Scene`. Not the playhead moved, not the
-  window's cook.
-- **A `Scene`:** `traverse(root="/", type=None)` (the primitives and the
-  groups above them, parents first; `type` a USD type: `Mesh`,
-  `BasisCurves`, `Points`, `Camera`, `DomeLight`, `Material`, `Xform`…),
-  `prim(path)`, `has_prim(path)`, `paths()` (those with geometry or a role
-  of their own), `write_usd(file)` (one layer, as a renderer is given it),
-  `frame`, `len(scene)`.
-- **A `Prim`:** `path`, `name`, `type()`, `parent()`, `children()`,
-  `attribute_names()`, `attribute(name)`, `world_transform()`, `bound()`,
-  `point_count()`, `purpose`, `visible`. A group has no geometry: its
-  `attribute` says so; its `bound` is what is below it.
-- **Attributes as NumPy arrays (float32):** `P` where it is drawn (world
-  space, as the Primitive Inspector shows it), `N`, `uv` (one per triangle
-  corner), and primvars (N×width, or N for one number each). What Set
-  Attribute set (`visibility`, `kind`…) comes as a Python value.
-  `world_transform()` is a 4×4 float64 array for column vectors
-  (`m @ p`).
-- **`node.image(frame=None)`,** for an image operator: an `Image` with
-  `size()`, `channel_names()`, `colour_space` (`ACEScg` unless loaded in
-  another) and `pixels(*channels)` (height × width × channels, float32, the
-  first row first; all channels with none).
-- **NumPy 2.3** (the VFX Reference Platform's for CY2026) ships with Imago's
-  Python, pinned in `ci/python.txt` beside it.
-
-## What works now (step 5): ICE graphs and compounds
-
-```python
-root = xms.node("/")
-eng = root.create_node("ICreationEngine")
-eng.set_input(0, xms.node("Grid1"))
-ice = eng.ice_graph()
-scatter = ice.create_node("ScatterOnSurface")
-scatter.set_parms({"seed": 3})
-inst = ice.create_node("Instancer", "trees")
-inst.set_input("Positions", scatter)        # a port by name or number
-ice.root().set_input(0, inst)
-
-fc = root.create_node("Frame Camera")       # a compound, by its definition's name
-fc.parm("padding").set(1.2)
-fc.parm("padding").set_keyframe(1001)
-print(xms.compounds(), xms.compounds("ice"), xms.ice_types())
-```
-
-- **`node.ice_graph()`,** for an ICE operator or an ISnippet: an
-  `IceGraph` with `nodes()`, `node(name)`, `root()` (Execution Ports),
-  `create_node(type, name=None)` and `owner()`. A new ICE operator from
-  `create_node` gets its graph at once, as in the window the frame after.
-- **ICE node types** by the ICE add menu's entries, each word capitalised:
-  `ScatterOnSurface`, `RandomValue`, `GetData`, `Multiply`, `Tangent`;
-  compounds by their definitions' names. `xms.ice_types()` lists them.
-  New nodes are named as the window names them (`Random_Value1`).
-- **An `IceNode`:** `name`, `set_name`, `type()`, `graph()`,
-  `input_names()`, `output_names()`, `inputs()`,
-  `set_input(input, node, output=None)` (ports by number or name; `node`
-  None unwires; the root keeps one Execute port free), `parms()`,
-  `parm(name)`, `eval_parm`, `set_parms`, `destroy()` (not the root).
-- **Its parameters:** its settings by declared names (`seed`, `name`,
-  `context`, `value`, `text`…), then its inputs' values by their ports'
-  names (`count`, `b`), and an ICE compound's promoted parameters. Values
-  keep their kind: `2` sets a Float to 2.0, `(0, 1, 0)` a Vector3. ICE
-  parameters are not keyed or referenced: ICE has no keys.
-- **Compounds:** `create_node` takes a scene compound's definition name
-  (`Frame Camera`); its `type()` is that name. Its promoted parameters are
-  parameters like any other, by the definition's names: set, keyed,
-  referenced, reverted; a Choice set by its value or its label.
-  `xms.compounds(context="scene")` lists the library's (`"ice"` for ICE
-  graphs').
-
-Not yet, as below: the operators inside a compound (editing an editable
-one's graph from Python), Make Compound and Save as Definition, variant
-sets and time samples on prims, the Scene Explorer's selection, the `pip`
-module. `undo_group` is there and does nothing: in the window a script's
-changes are one step of History anyway, made as they are in one frame.
+**The API's documentation** is its docstrings (`///` comments in
+`src/python/*.rs`, what `help()` shows). `docs/python-reference.md` is
+written from them by `cargo test --bin xms-imago python_reference --
+--ignored`; the test `every_python_name_is_documented` fails when a public
+name has none or is not placed on the page (`src/python/reference.py`), and
+`the_guide_runs` and `the_examples_run` run the guide's code and the shipped
+example scripts (`assets/python/`).
 
 ---
 

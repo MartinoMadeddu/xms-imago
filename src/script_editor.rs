@@ -30,6 +30,60 @@ const HINT: &str = "# Python, with the xms module (docs/python-api.md). Ctrl+Ent
 /// Whether the Script Editor's window is open.
 static WINDOW: AtomicBool = AtomicBool::new(false);
 
+/// The example scripts Imago ships with (File > Examples > Python): their
+/// names and text.
+pub const EXAMPLES: &[(&str, &str)] = &[
+    ("Build a scene", include_str!("../assets/python/01_build_a_scene.py")),
+    (
+        "Keys and references",
+        include_str!("../assets/python/02_keys_and_references.py"),
+    ),
+    ("Read the scene", include_str!("../assets/python/03_read_the_scene.py")),
+    (
+        "ICE: noise colour",
+        include_str!("../assets/python/04_ice_noise_colour.py"),
+    ),
+    ("A studio menu", include_str!("../assets/python/05_studio_menu.py")),
+];
+
+/// An example chosen from the menu, put in the editor next frame.
+static PICKED: std::sync::Mutex<Option<usize>> = std::sync::Mutex::new(None);
+
+/// Example `k` to be put in the Script Editor, its window opened.
+pub fn pick_example(k: usize) {
+    if let Ok(mut p) = PICKED.lock() {
+        *p = Some(k);
+    }
+}
+
+/// What an example does: its first line, `# ` off.
+pub fn example_hint(text: &str) -> &str {
+    text.lines().next().unwrap_or_default().trim_start_matches("# ")
+}
+
+/// The example picked put in the editor. Other text there is kept in the
+/// config folder first (`script_editor_before_example.py`), and the output
+/// says so.
+fn take_example(graph: &mut NodeGraphState) {
+    let Some(k) = PICKED.lock().ok().and_then(|mut p| p.take()) else {
+        return;
+    };
+    let Some((name, text)) = EXAMPLES.get(k) else {
+        return;
+    };
+    let before = graph.script.trim();
+    if !before.is_empty() && !EXAMPLES.iter().any(|(_, t)| t.trim() == before) {
+        if let Some(file) = crate::file_browser::config_path("script_editor_before_example.py") {
+            if std::fs::write(&file, &graph.script).is_ok() {
+                crate::python::note(&format!("# The text it held is kept in {}\n", file.display()));
+            }
+        }
+    }
+    graph.script = text.to_string();
+    crate::python::note(&format!("# Example: {name}. Ctrl+Enter runs it\n"));
+    WINDOW.store(true, Ordering::Relaxed);
+}
+
 /// The Script Editor in a window of its own (Window > Script Editor's ⧉).
 pub fn open_window() {
     WINDOW.store(true, Ordering::Relaxed);
@@ -42,6 +96,7 @@ pub fn window(
     subnets: &mut IceGraphStore,
     path: &mut Option<PathBuf>,
 ) {
+    take_example(graph);
     let mut open = WINDOW.load(Ordering::Relaxed);
     if !open {
         return;

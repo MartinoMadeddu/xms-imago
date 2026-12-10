@@ -63,6 +63,14 @@ pub fn log() -> String {
     String::new()
 }
 
+/// A line in the Script Editor's output.
+pub fn note(text: &str) {
+    #[cfg(feature = "python")]
+    api::say(text);
+    #[cfg(not(feature = "python"))]
+    let _ = text;
+}
+
 pub fn clear_log() {
     #[cfg(feature = "python")]
     api::clear_log();

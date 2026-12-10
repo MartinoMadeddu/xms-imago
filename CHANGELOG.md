@@ -23,6 +23,24 @@ version's heading when you tag it.
   values, promoted parameters); compounds made by their definitions' names
   (`xms.compounds()`), their promoted parameters set, keyed and referenced.
   A new ICE operator from Python gets its graph at once.
+- Python documentation: a guide (`docs/python.md`: running scripts, the
+  shipped Python, operators, parameters, keys, frames and variables,
+  reading scenes and images, ICE, callbacks and menus, errors, recipes) and
+  a reference of every function and class (`docs/python-reference.md`),
+  written from the module's docstrings, which `help()` shows in the Script
+  Editor. Every docstring rewritten: what it does, its arguments, what it
+  returns and raises. A test fails when a public name has none; the
+  guide's examples are run by the tests.
+- Five example Python scripts under File > Examples > Python, put in the
+  Script Editor to read and run: build a scene, keys and references, read
+  the scene, an ICE graph, a studio menu.
+- `xms.node_types()`: the operator types `create_node` makes.
+
+### Fixed
+- Python: `eval(frame=)` of a parameter referencing a keyed one read the
+  followed one at the playhead, not at that frame.
+- Python: two ICE add menu entries of one label (Maths' Tangent and
+  Geometry's) now both reachable; the second is `GeometryTangent`.
 
 ## [0.5.26] - 2026-12-10
 

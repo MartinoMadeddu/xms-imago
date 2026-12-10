@@ -86,6 +86,14 @@ indented under another sits under it.
 - [Colour](colour.md): OpenColorIO, `$OCIO`'s config or Imago's own, the
   Viewer's and the Image Viewer's displays and views
 
+## Scripting
+
+- [Python](python.md): scripting Imago in Python: the Script Editor,
+  `xms --python`, startup scripts, operators and parameters, keys, reading
+  scenes and images, ICE graphs, menus, recipes
+- [Python reference](python-reference.md): every function and class of the
+  `xms` module, its arguments, what it returns and raises
+
 ## Reference
 
 - [Node reference](reference/nodes.json): every operator of the Add menu, its
@@ -110,8 +118,8 @@ indented under another sits under it.
   definition files
 - [Native edits](native-edits.md): a plan not yet agreed: what Imago computes
   sent to the renderer natively
-- [The Python API](python-api.md): the `xms` module, what works now and the
-  steps still to come
+- [The Python API plan](python-api.md): the plan the `xms` module is built
+  from, its steps and what is still to come
 - [Gather Database](gather-database.md): planned, not built yet: one operator
   asking a pipeline what belongs to a shot and bringing it in
 - [Deadline](deadline.md): planned, not built yet: submitting from the

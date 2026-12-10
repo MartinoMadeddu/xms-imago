@@ -81,8 +81,15 @@ fn array(py: Python<'_>, values: &[f32], shape: &[usize]) -> PyResult<Py<PyAny>>
 
 // SCENES
 
-/// The scene an operator output at a frame: its primitives, and the groups
-/// above them.
+/// The scene an operator output at one frame: its primitives and the groups
+/// above them, from `Node.scene`.
+///
+/// It is kept as it was cooked: changing the graph afterwards does not change
+/// it. `len(scene)` is how many primitives it has (groups not counted).
+///
+///     scene = xms.node("Merge1").scene(frame=1001)
+///     print(len(scene), scene.paths())
+///     rock = scene.prim("/root/island/rockA")
 #[pyclass(module = "xms", name = "Scene", unsendable)]
 pub struct Scene {
     prims: Arc<Vec<Made>>,
@@ -167,19 +174,50 @@ impl Scene {
         self.frame
     }
 
-    /// The primitive at `path`.
+    /// The primitive at a path.
+    ///
+    /// Args:
+    ///     path: Its path (`/root/island/rockA`); a group's path gives the
+    ///         group.
+    ///
+    /// Returns:
+    ///     Prim: The primitive.
+    ///
+    /// Raises:
+    ///     OperationFailed: Nothing is at that path.
     fn prim(&self, path: &str) -> PyResult<Prim> {
         self.prim_at(path)
             .ok_or_else(|| OperationFailed::new_err(format!("No primitive at {path}")))
     }
 
-    /// Whether there is a primitive at `path`.
+    /// Whether something is at a path.
+    ///
+    /// Args:
+    ///     path: The path.
+    ///
+    /// Returns:
+    ///     bool: True for a primitive or a group.
     fn has_prim(&self, path: &str) -> bool {
         self.prim_at(path).is_some()
     }
 
-    /// The primitives at and below `root` (all of them), parents first; of
-    /// USD type `type` alone when given (`Mesh`, `Camera`, `Xform`…).
+    /// The primitives at and below a path, parents first.
+    ///
+    /// Groups above the primitives are there too (type `Xform`, or their
+    /// stage's).
+    ///
+    ///     for mesh in scene.traverse("/root/island", type="Mesh"):
+    ///         ...
+    ///
+    /// Args:
+    ///     root: Where to start; the whole scene for `"/"`.
+    ///     type: Only primitives of this USD type: `Mesh`, `BasisCurves`,
+    ///         `Points`, `Camera`, `DomeLight` (and the other lights),
+    ///             `Material`,
+    ///         `Volume`, `PointInstancer`, `Xform`.
+    ///
+    /// Returns:
+    ///     list[Prim]: The primitives, sorted by path.
     #[pyo3(signature = (root = "/", r#type = None))]
     fn traverse(&self, root: &str, r#type: Option<&str>) -> Vec<Prim> {
         all_paths(&self.prims)
@@ -190,20 +228,34 @@ impl Scene {
             .collect()
     }
 
-    /// The paths of the primitives with geometry or a role of their own (not
-    /// the groups above them).
+    /// The paths of its primitives with geometry or a role of their own
+    /// (meshes,
+    /// curves, points, cameras, lights, materials…), not the groups above them.
+    ///
+    /// Returns:
+    ///     list[str]: The paths, as cooked.
     fn paths(&self) -> Vec<String> {
         self.prims.iter().map(|p| p.path.clone()).collect()
     }
 
-    /// Written to `file` as a renderer is given it: one layer of what the
-    /// operator outputs, at its frame.
+    /// Write it to a USD file, as a renderer is given it.
+    ///
+    /// One layer of what the operator output at its frame: geometry, cameras,
+    /// lights and materials as Imago writes them for Rray or Arnold; not a
+    /// flattening of the stages it read.
+    ///
+    /// Args:
+    ///     file: The `.usda` or `.usd` file.
+    ///
+    /// Raises:
+    ///     OperationFailed: The file cannot be written.
     fn write_usd(&self, file: PathBuf) -> PyResult<()> {
         crate::live::write_scene(&self.prims, &[], self.frame, &file, &self.range)
             .map(|_| ())
             .map_err(|e| OperationFailed::new_err(format!("{}: {e}", file.display())))
     }
 
+    /// `len(scene)`: how many primitives it has (groups not counted).
     fn __len__(&self) -> usize {
         self.prims.len()
     }
@@ -213,7 +265,11 @@ impl Scene {
     }
 }
 
-/// One primitive of a scene, or a group above some.
+/// One primitive of a `Scene`, or a group above some.
+///
+///     rock = scene.prim("/root/island/rockA")
+///     pts = rock.attribute("P")            # NumPy, N×3 float32
+///     lo, hi = rock.bound()
 #[pyclass(module = "xms", name = "Prim", unsendable)]
 pub struct Prim {
     prims: Arc<Vec<Made>>,
@@ -262,29 +318,43 @@ fn positions(m: &crate::types::MeshData) -> &[[f32; 3]] {
 
 #[pymethods]
 impl Prim {
+    /// Its path: `/root/island/rockA`.
     #[getter]
     fn path(&self) -> String {
         self.path.clone()
     }
 
+    /// The last part of its path: `rockA`.
     #[getter]
     fn name(&self) -> String {
         self.path.rsplit('/').next().unwrap_or_default().to_string()
     }
 
-    /// Its USD type: `Mesh`, `BasisCurves`, `Points`, `Camera`, `DomeLight`,
-    /// `Material`, `Xform` for a group…
+    /// Its USD type.
+    ///
+    /// Returns:
+    ///     str: `Mesh`, `BasisCurves`, `Points`, `Camera`, a light's
+    ///         (`DomeLight`,
+    ///         `RectLight`…), `Material`, `Volume`, `PointInstancer`, a render
+    ///         prim's (`RenderSettings`…); a group's `Xform` (or its stage's
+    ///         type).
     fn r#type(&self) -> String {
         self.ty.clone()
     }
 
-    /// The group it is in; None at the root.
+    /// The group it is in.
+    ///
+    /// Returns:
+    ///     Prim | None: The group; None for a primitive at the root.
     fn parent(&self) -> Option<Prim> {
         let (up, _) = self.path.rsplit_once('/')?;
         (!up.is_empty()).then(|| self.scene().prim_at(up)).flatten()
     }
 
-    /// The primitives directly below it.
+    /// The primitives and groups directly below it.
+    ///
+    /// Returns:
+    ///     list[Prim]: Sorted by path.
     fn children(&self) -> Vec<Prim> {
         let s = self.scene();
         let depth = self.path.matches('/').count() + 1;
@@ -295,8 +365,15 @@ impl Prim {
             .collect()
     }
 
-    /// The names `attribute` takes: `P` (its points), `N`, `uv` when it has
-    /// them, its primvars, and what Set Attribute set on it.
+    /// The names `attribute` takes.
+    ///
+    /// Returns:
+    ///     list[str]: `P` (its points), `N` and `uv` when it has them, its
+    ///         primvars, then what Set Attribute set on it (`visibility`,
+    ///         `kind`…).
+    ///
+    /// Raises:
+    ///     OperationFailed: It is a group, which has no geometry.
     fn attribute_names(&self) -> PyResult<Vec<String>> {
         let made = self.made()?;
         let m = &made.mesh;
@@ -315,10 +392,30 @@ impl Prim {
         Ok(out)
     }
 
-    /// An attribute's values: `P` (where it is drawn, N×3), `N` (N×3), `uv`
-    /// (one per triangle corner, N×2) and primvars as NumPy arrays of
-    /// float32 (N×width, or N for one number each); what Set Attribute set
-    /// as a Python value.
+    /// An attribute's values.
+    ///
+    /// Geometry comes as NumPy arrays of float32, one row per element:
+    ///
+    /// - `P`: its points where they are drawn (world space, as the Primitive
+    ///   Inspector shows them), N×3. A mesh's, a curve's control points, a
+    ///       point
+    ///   cloud's.
+    /// - `N`: normals, N×3.
+    /// - `uv`: texture coordinates, one per triangle corner, N×2.
+    /// - a primvar: N×width, or N for one number each.
+    ///
+    /// What Set Attribute set (`visibility`, `kind`) comes as a Python value.
+    ///
+    /// Args:
+    ///     name: The attribute (`attribute_names()` lists them).
+    ///
+    /// Returns:
+    ///     numpy.ndarray, or a Python value.
+    ///
+    /// Raises:
+    ///     OperationFailed: It has no such attribute (the message lists those
+    ///         it
+    ///         has), it is a group, or NumPy cannot be imported.
     fn attribute(&self, py: Python<'_>, name: &str) -> PyResult<Py<PyAny>> {
         let made = self.made()?;
         if let Some(v) = made.props.get(name) {
@@ -361,9 +458,14 @@ impl Prim {
         }
     }
 
-    /// Where it is placed in the world: a 4×4 NumPy array (float64) for
-    /// column vectors (`m @ p`), as the Primitive Inspector's
-    /// `intrinsic:transform`.
+    /// Where it is placed in the world.
+    ///
+    /// Returns:
+    ///     numpy.ndarray: 4×4, float64, for column vectors: `m @ (x, y, z, 1)`
+    ///         (the translation in the last column).
+    ///
+    /// Raises:
+    ///     OperationFailed: It is a group.
     fn world_transform(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let t = self.part()?.transform;
         let rows: Vec<f32> = (0..4).flat_map(|r| (0..4).map(move |c| t[c * 4 + r] as f32)).collect();
@@ -371,8 +473,13 @@ impl Prim {
         Ok(a.bind(py).call_method1("astype", ("float64",))?.unbind())
     }
 
-    /// Its bounds where it is drawn: `((x, y, z), (x, y, z))`, lowest then
-    /// highest; None with no points.
+    /// Its bounding box where it is drawn (world space).
+    ///
+    /// A group's is that of everything below it.
+    ///
+    /// Returns:
+    ///     tuple | None: `((xmin, ymin, zmin), (xmax, ymax, zmax))`; None with no
+    ///         points.
     fn bound(&self) -> PyResult<Option<([f32; 3], [f32; 3])>> {
         let all: Vec<[f32; 3]> = match self.index {
             Some(_) => positions(&self.part()?.mesh).to_vec(),
@@ -392,7 +499,14 @@ impl Prim {
         }))
     }
 
-    /// How many points it has.
+    /// How many points it has (a curve's control points, a point cloud's
+    /// points).
+    ///
+    /// Returns:
+    ///     int: The count.
+    ///
+    /// Raises:
+    ///     OperationFailed: It is a group.
     fn point_count(&self) -> PyResult<usize> {
         Ok(positions(&self.made()?.mesh).len())
     }
@@ -424,7 +538,11 @@ impl Prim {
 
 // IMAGES
 
-/// The image an image operator output at a frame.
+/// The image an image operator output at one frame, from `Node.image`.
+///
+///     img = xms.node("Grade1").image(frame=1001)
+///     w, h = img.size()
+///     rgba = img.pixels("R", "G", "B", "A")    # NumPy, h × w × 4 float32
 #[pyclass(module = "xms", name = "Image", unsendable)]
 pub struct Image {
     image: Arc<xms_image::Image>,
@@ -434,23 +552,30 @@ pub struct Image {
 
 #[pymethods]
 impl Image {
+    /// The frame it was cooked at.
     #[getter]
     fn frame(&self) -> f64 {
         self.frame
     }
 
-    /// Width and height, in pixels.
+    /// Its size.
+    ///
+    /// Returns:
+    ///     tuple[int, int]: `(width, height)`, in pixels.
     fn size(&self) -> (usize, usize) {
         (self.image.width, self.image.height)
     }
 
-    /// Its channels' names: `R`, `G`, `B`, `A`, `diffuse.R`…
+    /// Its channels' names.
+    ///
+    /// Returns:
+    ///     list[str]: `R`, `G`, `B`, `A`, then any others (`diffuse.R`, `Z`).
     fn channel_names(&self) -> Vec<String> {
         self.image.channels.iter().map(|c| c.name.clone()).collect()
     }
 
-    /// The colour space its pixels are in (`ACEScg`, Imago's working space,
-    /// unless it was loaded in another).
+    /// The colour space its pixels are in: `ACEScg`, Imago's working space,
+    /// unless it was loaded in another and not converted.
     #[getter]
     fn colour_space(&self) -> String {
         if self.space.is_empty() {
@@ -460,9 +585,21 @@ impl Image {
         }
     }
 
-    /// Its pixels: height × width × channels, float32, rows as stored (the
-    /// first row first); the channels named (`"R", "G", "B", "A"`), or all
-    /// of them.
+    /// Its pixels, as a NumPy array.
+    ///
+    ///     rgb = img.pixels("R", "G", "B")
+    ///     print(rgb[0, 0])                  # the first row's first pixel
+    ///
+    /// Args:
+    ///     *channels: The channels wanted, by name; all of them when none.
+    ///
+    /// Returns:
+    ///     numpy.ndarray: height × width × channels, float32, the first row first,
+    ///         as stored.
+    ///
+    /// Raises:
+    ///     OperationFailed: No such channel (the message lists them), or NumPy
+    ///         cannot be imported.
     #[pyo3(signature = (*channels))]
     fn pixels(&self, py: Python<'_>, channels: Vec<String>) -> PyResult<Py<PyAny>> {
         let img = &self.image;

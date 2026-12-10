@@ -138,8 +138,10 @@ callbacks on new operators and saves, and menus of your own. Operators are
 made, wired, set, keyed and referenced by their parameters' Python names;
 graphs opened and saved; Write USD, Write Image and Render Command run; an
 operator's scene and image read, attributes and pixels as NumPy arrays;
-ICE graphs built and compounds placed. A `pip` module comes next. What works now and the plan:
-[The Python API](docs/python-api.md).
+ICE graphs built and compounds placed; five example scripts under File >
+Examples > Python. A `pip` module comes next. How to use it:
+[Python](docs/python.md); every function: [the
+reference](docs/python-reference.md).
 
 ## Get it
 

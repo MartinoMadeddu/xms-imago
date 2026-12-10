@@ -12,6 +12,10 @@ least one example of the menu: the [Node reference](reference/nodes.json) and
 the [ICE node reference](reference/ice-nodes.json) say what each does, an
 example shows it working.
 
+**File > Examples > Python** holds example scripts instead of graphs: one
+picked goes into the Script Editor, to read and run (see
+[Python](python.md#the-example-scripts)).
+
 They were called templates, by author, before 0.5.3. Some of the old ones
 are kept out of the menu (listed at the end): still built and tested, to
 bring back if needed (`shown` in `src/examples.rs`).

@@ -22,27 +22,38 @@ fn python_name(label: &str) -> String {
         .collect()
 }
 
-/// An ICE node type's Python name: its add menu entry's (`GetData`); a
-/// compound's, its definition's.
+/// An ICE node type's Python name, as `create_node` takes it: its add menu
+/// entry's (`GetData`, `GeometryTangent`); a compound's, its definition's.
 fn type_name(t: &IceGraphNodeType) -> String {
     match t {
         IceGraphNodeType::Compound { definition, .. } => definition.clone(),
-        t => python_name(&crate::ice::ui::menu_label(t)),
+        // The entry it is made from; else its label (a Get Data of another
+        // attribute is a GetData)
+        t => entries()
+            .into_iter()
+            .find(|(_, e)| e == t)
+            .map_or_else(|| python_name(&crate::ice::ui::menu_label(t)), |(n, _)| n),
     }
 }
 
-/// The ICE add menu's entries by Python name: `GetData`, `Tangent`,
-/// `ScatterOnSurface`; compounds by their definitions' names.
+/// The ICE add menu's entries by Python name: `GetData`,
+/// `ScatterOnSurface`; compounds by their definitions' names. Two entries of
+/// one label (Maths' Tangent, Geometry's Tangent): the second named with its
+/// group's name first (`GeometryTangent`).
 fn entries() -> Vec<(String, IceGraphNodeType)> {
     let mut out: Vec<(String, IceGraphNodeType)> = vec![];
-    for (label, t) in crate::ice::ui::types() {
+    for (group, label, t) in crate::ice::ui::types() {
         let name = match &t {
             IceGraphNodeType::Compound { definition, .. } => definition.clone(),
             _ => python_name(&label),
         };
-        // An entry in two of the menu's groups, once
         if !out.iter().any(|(n, _)| *n == name) {
             out.push((name, t));
+        } else {
+            let named = python_name(&format!("{group} {label}"));
+            if !out.iter().any(|(n, _)| *n == named) {
+                out.push((named, t));
+            }
         }
     }
     out
@@ -76,7 +87,14 @@ fn of_type(name: &str) -> PyResult<IceGraphNodeType> {
     Err(OperationFailed::new_err(format!("No ICE node type {name}{hint}")))
 }
 
-/// The ICE nodes `create_node` makes, by name.
+/// The ICE node types `IceGraph.create_node` makes.
+///
+/// Each is the ICE add menu's entry with its words capitalised
+/// (`ScatterOnSurface`, `RandomValue`, `GetData`, `Multiply`), then the ICE
+/// compounds by their definitions' names.
+///
+/// Returns:
+///     list[str]: The types' names.
 #[pyfunction]
 fn ice_types() -> Vec<String> {
     entries().into_iter().map(|(n, _)| n).collect()
@@ -279,7 +297,15 @@ fn port(names: &[String], which: &Bound<'_, PyAny>, what: &str) -> PyResult<usiz
         .ok_or_else(|| OperationFailed::new_err(format!("No {what} {name}: it has {}", names.join(", "))))
 }
 
-/// An ICE operator's graph.
+/// An ICE operator's graph, from `Node.ice_graph`.
+///
+///     ice = xms.node("ICreationEngine1").ice_graph()
+///     scatter = ice.create_node("ScatterOnSurface")
+///     inst = ice.create_node("Instancer", "trees")
+///     inst.set_input("Positions", scatter)
+///     ice.root().set_input(0, inst)
+///
+/// Changes recook the ICE operator, as edits in its graph do in the window.
 #[pyclass(module = "xms", name = "IceGraph", frozen)]
 pub struct IceGraph {
     pub(super) graph: IceGraphId,
@@ -300,16 +326,31 @@ impl IceGraph {
 #[pymethods]
 impl IceGraph {
     /// The ICE operator it belongs to.
+    ///
+    /// Returns:
+    ///     Node: The operator.
     fn owner(&self) -> Node {
         Node::of(self.owner)
     }
 
-    /// Its nodes, the root (Execution Ports) among them.
+    /// Its nodes, the root among them.
+    ///
+    /// Returns:
+    ///     list[IceNode]: In the order they were made.
     fn nodes(&self) -> PyResult<Vec<IceNode>> {
         with_graph(self.graph, |g| Ok(g.nodes.iter().map(|n| self.node(n.id)).collect()))
     }
 
-    /// The node called `name`.
+    /// Its node of a name.
+    ///
+    /// Args:
+    ///     name: The node's name (`Scatter_on_Surface1`).
+    ///
+    /// Returns:
+    ///     IceNode: The node.
+    ///
+    /// Raises:
+    ///     InvalidNode: No node has that name.
     #[pyo3(name = "node")]
     fn node_named(&self, name: &str) -> PyResult<IceNode> {
         with_graph(self.graph, |g| {
@@ -321,8 +362,10 @@ impl IceGraph {
         })
     }
 
-    /// Its root, Execution Ports: what is wired into it is what the graph
-    /// does.
+    /// Its root, Execution Ports: what is wired into it is what the graph does.
+    ///
+    /// Returns:
+    ///     IceNode: The root.
     fn root(&self) -> PyResult<IceNode> {
         with_graph(self.graph, |g| {
             g.root()
@@ -331,9 +374,21 @@ impl IceGraph {
         })
     }
 
-    /// A new node of the ICE add menu's entry `type` (`ScatterOnSurface`,
-    /// `Multiply`, `GetData`; `xms.ice_types()`) or of a compound by its
-    /// definition's name, called `name` (else its type's, numbered).
+    /// Make a node in the graph.
+    ///
+    /// Args:
+    ///     type: The ICE add menu's entry, its words capitalised:
+    ///         `ScatterOnSurface`, `RandomValue`, `GetData`, `SetData`,
+    ///         `Multiply`, `Instancer`, `Snippet`…; or an ICE compound's
+    ///         definition name. `xms.ice_types()` lists them.
+    ///     name: Its name; when None, its type's as the window names it
+    ///         (`Random_Value1`). A name taken is numbered.
+    ///
+    /// Returns:
+    ///     IceNode: The new node.
+    ///
+    /// Raises:
+    ///     OperationFailed: No such type (the message suggests near names).
     #[pyo3(signature = (r#type, name = None))]
     fn create_node(&self, r#type: &str, name: Option<&str>) -> PyResult<IceNode> {
         let t = of_type(r#type)?;
@@ -359,6 +414,16 @@ impl IceGraph {
 }
 
 /// A node of an ICE graph.
+///
+/// Its parameters are its settings (`seed`, `name`, `context`, `text`…), the
+/// values of its inputs by their ports' names (`count`, `b`) and, for an ICE
+/// compound, its promoted parameters. ICE has no keys: they are set, not
+/// keyed or referenced.
+///
+///     rand = ice.create_node("RandomValue")
+///     rand.set_parms({"seed": 7})
+///     mult = ice.create_node("Multiply")
+///     mult.set_input(0, rand)
 #[pyclass(module = "xms", name = "IceNode", frozen, eq, hash)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct IceNode {
@@ -369,12 +434,19 @@ pub struct IceNode {
 
 #[pymethods]
 impl IceNode {
+    /// Its name, unique in its graph (`Random_Value1`).
     #[getter]
     fn name(&self) -> PyResult<String> {
         with_graph(self.graph, |g| Ok(node_of(g, self.id)?.name.clone()))
     }
 
-    /// Renamed: kept to letters, digits and `_`, and its graph's alone.
+    /// Rename it.
+    ///
+    /// Args:
+    ///     name: The new name, kept to letters, digits and `_`.
+    ///
+    /// Raises:
+    ///     OperationFailed: Another node of the graph has that name.
     fn set_name(&self, name: &str) -> PyResult<()> {
         with_graph(self.graph, |g| {
             let name = crate::node_graph::node_name(name);
@@ -390,12 +462,18 @@ impl IceNode {
         })
     }
 
-    /// Its type's Python name, as `create_node` takes it.
+    /// Its type, as `IceGraph.create_node` takes it (`RandomValue`).
+    ///
+    /// Returns:
+    ///     str: The type.
     fn r#type(&self) -> PyResult<String> {
         with_graph(self.graph, |g| Ok(type_name(&node_of(g, self.id)?.node_type)))
     }
 
     /// The graph it is in.
+    ///
+    /// Returns:
+    ///     IceGraph: The graph.
     fn graph(&self) -> IceGraph {
         IceGraph {
             graph: self.graph,
@@ -403,21 +481,32 @@ impl IceNode {
         }
     }
 
-    /// Its inputs' names (`Points`, `Execute 1`).
+    /// Its inputs' names, in order (`Positions`; the root's `Port 1`,
+    /// `Port 2`).
+    ///
+    /// Returns:
+    ///     list[str]: The names.
     fn input_names(&self) -> PyResult<Vec<String>> {
         with_graph(self.graph, |g| {
             Ok(node_of(g, self.id)?.inputs.iter().map(|i| i.name.clone()).collect())
         })
     }
 
-    /// Its outputs' names.
+    /// Its outputs' names, in order.
+    ///
+    /// Returns:
+    ///     list[str]: The names.
     fn output_names(&self) -> PyResult<Vec<String>> {
         with_graph(self.graph, |g| {
             Ok(node_of(g, self.id)?.outputs.iter().map(|o| o.name.clone()).collect())
         })
     }
 
-    /// What is wired into each input: the node, or None.
+    /// What is wired into each of its inputs.
+    ///
+    /// Returns:
+    ///     list[IceNode | None]: For each input in order, the node wired there,
+    ///         or None.
     fn inputs(&self) -> PyResult<Vec<Option<IceNode>>> {
         with_graph(self.graph, |g| {
             Ok(node_of(g, self.id)?
@@ -434,9 +523,26 @@ impl IceNode {
         })
     }
 
-    /// Input `input` (a number or a name) wired from `node`'s output
-    /// `output` (a number or a name); `node` None: unwired. The root keeps
-    /// one Execute port free, as the window's.
+    /// Wire a node into one of its inputs, or unwire it.
+    ///
+    /// The root keeps one Execute port free, as in the window: wiring its last
+    /// adds another.
+    ///
+    ///     inst.set_input("Positions", scatter)
+    ///     ice.root().set_input(0, setter)
+    ///     mult.set_input(1, None)            # unwired
+    ///
+    /// Args:
+    ///     input: The input's number (from 0) or name (`"Positions"`, or its
+    ///         Python name `"positions"`).
+    ///     node: The node wired in (of the same graph); None to unwire.
+    ///     output: Which of `node`'s outputs, by number or name; its first when
+    ///         None.
+    ///
+    /// Raises:
+    ///     OperationFailed: No such input or output, a node of another graph,
+    ///         or
+    ///         a node wired into itself.
     #[pyo3(signature = (input, node, output = None))]
     fn set_input(
         &self,
@@ -484,12 +590,25 @@ impl IceNode {
         })
     }
 
-    /// Its parameters' names: settings (`seed`, `name`), its inputs' values
-    /// by their ports' names (`count`, `b`), a compound's promoted ones.
+    /// Its parameters' names.
+    ///
+    /// Returns:
+    ///     list[str]: Its settings, then its inputs' values by their ports'
+    ///         names, then (an ICE compound) its promoted parameters.
     fn parms(&self) -> PyResult<Vec<String>> {
         with_graph(self.graph, |g| Ok(names(node_of(g, self.id)?)))
     }
 
+    /// One of its parameters.
+    ///
+    /// Args:
+    ///     name: The parameter's name (`parms()` lists them).
+    ///
+    /// Returns:
+    ///     IceParm: The parameter.
+    ///
+    /// Raises:
+    ///     InvalidParm: It has no such parameter.
     fn parm(&self, name: &str) -> PyResult<IceParm> {
         with_graph(self.graph, |g| place(node_of(g, self.id)?, name).map(|_| ()))?;
         Ok(IceParm {
@@ -498,12 +617,28 @@ impl IceNode {
         })
     }
 
+    /// A parameter's value: `node.parm(name).eval()` in one call.
+    ///
+    /// Args:
+    ///     name: The parameter's name.
+    ///
+    /// Returns:
+    ///     A number, bool or str, or a list for a vector or colour.
+    ///
+    /// Raises:
+    ///     InvalidParm: It has no such parameter.
     fn eval_parm(&self, py: Python<'_>, name: &str) -> PyResult<Py<PyAny>> {
         let v = with_graph(self.graph, |g| get(node_of(g, self.id)?, name))?;
         to_py(py, &v)
     }
 
-    /// Several parameters set at once: `{"seed": 3, "count": 20000}`.
+    /// Set several parameters at once: `{"seed": 3, "count": 20000}`.
+    ///
+    /// Args:
+    ///     values: A dict of parameter names to values.
+    ///
+    /// Raises:
+    ///     InvalidParm: A name it does not have, or a value it cannot hold.
     fn set_parms(&self, values: &Bound<'_, pyo3::types::PyDict>) -> PyResult<()> {
         let mut all = vec![];
         for (k, v) in values.iter() {
@@ -517,7 +652,10 @@ impl IceNode {
         })
     }
 
-    /// Taken out with its wires. The root stays.
+    /// Delete it and its wires. The root cannot be deleted.
+    ///
+    /// Raises:
+    ///     OperationFailed: It is the root.
     fn destroy(&self) -> PyResult<()> {
         with_graph(self.graph, |g| {
             if g.root() == Some(self.id) {
@@ -537,7 +675,7 @@ impl IceNode {
     }
 }
 
-/// A parameter of an ICE node.
+/// A parameter of an ICE node, from `IceNode.parm`.
 #[pyclass(module = "xms", name = "IceParm", frozen)]
 pub struct IceParm {
     node: IceNode,
@@ -546,20 +684,36 @@ pub struct IceParm {
 
 #[pymethods]
 impl IceParm {
+    /// Its name, as `IceNode.parm` takes it.
     #[getter]
     fn name(&self) -> String {
         self.name.clone()
     }
 
+    /// The ICE node it belongs to.
+    ///
+    /// Returns:
+    ///     IceNode: The node.
     fn node(&self) -> IceNode {
         self.node
     }
 
+    /// Its value.
+    ///
+    /// Returns:
+    ///     A number, bool or str, or a list for a vector or colour.
     fn eval(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.node.eval_parm(py, &self.name)
     }
 
-    /// Set (a number, a tuple for a vector, a name for a choice).
+    /// Set its value, kept to the kind it holds: `2` sets a Float to 2.0,
+    /// `(0, 1, 0)` a Vector3, a name a choice (`"Point"` for a context).
+    ///
+    /// Args:
+    ///     v: The value.
+    ///
+    /// Raises:
+    ///     InvalidParm: A value it cannot hold.
     fn set(&self, v: &Bound<'_, PyAny>) -> PyResult<()> {
         let x = from_py(v)?;
         with_graph(self.node.graph, |g| put(g, self.node.id, &self.name, x))
