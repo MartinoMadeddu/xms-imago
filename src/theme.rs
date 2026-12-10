@@ -442,22 +442,65 @@ pub fn marquee_light() -> (Color32, Color32) {
 /// Style egui's own widgets for the current scheme.
 pub fn apply(ctx: &egui::Context) {
     let mut style = (*ctx.global_style()).clone();
-    let s = scheme();
+    style.visuals = visuals(&scheme());
+    // Sleek and dense, as the tools it sits beside: text a little under
+    // egui's (13), small text still readable, headings a step up, not two.
+    // The whole is sized again by the interface's size (`ui_scale`).
+    use egui::{FontFamily, FontId, TextStyle};
+    for (t, size, family) in [
+        (TextStyle::Small, 10.0, FontFamily::Proportional),
+        (TextStyle::Body, 12.0, FontFamily::Proportional),
+        (TextStyle::Button, 12.0, FontFamily::Proportional),
+        (TextStyle::Heading, 15.0, FontFamily::Proportional),
+        (TextStyle::Monospace, 11.5, FontFamily::Monospace),
+    ] {
+        style.text_styles.insert(t, FontId::new(size, family));
+    }
+    let sp = &mut style.spacing;
+    sp.item_spacing = egui::vec2(6.0, 3.0);
+    sp.button_padding = egui::vec2(6.0, 1.0);
+    sp.interact_size = egui::vec2(36.0, 18.0);
+    sp.icon_width = 12.0;
+    sp.icon_width_inner = 6.0;
+    sp.icon_spacing = 4.0;
+    sp.indent = 16.0;
+    // Sliders: a thin rail and a round handle.
+    sp.slider_rail_height = 4.0;
+    sp.slider_width = 110.0;
+    sp.combo_width = 90.0;
+    sp.menu_margin = egui::Margin::same(4);
+    sp.window_margin = egui::Margin::same(8);
+    // Scroll bars that float over the content, thin until the pointer is
+    // near: no gutter taken from every pane.
+    sp.scroll = egui::style::ScrollStyle::floating();
 
+    // egui keeps a style for the system's light mode and one for its dark
+    // mode, and follows the system: both are the scheme's, so the system's
+    // setting changes nothing (with one only, Imago started in egui's own
+    // white style).
+    ctx.set_style_of(egui::Theme::Dark, style.clone());
+    ctx.set_style_of(egui::Theme::Light, style);
+}
+
+/// A scheme's look for egui's widgets: its colours, its text's weight and the
+/// widgets' shapes. `apply` gives it to all of Imago, `code_area` to where code
+/// is typed.
+fn visuals(s: &Scheme) -> egui::Visuals {
+    let mut visuals;
     if s.dark_text() {
         // Light, after XSI: a light warm-grey panel, buttons a step lighter
         // with a fine edge, light fields, black text everywhere.
-        let panel = surface(&s, 118.0);
+        let panel = surface(s, 118.0);
         let button = lift(s.high, 8);
         let field = lift(s.high, 22);
         let edge = mix(panel, s.outline, 0.55);
         let (text, dim) = (rgb(s.text), rgb(mix(s.dim, s.text, 0.35)));
-        style.visuals = egui::Visuals::light();
-        let v = &mut style.visuals;
+        visuals = egui::Visuals::light();
+        let v = &mut visuals;
         v.panel_fill = rgb(panel);
-        v.window_fill = rgb(surface(&s, 126.0));
+        v.window_fill = rgb(surface(s, 126.0));
         v.extreme_bg_color = rgb(field); // text fields, drag values
-        v.faint_bg_color = rgb(surface(&s, 110.0));
+        v.faint_bg_color = rgb(surface(s, 110.0));
         v.code_bg_color = rgb(field);
         v.window_stroke = Stroke::new(1.0_f32, rgb(s.outline));
         v.window_shadow = egui::epaint::Shadow {
@@ -489,7 +532,7 @@ pub fn apply(ctx: &egui::Context) {
         v.widgets.active.bg_stroke = Stroke::new(1.0_f32, rgb(s.accent));
         v.widgets.active.fg_stroke = Stroke::new(2.0_f32, text);
 
-        v.widgets.open.bg_fill = rgb(surface(&s, 128.0));
+        v.widgets.open.bg_fill = rgb(surface(s, 128.0));
         v.widgets.open.weak_bg_fill = rgb(button);
         v.widgets.open.bg_stroke = Stroke::new(1.0_f32, rgb(s.outline));
         v.widgets.open.fg_stroke = Stroke::new(1.0_f32, text);
@@ -498,17 +541,17 @@ pub fn apply(ctx: &egui::Context) {
         v.selection.stroke = Stroke::new(1.0_f32, text);
         v.hyperlink_color = rgb(mix(s.accent, s.text, 0.3));
     } else {
-        let panel = surface(&s, 118.0);
-        let field = surface(&s, 72.0);
+        let panel = surface(s, 118.0);
+        let field = surface(s, 72.0);
         let button = lift(s.high, 12);
-        let bright = accent_at(&s, 255);
+        let bright = accent_at(s, 255);
         let (text, dim) = (rgb(s.text), rgb(s.dim));
-        style.visuals = egui::Visuals::dark();
-        let v = &mut style.visuals;
+        visuals = egui::Visuals::dark();
+        let v = &mut visuals;
         v.panel_fill = rgb(panel);
-        v.window_fill = rgb(surface(&s, 126.0));
+        v.window_fill = rgb(surface(s, 126.0));
         v.extreme_bg_color = rgb(field); // text fields, drag values
-        v.faint_bg_color = rgb(surface(&s, 128.0));
+        v.faint_bg_color = rgb(surface(s, 128.0));
         v.code_bg_color = rgb(field);
         v.window_stroke = Stroke::new(1.0_f32, rgb(s.outline));
 
@@ -532,7 +575,7 @@ pub fn apply(ctx: &egui::Context) {
         v.widgets.active.bg_stroke = Stroke::new(1.0_f32, rgb(bright));
         v.widgets.active.fg_stroke = Stroke::new(2.0_f32, Color32::WHITE);
 
-        v.widgets.open.bg_fill = rgb(surface(&s, 90.0));
+        v.widgets.open.bg_fill = rgb(surface(s, 90.0));
         v.widgets.open.weak_bg_fill = rgb(lift(s.high, 4));
         v.widgets.open.bg_stroke = Stroke::new(1.0_f32, rgb(s.outline));
         v.widgets.open.fg_stroke = Stroke::new(1.0_f32, text);
@@ -552,64 +595,28 @@ pub fn apply(ctx: &egui::Context) {
     // scheme's text weight. No hinting: Bevy's text was not hinted, and at
     // 1x hinting makes small text blocky. Glyphs sit on whole pixels, as
     // before.
-    let text = &mut style.visuals.text_options;
-    text.color_transfer_function = egui::epaint::FontColorTransferFunction::Gamma(text_gamma(&s));
+    let text = &mut visuals.text_options;
+    text.color_transfer_function = egui::epaint::FontColorTransferFunction::Gamma(text_gamma(s));
     text.font_hinting = false;
     text.subpixel_binning = false;
-    // Sleek and dense, as the tools it sits beside: text a little under
-    // egui's (13), small text still readable, headings a step up, not two.
-    // The whole is sized again by the interface's size (`ui_scale`).
-    use egui::{FontFamily, FontId, TextStyle};
-    for (t, size, family) in [
-        (TextStyle::Small, 10.0, FontFamily::Proportional),
-        (TextStyle::Body, 12.0, FontFamily::Proportional),
-        (TextStyle::Button, 12.0, FontFamily::Proportional),
-        (TextStyle::Heading, 15.0, FontFamily::Proportional),
-        (TextStyle::Monospace, 11.5, FontFamily::Monospace),
-    ] {
-        style.text_styles.insert(t, FontId::new(size, family));
-    }
-    let sp = &mut style.spacing;
-    sp.item_spacing = egui::vec2(6.0, 3.0);
-    sp.button_padding = egui::vec2(6.0, 1.0);
-    sp.interact_size = egui::vec2(36.0, 18.0);
-    sp.icon_width = 12.0;
-    sp.icon_width_inner = 6.0;
-    sp.icon_spacing = 4.0;
-    sp.indent = 16.0;
-    // Sliders: a thin rail and a round handle.
-    sp.slider_rail_height = 4.0;
-    sp.slider_width = 110.0;
-    sp.combo_width = 90.0;
-    sp.menu_margin = egui::Margin::same(4);
-    sp.window_margin = egui::Margin::same(8);
-    // Scroll bars that float over the content, thin until the pointer is
-    // near: no gutter taken from every pane.
-    sp.scroll = egui::style::ScrollStyle::floating();
-    style.visuals.handle_shape = egui::style::HandleShape::Circle;
+    visuals.handle_shape = egui::style::HandleShape::Circle;
     // Softer corners: fields and buttons 3, menus and windows 6.
     let r = egui::CornerRadius::same(3);
     for w in [
-        &mut style.visuals.widgets.noninteractive,
-        &mut style.visuals.widgets.inactive,
-        &mut style.visuals.widgets.hovered,
-        &mut style.visuals.widgets.active,
-        &mut style.visuals.widgets.open,
+        &mut visuals.widgets.noninteractive,
+        &mut visuals.widgets.inactive,
+        &mut visuals.widgets.hovered,
+        &mut visuals.widgets.active,
+        &mut visuals.widgets.open,
     ] {
         w.corner_radius = r;
         // No widget grows when hovered or pressed: it only lights.
         w.expansion = 0.0;
     }
-    style.visuals.menu_corner_radius = egui::CornerRadius::same(6);
-    style.visuals.window_corner_radius = egui::CornerRadius::same(6);
-    style.visuals.slider_trailing_fill = true;
-
-    // egui keeps a style for the system's light mode and one for its dark
-    // mode, and follows the system: both are the scheme's, so the system's
-    // setting changes nothing (with one only, Imago started in egui's own
-    // white style).
-    ctx.set_style_of(egui::Theme::Dark, style.clone());
-    ctx.set_style_of(egui::Theme::Light, style);
+    visuals.menu_corner_radius = egui::CornerRadius::same(6);
+    visuals.window_corner_radius = egui::CornerRadius::same(6);
+    visuals.slider_trailing_fill = true;
+    visuals
 }
 
 /// How glyph coverage becomes opacity, from the scheme's text weight: a gamma
@@ -659,6 +666,131 @@ pub fn settings(ui: &mut egui::Ui) {
     }
     if ui.button("Edit colours...").clicked() {
         ui.ctx().data_mut(|d| d.insert_temp(editor_id(), true));
+    }
+    ui.add_space(14.0);
+    ui.strong("Scripting area");
+    let now = scripting_area_mode();
+    for m in ScriptingArea::ALL {
+        if ui.radio(now == m, m.label()).on_hover_text(m.hint()).clicked() && now != m {
+            set_scripting_area_mode(m);
+        }
+    }
+}
+
+/// How the areas code is typed in look (ISL snippets, the Script Editor): as
+/// the theme, or as Light or Dark whatever the theme. Dark to start with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ScriptingArea {
+    Theme,
+    Light,
+    #[default]
+    Dark,
+}
+
+impl ScriptingArea {
+    pub const ALL: [ScriptingArea; 3] = [ScriptingArea::Theme, ScriptingArea::Light, ScriptingArea::Dark];
+    pub fn label(self) -> &'static str {
+        match self {
+            ScriptingArea::Theme => "As the theme",
+            ScriptingArea::Light => "Light",
+            ScriptingArea::Dark => "Dark",
+        }
+    }
+    fn hint(self) -> &'static str {
+        match self {
+            ScriptingArea::Theme => "Snippets and the Script Editor drawn as the rest of Imago",
+            ScriptingArea::Light => "Snippets and the Script Editor drawn as the Light theme, whatever the theme",
+            ScriptingArea::Dark => "Snippets and the Script Editor drawn as the Dark theme, whatever the theme",
+        }
+    }
+    /// As kept in `scripting_area.txt`
+    fn word(self) -> &'static str {
+        match self {
+            ScriptingArea::Theme => "theme",
+            ScriptingArea::Light => "light",
+            ScriptingArea::Dark => "dark",
+        }
+    }
+    /// The theme it is drawn as, when not the theme's own
+    fn preset(self) -> Option<Preset> {
+        match self {
+            ScriptingArea::Theme => None,
+            ScriptingArea::Light => Some(Preset::Light),
+            ScriptingArea::Dark => Some(Preset::Dark),
+        }
+    }
+}
+
+static SCRIPTING_AREA: std::sync::Mutex<Option<ScriptingArea>> = std::sync::Mutex::new(None);
+
+fn scripting_area_file() -> Option<std::path::PathBuf> {
+    crate::file_browser::config_path("scripting_area.txt")
+}
+
+/// The scripting area's look, as chosen in Settings > Interface or with an
+/// editor's button (kept between sessions).
+pub fn scripting_area_mode() -> ScriptingArea {
+    let mut g = SCRIPTING_AREA.lock().unwrap_or_else(|e| e.into_inner());
+    *g.get_or_insert_with(|| {
+        let word = scripting_area_file().and_then(|f| std::fs::read_to_string(f).ok());
+        let word = word.as_deref().map(str::trim);
+        ScriptingArea::ALL
+            .into_iter()
+            .find(|m| Some(m.word()) == word)
+            .unwrap_or_default()
+    })
+}
+
+fn set_scripting_area_mode(m: ScriptingArea) {
+    *SCRIPTING_AREA.lock().unwrap_or_else(|e| e.into_inner()) = Some(m);
+    if let Some(f) = scripting_area_file() {
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(f, format!("{}\n", m.word()));
+    }
+}
+
+/// `add`, drawn as the scripting area's look (`scripting_area_mode`): on that
+/// theme's panel, with its colours and text weight. As it is when the look is
+/// the theme's own.
+pub fn scripting_area<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    match scripting_area_mode().preset().filter(|&p| p != scheme().preset) {
+        None => add(ui),
+        Some(p) => {
+            let v = visuals(&Scheme::preset(p));
+            egui::Frame::NONE
+                .fill(v.panel_fill)
+                .corner_radius(v.widgets.noninteractive.corner_radius)
+                .show(ui, |ui| {
+                    *ui.visuals_mut() = v;
+                    add(ui)
+                })
+                .inner
+        }
+    }
+}
+
+/// The small button at the top right of a scripting area: Dark whatever the
+/// theme, or back to the theme's look. Settings > Interface has the same
+/// choice, and Light.
+pub fn scripting_area_button(ui: &mut egui::Ui) {
+    let dark = scripting_area_mode() == ScriptingArea::Dark;
+    let hint = if dark {
+        "Drawn dark whatever the theme: click for the theme's look"
+    } else {
+        "Click to draw it dark whatever the theme"
+    };
+    if ui
+        .selectable_label(dark, crate::icons::CIRCLE_HALF)
+        .on_hover_text(format!("{hint} (also in Settings > Interface)"))
+        .clicked()
+    {
+        set_scripting_area_mode(if dark {
+            ScriptingArea::Theme
+        } else {
+            ScriptingArea::Dark
+        });
     }
 }
 

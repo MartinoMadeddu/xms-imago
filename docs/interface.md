@@ -563,7 +563,7 @@ listed down its left:
   every graph): the renderers' own shaders in MaterialX graphs (see
   [MaterialX](materialx.md#renderers-shaders)).
 - **Interface:** the Theme (the schemes and Edit colours, as Window >
-  Theme has them), and the size of everything but the Viewer's picture: Auto (from
+  Theme has them, and the Scripting area's look), and the size of everything but the Viewer's picture: Auto (from
   the screen's height) or 60% to 160%, also Ctrl+= and Ctrl+-, Ctrl+0 for Auto.
   **Icons:** the weight of the icons, Regular (the default) or Light, each
   shown beside its choice. They are [Phosphor](https://phosphoricons.com)'s,
@@ -584,6 +584,12 @@ top of the system's own scaling.
 Window > Theme: **Light** (the default) and **Dark**. **Edit colours...** sets a scheme's six colours,
 its text weight, **Dark fields** (typed fields dark in every theme) and **1995
 tabs**; it is saved as you edit.
+
+**Scripting area** (Settings > Interface): how ISL snippets and the Script
+Editor are drawn. **Dark** (the default) draws them as the Dark theme even in
+Light, **Light** as Light even in Dark, **As the theme** as the rest of
+Imago. The small half-circle button at the top right of a snippet and of the
+Script Editor switches between Dark and As the theme. Kept between sessions.
 
 ![The Light theme](xms_theme_light.png)
 

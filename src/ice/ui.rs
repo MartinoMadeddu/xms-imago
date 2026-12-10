@@ -277,47 +277,53 @@ fn snippet_editor(
     let lines = draft.lines().count().max(1) + usize::from(draft.ends_with('\n'));
     let numbers: String = (1..=lines).map(|k| format!("{k:>3}\n")).collect();
     let mut applied = false;
-    ui.horizontal_top(|ui| {
-        ui.add(
-            egui::Label::new(
-                egui::RichText::new(numbers.trim_end())
+    ui.with_layout(
+        egui::Layout::right_to_left(egui::Align::Min),
+        crate::theme::scripting_area_button,
+    );
+    crate::theme::scripting_area(ui, |ui| {
+        ui.horizontal_top(|ui| {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(numbers.trim_end())
+                        .font(font.clone())
+                        .color(ui.visuals().weak_text_color()),
+                )
+                .selectable(false),
+            );
+            // Ctrl+Enter taken before the editor sees it, so it adds no line.
+            let edit_id = id.with("edit");
+            let ctrl_enter = ui.memory(|m| m.has_focus(edit_id))
+                && ui.input_mut(|i| {
+                    i.consume_key(egui::Modifiers::CTRL, egui::Key::Enter)
+                        || i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)
+                });
+            // Coloured, and the line that does not parse underlined, as it is typed
+            let broken = xms_ice::lang::parse(&draft).err().map(|e| e.pos.line);
+            let mut layouter = |ui: &egui::Ui, t: &dyn egui::TextBuffer, wrap: f32| {
+                crate::code_colours::layout(
+                    ui,
+                    t.as_str(),
+                    crate::code_colours::Lang::Isl,
+                    font.clone(),
+                    wrap,
+                    broken,
+                )
+            };
+            let edit = ui.add(
+                egui::TextEdit::multiline(&mut draft)
+                    .id(edit_id)
                     .font(font.clone())
-                    .color(ui.visuals().weak_text_color()),
-            )
-            .selectable(false),
-        );
-        // Ctrl+Enter taken before the editor sees it, so it adds no line.
-        let edit_id = id.with("edit");
-        let ctrl_enter = ui.memory(|m| m.has_focus(edit_id))
-            && ui.input_mut(|i| {
-                i.consume_key(egui::Modifiers::CTRL, egui::Key::Enter)
-                    || i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)
-            });
-        // Coloured, and the line that does not parse underlined, as it is typed
-        let broken = xms_ice::lang::parse(&draft).err().map(|e| e.pos.line);
-        let mut layouter = |ui: &egui::Ui, t: &dyn egui::TextBuffer, wrap: f32| {
-            crate::code_colours::layout(
-                ui,
-                t.as_str(),
-                crate::code_colours::Lang::Isl,
-                font.clone(),
-                wrap,
-                broken,
-            )
-        };
-        let edit = ui.add(
-            egui::TextEdit::multiline(&mut draft)
-                .id(edit_id)
-                .font(font.clone())
-                .code_editor()
-                .layouter(&mut layouter)
-                .desired_rows(10)
-                .desired_width(f32::INFINITY),
-        );
-        if (ctrl_enter || edit.lost_focus()) && draft != *text {
-            *text = draft.clone();
-            applied = true;
-        }
+                    .code_editor()
+                    .layouter(&mut layouter)
+                    .desired_rows(10)
+                    .desired_width(f32::INFINITY),
+            );
+            if (ctrl_enter || edit.lost_focus()) && draft != *text {
+                *text = draft.clone();
+                applied = true;
+            }
+        });
     });
     if draft == *text {
         ui.data_mut(|d| d.remove::<String>(id));

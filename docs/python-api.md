@@ -87,7 +87,8 @@ xms.save("/tmp/lift.xms")
   Changing it makes the graph unsaved (not a step of History), so closing
   asks first. Load and Save read and write the file named beside them. The code is
   coloured as VS Code colours Python (Dark+ on a dark field, Light+ on a light
-  one); no line history yet.
+  one), and drawn dark in every theme unless set otherwise (the button at its
+  top right, or Settings > Interface > Scripting area); no line history yet.
 - **Startup scripts,** when the window opens, in order: `$HOME/.xms/init.py`,
   `$JOB/xms/init.py`, then `init.py` in each folder on `XMS_PYTHONPATH`.
   Each folder goes on `sys.path` first, so an `init.py` can import its

@@ -121,6 +121,10 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
                     say_error(&format!("{}: {err}", e.file.trim()));
                 }
             }
+            ui.with_layout(
+                egui::Layout::right_to_left(egui::Align::Center),
+                crate::theme::scripting_area_button,
+            );
         });
         // The text gets 60% of the height, the output the rest
         let gap = ui.spacing().item_spacing.y * 2.0 + 6.0;
@@ -140,46 +144,50 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
                 None,
             )
         };
-        egui::ScrollArea::vertical()
-            .id_salt("script_input")
-            .max_height(input_h)
-            .min_scrolled_height(input_h)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                let out = egui::TextEdit::multiline(&mut graph.script)
-                    .id(text_id)
-                    .code_editor()
-                    .layouter(&mut layouter)
-                    .hint_text(HINT)
-                    .min_size(egui::vec2(width, input_h))
-                    .desired_width(f32::INFINITY)
-                    .lock_focus(true)
-                    .show(ui);
-                if let Some(r) = out.cursor_range.filter(|r| !r.is_empty()) {
-                    let [a, b] = r.sorted_cursors();
-                    let chars: Vec<char> = graph.script.chars().collect();
-                    let (a, b) = (a.index.0.min(chars.len()), b.index.0.min(chars.len()));
-                    selected = Some(chars[a..b].iter().collect());
-                }
-            });
+        crate::theme::scripting_area(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt("script_input")
+                .max_height(input_h)
+                .min_scrolled_height(input_h)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let out = egui::TextEdit::multiline(&mut graph.script)
+                        .id(text_id)
+                        .code_editor()
+                        .layouter(&mut layouter)
+                        .hint_text(HINT)
+                        .min_size(egui::vec2(width, input_h))
+                        .desired_width(f32::INFINITY)
+                        .lock_focus(true)
+                        .show(ui);
+                    if let Some(r) = out.cursor_range.filter(|r| !r.is_empty()) {
+                        let [a, b] = r.sorted_cursors();
+                        let chars: Vec<char> = graph.script.chars().collect();
+                        let (a, b) = (a.index.0.min(chars.len()), b.index.0.min(chars.len()));
+                        selected = Some(chars[a..b].iter().collect());
+                    }
+                });
+        });
         ui.separator();
         // The output, the newest at the bottom
         let mut log = crate::python::log();
-        egui::ScrollArea::vertical()
-            .id_salt("script_output")
-            .max_height(output_h)
-            .min_scrolled_height(output_h)
-            .stick_to_bottom(true)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.add(
-                    egui::TextEdit::multiline(&mut log)
-                        .code_editor()
-                        .min_size(egui::vec2(width, output_h))
-                        .desired_width(f32::INFINITY)
-                        .hint_text("What scripts print, and their errors"),
-                );
-            });
+        crate::theme::scripting_area(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt("script_output")
+                .max_height(output_h)
+                .min_scrolled_height(output_h)
+                .stick_to_bottom(true)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.add(
+                        egui::TextEdit::multiline(&mut log)
+                            .code_editor()
+                            .min_size(egui::vec2(width, output_h))
+                            .desired_width(f32::INFINITY)
+                            .hint_text("What scripts print, and their errors"),
+                    );
+                });
+        });
         if run {
             let source = if whole { None } else { selected }.unwrap_or_else(|| graph.script.clone());
             let name = if e.file.trim().is_empty() {
