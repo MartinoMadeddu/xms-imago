@@ -1125,3 +1125,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 09/12/2026: Release 0.5.25: Python API steps 1 and 2, unique names, image ops, LPEs and Light Groups; README on Python. (Martino)
 - 10/12/2026: Gather Database and Deadline plans in docs; CI tests with the python feature. (Martino)
 - 10/12/2026: Python 3.13 shipped with Imago: ci/python.sh, build.rs, build scripts, workflows; python the default feature. (Martino)
+- 10/12/2026: Release 0.5.26: Python 3.13 shipped with Imago; Gather Database and Deadline plans. (Martino)

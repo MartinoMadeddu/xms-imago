@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.5.26] - 2026-12-10
+
 ### Added
 - Two plans in the documentation, not built yet: Gather Database
   (`docs/gather-database.md`) and submitting to Deadline
