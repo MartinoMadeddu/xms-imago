@@ -8,6 +8,16 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+Python scripting, with the Python 3.13 and NumPy Imago now ships with: the
+`xms` module builds, keys and reads graphs, scenes, images and ICE graphs,
+in the Script Editor, at startup or without a window (`xms --python`),
+documented by a guide and a full reference, with example scripts; and
+backdrops in the node graph. It closes the 0.5 releases, which brought
+Rray's LPEs and Light Groups, the 2D operators' round (Invert, Defocus,
+Reformat) and unique operator and ICE node names.
+
 ### Added
 - Python scripting, step 3: keys (`set_keyframe`, `keyframes`,
   `delete_keyframes`, `is_keyed`; `eval(frame=)`), references (`reference`,
@@ -35,12 +45,26 @@ version's heading when you tag it.
   Script Editor to read and run: build a scene, keys and references, read
   the scene, an ICE graph, a studio menu.
 - `xms.node_types()`: the operator types `create_node` makes.
+- Code colouring in ISL snippets and the Script Editor, as VS Code colours
+  them; a snippet's parse errors underlined. Settings > Interface >
+  Scripting area: Dark, Light or as the theme, also from a button at the top
+  right of each editor.
+- Backdrops in the node graph (Tab > Organise > Backdrop): a titled,
+  coloured box around the selected operators, moved by its title with what
+  is on it, resized from each edge and corner as a window; title,
+  description and colour in Parameters; saved with the graph and in
+  History.
+- Settings > Renderers: Autodesk Analytics, off unless turned on
+  (`ARNOLD_ADP_DISABLE` set as Imago starts, before Arnold is loaded).
 
 ### Fixed
 - Python: `eval(frame=)` of a parameter referencing a keyed one read the
   followed one at the playhead, not at that frame.
 - Python: two ICE add menu entries of one label (Maths' Tangent and
   Geometry's) now both reachable; the second is `GeometryTangent`.
+- Arnold: Autodesk's analytics (privacy settings) window no longer opens
+  when Imago starts Arnold, and its worker thread no longer aborts renders
+  (seen on Rocky Linux 8: `free(): invalid pointer` in `libAdpIPC.so`).
 
 ## [0.5.26] - 2026-12-10
 
