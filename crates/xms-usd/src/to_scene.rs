@@ -717,6 +717,22 @@ fn listed_elsewhere(name: &str) -> bool {
         .any(|p| name.starts_with(p))
 }
 
+/// A primvar of one value for the whole prim: interpolation `constant`, or
+/// none authored (USD's fallback). Renderers' settings on groups are these,
+/// and the prims below inherit them. Its `:indices` are not one.
+fn constant_primvar(prim: &Prim, name: &str) -> bool {
+    let authored = || {
+        prim.attribute(name)
+            .metadata::<Value>("interpolation")
+            .ok()
+            .flatten()
+            .and_then(|v| tok(&v))
+    };
+    name.starts_with("primvars:")
+        && !name.ends_with(":indices")
+        && matches!(interpolation(authored()), None | Some(rs::Interpolation::Constant))
+}
+
 /// A value that is one value: a number, a bool, a token, a string, an asset or
 /// a small vector. Arrays are not.
 fn one_value(v: Value) -> Option<rs::ShaderValue> {
@@ -1169,10 +1185,12 @@ impl<'s> Translator<'s> {
     }
 
     /// What a prim authors beyond the schema fields the scene layer carries,
-    /// for listing: `kind` and `instanceable`, and every authored attribute
-    /// holding one value. Geometry arrays, primvars, transforms and
+    /// for listing: `kind` and `instanceable`, every authored attribute
+    /// holding one value, and its constant primvars of one value (a
+    /// renderer's settings, `primvars:arnold:subdiv_iterations`, which the
+    /// prims below inherit). Geometry arrays, other primvars, transforms and
     /// relationships are read where they belong, so they are skipped by name
-    /// before any value is fetched.
+    /// (a primvar by its interpolation) before any value is fetched.
     fn authored(&self, prim: &Prim) -> Vec<(String, rs::ShaderValue)> {
         let mut out = vec![];
         if let Ok(Some(k)) = prim.kind() {
@@ -1185,7 +1203,7 @@ impl<'s> Translator<'s> {
         }
         for name in prim.authored_property_names().unwrap_or_default() {
             let name = name.as_str();
-            if listed_elsewhere(name) {
+            if listed_elsewhere(name) && !constant_primvar(prim, name) {
                 continue;
             }
             if let Some(v) = self.value(prim, name).and_then(one_value) {

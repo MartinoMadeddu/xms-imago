@@ -485,6 +485,7 @@ pub fn scene_properties(
             },
             (None, None) => "Xform".into(),
         };
+        let is_mesh = ty == "Mesh";
         row("type", ty, made_here());
         // Its variant sets: the variant selected, then every one it has; the
         // Variant that chose or made it, else the file.
@@ -727,17 +728,72 @@ pub fn scene_properties(
             row("active", "true".into(), made_here());
         }
 
+        // Its own primvars: set by Set Attribute, or the geometry's (the
+        // Object tab lists them).
+        let has_own = |name: &str| {
+            own.primvars.contains_key(name)
+                || prim.is_some_and(|p| {
+                    p.geo.as_ref().is_some_and(|g| g.find(name).is_some())
+                        || p.mesh.primvars.iter().any(|v| v.name == name)
+                })
+        };
         // What the file authors on it (`kind`, `doubleSided`, custom
-        // attributes), unless Set Attribute set it since.
+        // attributes, constant primvars such as a renderer's), unless Set
+        // Attribute set it since or the Object tab lists it.
         for (name, v) in &file_values {
             if name == "visibility"
                 || (prim.is_some() && name == "purpose")
                 || own.props.contains_key(name)
                 || own_values.contains(name)
+                || name.strip_prefix("primvars:").is_some_and(has_own)
             {
                 continue;
             }
             row(name, v.display(), ("file".into(), maker));
+        }
+        // A mesh's schema values it does not author, as USD reads them (and
+        // Houdini lists them): how a renderer subdivides it, which way it
+        // faces. "schema default" when it is USD's fallback.
+        if is_mesh {
+            use crate::core::geo::{Subdiv, Topology};
+            let (scheme, left) = match prim.and_then(|p| p.geo.as_deref()).map(|g| &g.topology) {
+                Some(Topology::Mesh {
+                    subdiv, left_handed, ..
+                }) => (
+                    match subdiv {
+                        Subdiv::CatmullClark => "catmullClark",
+                        Subdiv::Loop => "loop",
+                        Subdiv::Bilinear => "bilinear",
+                        Subdiv::None => "none",
+                    },
+                    *left_handed,
+                ),
+                _ => ("catmullClark", false),
+            };
+            let schema = [
+                ("subdivisionScheme", scheme, "catmullClark"),
+                ("interpolateBoundary", "edgeAndCorner", "edgeAndCorner"),
+                ("faceVaryingLinearInterpolation", "cornersPlus1", "cornersPlus1"),
+                ("triangleSubdivisionRule", "catmullClark", "catmullClark"),
+                (
+                    "orientation",
+                    if left { "leftHanded" } else { "rightHanded" },
+                    "rightHanded",
+                ),
+                ("doubleSided", "false", "false"),
+            ];
+            for (name, value, fallback) in schema {
+                let listed = file_values.iter().any(|(k, _)| k == name)
+                    || own.props.contains_key(name)
+                    || own_values.iter().any(|n| n == name);
+                if !listed {
+                    let from = match value == fallback {
+                        true => ("schema default".into(), None),
+                        false => made_here(),
+                    };
+                    row(name, value.into(), from);
+                }
+            }
         }
         // Values Set Attribute set on it. Only visibility and purpose are
         // inherited in USD (and Object values, in the Object tab): `kind` or
@@ -755,37 +811,77 @@ pub fn scene_properties(
                 setter(path, name, SetContext::Object),
             );
         }
-        // Constant primvars set on the groups above it, inherited in USD
-        // (Rray's subdivPixels, Arnold's subdiv_iterations): the nearest
-        // group's, unless it has its own, with the group and its operator.
-        let mut from_above: std::collections::BTreeMap<&str, (String, &str)> = Default::default();
-        for (k, o) in &above {
-            for (name, v) in &o.primvars {
-                from_above.insert(name, (v.display(), k));
+        // Constant primvars on the prims above it, inherited in USD (Rray's
+        // subdivPixels, Arnold's subdiv_iterations): authored in the file or
+        // set by Set Attribute, the nearest prim's (Set Attribute's over the
+        // file's on the same prim), unless it has its own; with the prim and
+        // the operator it comes from.
+        let mut from_above: std::collections::BTreeMap<String, Inherited> = Default::default();
+        let mut inherit = |name: &str, found: Inherited| {
+            if from_above.get(name).is_none_or(|was| found.depth >= was.depth) {
+                from_above.insert(name.to_string(), found);
+            }
+        };
+        for group in crate::core::properties::parents(path) {
+            if let Some((n, tree)) = node_of(&group) {
+                for (name, v) in &n.authored {
+                    if let Some(name) = name.strip_prefix("primvars:") {
+                        let depth = group.matches('/').count();
+                        let op = load_of(graph, view, tree);
+                        inherit(
+                            name,
+                            Inherited {
+                                depth,
+                                value: v.display(),
+                                group: group.clone(),
+                                op,
+                            },
+                        );
+                    }
+                }
             }
         }
-        let has_own = |name: &str| {
-            own.primvars.contains_key(name)
-                || prim.is_some_and(|p| {
-                    p.geo.as_ref().is_some_and(|g| g.find(name).is_some())
-                        || p.mesh.primvars.iter().any(|v| v.name == name)
-                })
+        for (k, o) in &above {
+            for (name, v) in &o.primvars {
+                let op = set_by(graph, view, k, name, SetContext::Object).map(|(id, _)| id);
+                let depth = k.matches('/').count();
+                inherit(
+                    name,
+                    Inherited {
+                        depth,
+                        value: v.display(),
+                        group: k.clone(),
+                        op,
+                    },
+                );
+            }
+        }
+        let authored_here = |name: &str| {
+            file_values
+                .iter()
+                .any(|(k, _)| k.strip_prefix("primvars:") == Some(name))
         };
-        for (name, (value, group)) in from_above {
-            if has_own(name) {
+        for (name, i) in from_above {
+            if has_own(&name) || authored_here(&name) {
                 continue;
             }
             row(
                 &format!("primvars:{name}"),
-                value,
-                (
-                    format!("inherited: {group}"),
-                    set_by(graph, view, group, name, SetContext::Object).map(|(id, _)| id),
-                ),
+                i.value,
+                (format!("inherited: {}", i.group), i.op),
             );
         }
     }
     rows
+}
+
+/// A constant primvar a prim inherits: from how deep a prim above it (the
+/// nearest wins), its value, that prim, and the operator it comes from.
+struct Inherited {
+    depth: usize,
+    value: String,
+    group: String,
+    op: Option<NodeId>,
 }
 
 /// A transform as T, R (degrees, X then Y then Z) and S, as Solaris shows it.
@@ -1284,6 +1380,84 @@ mod tests {
     /// A prim's transforms are listed with the operator that last set its
     /// own: the light that made it, a Transform after a cube (not after the
     /// light, on another branch of the Merge), an Interactive Edit Session moving it.
+    /// A mesh lists the constant primvars the file authors on the prims
+    /// above it (a renderer's subdivision on its group), and its schema
+    /// values it does not author, as Houdini does.
+    #[test]
+    fn a_mesh_lists_what_it_inherits_from_the_file_and_its_schema_defaults() {
+        use crate::types::NodeType;
+        let dir = std::env::temp_dir().join("xms_inspector_inherited");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("inherited.usda");
+        std::fs::write(
+            &file,
+            r#"#usda 1.0
+def Xform "set"
+{
+    int primvars:arnold:subdiv_iterations = 2 (
+        interpolation = "constant"
+    )
+    token primvars:arnold:subdiv_type = "catclark"
+    def Xform "geo"
+    {
+        int primvars:arnold:subdiv_iterations = 3
+        def Mesh "a" {
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+            uniform token subdivisionScheme = "none"
+        }
+    }
+}
+"#,
+        )
+        .unwrap();
+        let pass = |_: crate::types::IceGraphId, m: &crate::core::geo::Geo, _: &[crate::ice::Reference]| m.clone();
+        let mut g = crate::node_graph::NodeGraphState::default();
+        let load = g.add_node(
+            "Load".into(),
+            NodeType::load_usd(file.to_string_lossy().into_owned()),
+            egui::pos2(0.0, 0.0),
+        );
+        g.set_view_flag(load);
+        let (view, _, scene) = g.evaluate_scene(&pass).unwrap();
+        let rows = scene_properties(&g, view, &scene, &["/set/geo/a".to_string()]);
+        let find = |name: &str| {
+            rows.iter()
+                .find(|r| r.name == name)
+                .map(|r| (r.value.clone(), r.from.clone()))
+        };
+        // The nearest prim's, each once.
+        let (value, from) = find("primvars:arnold:subdiv_iterations").expect("inherited");
+        assert!(value.contains('3') && from == "inherited: /set/geo", "{value} {from}");
+        let (value, from) = find("primvars:arnold:subdiv_type").expect("inherited");
+        assert!(
+            value.contains("catclark") && from == "inherited: /set",
+            "{value} {from}"
+        );
+        assert_eq!(
+            rows.iter()
+                .filter(|r| r.name == "primvars:arnold:subdiv_iterations")
+                .count(),
+            1
+        );
+        // Authored: as the file says; not: USD's fallback, said so.
+        assert_eq!(find("subdivisionScheme").map(|(_, f)| f), Some("file".into()));
+        assert_eq!(
+            find("interpolateBoundary"),
+            Some(("edgeAndCorner".into(), "schema default".into()))
+        );
+        assert_eq!(
+            find("orientation"),
+            Some(("rightHanded".into(), "schema default".into()))
+        );
+        // The group lists its own, from the file.
+        let group = scene_properties(&g, view, &scene, &["/set".to_string()]);
+        assert!(group
+            .iter()
+            .any(|r| r.name == "primvars:arnold:subdiv_type" && r.from == "file"));
+    }
+
     #[test]
     fn transforms_say_who_set_them() {
         use crate::types::NodeType;

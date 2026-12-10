@@ -2549,7 +2549,15 @@ def Xform "set" (
 )
 {
     uniform token purpose = "proxy"
+    int primvars:arnold:subdiv_iterations = 2 (
+        interpolation = "constant"
+    )
+    token primvars:arnold:subdiv_type = "catclark"
     def Mesh "a" {
+        float2[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:st:indices = [0, 1, 2, 3]
         int[] faceVertexCounts = [4]
         int[] faceVertexIndices = [0, 1, 2, 3]
         point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
@@ -2579,8 +2587,26 @@ def Xform "set" (
             tree.authored("/set/a", "userProperties:weight"),
             Some(&Value::Float(2.5))
         );
-        // Arrays and geometry are not listed; purpose is authored on /set, not on /set/a.
-        for name in ["userProperties:samples", "points", "faceVertexIndices", "purpose"] {
+        // Constant primvars are, with interpolation or without (constant is
+        // USD's fallback): what the prims below inherit.
+        assert_eq!(
+            tree.authored("/set", "primvars:arnold:subdiv_iterations"),
+            Some(&Value::Int(2))
+        );
+        assert_eq!(
+            tree.authored("/set", "primvars:arnold:subdiv_type"),
+            Some(&Value::Token("catclark".into()))
+        );
+        // Arrays and geometry are not listed, nor primvars of the geometry;
+        // purpose is authored on /set, not on /set/a.
+        for name in [
+            "userProperties:samples",
+            "points",
+            "faceVertexIndices",
+            "purpose",
+            "primvars:st",
+            "primvars:st:indices",
+        ] {
             assert!(tree.authored("/set/a", name).is_none(), "{name}");
         }
         assert!(tree.node("/set/a").is_some() && tree.index.len() == tree.nodes.len());
