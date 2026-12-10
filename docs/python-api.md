@@ -204,7 +204,52 @@ print(img.size(), img.channel_names(), img.colour_space)
 - **NumPy 2.3** (the VFX Reference Platform's for CY2026) ships with Imago's
   Python, pinned in `ci/python.txt` beside it.
 
-Not yet, as below: inside compounds and ICE graphs from Python, variant
+## What works now (step 5): ICE graphs and compounds
+
+```python
+root = xms.node("/")
+eng = root.create_node("ICreationEngine")
+eng.set_input(0, xms.node("Grid1"))
+ice = eng.ice_graph()
+scatter = ice.create_node("ScatterOnSurface")
+scatter.set_parms({"seed": 3})
+inst = ice.create_node("Instancer", "trees")
+inst.set_input("Positions", scatter)        # a port by name or number
+ice.root().set_input(0, inst)
+
+fc = root.create_node("Frame Camera")       # a compound, by its definition's name
+fc.parm("padding").set(1.2)
+fc.parm("padding").set_keyframe(1001)
+print(xms.compounds(), xms.compounds("ice"), xms.ice_types())
+```
+
+- **`node.ice_graph()`,** for an ICE operator or an ISnippet: an
+  `IceGraph` with `nodes()`, `node(name)`, `root()` (Execution Ports),
+  `create_node(type, name=None)` and `owner()`. A new ICE operator from
+  `create_node` gets its graph at once, as in the window the frame after.
+- **ICE node types** by the ICE add menu's entries, each word capitalised:
+  `ScatterOnSurface`, `RandomValue`, `GetData`, `Multiply`, `Tangent`;
+  compounds by their definitions' names. `xms.ice_types()` lists them.
+  New nodes are named as the window names them (`Random_Value1`).
+- **An `IceNode`:** `name`, `set_name`, `type()`, `graph()`,
+  `input_names()`, `output_names()`, `inputs()`,
+  `set_input(input, node, output=None)` (ports by number or name; `node`
+  None unwires; the root keeps one Execute port free), `parms()`,
+  `parm(name)`, `eval_parm`, `set_parms`, `destroy()` (not the root).
+- **Its parameters:** its settings by declared names (`seed`, `name`,
+  `context`, `value`, `text`…), then its inputs' values by their ports'
+  names (`count`, `b`), and an ICE compound's promoted parameters. Values
+  keep their kind: `2` sets a Float to 2.0, `(0, 1, 0)` a Vector3. ICE
+  parameters are not keyed or referenced: ICE has no keys.
+- **Compounds:** `create_node` takes a scene compound's definition name
+  (`Frame Camera`); its `type()` is that name. Its promoted parameters are
+  parameters like any other, by the definition's names: set, keyed,
+  referenced, reverted; a Choice set by its value or its label.
+  `xms.compounds(context="scene")` lists the library's (`"ice"` for ICE
+  graphs').
+
+Not yet, as below: the operators inside a compound (editing an editable
+one's graph from Python), Make Compound and Save as Definition, variant
 sets and time samples on prims, the Scene Explorer's selection, the `pip`
 module. `undo_group` is there and does nothing: in the window a script's
 changes are one step of History anyway, made as they are in one frame.
@@ -435,7 +480,7 @@ Also on the module: `selected_prims()` and `select_prims(paths)` (the Scene Expl
 2. **The Script Editor and startup scripts,** callbacks, `menu`. *Done.*
 3. **Keyframes and referencing;** frames and variables. *Done.*
 4. **Scene queries** (`scene`, `Prim`, attributes as NumPy) and images (`image`, pixels as NumPy). *Done.*
-5. **ICE graphs and compounds** from Python.
+5. **ICE graphs and compounds** from Python. *Done.*
 6. **The `pip` module,** with type stubs and documentation generated from them. It needs Imago's core as a library without the interface: a crate `xms-core` (graph, cook, USD, writing, rendering) split from the program, which the program and the wheel both use. That split is real work, so it comes last; steps 1 to 5 run embedded and headless without it.
 
 **Tests** for each step, in Rust (calling the API through PyO3) and in Python (`pytest` over `import xms`):

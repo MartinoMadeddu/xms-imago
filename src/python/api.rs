@@ -85,7 +85,7 @@ pub(super) fn to_py(py: Python<'_>, v: &serde_json::Value) -> PyResult<Py<PyAny>
     Ok(py.import("json")?.call_method1("loads", (v.to_string(),))?.unbind())
 }
 
-fn from_py(v: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
+pub(super) fn from_py(v: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
     let text: String = v.py().import("json")?.call_method1("dumps", (v,))?.extract()?;
     serde_json::from_str(&text).map_err(|e| InvalidParm::new_err(e.to_string()))
 }
@@ -124,7 +124,10 @@ fn find(g: &NodeGraphState, path: &str) -> PyResult<Option<NodeId>> {
 /// An operator's type as Python names it: its add menu entry's name
 /// (`LoadUSD`, `DomeLight`).
 fn type_name(t: &NodeType) -> String {
-    crate::node_graph::ui::default_name(t)
+    match t {
+        NodeType::Compound { definition, .. } => definition.clone(),
+        t => crate::node_graph::ui::default_name(t),
+    }
 }
 
 /// A new operator of the add menu's entry `name`: its preset (a Dome Light
@@ -139,6 +142,11 @@ fn of_type(name: &str) -> PyResult<NodeType> {
     }
     if let Some(t) = entries.iter().find(|t| type_name(t).eq_ignore_ascii_case(name)) {
         return Ok(t.clone());
+    }
+    // A compound, by its definition's name
+    let library = crate::compounds::library();
+    if let Ok(found) = library.for_context(name, crate::compounds::Context::Scene) {
+        return Ok(crate::node_graph::ui::instance_of(&found.definition));
     }
     let mut near: Vec<String> = entries
         .iter()
@@ -165,7 +173,7 @@ pub struct Node {
 }
 
 impl Node {
-    fn of(id: NodeId) -> Node {
+    pub(super) fn of(id: NodeId) -> Node {
         Node { id: Some(id) }
     }
 
@@ -239,6 +247,32 @@ fn value(g: &NodeGraphState, id: NodeId, d: &Decl, frame: Option<f64>) -> PyResu
             }
             _ => Err(missing()),
         },
+        Source::Promoted(name) => match &*shown() {
+            t @ NodeType::Compound { values, .. } => values
+                .get(name)
+                .cloned()
+                .or_else(|| promoted(t, name).map(|q| q.default))
+                .ok_or_else(missing),
+            _ => Err(missing()),
+        },
+    }
+}
+
+/// A compound instance's promoted parameter `name`, from its definition.
+fn promoted(t: &NodeType, name: &str) -> Option<crate::compounds::Parameter> {
+    crate::node_graph::compound::with_definition(t, |d| d.parameters.iter().find(|q| q.name == name).cloned()).flatten()
+}
+
+/// What a promoted parameter is set to: a Choice's value, or one of its
+/// labels for it.
+pub(super) fn chosen(q: &crate::compounds::Parameter, x: serde_json::Value) -> serde_json::Value {
+    match &x {
+        serde_json::Value::String(label) => q
+            .choices
+            .iter()
+            .find(|(l, _)| l == label)
+            .map_or(x.clone(), |(_, v)| v.clone()),
+        _ => x,
     }
 }
 
@@ -269,6 +303,7 @@ fn default_of(g: &NodeGraphState, id: NodeId, d: &Decl) -> PyResult<serde_json::
         (Source::Renderer(attr), NodeType::RenderSettings { renderer }) => renderer_default(&renderer.renderer, attr)
             .map(|v| parms::value_json(&v))
             .ok_or_else(none),
+        (Source::Promoted(name), t) => promoted(t, name).map(|q| q.default).ok_or_else(none),
         _ => Err(none()),
     }
 }
@@ -291,6 +326,12 @@ fn numbers(g: &mut NodeGraphState, id: NodeId, d: &Decl, k: Option<usize>, hold:
                         renderer.values.insert(a.clone(), v);
                     }
                 }
+                (Source::Promoted(a), t @ NodeType::Compound { .. }) => {
+                    let default = promoted(t, a).map(|q| q.default);
+                    if let (NodeType::Compound { values, .. }, Some(v)) = (t, default) {
+                        values.entry(a.clone()).or_insert(v);
+                    }
+                }
                 _ => {}
             }
         }
@@ -299,6 +340,7 @@ fn numbers(g: &mut NodeGraphState, id: NodeId, d: &Decl, k: Option<usize>, hold:
         Source::Path(p) => p.to_string(),
         Source::Light(a) => format!("light/values/{a}"),
         Source::Renderer(a) => format!("renderer/values/{a}"),
+        Source::Promoted(a) => format!("values/{a}"),
     };
     let under = format!("{prefix}/");
     let all: Vec<String> = g
@@ -377,6 +419,13 @@ fn put(g: &mut NodeGraphState, id: NodeId, d: &Decl, x: serde_json::Value) -> Py
             } else {
                 renderer.values.insert(attr.clone(), v);
             }
+        }
+        Source::Promoted(name) => {
+            let q = promoted(&n.node_type, name).ok_or_else(|| wrong("set: its definition is not found"))?;
+            let NodeType::Compound { values, .. } = &mut n.node_type else {
+                return Err(wrong("set"));
+            };
+            values.insert(name.clone(), chosen(&q, x));
         }
     }
     // A count of inputs changed: its sockets follow
@@ -472,8 +521,17 @@ impl Node {
                 "Operators are made in the scene graph: xms.node(\"/\").create_node(…)",
             ));
         }
-        let t = of_type(r#type)?;
-        with(|g, _, _| {
+        let mut t = of_type(r#type)?;
+        with(|g, subnets, _| {
+            // An ICE operator's graph, an ISnippet's, made now (the window
+            // makes it the frame after its add menu)
+            if let NodeType::Ice { id, name, .. } = &mut t {
+                if *id == crate::types::IceGraphId(usize::MAX) {
+                    *id = subnets.create_subnet(name.clone());
+                } else if *id == crate::ice::NEW_SNIPPET {
+                    *id = subnets.create_snippet(name.clone(), crate::ice::SNIPPET);
+                }
+            }
             let x = g.nodes.iter().map(|n| n.position.x).fold(f32::MIN, f32::max);
             let y = g.nodes.iter().map(|n| n.position.y).fold(f32::MAX, f32::min);
             let at = if x == f32::MIN {
@@ -701,6 +759,23 @@ impl Node {
     #[pyo3(signature = (name, frame = None))]
     fn eval_parm(&self, py: Python<'_>, name: &str, frame: Option<f64>) -> PyResult<Py<PyAny>> {
         self.parm(name)?.eval(py, frame)
+    }
+
+    /// Its ICE graph (an ICE operator's, an ISnippet's): its nodes made, set
+    /// and wired from Python (`IceGraph`).
+    fn ice_graph(&self) -> PyResult<super::ice::IceGraph> {
+        let id = self.own()?;
+        with(|g, _, _| {
+            let n = g
+                .nodes
+                .iter()
+                .find(|n| n.id == id)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            match n.node_type {
+                NodeType::Ice { id: graph, .. } => Ok(super::ice::IceGraph { graph, owner: id }),
+                _ => Err(OperationFailed::new_err(format!("{} has no ICE graph", n.name))),
+            }
+        })
     }
 
     /// The scene it outputs, at the playhead or at `frame`: its primitives
@@ -1247,6 +1322,25 @@ fn path() -> PyResult<Option<String>> {
 }
 
 /// Changes made in it one step of History (`with xms.undo_group("…"):`).
+/// The compound definitions in the library (`create_node` takes their
+/// names): the scene graph's, or (`context="ice"`) ICE graphs'.
+#[pyfunction]
+#[pyo3(signature = (context = "scene"))]
+fn compounds(context: &str) -> PyResult<Vec<String>> {
+    let context = match context {
+        "scene" => crate::compounds::Context::Scene,
+        "ice" => crate::compounds::Context::Ice,
+        c => return Err(OperationFailed::new_err(format!("{c:?}: \"scene\" or \"ice\""))),
+    };
+    let mut names: Vec<String> = crate::compounds::library()
+        .of_context(context)
+        .into_iter()
+        .map(|f| f.definition.name.clone())
+        .collect();
+    names.sort();
+    Ok(names)
+}
+
 // TIME AND VARIABLES
 
 /// The playhead's frame.
@@ -1492,6 +1586,7 @@ fn xms(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(path, m)?)?;
     m.add_function(wrap_pyfunction!(undo_group, m)?)?;
     m.add_class::<Menu>()?;
+    m.add_function(wrap_pyfunction!(compounds, m)?)?;
     m.add_function(wrap_pyfunction!(frame, m)?)?;
     m.add_function(wrap_pyfunction!(set_frame, m)?)?;
     m.add_function(wrap_pyfunction!(frame_range, m)?)?;
@@ -1500,6 +1595,7 @@ fn xms(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(expand, m)?)?;
     m.add("variables", Variables)?;
     super::scene::register(m)?;
+    super::ice::register(m)?;
     m.add_function(wrap_pyfunction!(on_node_created, m)?)?;
     m.add_function(wrap_pyfunction!(on_save, m)?)?;
     m.add_function(wrap_pyfunction!(menu, m)?)?;
@@ -2320,6 +2416,80 @@ try:
     raise SystemExit("a scene read as an image")
 except xms.OperationFailed:
     pass
+"#);
+    }
+
+    /// Step 5: an ICE operator's graph made, set and wired from Python.
+    #[test]
+    fn ice_graphs_are_built() {
+        ok(r#"
+import xms
+root = xms.node("/")
+grid = root.create_node("Grid")
+eng = root.create_node("ICreationEngine")
+eng.set_input(0, grid)
+ice = eng.ice_graph()
+assert ice.owner() == eng
+names = xms.ice_types()
+assert len(names) == len(set(names)), sorted(n for n in names if names.count(n) > 1)
+assert "ScatterOnSurface" in names and "Multiply" in names and "GetData" in names, names
+rand = ice.create_node("RandomValue")
+# Named as the window names it: the menu's label, numbered
+assert rand.name == "Random_Value1" and rand.type() == "RandomValue", (rand.name, rand.type())
+rand.set_parms({"seed": 7})
+assert rand.eval_parm("seed") == 7
+# An input's value, by its port's name
+mult = ice.create_node("Multiply", "twice")
+assert mult.name == "twice"
+port = mult.parms()[0]
+mult.parm(port).set(2)
+assert mult.parm(port).eval() == 2, mult.parm(port).eval()
+setter = ice.create_node("SetData")
+setter.parm("name").set("Cd")
+assert setter.eval_parm("name") == "Cd"
+# Wired into the root, which keeps an Execute port free
+root_node = ice.root()
+before = len(root_node.input_names())
+root_node.set_input(0, setter)
+assert root_node.inputs()[0] == setter and len(root_node.input_names()) == before + 1
+root_node.set_input(0, None)
+assert root_node.inputs()[0] is None
+try:
+    ice.create_node("NoSuchNode")
+    raise SystemExit("made a node of no type")
+except xms.OperationFailed:
+    pass
+try:
+    root_node.destroy()
+    raise SystemExit("the root went")
+except xms.OperationFailed:
+    pass
+mult.destroy()
+assert "twice" not in [n.name for n in ice.nodes()]
+assert len(eng.scene()) >= 1
+"#);
+    }
+
+    /// Step 5: a compound by its definition's name, its promoted
+    /// parameters set, keyed and reverted.
+    #[test]
+    fn compounds_are_made_by_name() {
+        ok(r#"
+import xms
+root = xms.node("/")
+assert "Frame Camera" in xms.compounds(), xms.compounds()
+fc = root.create_node("Frame Camera")
+assert fc.type() == "Frame Camera", fc.type()
+assert "padding" in fc.parms(), fc.parms()
+pad = fc.parm("padding")
+assert abs(pad.eval() - 1.1) < 1e-6, pad.eval()
+pad.set(1.5)
+assert abs(pad.eval() - 1.5) < 1e-6
+pad.set_keyframe(1, 1.2)
+pad.set_keyframe(10, 1.8)
+assert abs(pad.eval(frame=10) - 1.8) < 1e-6, pad.eval(frame=10)
+pad.revert_to_default()
+assert not pad.is_keyed() and abs(pad.eval() - 1.1) < 1e-6
 "#);
     }
 

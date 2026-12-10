@@ -10,6 +10,8 @@ pub mod parms;
 #[cfg(feature = "python")]
 mod api;
 #[cfg(feature = "python")]
+mod ice;
+#[cfg(feature = "python")]
 mod scene;
 
 #[cfg(feature = "python")]

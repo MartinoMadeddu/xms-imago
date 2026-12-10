@@ -2043,7 +2043,7 @@ fn add_node_menu(ui: &mut egui::Ui, graph: &mut NodeGraphState, cp: egui::Pos2, 
 const MAKE_COMPOUND_HINT: &str = "Pack the selected operators into a compound, in their place: the wires crossing the selection become its ports. It is editable; Save as Definition in its parameters writes it to the library";
 
 /// A locked instance of a library definition, as the add menu places it.
-fn instance_of(d: &crate::compounds::Definition) -> NodeType {
+pub(crate) fn instance_of(d: &crate::compounds::Definition) -> NodeType {
     NodeType::Compound {
         definition: d.name.clone(),
         version: d.version,

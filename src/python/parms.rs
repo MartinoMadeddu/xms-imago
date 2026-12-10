@@ -18,6 +18,9 @@ pub enum Source {
     /// A Render Settings' renderer setting (`rray:samples`): set, or the
     /// renderer's default.
     Renderer(String),
+    /// A compound's promoted parameter, by its definition's name for it: set
+    /// on the instance (`values`), or the definition's default.
+    Promoted(String),
 }
 
 /// One public parameter.
@@ -101,8 +104,64 @@ pub fn renderer_name(attr: &str) -> String {
 
 /// The public parameters of an operator of type `t` (its renderer's or
 /// light type's included). Empty: none declared yet.
+/// A compound definition's promoted parameters, by the names it gives them.
+pub fn promoted(parameters: &[crate::compounds::Parameter]) -> Vec<Parm> {
+    parameters
+        .iter()
+        .map(|q| Parm {
+            name: q.name.clone(),
+            label: if q.label.is_empty() {
+                q.name.clone()
+            } else {
+                q.label.clone()
+            },
+            source: Source::Promoted(q.name.clone()),
+            colour: q.kind == crate::compounds::ParameterType::Colour,
+        })
+        .collect()
+}
+
+/// An ICE node's settings, by Python name. Its unwired inputs' values are
+/// parameters too, by their ports' names (`python::ice`); a compound's
+/// promoted parameters by its definition's names.
+pub fn ice_table(t: &crate::types::IceGraphNodeType) -> Vec<Parm> {
+    use crate::types::IceGraphNodeType as I;
+    match t {
+        I::Root { .. } => vec![p("context", "Context", "context")],
+        I::GetData { .. } | I::SetData { .. } => vec![
+            p("name", "Attribute", "name"),
+            p("context", "Context", "context"),
+            p("resample", "Resample", "resample"),
+        ],
+        I::GetArrayData { .. } => vec![p("name", "Attribute", "name"), p("context", "Context", "context")],
+        I::Constant { .. } => vec![p("value", "Value", "value")],
+        I::Random { .. } | I::RandomOrientation { .. } => vec![p("seed", "Seed", "seed")],
+        I::Scatter { .. } => vec![p("seed", "Seed", "seed"), p("weight", "Weight", "weight")],
+        I::GetReference { .. } => vec![
+            p("input", "Reference", "input"),
+            p("paths", "Primitive Locations", "paths"),
+        ],
+        I::Instancer { .. } => vec![
+            p("path", "Primitive Location", "path"),
+            p("seed", "Seed", "seed"),
+            p("draw_mode", "Draw Mode", "draw_mode"),
+        ],
+        I::Snippet { .. } => vec![p("text", "Snippet", "text"), p("run_over", "Run Over", "run_over")],
+        I::Parameter { .. } => vec![p("name", "Name", "name"), p("default", "Default", "default")],
+        I::CompoundInput { .. } => vec![p("name", "Name", "name"), p("value", "Value", "value")],
+        I::CompoundOutput { .. } => vec![p("name", "Name", "name")],
+        I::Compound { .. } => crate::ice::compound::definition(t)
+            .map(|d| promoted(&d.parameters))
+            .unwrap_or_default(),
+        _ => vec![],
+    }
+}
+
 pub fn table(t: &NodeType) -> Vec<Parm> {
     match t {
+        NodeType::Compound { .. } => {
+            crate::node_graph::compound::with_definition(t, |d| promoted(&d.parameters)).unwrap_or_default()
+        }
         NodeType::CreateCube { .. } => [placed("location"), vec![p("size", "Size", "size")]].concat(),
         NodeType::CreateSphere { .. } => [
             placed("location"),

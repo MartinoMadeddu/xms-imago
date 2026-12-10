@@ -18,6 +18,11 @@ version's heading when you tag it.
   attributes as NumPy arrays, bounds, transforms, `write_usd`) and
   `node.image(frame=)` (pixels as NumPy arrays). NumPy 2.3.5 ships with
   Imago's Python.
+- Python scripting, step 5: `node.ice_graph()`, ICE nodes made by the ICE
+  add menu's names (`xms.ice_types()`), wired and set (settings, inputs'
+  values, promoted parameters); compounds made by their definitions' names
+  (`xms.compounds()`), their promoted parameters set, keyed and referenced.
+  A new ICE operator from Python gets its graph at once.
 
 ## [0.5.26] - 2026-12-10
 
