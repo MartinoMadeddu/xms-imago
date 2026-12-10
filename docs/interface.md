@@ -281,8 +281,9 @@ operator: nothing cooks it or wires to it.
 
 - **Its title band** selects it and, dragged, moves it with the operators
   (those whose middle is on it) and the backdrops inside it.
-- **Its bottom right corner** resizes it. The rest of it is the canvas: a
-  marquee starts on it, a click there clears the selection.
+- **Its edges and corners** resize it, as a window's: an edge moves that
+  side, a corner its two. The rest of it is the canvas: a marquee starts on
+  it, a click there clears the selection.
 - **Selected,** the Parameters pane edits its **Title**, **Description**
   (shown under the title) and **Colour** (any, or one of seven swatches).
 - **Delete** removes it and leaves what is on it.

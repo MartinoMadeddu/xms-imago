@@ -5,8 +5,8 @@
 //!
 //! Tab > Backdrop draws one around the selected operators (or where the menu
 //! was opened). Its title band selects and moves it, with the operators and
-//! backdrops on it; its bottom right corner resizes it; the rest of it is the
-//! canvas, so a marquee can start on it. Selected, the Parameters pane edits
+//! backdrops on it; its edges and corners resize it, as a window's; the rest
+//! of it is the canvas, so a marquee can start on it. Selected, the Parameters pane edits
 //! its title, description and colour.
 
 use super::{GraphNode, NodeGraphState};
@@ -208,15 +208,89 @@ pub fn draw(
                 n.position += delta;
             }
         }
-        let resize = ui
-            .interact(grip, id.with("resize"), egui::Sense::drag())
-            .on_hover_cursor(egui::CursorIcon::ResizeNwSe);
-        if resize.dragged() {
-            let b = &mut graph.backdrops[i];
-            let size = (egui::vec2(b.size[0], b.size[1]) + resize.drag_delta() / zoom).max(SMALLEST);
-            b.size = [size.x, size.y];
+        // Its edges and corners resize it, as a window's: after the band, so
+        // the top edge is taken over it; the corners last, over the edges.
+        for (k, (grip, sides, cursor)) in grips(rect).into_iter().enumerate() {
+            let r = ui
+                .interact(grip, id.with(("resize", k)), egui::Sense::drag())
+                .on_hover_cursor(cursor);
+            if r.dragged() {
+                let b = &mut graph.backdrops[i];
+                let to = resized(b.rect(), sides, r.drag_delta() / zoom);
+                b.min = [to.min.x, to.min.y];
+                b.size = [to.width(), to.height()];
+            }
         }
     }
+}
+
+/// Which sides a grip moves: left, top, right, bottom.
+type Sides = [bool; 4];
+
+/// How far a grip reaches either side of an edge, and a corner's size, in
+/// points.
+const EDGE: f32 = 4.0;
+const CORNER: f32 = 14.0;
+
+/// The grips of a backdrop at `rect` (on the screen): its four edges, then
+/// its four corners, each with the sides it moves and its cursor.
+fn grips(rect: egui::Rect) -> [(egui::Rect, Sides, egui::CursorIcon); 8] {
+    use egui::CursorIcon as C;
+    let (l, t, r, b) = (rect.min.x, rect.min.y, rect.max.x, rect.max.y);
+    let span = |a: f32, z: f32| (a + CORNER, z - CORNER);
+    let (x0, x1) = span(l, r);
+    let (y0, y1) = span(t, b);
+    let at = |x: (f32, f32), y: (f32, f32)| egui::Rect::from_x_y_ranges(x.0..=x.1, y.0..=y.1);
+    let corner = |x: f32, y: f32, dx: f32, dy: f32| {
+        egui::Rect::from_two_pos(
+            egui::pos2(x - EDGE * dx, y - EDGE * dy),
+            egui::pos2(x + CORNER * dx, y + CORNER * dy),
+        )
+    };
+    [
+        (
+            at((l - EDGE, l + EDGE), (y0, y1)),
+            [true, false, false, false],
+            C::ResizeWest,
+        ),
+        (
+            at((x0, x1), (t - EDGE, t + EDGE)),
+            [false, true, false, false],
+            C::ResizeNorth,
+        ),
+        (
+            at((r - EDGE, r + EDGE), (y0, y1)),
+            [false, false, true, false],
+            C::ResizeEast,
+        ),
+        (
+            at((x0, x1), (b - EDGE, b + EDGE)),
+            [false, false, false, true],
+            C::ResizeSouth,
+        ),
+        (corner(l, t, 1.0, 1.0), [true, true, false, false], C::ResizeNorthWest),
+        (corner(r, t, -1.0, 1.0), [false, true, true, false], C::ResizeNorthEast),
+        (corner(l, b, 1.0, -1.0), [true, false, false, true], C::ResizeSouthWest),
+        (corner(r, b, -1.0, -1.0), [false, false, true, true], C::ResizeSouthEast),
+    ]
+}
+
+/// `rect` with the `sides` given moved by `by`, never smaller than
+/// `SMALLEST`: a side stops where it would be, the other stays.
+fn resized(mut rect: egui::Rect, [left, top, right, bottom]: Sides, by: egui::Vec2) -> egui::Rect {
+    if left {
+        rect.min.x = (rect.min.x + by.x).min(rect.max.x - SMALLEST.x);
+    }
+    if right {
+        rect.max.x = (rect.max.x + by.x).max(rect.min.x + SMALLEST.x);
+    }
+    if top {
+        rect.min.y = (rect.min.y + by.y).min(rect.max.y - SMALLEST.y);
+    }
+    if bottom {
+        rect.max.y = (rect.max.y + by.y).max(rect.min.y + SMALLEST.y);
+    }
+    rect
 }
 
 /// A selected backdrop's Parameters: its title, description and colour.
@@ -261,7 +335,7 @@ pub fn parameters(ui: &mut egui::Ui, b: &mut Backdrop) {
             ui.end_row();
         });
     ui.add_space(8.0);
-    ui.weak("Drag its title to move it with what is on it, its bottom right corner to resize it. Delete removes it, not what is on it.");
+    ui.weak("Drag its title to move it with what is on it, its edges and corners to resize it. Delete removes it, not what is on it.");
 }
 
 #[cfg(test)]
@@ -289,6 +363,32 @@ mod tests {
         let mut g = NodeGraphState::default();
         g.add_backdrop(egui::pos2(100.0, 100.0));
         assert_eq!(g.backdrops[0].rect().center(), egui::pos2(100.0, 100.0));
+    }
+
+    #[test]
+    fn an_edge_moves_one_side_a_corner_two_never_below_the_smallest() {
+        let r = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(400.0, 300.0));
+        let left = resized(r, [true, false, false, false], egui::vec2(-50.0, 20.0));
+        assert_eq!((left.min, left.max), (egui::pos2(-50.0, 0.0), r.max));
+        let top_right = resized(r, [false, true, true, false], egui::vec2(25.0, -10.0));
+        assert_eq!(
+            (top_right.min, top_right.max),
+            (egui::pos2(0.0, -10.0), egui::pos2(425.0, 300.0))
+        );
+        let squashed = resized(r, [false, false, true, true], egui::vec2(-1000.0, -1000.0));
+        assert_eq!(squashed.size(), SMALLEST);
+        let from_left = resized(r, [true, false, false, false], egui::vec2(1000.0, 0.0));
+        assert_eq!((from_left.min.x, from_left.max.x), (400.0 - SMALLEST.x, 400.0));
+    }
+
+    #[test]
+    fn the_grips_are_the_edges_then_the_corners_on_the_border() {
+        let r = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(400.0, 300.0));
+        let g = grips(r);
+        assert!(g[0].0.contains(egui::pos2(0.0, 150.0)) && g[3].0.contains(egui::pos2(200.0, 300.0)));
+        assert!(g[7].0.contains(r.max) && g[4].0.contains(r.min));
+        // Edges stop short of the corners.
+        assert!(!g[0].0.contains(egui::pos2(0.0, 5.0)));
     }
 
     #[test]

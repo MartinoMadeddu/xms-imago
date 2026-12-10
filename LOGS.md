@@ -1132,3 +1132,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 10/12/2026: Python API step 5: ICE graphs (create, wire, set) and compounds by definition name, promoted parameters. (Martino)
 - 10/12/2026: Arnold: Autodesk's analytics window (privacy settings) no longer opens when Imago starts Arnold (`AiADPDisableDialogWindow` before `AiBegin`). (Claude)
 - 10/12/2026: Backdrops in the node graph (Tab > Organise > Backdrop): a titled, coloured box around the selected operators, moved by its title with what is on it, resized by its corner; title, description and colour in Parameters; saved with the graph and in History (`node_graph/backdrop.rs`). (Claude)
+- 10/12/2026: Backdrops resize from each edge and corner, as a window. (Claude)
