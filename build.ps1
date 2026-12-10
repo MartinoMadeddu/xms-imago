@@ -71,9 +71,47 @@ $winget = @("-e", "--accept-source-agreements", "--accept-package-agreements")
 
 if (-not $build) { exit 0 }
 
+# Python 3.13, as ci/python.sh fetches it for Linux and macOS: the build
+# pinned in ci/python.txt, fetched once into target\python, its SHA256
+# checked, and PyO3's description of it beside it.
+$pin = @{}
+Get-Content ci\python.txt | Where-Object { $_ -match '^[^#].*=' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2; $pin[$k] = $v
+}
+$target = "x86_64-pc-windows-msvc"
+$pyFolder = Join-Path $PSScriptRoot "target\python\$target"
+$stamp = "$pyFolder\python\.pinned"
+$want = "$($pin.version)+$($pin.release) $($pin[$target])"
+if (-not (Test-Path $stamp) -or (Get-Content $stamp) -ne $want) {
+    Write-Host "Fetching Python $($pin.version)"
+    New-Item -ItemType Directory -Force $pyFolder | Out-Null
+    $file = "cpython-$($pin.version)+$($pin.release)-$target-install_only_stripped.tar.gz"
+    $url = "https://github.com/astral-sh/python-build-standalone/releases/download/$($pin.release)/$($file -replace '\+', '%2B')"
+    Invoke-WebRequest $url -OutFile "$pyFolder\$file"
+    $got = (Get-FileHash -Algorithm SHA256 "$pyFolder\$file").Hash.ToLower()
+    if ($got -ne $pin[$target]) { throw "$file`: SHA256 $got, expected $($pin[$target])" }
+    if (Test-Path "$pyFolder\python") { Remove-Item -Recurse -Force "$pyFolder\python" }
+    tar xzf "$pyFolder\$file" -C $pyFolder
+    Remove-Item "$pyFolder\$file"
+    Set-Content $stamp $want
+}
+$short = ($pin.version -split '\.')[0..1] -join '.'
+@(
+    "implementation=CPython"
+    "version=$short"
+    "shared=true"
+    "lib_name=python$($short -replace '\.', '')"
+    "lib_dir=$($pyFolder -replace '\\', '/')/python/libs"
+    "pointer_width=64"
+) | Set-Content "$pyFolder\pyo3-config.txt"
+$env:PYO3_CONFIG_FILE = "$pyFolder\pyo3-config.txt"
+
 if ($buildProfile -eq "release") { cargo build --release } else { cargo build }
 if ($LASTEXITCODE) { throw "build failed" }
 $bin = "target\$buildProfile\xms-imago.exe"
+# Windows finds Python's DLLs beside the program; its standard library is
+# found from the build (XMS_PYTHON_HOME, build.rs).
+Copy-Item "$pyFolder\python\python3*.dll" "target\$buildProfile\"
 Write-Host "Built $bin"
 
 if ($run) { & ".\$bin" }

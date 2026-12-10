@@ -17,8 +17,8 @@ xms --python script.py -- sh010            a Python script, no window
 
 `--python` runs a script with the `xms` module, no window: its arguments are
 `sys.argv[1:]` (after `--`); it ends with the script's exit code (1 when it
-raises, `sys.exit(n)`'s). Imago built with `--features python` (Python 3.13);
-see [the Python API](python-api.md).
+raises, `sys.exit(n)`'s), with the Python 3.13 Imago ships with; see [the
+Python API](python-api.md).
 
 `--headless` runs Imago without its window, for a farm or a script:
 

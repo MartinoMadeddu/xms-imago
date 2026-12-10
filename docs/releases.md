@@ -76,7 +76,9 @@ page's Latest is always a release.
 Each archive holds the program (`xms-0.2.0`, or `xms-0.2.0.exe`; Cargo builds it as
 `xms-imago`), the README, this documentation, the `examples` folder and the
 `compounds` folder (the compound definitions Imago ships, from
-`assets/compounds`). Keep both next to the program: the examples that load
+`assets/compounds`), and `python`, the Python 3.13 it runs scripts with
+(`ci/python.txt`; on Windows its DLLs beside the program too). Keep them
+next to the program: the examples that load
 files look for `examples` there, and the library finds the shipped compounds
 there (see [compounds](compounds.md)).
 
@@ -85,8 +87,8 @@ there (see [compounds](compounds.md)).
   libXcursor, libXi, libxkbcommon) and a Vulkan or OpenGL driver, which desktop
   installs have; they are loaded when the program starts.
 - macOS: the program is not signed. On first run, right-click it and choose
-  Open, or run `xattr -d com.apple.quarantine xms-0.2.0` (the program's name
-  in the folder).
+  Open, or run `xattr -dr com.apple.quarantine .` in the unpacked folder
+  (the program and its Python).
 - Windows: SmartScreen may warn about an unsigned program.
 
 The workflow is `.github/workflows/release.yml`. It can also be started by hand

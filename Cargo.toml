@@ -59,11 +59,15 @@ xms_ragdoll = { path = "crates/ragdoll" }
 # Downloading example files a template asks for (HTTPS, with rustls).
 ureq = { version = "2", default-features = false, features = ["tls", "native-certs", "proxy-from-env"] }
 
-# Python scripting (`import xms`, `xms --python`): built with
-# `--features python`, Python 3.13 and its headers needed then.
+# Python scripting (`import xms`, `xms --python`), the python feature: see
+# [features] and build.rs.
 pyo3 = { version = "0.30", features = ["auto-initialize"], optional = true }
 
 [features]
+# Python scripting (the xms module, the Script Editor), on by default: built
+# with ci/python.sh's Python 3.13 by the build scripts and the workflows,
+# which ship it beside the program. --no-default-features builds without.
+default = ["python"]
 python = ["dep:pyo3"]
 
 # The file browser: local times and files' owners.

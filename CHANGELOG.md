@@ -14,8 +14,13 @@ version's heading when you tag it.
   (`docs/deadline.md`). The Python API's page is listed in the index.
 
 ### Changed
-- The tests on GitHub build and run with the python feature (Python 3.13).
-  The downloads are still built without it.
+- Imago ships with its own Python 3.13 (python-build-standalone's, pinned in
+  `ci/python.txt`), in `python/` beside the program: scripts run with
+  nothing to install. Python is the default feature; the build scripts and
+  the workflows fetch it once into `target/python` (`ci/python.sh`) and
+  build with it, the tests on GitHub too. It starts only when a script
+  runs, so opening Imago is no slower. `--no-default-features` builds
+  without.
 
 ## [0.5.25] - 2026-12-09
 

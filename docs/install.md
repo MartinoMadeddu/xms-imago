@@ -62,6 +62,8 @@ into `examples/`.
   Settings > Renderers** (Arnold Folder), or `$ARNOLD_PATH`. Without a
   licence, Arnold's images are watermarked. See [Rendering](render.md).
 - **Rray** needs nothing: it is built in. See [Rray](rray.md).
+- **Python** needs nothing: Imago ships with its own Python 3.13, in
+  `python/` beside the program. See [the Python API](python-api.md).
 
 ## Build from source
 
@@ -74,7 +76,8 @@ build.bat           # Windows
 ```
 
 Each script installs whatever the build needs and is missing, every time,
-builds, and starts Imago: nothing to set up first, nothing to add.
+builds, and starts Imago: nothing to set up first, nothing to add. The
+Python 3.13 Imago is built with is fetched once into `target/python`.
 
 | Option | Does |
 |---|---|
@@ -87,10 +90,11 @@ builds, and starts Imago: nothing to set up first, nothing to add.
 | Linux (apt, dnf or pacman, with sudo) | A C compiler, pkg-config, curl, the ALSA, udev, X11 and xkbcommon-x11 development files, ffmpeg |
 | macOS | Xcode's command line tools (their installer opens, the script waits for it), Homebrew and ffmpeg |
 | Windows (winget) | Visual Studio 2022 Build Tools with the C++ workload, ffmpeg |
-| All | Rust with rustup, or `rustup update stable` when it is older than Imago needs |
+| All | Rust with rustup, or `rustup update stable` when it is older than Imago needs; the Python 3.13 in `ci/python.txt` (about 30 MB), into `target/python` |
 
 By hand, with [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings
-it): `cargo run --release`. On Ubuntu or Debian, first:
+it): `cargo run --release`, with the Python 3 PyO3 finds on the machine
+(`--no-default-features` for none). On Ubuntu or Debian, first:
 
 ```
 sudo apt install build-essential pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-x11-0

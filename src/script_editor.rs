@@ -70,7 +70,7 @@ pub fn draw(ui: &mut egui::Ui, graph: &mut NodeGraphState, subnets: &mut IceGrap
     if !crate::python::available() {
         ui.add_space(8.0);
         ui.label(
-            "This Imago was built without Python: build it with --features python (Python 3.13) to run scripts here.",
+            "This Imago was built without Python (--no-default-features): build it with the python feature to run scripts here.",
         );
         return;
     }

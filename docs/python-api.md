@@ -2,12 +2,21 @@
 
 ## What works now (step 1)
 
-Imago built with Python (`cargo build --release --features python`, Python
-3.13 and its headers on the machine; without the feature, Imago builds as
-before and `--python` says so). 3.13 is the VFX Reference Platform's for
-CY2026, and its CY2027 draft keeps it. The tests on GitHub run with the
-feature; the downloads are built without it for now. The Python it was built with shows
-after the version, in the title and by the wordmark: `0.5.24 - py3.13`. Scripts run headless:
+Imago ships with its own Python 3.13, nothing to install: 3.13 is the VFX
+Reference Platform's for CY2026, and its CY2027 draft keeps it. It is
+[python-build-standalone](https://github.com/astral-sh/python-build-standalone)'s
+build, pinned in `ci/python.txt`, in `python/` beside the program (on
+Windows its DLLs beside the program too). Imago starts it only when a
+script runs, or when there is a startup script; opening the window is not
+slower. The version shows after Imago's, in the title and by the wordmark:
+`0.5.25 - py3.13`.
+
+Building: the build scripts and the workflows fetch that Python once into
+`target/python` (`ci/python.sh`; `build.ps1` on Windows) and build with it
+(`PYO3_CONFIG_FILE`); `build.rs` points the program at it, beside it or
+where it was fetched. Python is the default feature: `cargo build` by hand
+links whatever Python 3 PyO3 finds, and `--no-default-features` builds
+without (then `--python` says so). Scripts run headless:
 
 ```sh
 xms --python publish.py -- sh010     # sys.argv[1:] == ["sh010"]

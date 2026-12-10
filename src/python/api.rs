@@ -1375,8 +1375,71 @@ fn start() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         pyo3::append_to_inittab!(xms);
-        Python::initialize();
+        match home() {
+            Some(home) => {
+                if let Err(e) = start_at(&home) {
+                    eprintln!("Python ({}): {e}", home.display());
+                }
+            }
+            None => Python::initialize(),
+        }
     });
+}
+
+/// The Python Imago ships with: `python/` beside the program, as in the
+/// downloads; else the one it was built with (`XMS_PYTHON_HOME`, from
+/// build.rs). None: the Python found as any program's (built by hand).
+fn home() -> Option<PathBuf> {
+    let beside = std::env::current_exe()
+        .ok()
+        .and_then(|e| Some(e.parent()?.join("python")));
+    let built = option_env!("XMS_PYTHON_HOME").map(PathBuf::from);
+    // Its standard library: lib/python3.13 (Linux, macOS) or Lib (Windows)
+    [beside, built]
+        .into_iter()
+        .flatten()
+        .find(|h| h.join("lib/python3.13/os.py").is_file() || h.join("Lib/os.py").is_file())
+}
+
+/// Python started with its standard library in `home`, as PyO3's
+/// `Python::initialize` starts it otherwise: no signal handlers of its own,
+/// released for `Python::attach`.
+fn start_at(home: &std::path::Path) -> Result<(), String> {
+    use pyo3::ffi;
+    let home = std::ffi::CString::new(home.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
+    let failed = |s: ffi::PyStatus| unsafe {
+        (ffi::PyStatus_Exception(s) != 0).then(|| {
+            let m = s.err_msg;
+            if m.is_null() {
+                "could not start".to_string()
+            } else {
+                std::ffi::CStr::from_ptr(m).to_string_lossy().into_owned()
+            }
+        })
+    };
+    // SAFETY: Python not started yet (once, in `start`); the config is set up
+    // by Python's own calls and cleared after use.
+    unsafe {
+        let mut config = std::mem::MaybeUninit::<ffi::PyConfig>::uninit();
+        ffi::PyConfig_InitPythonConfig(config.as_mut_ptr());
+        let config = config.as_mut_ptr();
+        (*config).install_signal_handlers = 0;
+        let mut result = match failed(ffi::PyConfig_SetBytesString(
+            config,
+            &raw mut (*config).home,
+            home.as_ptr(),
+        )) {
+            Some(e) => Err(e),
+            None => failed(ffi::Py_InitializeFromConfig(config)).map_or(Ok(()), Err),
+        };
+        ffi::PyConfig_Clear(config);
+        if result.is_ok() {
+            ffi::PyEval_SaveThread();
+        } else if ffi::Py_IsInitialized() != 0 {
+            result = Ok(());
+        }
+        result
+    }
 }
 
 /// Script `source` compiled under the name `file` (its tracebacks say it)

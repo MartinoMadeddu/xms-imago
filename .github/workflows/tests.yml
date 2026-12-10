@@ -39,12 +39,6 @@ jobs:
         with:
           components: rustfmt
 
-      # Python 3.13 (the VFX Reference Platform's for CY2026), so the tests
-      # run with the python feature: the xms module and the Script Editor
-      # built and tested. setup-python puts its library on the library path.
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
 
       # rustfmt with rustfmt.toml. Kept going when it fails, so the tests
       # still run; the result step below fails the job.
@@ -62,10 +56,15 @@ jobs:
         with:
           key: tests
 
+      # Python 3.13 (ci/python.txt), as the downloads ship it: the xms
+      # module and the Script Editor built and tested with it.
+      - name: Python
+        run: echo "PYO3_CONFIG_FILE=$(ci/python.sh | tail -1)" >> "$GITHUB_ENV"
+
       - name: Build
         run: |
           mkdir -p report
-          cargo build --release --features python 2>&1 | tee report/build.log
+          cargo build --release 2>&1 | tee report/build.log
 
       # The example files a template fetches (see src/examples.rs, SOURCES),
       # so every template cooks on real files. Kept between runs.
@@ -79,7 +78,7 @@ jobs:
           key: example-downloads-${{ hashFiles('src/examples.rs') }}
 
       - name: Download example files
-        run: cargo test --release --features python download_example_files -- --ignored --nocapture 2>&1 | tail -30
+        run: cargo test --release download_example_files -- --ignored --nocapture 2>&1 | tail -30
 
       # The program's tests, ICE's and the documentation's (every link and
       # image found). bash named explicitly runs with pipefail, so a failure
@@ -89,7 +88,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 60
         shell: bash
-        run: cargo test --release --no-fail-fast --features xms-imago/python -p xms-imago -p xms-ice -p xms-docs -p xms-render 2>&1 | tee report/test.log
+        run: cargo test --release --no-fail-fast -p xms-imago -p xms-ice -p xms-docs -p xms-render 2>&1 | tee report/test.log
 
       - name: Report
         if: always()

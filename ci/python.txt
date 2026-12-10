@@ -1,0 +1,10 @@
+# The Python shipped with Imago: python-build-standalone's install_only_stripped
+# builds (github.com/astral-sh/python-build-standalone), pinned. Read by
+# ci/python.sh and build.ps1. To move to a newer one: its release (a date),
+# its 3.13 version, and the four SHA256s from that release's SHA256SUMS.
+release=20261208
+version=3.13.18
+x86_64-unknown-linux-gnu=7bbc44ee15a9fc40f164506682064d1014695a9cbec99e3c1cba7ae7e37a2f4b
+aarch64-apple-darwin=84822e190b61355cb221ae0f376a29e386f0017e908876914c6bc0a15886b45a
+x86_64-apple-darwin=6680a3d717b40d522eb4b5bc3ee564b12d78e1b9dfb4a04630d8f158640aa1d0
+x86_64-pc-windows-msvc=6d098792842b513c60c6e96f087257553cc705b9e06e8d7a200e10021eaf1c05

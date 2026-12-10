@@ -83,6 +83,12 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
+      # Python 3.13 (ci/python.txt), for the platform built: linked with,
+      # and shipped beside the program in python/ (see build.rs).
+      - name: Python
+        shell: bash
+        run: echo "PYO3_CONFIG_FILE=$(ci/python.sh ${{ matrix.target }} | tail -1)" >> "$GITHUB_ENV"
+
       # The example files fetched on demand, so the regression suite runs
       # in full (without them the templates needing them are skipped).
       - name: Example files
@@ -141,6 +147,8 @@ jobs:
           cp -r docs examples "$dir/"
           cp -r assets/compounds "$dir/compounds"
           mkdir "$dir/renderers" && cp assets/renderers/README.md "$dir/renderers/"
+          cp -a target/python/${{ matrix.target }}/python "$dir/python"
+          rm -f "$dir/python/.pinned"
           tar czf "$dir.tar.gz" "$dir"
 
       - name: Package (Windows)
@@ -156,6 +164,10 @@ jobs:
           Copy-Item -Recurse assets/compounds "$dir/compounds"
           New-Item -ItemType Directory "$dir/renderers"
           Copy-Item assets/renderers/README.md "$dir/renderers/"
+          # Python: its DLLs beside the program, where Windows finds them
+          Copy-Item -Recurse target/python/${{ matrix.target }}/python "$dir/python"
+          Remove-Item "$dir/python/.pinned"
+          Copy-Item target/python/${{ matrix.target }}/python/python3*.dll "$dir/"
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
 
       - uses: actions/upload-artifact@v4

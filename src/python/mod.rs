@@ -1,7 +1,7 @@
 //! Python scripting: the `xms` module (`import xms`), run headless with
 //! `xms --python script.py -- args` (see `docs/python-api.md`). Built with
-//! `--features python`; the parameter tables (`parms`) are always built, so
-//! they are tested without Python.
+//! the python feature (the default); the parameter tables (`parms`) are
+//! always built, so they are tested without Python.
 
 // Read by the module only when built with Python
 #[cfg_attr(not(feature = "python"), allow(dead_code))]

@@ -99,7 +99,7 @@ fn main() {
         #[cfg(not(feature = "python"))]
         {
             let _ = (script, rest);
-            eprintln!("This Imago was built without Python: build it with --features python");
+            eprintln!("This Imago was built without Python (--no-default-features): build it with the python feature");
             std::process::exit(2);
         }
     }

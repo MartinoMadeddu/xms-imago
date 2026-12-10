@@ -7,7 +7,8 @@
 #   --no-run    build, but do not start Imago
 #   --no-build  only install what is missing (site/build.sh uses it)
 # --deps and --run, from before everything was installed and Imago started by itself, are still taken.
-# Imago is pure Rust: cargo fetches and builds everything else. Export Movie needs ffmpeg on the PATH.
+# Imago is Rust: cargo fetches and builds everything else, and ci/python.sh the Python 3.13 it is built
+# with (once, into target/python). Export Movie needs ffmpeg on the PATH.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -66,6 +67,10 @@ if ! command -v ffmpeg >/dev/null; then
 fi
 
 [ "$BUILD" = 1 ] || exit 0
+
+# Python 3.13, fetched once into target/python (ci/python.sh), built with
+# and found by the program when it runs.
+export PYO3_CONFIG_FILE="$(ci/python.sh | tail -1)"
 
 FLAGS=()
 [ "$PROFILE" = release ] && FLAGS+=(--release)
