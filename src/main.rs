@@ -88,6 +88,8 @@ use types::{IceGraphId, MeshData, PrimInspectorState, SceneHierarchy};
 fn main() {
     #[cfg(target_os = "linux")]
     arnold_library_path();
+    // Before any thread, and before Arnold is loaded (it reads it then).
+    crate::core::renderers::arnold_analytics_environment();
     let args: Vec<String> = std::env::args().collect();
     // `--python script.py -- args`: a script run without the window.
     if let Some((script, rest)) = python::script_of(&args) {

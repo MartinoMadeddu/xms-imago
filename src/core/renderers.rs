@@ -741,6 +741,55 @@ pub fn sdk(live: &LiveRenderer) -> Option<PathBuf> {
     (!path.is_empty() && !path.contains('$')).then(|| PathBuf::from(path))
 }
 
+/// Arnold's Autodesk analytics (ADP) in Imago's process: what sets it, and
+/// whether it is on. Off unless turned on in File > Settings > Renderers
+/// (`arnold_analytics.txt`): in Imago's process its worker thread can abort
+/// it (`free(): invalid pointer` in `libAdpIPC.so`, seen on Rocky Linux 8),
+/// and it is what opens the privacy window. Arnold reads it when libai is
+/// loaded, before anything Imago tells it, so it is set as Imago starts
+/// (`arnold_analytics_environment`); a change counts from the next start.
+pub const ADP: &str = "ARNOLD_ADP_DISABLE";
+
+/// `ARNOLD_ADP_DISABLE` as the environment Imago was started in had it,
+/// which wins over the setting.
+static ADP_OUTSIDE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+
+fn analytics_file() -> Option<PathBuf> {
+    crate::file_browser::config_path("arnold_analytics.txt")
+}
+
+/// Whether Arnold's analytics is turned on in Settings.
+pub fn arnold_analytics() -> bool {
+    analytics_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .is_some_and(|t| t.trim() == "on")
+}
+
+pub fn set_arnold_analytics(on: bool) {
+    if let Some(f) = analytics_file() {
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(f, if on { "on\n" } else { "off\n" });
+    }
+}
+
+/// `ARNOLD_ADP_DISABLE` set as the setting says, unless the environment
+/// sets it. First thing in `main`, before any thread and before Arnold is
+/// looked for (which loads it).
+pub fn arnold_analytics_environment() {
+    let outside = ADP_OUTSIDE.get_or_init(|| std::env::var(ADP).ok());
+    if outside.is_none() {
+        std::env::set_var(ADP, if arnold_analytics() { "0" } else { "1" });
+    }
+}
+
+/// `ARNOLD_ADP_DISABLE` from the environment Imago was started in, if it
+/// set it.
+pub fn arnold_analytics_outside() -> Option<&'static str> {
+    ADP_OUTSIDE.get().and_then(|v| v.as_deref())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

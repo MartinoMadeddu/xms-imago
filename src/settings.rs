@@ -394,6 +394,33 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
 
 /// Each renderer: whether it is on this machine, where it is installed (for
 /// one rendering in Imago), where its definition comes from; your folder.
+/// Arnold's Autodesk analytics, in Imago's process: off unless turned on,
+/// the environment's `ARNOLD_ADP_DISABLE` over both. Counts from the next
+/// start: Arnold reads it when it is loaded.
+fn arnold_analytics_row(f: &mut crate::properties::form::Rows) {
+    use crate::core::renderers::{arnold_analytics, arnold_analytics_outside, set_arnold_analytics, ADP};
+    use crate::properties::form::Status;
+    let outside = arnold_analytics_outside();
+    let hint = format!(
+        "Autodesk's analytics (ADP) in Arnold rendering inside Imago, and the privacy window it opens. Off: {ADP}=1 as Imago starts. On some systems (Rocky Linux 8) it aborts Imago while rendering. Arnold reads it when it is loaded: a change counts from Imago's next start. {ADP} in the environment wins"
+    );
+    f.enabled(outside.is_none(), |f| {
+        let mut on = arnold_analytics();
+        if f.toggle("Autodesk Analytics", Some(hint.as_str()), &mut on).changed() {
+            set_arnold_analytics(on);
+        }
+    });
+    match outside {
+        Some(v) => f.status(Status::Info, format!("Set by the environment: {ADP}={v}")),
+        None => {
+            let now = std::env::var(ADP).is_ok_and(|v| v.trim() == "0");
+            if now != arnold_analytics() {
+                f.status(Status::Info, "From Imago's next start");
+            }
+        }
+    }
+}
+
 fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
     use crate::core::renderers;
     use crate::properties::form::{group, Status};
@@ -465,6 +492,9 @@ fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
                     }
                 }
                 crate::properties::render::definition_rows(f, &d);
+                if d.live.as_ref().is_some_and(|l| l.backend == "arnold") {
+                    arnold_analytics_row(f);
+                }
             });
         }
         for e in renderers::errors() {

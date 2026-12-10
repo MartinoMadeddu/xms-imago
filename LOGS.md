@@ -1135,3 +1135,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 10/12/2026: Backdrops resize from each edge and corner, as a window. (Claude)
 - 10/12/2026: Arnold: Autodesk's analytics (ADP) off in Imago's process (`ARNOLD_ADP_DISABLE=1` unless set): its worker thread aborted renders on Rocky Linux 8 (`free(): invalid pointer` in `libAdpIPC.so`). (Claude)
 - 10/12/2026: Python docs: guide and generated reference, every docstring rewritten, a test for undocumented names; five example scripts under File > Examples > Python. (Martino)
+- 10/12/2026: Arnold: Autodesk Analytics in File > Settings > Renderers > Arnold, off unless turned on: `ARNOLD_ADP_DISABLE` set as Imago starts, before Arnold is loaded (set before `AiBegin` it came too late), the environment's over it. (Claude)

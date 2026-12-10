@@ -581,7 +581,10 @@ listed down its left:
   (see [Rendering](render.md#renderer-definitions)); and **Load Shader
   Definitions from SDK**, saved with the graph (`XMS_RENDERER_SHADERS=1` for
   every graph): the renderers' own shaders in MaterialX graphs (see
-  [MaterialX](materialx.md#renderers-shaders)).
+  [MaterialX](materialx.md#renderers-shaders)). Under Arnold, **Autodesk
+  Analytics**: off unless turned on (`ARNOLD_ADP_DISABLE=1` as Imago starts;
+  on Rocky Linux 8 it aborts Imago while rendering), from the next start,
+  `ARNOLD_ADP_DISABLE` in the environment over it.
 - **Interface:** the Theme (the schemes and Edit colours, as Window >
   Theme has them, and the Scripting area's look), and the size of everything but the Viewer's picture: Auto (from
   the screen's height) or 60% to 160%, also Ctrl+= and Ctrl+-, Ctrl+0 for Auto.
