@@ -95,6 +95,13 @@ if (-not (Test-Path $stamp) -or (Get-Content $stamp) -ne $want) {
     Remove-Item "$pyFolder\$file"
     Set-Content $stamp $want
 }
+# NumPy (ci/python.txt), installed into it from PyPI's wheels
+$site = "$pyFolder\python\Lib\site-packages"
+if ($pin.numpy -and -not (Test-Path "$site\numpy-$($pin.numpy).dist-info")) {
+    Write-Host "Installing NumPy $($pin.numpy)"
+    & "$pyFolder\python\python.exe" -m pip install --quiet --disable-pip-version-check --no-deps --only-binary=:all: --target $site "numpy==$($pin.numpy)"
+    if ($LASTEXITCODE) { throw "NumPy not installed" }
+}
 $short = ($pin.version -split '\.')[0..1] -join '.'
 @(
     "implementation=CPython"

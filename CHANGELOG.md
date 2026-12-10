@@ -8,6 +8,17 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Python scripting, step 3: keys (`set_keyframe`, `keyframes`,
+  `delete_keyframes`, `is_keyed`; `eval(frame=)`), references (`reference`,
+  `unreference`), `default` and `revert_to_default`, `type`; the scene's
+  frames and rate (`frame`, `set_frame`, `frame_range`, `set_frame_range`,
+  `fps`); `xms.variables` and `xms.expand`.
+- Python scripting, step 4: `node.scene(frame=)` (primitives, groups,
+  attributes as NumPy arrays, bounds, transforms, `write_usd`) and
+  `node.image(frame=)` (pixels as NumPy arrays). NumPy 2.3.5 ships with
+  Imago's Python.
+
 ## [0.5.26] - 2026-12-10
 
 ### Added

@@ -122,10 +122,92 @@ xms.save("/tmp/lift.xms")
   item of the same label, a callback of the same name from the same file.
   A lambda has no name, so each run adds another.
 
-Not yet, as below: inside compounds and ICE graphs from Python, keyframes and
-references, frames and variables, scene queries, the `pip` module.
-`undo_group` is there and does nothing: in the window a script's changes
-are one step of History anyway, made as they are in one frame.
+## What works now (step 3): keys, references, frames and variables
+
+```python
+cam = xms.node("Camera1")
+t = cam.parm_tuple("translate")
+t.set_keyframe(1001, (0, 1.7, 12))
+t.set_keyframe(1100, (0, 1.7, 4))
+print(t.eval(frame=1050), t.keyframes())     # [(1001.0, [0, 1.7, 12]), …]
+cam.parm("translate_y").set_keyframe(1001)   # one channel, its value there
+cam.parm("focal_length").reference(xms.node("Camera2").parm("focal_length"))
+
+xms.set_frame_range(1001, 1100, fps=23.976)
+xms.set_frame(1050)
+xms.variables["SHOT"] = "sh010"
+print(xms.expand("$JOB/render/$SHOT/$GNAME.$F4.exr"))
+```
+
+- **On a parameter:** `eval(frame=None)`, `set`, `set_keyframe(frame,
+  value=None)` (the value it has there when none), `keyframes()`,
+  `is_keyed()`, `delete_keyframes(frame=None)` (all with none),
+  `reference(other)`, `unreference()` (keeping the value it had),
+  `is_referenced()`, `type()` (`float`, `int`, `bool`, `string`, `float3`,
+  `colour3`…), `default()`, `revert_to_default()` (its keys and reference
+  gone too). `eval_parm(name, frame=None)` on a node.
+- **As in Parameters:** `set` on a keyed parameter keys it at the playhead;
+  on one that follows another, it sets the one followed. A light's or render
+  setting's value is keyed from its default as well.
+- **Numbers only** are keyed and referenced: a string, a choice or a path
+  says so (`InvalidParm`). A parameter of several numbers references one
+  of as many.
+- **Time:** `frame()`, `set_frame(f)`, `frame_range()`,
+  `set_frame_range(start, end, fps=None)` (`23.976` and the like are
+  NTSC's 24000/1001), `fps()`.
+- **Variables:** `xms.variables` is the graph's own and `$JOB` (File >
+  Variables): `get`, `set`, `remove`, `names()`, and `variables["SHOT"]`.
+  `xms.expand(text, frame=None)` puts in every variable, `$F4`, `$GNAME` and
+  the graph's own included.
+
+## What works now (step 4): scenes and images
+
+```python
+scene = xms.node("Merge1").scene(frame=1001)
+for prim in scene.traverse("/root/island", type="Mesh"):
+    print(prim.path, prim.type(), prim.bound())
+
+rock = scene.prim("/root/island/rockA")
+pts = rock.attribute("P")                    # NumPy, N×3 float32
+print(pts.mean(axis=0), rock.attribute_names(), rock.world_transform())
+scene.write_usd("/tmp/check.usda")
+
+img = xms.node("Grade1").image(frame=1001)
+beauty = img.pixels("R", "G", "B", "A")      # NumPy, height × width × 4
+print(img.size(), img.channel_names(), img.colour_space)
+```
+
+- **`node.scene(frame=None)`** cooks what the operator outputs at that frame
+  (the playhead's), as Write USD cooks it, the stages it reads read first,
+  and keeps it as it was: a `Scene`. Not the playhead moved, not the
+  window's cook.
+- **A `Scene`:** `traverse(root="/", type=None)` (the primitives and the
+  groups above them, parents first; `type` a USD type: `Mesh`,
+  `BasisCurves`, `Points`, `Camera`, `DomeLight`, `Material`, `Xform`…),
+  `prim(path)`, `has_prim(path)`, `paths()` (those with geometry or a role
+  of their own), `write_usd(file)` (one layer, as a renderer is given it),
+  `frame`, `len(scene)`.
+- **A `Prim`:** `path`, `name`, `type()`, `parent()`, `children()`,
+  `attribute_names()`, `attribute(name)`, `world_transform()`, `bound()`,
+  `point_count()`, `purpose`, `visible`. A group has no geometry: its
+  `attribute` says so; its `bound` is what is below it.
+- **Attributes as NumPy arrays (float32):** `P` where it is drawn (world
+  space, as the Primitive Inspector shows it), `N`, `uv` (one per triangle
+  corner), and primvars (N×width, or N for one number each). What Set
+  Attribute set (`visibility`, `kind`…) comes as a Python value.
+  `world_transform()` is a 4×4 float64 array for column vectors
+  (`m @ p`).
+- **`node.image(frame=None)`,** for an image operator: an `Image` with
+  `size()`, `channel_names()`, `colour_space` (`ACEScg` unless loaded in
+  another) and `pixels(*channels)` (height × width × channels, float32, the
+  first row first; all channels with none).
+- **NumPy 2.3** (the VFX Reference Platform's for CY2026) ships with Imago's
+  Python, pinned in `ci/python.txt` beside it.
+
+Not yet, as below: inside compounds and ICE graphs from Python, variant
+sets and time samples on prims, the Scene Explorer's selection, the `pip`
+module. `undo_group` is there and does nothing: in the window a script's
+changes are one step of History anyway, made as they are in one frame.
 
 ---
 
@@ -349,10 +431,10 @@ Also on the module: `selected_prims()` and `select_prims(paths)` (the Scene Expl
    - `xms --python`, `--render`, `--write`
    - `undo_group`
 
-   This alone covers most farm and publish scripts.
-2. **The Script Editor and startup scripts,** callbacks, `menu`.
-3. **Keyframes and referencing;** frames and variables.
-4. **Scene queries** (`scene`, `Prim`, attributes as NumPy) and images (`image`, pixels as NumPy).
+   This alone covers most farm and publish scripts. *Done.*
+2. **The Script Editor and startup scripts,** callbacks, `menu`. *Done.*
+3. **Keyframes and referencing;** frames and variables. *Done.*
+4. **Scene queries** (`scene`, `Prim`, attributes as NumPy) and images (`image`, pixels as NumPy). *Done.*
 5. **ICE graphs and compounds** from Python.
 6. **The `pip` module,** with type stubs and documentation generated from them. It needs Imago's core as a library without the interface: a crate `xms-core` (graph, cook, USD, writing, rendering) split from the program, which the program and the wheel both use. That split is real work, so it comes last; steps 1 to 5 run embedded and headless without it.
 

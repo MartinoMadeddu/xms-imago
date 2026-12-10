@@ -1128,3 +1128,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 10/12/2026: Release 0.5.26: Python 3.13 shipped with Imago; Gather Database and Deadline plans. (Martino)
 - 10/12/2026: code colouring in ISL snippets and the Script Editor, as VS Code's Dark+ and Light+, and the line of a snippet that does not parse underlined as it is typed (`src/code_colours.rs`). (Claude)
 - 10/12/2026: Scripting area (Settings > Interface): snippets and the Script Editor drawn as Dark (the default), Light or as the theme; a button at their top right switches Dark and as the theme. The theme's visuals made one function (`theme::visuals`). (Claude)
+- 10/12/2026: Python API steps 3 and 4: keys, references, frames, variables; scene and image queries as NumPy; NumPy 2.3.5 shipped. (Martino)

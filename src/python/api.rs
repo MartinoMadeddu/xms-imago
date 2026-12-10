@@ -68,7 +68,7 @@ fn lend<R>(
 }
 
 /// `f` with the graph lent; none lent, an error.
-fn with<R>(
+pub(super) fn with<R>(
     f: impl FnOnce(&mut NodeGraphState, &mut IceGraphStore, &mut Option<PathBuf>) -> PyResult<R>,
 ) -> PyResult<R> {
     let l = LENT
@@ -81,7 +81,7 @@ fn with<R>(
 
 // VALUES: through JSON, as Python's own `json` reads and writes them
 
-fn to_py(py: Python<'_>, v: &serde_json::Value) -> PyResult<Py<PyAny>> {
+pub(super) fn to_py(py: Python<'_>, v: &serde_json::Value) -> PyResult<Py<PyAny>> {
     Ok(py.import("json")?.call_method1("loads", (v.to_string(),))?.unbind())
 }
 
@@ -207,30 +207,131 @@ impl Node {
     }
 }
 
-/// A parameter's value as shown: keyed at the playhead, referenced, set, or
-/// its default.
-fn value(g: &NodeGraphState, id: NodeId, d: &Decl) -> PyResult<serde_json::Value> {
+/// A parameter's value as shown: keyed, referenced, set, or its default; at
+/// the playhead, or at `frame`.
+fn value(g: &NodeGraphState, id: NodeId, d: &Decl, frame: Option<f64>) -> PyResult<serde_json::Value> {
     let n = g
         .nodes
         .iter()
         .find(|n| n.id == id)
         .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
     let missing = || InvalidParm::new_err(format!("{}: {} has no value", n.name, d.name));
+    let shown = || g.shown_at(n, frame.unwrap_or_else(|| g.node_frame(n)));
     match &d.source {
-        Source::Path(path) => g.shown_value(id, path).ok_or_else(missing),
-        Source::Light(attr) => match &n.node_type {
+        Source::Path(path) => match frame {
+            None => g.shown_value(id, path),
+            Some(_) if crate::node_graph::links::kept(path) => n.value_at(path),
+            Some(_) => serde_json::to_value(&*shown())
+                .ok()
+                .and_then(|v| crate::compounds::get(&v, path).cloned()),
+        }
+        .ok_or_else(missing),
+        Source::Light(attr) => match &*shown() {
             NodeType::Light { light, .. } => light.value(attr).map(|v| parms::value_json(&v)).ok_or_else(missing),
             _ => Err(missing()),
         },
-        Source::Renderer(attr) => match &n.node_type {
+        Source::Renderer(attr) => match &*shown() {
             NodeType::RenderSettings { renderer } => {
                 let set = renderer.values.get(attr).cloned();
-                let default = crate::core::renderers::definition(&renderer.renderer)
-                    .and_then(|def| def.params.iter().find(|p| p.name == *attr).map(|p| p.default_value()));
-                set.or(default).map(|v| parms::value_json(&v)).ok_or_else(missing)
+                set.or_else(|| renderer_default(&renderer.renderer, attr))
+                    .map(|v| parms::value_json(&v))
+                    .ok_or_else(missing)
             }
             _ => Err(missing()),
         },
+    }
+}
+
+/// A renderer setting's default, from the renderer's definition.
+fn renderer_default(renderer: &str, attr: &str) -> Option<crate::core::properties::Value> {
+    crate::core::renderers::definition(renderer)
+        .and_then(|def| def.params.iter().find(|p| p.name == attr).map(|p| p.default_value()))
+}
+
+/// A parameter's default: what a new operator of its type has.
+fn default_of(g: &NodeGraphState, id: NodeId, d: &Decl) -> PyResult<serde_json::Value> {
+    let n = g
+        .nodes
+        .iter()
+        .find(|n| n.id == id)
+        .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+    let none = || InvalidParm::new_err(format!("{}: {} has no default", n.name, d.name));
+    match (&d.source, &n.node_type) {
+        (Source::Path(path), t) => {
+            let fresh = serde_json::to_value(of_type(&type_name(t))?).map_err(|_| none())?;
+            crate::compounds::get(&fresh, path).cloned().ok_or_else(none)
+        }
+        (Source::Light(attr), NodeType::Light { light, .. }) => {
+            let mut fresh = light.clone();
+            fresh.values.remove(attr);
+            fresh.value(attr).map(|v| parms::value_json(&v)).ok_or_else(none)
+        }
+        (Source::Renderer(attr), NodeType::RenderSettings { renderer }) => renderer_default(&renderer.renderer, attr)
+            .map(|v| parms::value_json(&v))
+            .ok_or_else(none),
+        _ => Err(none()),
+    }
+}
+
+/// The numbers keys and references name a parameter by (`translate/0`,
+/// `translate/1`…; one for a single number), channel `k`'s alone. `hold`: a
+/// light's or render setting's value at its default is first held by the
+/// operator, so it has one to key or reference.
+fn numbers(g: &mut NodeGraphState, id: NodeId, d: &Decl, k: Option<usize>, hold: bool) -> Vec<String> {
+    if hold {
+        if let Some(n) = g.nodes.iter_mut().find(|n| n.id == id) {
+            match (&d.source, &mut n.node_type) {
+                (Source::Light(a), NodeType::Light { light, .. }) if !light.values.contains_key(a) => {
+                    if let Some(v) = light.value(a) {
+                        light.values.insert(a.clone(), v);
+                    }
+                }
+                (Source::Renderer(a), NodeType::RenderSettings { renderer }) if !renderer.values.contains_key(a) => {
+                    if let Some(v) = renderer_default(&renderer.renderer, a) {
+                        renderer.values.insert(a.clone(), v);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let prefix = match &d.source {
+        Source::Path(p) => p.to_string(),
+        Source::Light(a) => format!("light/values/{a}"),
+        Source::Renderer(a) => format!("renderer/values/{a}"),
+    };
+    let under = format!("{prefix}/");
+    let all: Vec<String> = g
+        .keyable_values(id)
+        .into_iter()
+        .map(|(p, _)| p)
+        .filter(|p| *p == prefix || p.starts_with(&under))
+        .collect();
+    match k {
+        None => all,
+        Some(k) => all.into_iter().nth(k).into_iter().collect(),
+    }
+}
+
+/// `numbers`, held, or why there are none.
+fn numbers_held(g: &mut NodeGraphState, id: NodeId, d: &Decl, k: Option<usize>, what: &str) -> PyResult<Vec<String>> {
+    let all = numbers(g, id, d, k, true);
+    if all.is_empty() {
+        return Err(InvalidParm::new_err(format!(
+            "{what} is not a number: it cannot be keyed or referenced"
+        )));
+    }
+    Ok(all)
+}
+
+/// A value as numbers, as many as `count`: one number, or a list of them.
+fn as_numbers(x: &serde_json::Value, count: usize, what: &str) -> PyResult<Vec<f64>> {
+    let wrong = || InvalidParm::new_err(format!("{what} takes {count} number(s), not {x}"));
+    let one = |v: &serde_json::Value| v.as_f64().or_else(|| v.as_bool().map(|b| b as u8 as f64));
+    match x {
+        serde_json::Value::Array(a) if a.len() == count => a.iter().map(|v| one(v).ok_or_else(wrong)).collect(),
+        v if count == 1 => one(v).map(|n| vec![n]).ok_or_else(wrong),
+        _ => Err(wrong()),
     }
 }
 
@@ -595,9 +696,25 @@ impl Node {
         })
     }
 
-    /// Parameter `name`'s value as shown (keyed at the playhead, referenced).
-    fn eval_parm(&self, py: Python<'_>, name: &str) -> PyResult<Py<PyAny>> {
-        self.parm(name)?.eval(py)
+    /// Parameter `name`'s value as shown (keyed, referenced), at the
+    /// playhead or at `frame`.
+    #[pyo3(signature = (name, frame = None))]
+    fn eval_parm(&self, py: Python<'_>, name: &str, frame: Option<f64>) -> PyResult<Py<PyAny>> {
+        self.parm(name)?.eval(py, frame)
+    }
+
+    /// The scene it outputs, at the playhead or at `frame`: its primitives
+    /// and attributes (`Scene`).
+    #[pyo3(signature = (frame = None))]
+    fn scene(&self, frame: Option<f64>) -> PyResult<super::scene::Scene> {
+        super::scene::scene_of(self.own()?, frame)
+    }
+
+    /// The image it outputs (an image operator), at the playhead or at
+    /// `frame`: its pixels (`Image`).
+    #[pyo3(signature = (frame = None))]
+    fn image(&self, frame: Option<f64>) -> PyResult<super::scene::Image> {
+        super::scene::image_of(self.own()?, frame)
     }
 
     /// Several parameters set at once: `{"focal_length": 50, "f_stop": 2.8}`.
@@ -805,17 +922,20 @@ impl Parm {
         Node::of(self.node)
     }
 
-    /// Its value as shown: keyed at the playhead, referenced, set, or its
-    /// default. Several values: a list.
-    fn eval(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+    /// Its value as shown: keyed, referenced, set, or its default; at the
+    /// playhead, or at `frame`. Several values: a list.
+    #[pyo3(signature = (frame = None))]
+    fn eval(&self, py: Python<'_>, frame: Option<f64>) -> PyResult<Py<PyAny>> {
         let v = with(|g, _, _| {
             let (d, k) = Node::of(self.node).decl(g, &self.name)?;
-            channel(value(g, self.node, &d)?, k, &self.name)
+            channel(value(g, self.node, &d, frame)?, k, &self.name)
         })?;
         to_py(py, &v)
     }
 
     /// Set (one value, or a tuple or list for several; a choice by its name).
+    /// Keyed: keyed at the playhead with it. Referenced: what it follows is
+    /// set, as Parameters does.
     fn set(&self, v: &Bound<'_, PyAny>) -> PyResult<()> {
         let x = from_py(v)?;
         with(|g, _, _| {
@@ -823,7 +943,7 @@ impl Parm {
             let x = match k {
                 None => x,
                 Some(k) => {
-                    let mut all = value(g, self.node, &d)?;
+                    let mut all = value(g, self.node, &d, None)?;
                     match all.get_mut(k) {
                         Some(slot) => *slot = x,
                         None => return Err(InvalidParm::new_err(format!("{} has no channel {k}", d.name))),
@@ -831,8 +951,210 @@ impl Parm {
                     all
                 }
             };
-            put(g, self.node, &d, x)
+            let own = g.begin_edit(self.node);
+            let done = put(g, self.node, &d, x);
+            if let Some(own) = own {
+                g.end_edit(self.node, own);
+            }
+            done
         })
+    }
+
+    /// A key at `frame`: with `value` (a number, or a tuple for several), or
+    /// the value it has there.
+    #[pyo3(signature = (frame, value = None))]
+    fn set_keyframe(&self, frame: f64, value: Option<&Bound<'_, PyAny>>) -> PyResult<()> {
+        let x = value.map(from_py).transpose()?;
+        let value = self::value;
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let paths = numbers_held(g, self.node, &d, k, &self.name)?;
+            if paths.iter().any(|p| g.link_of(self.node, p).is_some()) {
+                return Err(OperationFailed::new_err(format!(
+                    "{} follows another parameter: unreference it to key it",
+                    self.name
+                )));
+            }
+            let x = match x {
+                Some(x) => x,
+                None => channel(value(g, self.node, &d, Some(frame))?, k, &self.name)?,
+            };
+            for (p, v) in paths.iter().zip(as_numbers(&x, paths.len(), &self.name)?) {
+                g.set_key_value(self.node, p, frame, v);
+            }
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    /// Its keys, in frame order: `(frame, value)`, the value a tuple for
+    /// several numbers (each at that frame, keyed there or not).
+    fn keyframes(&self, py: Python<'_>) -> PyResult<Vec<(f64, Py<PyAny>)>> {
+        let keys = with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let paths = numbers(g, self.node, &d, k, false);
+            let n = g
+                .nodes
+                .iter()
+                .find(|n| n.id == self.node)
+                .ok_or_else(|| InvalidNode::new_err("The operator is gone"))?;
+            let mut frames: Vec<f64> = n
+                .channels
+                .iter()
+                .filter(|c| paths.contains(&c.path))
+                .flat_map(|c| c.keys.iter().map(|k| k.frame))
+                .collect();
+            frames.sort_by(f64::total_cmp);
+            frames.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+            frames
+                .into_iter()
+                .map(|f| Ok((f, channel(value(g, self.node, &d, Some(f))?, k, &self.name)?)))
+                .collect::<PyResult<Vec<_>>>()
+        })?;
+        keys.into_iter().map(|(f, v)| Ok((f, to_py(py, &v)?))).collect()
+    }
+
+    /// Whether any of its numbers is keyed.
+    fn is_keyed(&self) -> PyResult<bool> {
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let paths = numbers(g, self.node, &d, k, false);
+            Ok(g.nodes
+                .iter()
+                .find(|n| n.id == self.node)
+                .is_some_and(|n| n.channels.iter().any(|c| paths.contains(&c.path) && !c.keys.is_empty())))
+        })
+    }
+
+    /// Its keys at `frame` taken away, or all of them (none left: it keeps
+    /// the value it had there).
+    #[pyo3(signature = (frame = None))]
+    fn delete_keyframes(&self, frame: Option<f64>) -> PyResult<()> {
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let paths = numbers(g, self.node, &d, k, false);
+            let keys: Vec<(String, f64)> = g
+                .nodes
+                .iter()
+                .find(|n| n.id == self.node)
+                .map(|n| {
+                    n.channels
+                        .iter()
+                        .filter(|c| paths.contains(&c.path))
+                        .flat_map(|c| c.keys.iter().map(|k| (c.path.clone(), k.frame)))
+                        .filter(|(_, f)| frame.is_none_or(|at| (at - f).abs() < 1e-6))
+                        .collect()
+                })
+                .unwrap_or_default();
+            for (p, f) in keys {
+                g.remove_key(self.node, &p, f);
+            }
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    /// It follows `other` (as Parameters' Reference), number by number:
+    /// both a single number, or as many.
+    fn reference(&self, other: PyRef<'_, Parm>) -> PyResult<()> {
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let (od, ok) = Node::of(other.node).decl(g, &other.name)?;
+            let mine = numbers_held(g, self.node, &d, k, &self.name)?;
+            let theirs = numbers_held(g, other.node, &od, ok, &other.name)?;
+            if mine.len() != theirs.len() {
+                return Err(InvalidParm::new_err(format!(
+                    "{} has {} number(s), {} has {}",
+                    self.name,
+                    mine.len(),
+                    other.name,
+                    theirs.len()
+                )));
+            }
+            for (a, b) in mine.iter().zip(&theirs) {
+                g.link(self.node, a, other.node, b).map_err(OperationFailed::new_err)?;
+            }
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    /// It follows nothing any more, keeping the value it had.
+    fn unreference(&self) -> PyResult<()> {
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let paths = numbers(g, self.node, &d, k, false);
+            if !paths.iter().any(|p| g.link_of(self.node, p).is_some()) {
+                return Ok(());
+            }
+            let had = value(g, self.node, &d, None)?;
+            for p in paths {
+                g.unlink(self.node, &p);
+            }
+            put(g, self.node, &d, had)
+        })
+    }
+
+    /// Whether any of its numbers follows another parameter.
+    fn is_referenced(&self) -> PyResult<bool> {
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            Ok(numbers(g, self.node, &d, k, false)
+                .iter()
+                .any(|p| g.link_of(self.node, p).is_some()))
+        })
+    }
+
+    /// What it holds: `bool`, `int`, `float`, `string`, or a tuple of
+    /// numbers (`float3`, `colour3`, `int2`).
+    fn r#type(&self) -> PyResult<String> {
+        with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            let v = channel(value(g, self.node, &d, None)?, k, &self.name)?;
+            let one = |v: &serde_json::Value| match v {
+                serde_json::Value::Bool(_) => "bool",
+                serde_json::Value::Number(n) if n.is_f64() => "float",
+                serde_json::Value::Number(_) => "int",
+                serde_json::Value::String(_) => "string",
+                serde_json::Value::Null => "none",
+                _ => "dict",
+            };
+            Ok(match &v {
+                serde_json::Value::Array(a) => {
+                    let kind = if d.colour {
+                        "colour"
+                    } else {
+                        a.first().map(one).unwrap_or("float")
+                    };
+                    format!("{kind}{}", a.len())
+                }
+                v => one(v).to_string(),
+            })
+        })
+    }
+
+    /// Its default: what a new operator of its type has.
+    fn default(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let v = with(|g, _, _| {
+            let (d, k) = Node::of(self.node).decl(g, &self.name)?;
+            channel(default_of(g, self.node, &d)?, k, &self.name)
+        })?;
+        to_py(py, &v)
+    }
+
+    /// Back to its default, its keys and reference gone.
+    fn revert_to_default(&self, py: Python<'_>) -> PyResult<()> {
+        self.delete_keyframes(None)?;
+        self.unreference()?;
+        let all = with(|g, _, _| {
+            let (d, _) = Node::of(self.node).decl(g, &self.name)?;
+            default_of(g, self.node, &d)
+        })?;
+        let v = with(|g, _, _| {
+            let (_, k) = Node::of(self.node).decl(g, &self.name)?;
+            channel(all, k, &self.name)
+        })?;
+        self.set(to_py(py, &v)?.bind(py))
     }
 
     fn __repr__(&self) -> String {
@@ -925,6 +1247,205 @@ fn path() -> PyResult<Option<String>> {
 }
 
 /// Changes made in it one step of History (`with xms.undo_group("…"):`).
+// TIME AND VARIABLES
+
+/// The playhead's frame.
+#[pyfunction]
+fn frame() -> PyResult<f64> {
+    with(|g, _, _| Ok(g.frame()))
+}
+
+/// The playhead moved to `frame`.
+#[pyfunction]
+fn set_frame(frame: f64) -> PyResult<()> {
+    with(|g, _, _| {
+        g.time = g.scene.seconds(frame);
+        Ok(())
+    })
+}
+
+/// The scene's first and last frames.
+#[pyfunction]
+fn frame_range() -> PyResult<(i64, i64)> {
+    with(|g, _, _| Ok((g.scene.start, g.scene.end)))
+}
+
+/// The scene's first and last frames, and its rate when given (`24`,
+/// `23.976`).
+#[pyfunction]
+#[pyo3(signature = (start, end, fps = None))]
+fn set_frame_range(start: i64, end: i64, fps: Option<f64>) -> PyResult<()> {
+    if end < start {
+        return Err(OperationFailed::new_err(format!("{end} is before {start}")));
+    }
+    if fps.is_some_and(|f| !(f > 0.0)) {
+        return Err(OperationFailed::new_err("The rate is more than 0 frames a second"));
+    }
+    with(|g, _, _| {
+        g.scene.start = start;
+        g.scene.end = end;
+        if let Some(f) = fps {
+            // 23.976 and the like are NTSC's: 24000/1001
+            let ntsc = ((f * 1001.0 / 1000.0).round() - f * 1001.0 / 1000.0).abs() < 1e-3 && f.fract() != 0.0;
+            (g.scene.fps_num, g.scene.fps_den) = if f.fract() == 0.0 {
+                (f as u32, 1)
+            } else if ntsc {
+                ((f * 1001.0 / 1000.0).round() as u32 * 1000, 1001)
+            } else {
+                ((f * 1000.0).round() as u32, 1000)
+            };
+        }
+        g.mark_dirty();
+        Ok(())
+    })
+}
+
+/// The scene's rate, in frames a second.
+#[pyfunction]
+fn fps() -> PyResult<f64> {
+    with(|g, _, _| Ok(g.scene.fps()))
+}
+
+/// The global variables as they are at `frame`: the graph's file, the
+/// scene's range, its own variables.
+fn globals_at(g: &NodeGraphState, path: &Option<PathBuf>, frame: f64) -> crate::core::vars::Globals {
+    crate::core::vars::Globals {
+        gname: path
+            .as_ref()
+            .and_then(|p| p.file_stem())
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        gdir: path
+            .as_ref()
+            .and_then(|p| p.parent())
+            .map(|p| p.display().to_string())
+            .unwrap_or_default(),
+        frame: frame.round() as i64,
+        start: g.scene.start,
+        end: g.scene.end,
+        fps: g.scene.fps(),
+        user: g.variables.clone(),
+    }
+}
+
+/// `f` with the global variables as at `frame`, then as they were.
+pub(super) fn at_frame<R>(g: &NodeGraphState, path: &Option<PathBuf>, frame: f64, f: impl FnOnce() -> R) -> R {
+    use crate::core::vars;
+    let was = vars::globals();
+    vars::set_globals(globals_at(g, path, frame));
+    let r = f();
+    vars::set_globals(was);
+    r
+}
+
+/// `text` with its variables put in (`$JOB/render/$SHOT/$GNAME.$F4.exr`), at
+/// the playhead or at `frame`.
+#[pyfunction]
+#[pyo3(signature = (text, frame = None))]
+fn expand(text: &str, frame: Option<f64>) -> PyResult<String> {
+    with(|g, _, path| {
+        let f = frame.unwrap_or_else(|| g.frame());
+        Ok(at_frame(g, path, f, || crate::core::vars::expand(text, &[])))
+    })
+}
+
+/// The graph's own variables and `$JOB` (File > Variables): `xms.variables`.
+#[pyclass(module = "xms", name = "Variables")]
+struct Variables;
+
+/// A variable's name: letters, digits and `_`, not starting with a digit.
+fn variable_name(name: &str) -> PyResult<&str> {
+    let ok = name.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if ok {
+        Ok(name)
+    } else {
+        Err(OperationFailed::new_err(format!(
+            "{name:?} is not a variable's name: letters, digits and _"
+        )))
+    }
+}
+
+#[pymethods]
+impl Variables {
+    /// Its value, None when there is no such variable. `JOB`: the graph's
+    /// own, not the environment's.
+    fn get(&self, name: &str) -> PyResult<Option<String>> {
+        with(|g, _, _| {
+            let v = &g.variables;
+            Ok(if name == "JOB" {
+                (!v.job.is_empty()).then(|| v.job.clone())
+            } else {
+                v.list.iter().find(|x| x.name == name).map(|x| x.value.clone())
+            })
+        })
+    }
+
+    /// Made, or given a new value (it can hold variables: `$JOB/assets`).
+    fn set(&self, name: &str, value: &str) -> PyResult<()> {
+        let name = variable_name(name)?;
+        with(|g, _, _| {
+            let v = &mut g.variables;
+            if name == "JOB" {
+                v.job = value.into();
+            } else if let Some(x) = v.list.iter_mut().find(|x| x.name == name) {
+                x.value = value.into();
+            } else {
+                v.list.push(crate::core::vars::Variable::new(name, value));
+            }
+            g.mark_dirty();
+            Ok(())
+        })
+    }
+
+    /// Taken away; whether there was one.
+    fn remove(&self, name: &str) -> PyResult<bool> {
+        with(|g, _, _| {
+            let v = &mut g.variables;
+            let had = if name == "JOB" {
+                !std::mem::take(&mut v.job).is_empty()
+            } else {
+                let n = v.list.len();
+                v.list.retain(|x| x.name != name);
+                v.list.len() != n
+            };
+            if had {
+                g.mark_dirty();
+            }
+            Ok(had)
+        })
+    }
+
+    /// Their names, `JOB` first when set, then in the order they were made.
+    fn names(&self) -> PyResult<Vec<String>> {
+        with(|g, _, _| {
+            let v = &g.variables;
+            Ok((!v.job.is_empty())
+                .then(|| "JOB".to_string())
+                .into_iter()
+                .chain(v.list.iter().map(|x| x.name.clone()))
+                .collect())
+        })
+    }
+
+    fn __getitem__(&self, name: &str) -> PyResult<String> {
+        self.get(name)?
+            .ok_or_else(|| pyo3::exceptions::PyKeyError::new_err(name.to_string()))
+    }
+
+    fn __setitem__(&self, name: &str, value: &str) -> PyResult<()> {
+        self.set(name, value)
+    }
+
+    fn __contains__(&self, name: &str) -> PyResult<bool> {
+        Ok(self.get(name)?.is_some())
+    }
+
+    fn __repr__(&self) -> PyResult<String> {
+        Ok(format!("<xms.Variables {}>", self.names()?.join(", ")))
+    }
+}
+
 #[pyclass(module = "xms", name = "UndoGroup")]
 pub struct UndoGroup {
     label: String,
@@ -971,6 +1492,14 @@ fn xms(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(path, m)?)?;
     m.add_function(wrap_pyfunction!(undo_group, m)?)?;
     m.add_class::<Menu>()?;
+    m.add_function(wrap_pyfunction!(frame, m)?)?;
+    m.add_function(wrap_pyfunction!(set_frame, m)?)?;
+    m.add_function(wrap_pyfunction!(frame_range, m)?)?;
+    m.add_function(wrap_pyfunction!(set_frame_range, m)?)?;
+    m.add_function(wrap_pyfunction!(fps, m)?)?;
+    m.add_function(wrap_pyfunction!(expand, m)?)?;
+    m.add("variables", Variables)?;
+    super::scene::register(m)?;
     m.add_function(wrap_pyfunction!(on_node_created, m)?)?;
     m.add_function(wrap_pyfunction!(on_save, m)?)?;
     m.add_function(wrap_pyfunction!(menu, m)?)?;
@@ -1677,6 +2206,119 @@ try:
     xms.node("Nowhere")
     raise SystemExit("no error")
 except xms.InvalidNode:
+    pass
+"#);
+    }
+
+    /// Step 3: keys, references, defaults, values at a frame; the scene's
+    /// frames and rate; variables.
+    #[test]
+    fn parameters_are_keyed_referenced_and_reverted() {
+        ok(r#"
+import xms
+root = xms.node("/")
+cam = root.create_node("Camera")
+t = cam.parm_tuple("translate")
+t.set_keyframe(1, (0, 0, 0))
+t.set_keyframe(11, (10, 0, 0))
+assert t.is_keyed() and cam.parm("translate_x").is_keyed()
+assert [f for f, _ in t.keyframes()] == [1, 11], t.keyframes()
+assert t.keyframes()[1][1] == [10, 0, 0], t.keyframes()
+assert 0 < t.eval(frame=6)[0] < 10, t.eval(frame=6)
+assert cam.eval_parm("translate", frame=11)[0] == 10
+# One channel keyed alone
+cam.parm("translate_y").set_keyframe(1, 2)
+assert cam.parm("translate_y").eval(frame=1) == 2
+# Set while keyed: keyed at the playhead with it
+xms.set_frame(11)
+assert xms.frame() == 11
+cam.parm("translate_x").set(20)
+assert dict(cam.parm("translate_x").keyframes())[11] == 20, cam.parm("translate_x").keyframes()
+t.delete_keyframes(11)
+assert [f for f, _ in t.keyframes()] == [1]
+t.delete_keyframes()
+assert not t.is_keyed()
+# A reference follows its source, until unreferenced
+cam2 = root.create_node("Camera")
+f2 = cam2.parm("focal_length")
+f2.reference(cam.parm("focal_length"))
+cam.parm("focal_length").set(85)
+assert f2.is_referenced() and f2.eval() == 85, f2.eval()
+f2.unreference()
+assert not f2.is_referenced() and f2.eval() == 85
+try:
+    t.reference(cam.parm("focal_length"))
+    raise SystemExit("three numbers followed one")
+except xms.InvalidParm:
+    pass
+# Defaults and types
+fl = cam.parm("focal_length")
+fl.revert_to_default()
+assert fl.eval() == fl.default(), (fl.eval(), fl.default())
+assert fl.type() == "float" and t.type() == "float3", (fl.type(), t.type())
+# A light's setting keyed, from its default
+dome = root.create_node("DomeLight")
+i = dome.parm("intensity")
+i.set_keyframe(1, 1.0)
+i.set_keyframe(11, 3.0)
+assert abs(i.eval(frame=11) - 3) < 1e-6 and abs(i.eval(frame=1) - 1) < 1e-6
+# Frames, rate, variables
+xms.set_frame_range(1001, 1100, fps=23.976)
+assert xms.frame_range() == (1001, 1100)
+assert abs(xms.fps() - 23.976) < 1e-3, xms.fps()
+xms.variables.set("SHOT", "sh010")
+xms.variables["SEQ"] = "sq01"
+assert xms.variables["SHOT"] == "sh010" and "SEQ" in xms.variables
+assert xms.variables.names() == ["SHOT", "SEQ"], xms.variables.names()
+assert xms.expand("$SEQ/$SHOT.$F4", frame=1001) == "sq01/sh010.1001", xms.expand("$SEQ/$SHOT.$F4", frame=1001)
+assert xms.variables.remove("SEQ") and "SEQ" not in xms.variables
+"#);
+    }
+
+    /// Step 4: an operator's scene and image, as NumPy arrays.
+    #[test]
+    fn scenes_and_images_are_queried() {
+        ok(r#"
+import xms, numpy as np
+root = xms.node("/")
+cube = root.create_node("Cube")
+cube.parm("translate").set((1, 2, 3))
+scene = cube.scene()
+meshes = scene.traverse(type="Mesh")
+assert len(meshes) == 1, scene.traverse()
+mesh = meshes[0]
+# The groups above it are there, parents first
+assert scene.traverse()[0].path == "/" + mesh.path.split("/")[1], scene.traverse()
+up = mesh.parent()
+assert up is None or mesh.path in [c.path for c in up.children()], (mesh.path, up)
+P = mesh.attribute("P")
+assert P.dtype == np.float32 and P.shape[1] == 3 and P.shape[0] == mesh.point_count(), P.shape
+assert np.allclose(P.mean(axis=0), (1, 2, 3), atol=1e-4), P.mean(axis=0)
+lo, hi = mesh.bound()
+assert np.allclose((np.array(lo) + np.array(hi)) / 2, (1, 2, 3), atol=1e-4), (lo, hi)
+assert "P" in mesh.attribute_names()
+assert mesh.world_transform().shape == (4, 4)
+assert mesh.purpose in ("default", "render") and mesh.visible
+scene.write_usd(TMP + "/cube.usda")
+assert "def Mesh" in open(TMP + "/cube.usda").read() or "Mesh" in open(TMP + "/cube.usda").read()
+try:
+    mesh.attribute("nothing")
+    raise SystemExit("no such attribute read")
+except xms.OperationFailed:
+    pass
+# An image
+c = root.create_node("Constant")
+c.set_parms({"colour": (0.25, 0.5, 0.75, 1), "width": 8, "height": 4})
+img = c.image()
+assert img.size() == (8, 4), img.size()
+px = img.pixels("R", "G", "B")
+assert px.shape == (4, 8, 3) and px.dtype == np.float32, px.shape
+assert np.allclose(px[2, 3], (0.25, 0.5, 0.75)), px[2, 3]
+assert img.colour_space == "ACEScg"
+try:
+    cube.image()
+    raise SystemExit("a scene read as an image")
+except xms.OperationFailed:
     pass
 "#);
     }

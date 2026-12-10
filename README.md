@@ -135,10 +135,10 @@ xms --python publish.py -- sh010           a script, its arguments after --
 and in the window: a Script Editor (Window > Script Editor), startup
 scripts (`~/.xms/init.py`, `$JOB/xms/init.py`, `XMS_PYTHONPATH`),
 callbacks on new operators and saves, and menus of your own. Operators are
-made, wired and set by their parameters' Python names; graphs opened and
-saved; Write USD, Write Image and Render Command run. Keyframes, scene
-queries, ICE graphs and a `pip` module come next. What works now and the
-plan:
+made, wired, set, keyed and referenced by their parameters' Python names;
+graphs opened and saved; Write USD, Write Image and Render Command run; an
+operator's scene and image read, attributes and pixels as NumPy arrays.
+ICE graphs and a `pip` module come next. What works now and the plan:
 [The Python API](docs/python-api.md).
 
 ## Get it

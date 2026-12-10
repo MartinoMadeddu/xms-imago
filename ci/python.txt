@@ -4,6 +4,9 @@
 # its 3.13 version, and the four SHA256s from that release's SHA256SUMS.
 release=20261208
 version=3.13.18
+# NumPy, installed into it from PyPI's wheels: the VFX Reference Platform's
+# CY2026 asks for 2.3.x.
+numpy=2.3.5
 x86_64-unknown-linux-gnu=7bbc44ee15a9fc40f164506682064d1014695a9cbec99e3c1cba7ae7e37a2f4b
 aarch64-apple-darwin=84822e190b61355cb221ae0f376a29e386f0017e908876914c6bc0a15886b45a
 x86_64-apple-darwin=6680a3d717b40d522eb4b5bc3ee564b12d78e1b9dfb4a04630d8f158640aa1d0

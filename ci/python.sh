@@ -46,6 +46,29 @@ if [ "$(cat "$stamp" 2>/dev/null)" != "$version+$release $sum" ]; then
   echo "$version+$release $sum" > "$stamp"
 fi
 
+# NumPy, from PyPI's wheels for the platform built (any Python's pip can
+# fetch another platform's: the fetched one runs when it can, else this
+# machine's).
+numpy=$(pin numpy)
+if [ "$target" = x86_64-pc-windows-msvc ]; then
+  site="$folder/python/Lib/site-packages" py="$folder/python/python.exe"
+else
+  site="$folder/python/lib/python3.13/site-packages" py="$folder/python/bin/python3"
+fi
+if [ -n "$numpy" ] && [ ! -d "$site/numpy-$numpy.dist-info" ]; then
+  case "$target" in
+    x86_64-unknown-linux-gnu) platform=manylinux_2_28_x86_64 ;;
+    aarch64-apple-darwin) platform=macosx_11_0_arm64 ;;
+    x86_64-apple-darwin) platform=macosx_10_13_x86_64 ;;
+    x86_64-pc-windows-msvc) platform=win_amd64 ;;
+  esac
+  "$py" -c "" 2>/dev/null || py=$(command -v python3 || command -v python)
+  echo "Installing NumPy $numpy for $target" >&2
+  "$py" -m pip install --quiet --disable-pip-version-check --root-user-action=ignore --no-deps --only-binary=:all: \
+    --platform "$platform" --python-version 3.13 --implementation cp --abi cp313 \
+    --target "$site" "numpy==$numpy" >&2
+fi
+
 # What PyO3 links with: the library's name and folder.
 if [ "$target" = x86_64-pc-windows-msvc ]; then
   name=python$(echo "$version" | cut -d. -f1,2 | tr -d .)
