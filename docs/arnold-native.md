@@ -50,10 +50,12 @@ This is the first backend of a **renderer interface** that rray will fit next.
    read, as kick does today.
 4. Without a licence, `skip_license_check` is set: the render starts at once,
    watermarked, rather than waiting for a licence server.
-5. Autodesk's analytics window (the privacy settings Arnold asks for when
-   it starts) is kept from opening (`AiADPDisableDialogWindow`, before
-   `AiBegin`), as on a farm. Whatever was chosen in it before, in another
-   Autodesk program, still holds.
+5. Autodesk's analytics (ADP) is off in Imago's process: `ARNOLD_ADP_DISABLE=1`
+   unless the environment sets it (`0` keeps it on), and its window kept
+   from opening (`AiADPDisableDialogWindow`), both before `AiBegin`. Its
+   worker thread can abort the process (`free(): invalid pointer` in
+   `libAdpIPC.so`, seen on Rocky Linux 8), and it is what asks for the
+   privacy settings. Arnold's own programs (kick, HtoA) are not changed.
 
 ### 2. Render progressively
 

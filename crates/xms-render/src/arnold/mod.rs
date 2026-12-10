@@ -138,9 +138,16 @@ pub fn end() {
 /// for an SDK set in Imago's Settings rather than the environment:
 /// `ARNOLD_PATH` the SDK unless set, its `plugins` folder first on
 /// `ARNOLD_PLUGIN_PATH` (the USD reader among them), before `AiBegin`.
+/// Autodesk's analytics (ADP) off unless set (`ARNOLD_ADP_DISABLE`, Arnold
+/// 7.1.4 on): in Imago's process its worker thread can abort it (`free():
+/// invalid pointer` in `libAdpIPC.so`, seen on Rocky Linux 8), and it is
+/// what opens the privacy window. `ARNOLD_ADP_DISABLE=0` keeps it on.
 fn environment(sdk: &Path) {
     if std::env::var_os("ARNOLD_PATH").is_none_or(|v| v.is_empty()) {
         std::env::set_var("ARNOLD_PATH", sdk);
+    }
+    if std::env::var_os("ARNOLD_ADP_DISABLE").is_none() {
+        std::env::set_var("ARNOLD_ADP_DISABLE", "1");
     }
     let plugins = sdk.join("plugins");
     if !plugins.is_dir() {
