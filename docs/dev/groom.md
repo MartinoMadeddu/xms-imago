@@ -3,7 +3,7 @@
 **Planned work for the future: nothing here is built yet.** Written 27
 November 2026 from Martino's brief and the workshop that followed (two
 mockups, XGen Interactive Groom, Softimage's Hair and ICE strands, Houdini's
-groom). It is the direction to take after [Paint](paint.md) and the bases
+groom). It is the direction to take after [Paint](../paint.md) and the bases
 listed under "Before it starts".
 
 ## The aim
@@ -25,7 +25,7 @@ can be brushed as directly as 400. A brush works on any curves.
 
 | Operator | What it does | Built as |
 |---|---|---|
-| **Paint** | the maps on the skin: density, length, clump, masks ([Paint](paint.md)) | native operator, its own file |
+| **Paint** | the maps on the skin: density, length, clump, masks ([Paint](../paint.md)) | native operator, its own file |
 | **Interactive Groom Session** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
 | **Hair Generate** | grows curves on the skin from the painted density, shaped by guide curves | native operator (it makes curves) |
 | **Groom Modify** | the procedural effects, in order, in one pass over the points | one operator holding an ICE graph of compounds |
@@ -42,7 +42,7 @@ As the Interactive Edit Session, interactive while used and procedural after.
 
 - **Its curves:** planted by its own Plant brush (on the skin, by the
   painted density or freely), brought in on its input, or both.
-- **Brushes,** on the shared brush of [Paint](paint.md): Comb, Length, Cut,
+- **Brushes,** on the shared brush of [Paint](../paint.md): Comb, Length, Cut,
   Smooth, Lift (puff), Clump, Twist, Plant, Delete; radius, strength, a
   falloff curve, Mirror X, on the surface. They act on all curves, the
   selected ones, or those inside a painted mask.
@@ -111,11 +111,11 @@ only what they made reaches USD.
 
 ## Before it starts
 
-- **[Paint](paint.md)** with its shared brush: hit, falloff, symmetry,
+- **[Paint](../paint.md)** with its shared brush: hit, falloff, symmetry,
   strokes, undo, colours in the Viewer.
 - **ICE, along curves:** each point's nearest curve and a place along it
   (for Clump); a frame along a curve (for Curl and Twist); neighbours along
-  a curve ([ICE](ice.md), Not yet).
+  a curve ([ICE](../ice.md), Not yet).
 - **ICE that makes geometry** (curves and points), later: then Hair Generate
   can be a compound too, and TDs can write their own generators.
 

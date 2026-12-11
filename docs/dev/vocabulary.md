@@ -62,7 +62,7 @@ have **parameters**.
 | Files numbered alike, listed as one | **sequence** (`shot.####.exr`) | One word, shown in the file browser with Collapse sequences. |
 | An ICE graph's end node | **Execution Ports** (the node named ExecutionPorts) | Softimage's ICETree: one root with ordered Execute ports. Named for what it is. The geometry is not wired in: Get Data reads its attributes, Set Data writes them. |
 | A place on a mesh's surface (or a curve) in an ICE graph | **Polygon** and **Param UV** | Closest Point on Surface's and Scatter on Surface's outputs, read by Get Data and Get Array Data wired to them. The Polygon is a face's or curve's number, the Param UV Houdini's parametric coordinates on it. Not "Primitive": in Imago a primitive is a prim (a USD stage object), and Face is to be called Polygon too. Not "location": a location is a prim path. |
-| A piece of graph packaged as one reusable operator (scene graph) or node (ICE graph) | **compound**; what it is made from, its **definition** (an `.icd` file); one placed in a graph, an **instance** | Softimage's word, for both graphs. A definition records its **context**: Scene or ICE. "Definition" is also MaterialX's word for a `nodedef`: the context tells them apart. See [compounds](compounds.md). |
+| A piece of graph packaged as one reusable operator (scene graph) or node (ICE graph) | **compound**; what it is made from, its **definition** (an `.icd` file); one placed in a graph, an **instance** | Softimage's word, for both graphs. A definition records its **context**: Scene or ICE. "Definition" is also MaterialX's word for a `nodedef`: the context tells them apart. See [compounds](../compounds.md). |
 | Giving an inner parameter or port to a compound's interface | **Promote** (Promote…, a **promoted** parameter or port) | The word artists know from Houdini and Katana. Not reading across contexts: that is **Resample**. |
 | A parameter following another | **reference** (Copy as Reference, Paste as Reference, Remove Reference) | The same link as promotion: a target follows a source. |
 | A compound instance that follows its definition, or has its own copy | **locked** (the default), **editable** (after **Make Editable**) |  |
@@ -89,7 +89,7 @@ have **parameters**.
 | Corner | polygon corner | `faceVarying` |
 
 ![The parts of a primitive, with Imago's words for
-them](imago_geo_parts_v3.png)
+them](../imago_geo_parts_v3.png)
 
 The Primitive Inspector has a tab for each, and one for **Edge**, which is not a
 context: an edge is two points that follow each other around a face, worked out

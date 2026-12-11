@@ -160,7 +160,7 @@ Viewer is almost always easier than typing a number for it.
 
 ## The same words for the same things
 
-- `docs/vocabulary.md` is the list of words: primitive (an
+- `docs/dev/vocabulary.md` is the list of words: primitive (an
   object in the stage, "packed" dropped), scene graph (the network of operators;
   the Scene Explorer shows the stage's hierarchy), ICE graph, operator,
   parameters, attributes, the contexts Object, Point, Face, Corner, shapes for

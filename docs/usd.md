@@ -216,7 +216,7 @@ mesh.
 
 Transform, Edit Poly and Prune Primitives say which pieces they work on in their
 **Prims Location** tab: a list of paths, a path taking its prim and everything
-below it (see [Interface](interface.md#parameters)). An empty list means every
+below it (see [Interface](parameters.md)). An empty list means every
 piece. Pick Primitives still chooses pieces for the operators after it with an
 empty list, as before. Either way, on the chosen pieces:
 
@@ -586,7 +586,7 @@ deactivated. USD composes the two on that path; Imago shows the stronger
 one's alone, and Write USD's panel and the render's Log say so.
 
 The pattern is a name pattern as described in
-[Interface](interface.md#name-patterns): comma-separated regular expressions
+[Interface](parameters.md#joint-name-patterns): comma-separated regular expressions
 matched against the full prim path, with a "Pick" list of the paths coming in.
 
 ![One wheel picked out of a 461,595 triangle model and moved](xms_usd_pick.png)
@@ -692,7 +692,7 @@ nearest prim with one deciding. Set Attribute offers `model:drawMode` and
 A right-click on a row of the Scene Explorer chooses for the Viewer alone, over
 what the scene says, and is not written. Past 20 million triangles a frame the
 heaviest prims are drawn as boxes (see
-[Interface](interface.md#the-viewers-triangle-budget)).
+[Interface](viewer.md#heavy-scenes)).
 
 ## Materials in the Viewer
 
@@ -1019,7 +1019,7 @@ Imago are written in the scene's axes and unit.
 
 Only what changed is written: a stage nothing touched gives a layer with its
 header alone. What changed is found by comparison with the stage as it was
-loaded (see [Geometry](geometry.md)).
+loaded (see [Geometry](dev/geometry.md)).
 
 Not written yet, and listed by the panel:
 

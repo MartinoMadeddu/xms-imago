@@ -1,5 +1,5 @@
 //! Where renderer definitions come from, and whether each renderer is on this
-//! machine (see `docs/renderer-definitions.md`).
+//! machine (see `docs/dev/renderer-definitions.md`).
 //!
 //! - **Definitions** (`definitions`): the ones Imago is built with
 //!   (`assets/renderers`), then the project's (`$JOB/renderers`, so a show

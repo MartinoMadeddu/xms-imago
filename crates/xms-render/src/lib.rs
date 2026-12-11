@@ -1,5 +1,5 @@
 //! Rendering inside Imago: one interface for every renderer that reads USD
-//! itself (`docs/arnold-native.md`).
+//! itself (`docs/dev/arnold-native.md`).
 //!
 //! A [`Renderer`] loads a layer Write USD wrote, renders it progressively, and
 //! takes edits by prim path while it renders, when it can apply that kind of

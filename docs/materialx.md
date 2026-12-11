@@ -56,7 +56,7 @@ Material operator's: wire it into a Material Binding, which puts it in the scene
 under its Material Library Location by the operator's name.
 
 Select it and press ↓ or Enter (or click the arrow at its bottom right) to open its graph in the
-Node Graph pane (see [Interface](interface.md#materialx-graphs)). Inside:
+Node Graph pane (see [Interface](node-graph.md#data-type-colours)). Inside:
 
 - **Adding:** right-click or Tab. The surface shaders, `surfacematerial` and the
   image nodes come first; then every node of the library by group (Shading,
@@ -87,7 +87,7 @@ Node Graph pane (see [Interface](interface.md#materialx-graphs)). Inside:
   shaders purple, textures blue, procedurals orange, geometry teal, maths,
   channels and the rest a neutral grey, the `surfacematerial` dark grey. Its
   ports and wires are coloured by type, as everywhere in XMS (see [Data type
-  colours](interface.md#data-type-colours)): floats teal-green, integers and
+  colours](node-graph.md#data-type-colours)): floats teal-green, integers and
   booleans blue, colours orange, vectors yellow, 4-vectors dark yellow, matrices
   light purple, strings and file names red-beige, closures pink, shaders and the
   material purple.
@@ -193,7 +193,7 @@ Binding. A graph may hold a `surfacematerial` and a `volumematerial`: one
 material, with a surface and a volume.
 
 A renderer definition says how (its `shaders` block, see [renderer
-definitions](renderer-definitions.md)):
+definitions](dev/renderer-definitions.md)):
 
 ```json
 "shaders": { "prefix": "ai_", "context": "arnold", "shipped": "arnold_shaders.mtlx",

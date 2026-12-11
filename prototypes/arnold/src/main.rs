@@ -1,4 +1,4 @@
-//! Step 1 of `docs/arnold-native.md`, outside Imago: Arnold, loaded at run
+//! Step 1 of `docs/dev/arnold-native.md`, outside Imago: Arnold, loaded at run
 //! time from the SDK at `$ARNOLD_PATH`, loads a layer Imago wrote (USD, read
 //! by Arnold itself), renders it progressively into the files its Render
 //! Products name, and takes a light's intensity live, the light found by its

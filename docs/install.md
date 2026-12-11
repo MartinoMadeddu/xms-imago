@@ -1,7 +1,7 @@
 # Download and install
 
 Imago runs on Linux, macOS and Windows. Download a build, or build it from
-the source.
+source.
 
 ## Download
 
@@ -12,12 +12,12 @@ the source.
 <a class="dl" data-os="mac-intel" href="https://github.com/MartinoMadeddu/xms-imago/releases/latest"><b>macOS</b><span>Intel, .tar.gz</span></a>
 </div>
 
-The buttons download the latest release for each platform; your platform's is
-marked. Every build is on the [Releases
-page](https://github.com/MartinoMadeddu/xms-imago/releases): the [latest
-release](https://github.com/MartinoMadeddu/xms-imago/releases/latest) (a
-version, such as 0.5.8), and the newest build of `main` (a pre-release,
-"Build N"). See [Builds and releases](releases.md) for the difference.
+The buttons download the latest release for your platform. Every build is on
+the [Releases page](https://github.com/MartinoMadeddu/xms-imago/releases):
+
+- **Releases** have a version number, such as `0.6.1`. Use these.
+- **Builds** of the latest code are pre-releases named "Build N", with
+  `-build<N>` in the file name.
 
 | Platform | File |
 |---|---|
@@ -26,44 +26,34 @@ version, such as 0.5.8), and the newest build of `main` (a pre-release,
 | macOS, Apple silicon | `xms-<version>-macos-arm64.tar.gz` |
 | macOS, Intel | `xms-<version>-macos-x86_64.tar.gz` |
 
-A build of `main` has `-build<N>` after the version (`xms-0.5.8-build155`), so
-a release and builds sit side by side.
-
 ## Install
 
-There is no installer. Unpack the archive anywhere and run the program in it,
-`xms-<version>` (`xms-<version>.exe` on Windows). The folder holds:
+There is no installer. Unpack the archive anywhere and run
+`xms-<version>` (`xms-<version>.exe` on Windows). Keep the folder together:
+Imago finds its examples, compounds and documentation next to the program.
 
 | In the folder | What it is |
 |---|---|
 | `xms-<version>` | The program |
-| `docs/` | This documentation, as Markdown and as HTML (`docs/html`), which **Help > Documentation** opens |
-| `examples/` | The example files the examples under **File > Examples** read |
-| `compounds/` | The compounds Imago ships, in the Add menu's Compounds list. See [Compounds](compounds.md) |
-| `renderers/` | A note on renderer definitions: yours go in your own renderers folder, not here. See [Renderer definitions](render.md#renderer-definitions) |
+| `docs/` | This documentation, opened by **Help > Documentation** |
+| `examples/` | Files used by **File > Examples** |
+| `compounds/` | The compounds Imago ships. See [Compounds](compounds.md) |
+| `python/` | The Python 3.13 Imago runs scripts with |
 | `README.md` | [About XMS \| Imago](../README.md) |
 
-Keep the folder together: the program finds its examples, compounds and
-documentation beside it. Some example files are too big for the download, or
-ask for a credit beside them: when an example needs one, Imago says what it
-is, where it comes from and under which licence, and offers to download it
-into `examples/`.
+Some example files are too big for the download. When an example needs one,
+Imago offers to download it into `examples/`.
 
-## What it needs
+## Requirements
 
-- **A GPU the Viewer can draw with:** Metal on macOS, Vulkan or DirectX 12
-  elsewhere (the Viewer is drawn with [wgpu](https://wgpu.rs)).
-- **Linux:** the build is made against glibc 2.28, so it runs on
-  distributions with glibc 2.28 or newer.
-- **Export Movie** (the Viewer as an MP4): [ffmpeg](https://ffmpeg.org) on the
-  `PATH`. See [Export Movie](interface.md#export-movie).
-- **Arnold**, to render with it in Imago (optional): your Arnold SDK. Imago
-  loads it when it runs, nothing to build. Set its folder in **File >
-  Settings > Renderers** (Arnold Folder), or `$ARNOLD_PATH`. Without a
-  licence, Arnold's images are watermarked. See [Rendering](render.md).
-- **Rray** needs nothing: it is built in. See [Rray](rray.md).
-- **Python** needs nothing: Imago ships with its own Python 3.13, in
-  `python/` beside the program. See [Python](python.md).
+| You need | For |
+|---|---|
+| A GPU with Metal (macOS), or Vulkan or DirectX 12 | The Viewer |
+| glibc 2.28 or newer (Linux) | Running the Linux build |
+| [ffmpeg](https://ffmpeg.org) on the `PATH` | [Export Movie](viewer.md#export-movie) (optional) |
+| The Arnold SDK | Rendering with Arnold (optional). Set its folder in **File > Settings > Renderers**. See [Rendering](render.md) |
+
+Rray and Python are built in and need nothing extra.
 
 ## Build from source
 
@@ -75,48 +65,33 @@ cd xms-imago
 build.bat           # Windows
 ```
 
-Each script installs whatever the build needs and is missing, every time,
-builds, and starts Imago: nothing to set up first, nothing to add. The
-Python 3.13 Imago is built with is fetched once into `target/python`.
+Each script installs whatever is missing, builds Imago and starts it.
 
 | Option | Does |
 |---|---|
-| `--no-run` | Builds, without starting Imago |
-| `--no-build` | Only installs what is missing, without building |
-| `--debug` | A debug build (`target/debug`) rather than a release build (`target/release`) |
+| `--no-run` | Builds without starting Imago |
+| `--no-build` | Only installs what is missing |
+| `--debug` | A debug build instead of a release build |
 
-| Platform | What it installs when missing |
+| Platform | What the script installs when missing |
 |---|---|
 | Linux (apt, dnf or pacman, with sudo) | A C compiler, pkg-config, curl, the ALSA, udev, X11 and xkbcommon-x11 development files, ffmpeg |
-| macOS | Xcode's command line tools (their installer opens, the script waits for it), Homebrew and ffmpeg |
+| macOS | Xcode's command line tools, Homebrew, ffmpeg |
 | Windows (winget) | Visual Studio 2022 Build Tools with the C++ workload, ffmpeg |
-| All | Rust with rustup, or `rustup update stable` when it is older than Imago needs; the Python 3.13 in `ci/python.txt` (about 30 MB), into `target/python` |
+| All | Rust (1.95 or newer), and the Python 3.13 Imago builds with, into `target/python` |
 
-By hand, with [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings
-it): `cargo run --release`, with the Python 3 PyO3 finds on the machine
-(`--no-default-features` for none). On Ubuntu or Debian, first:
+To build by hand with Rust installed, run `cargo run --release`. On Ubuntu or
+Debian, install the development files first:
 
 ```
 sudo apt install build-essential pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-x11-0
 ```
 
-`cargo test --release` runs the tests. `cargo run -p xms-docs` makes this
+`cargo test --release` runs the tests. `cargo run -p xms-docs` builds this
 documentation as HTML in `docs/html`.
 
-## First run
+## Where Imago keeps your settings
 
-Imago opens in its default layout (xms_xsi_layout): the Tools bar down the
-left, the Selection bar down the right, the Viewer over the Scene Explorer,
-and the Node Graph. Start with an example (**File > Examples**), then see the
-[Interface](interface.md). The version you run is beside the name at the top
-left: click it to copy it, for a bug report.
-
-Imago keeps its settings (layout, theme, navigation style, recent files,
-renderer folders) in its own folder: `~/.config/xms` on Linux and macOS
-(`$XDG_CONFIG_HOME/xms` when that is set), `%APPDATA%\xms` on Windows. See
-[Command line and environment](command-line.md#where-imago-keeps-its-settings).
-
-## Not done yet
-
-- No installer or system package (`.dmg`, `.msi`, `.deb`): an archive to
-  unpack.
+Your layout, theme, navigation style, recent files and renderer folders are
+kept in `~/.config/xms` on Linux and macOS, and `%APPDATA%\xms` on Windows.
+See [Command line and environment](command-line.md#where-imago-keeps-its-settings).

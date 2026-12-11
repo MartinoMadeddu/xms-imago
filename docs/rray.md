@@ -1,7 +1,7 @@
 # Rray in Imago (plan)
 
 *Agreed 29 November 2026; step 0 under way. For whoever builds it:
-read this page, then [Native Arnold rendering](arnold-native.md),
+read this page, then [Native Arnold rendering](dev/arnold-native.md),
 `docs/render.md`, `ARCHITECTURE.md`, and Rray's own `docs/src/architecture.md`
 and `limitations.md`.*
 
@@ -9,7 +9,7 @@ Rray lives in its own repository,
 [github.com/MartinoMadeddu/rust-rray](https://github.com/MartinoMadeddu/rust-rray),
 with its command line (`rray scene.usda -o beauty.exr`) and viewer
 (`rray-gui`), and its own versions and releases (0.3.4 on, see its
-`docs/src/releases.md`); Imago uses its library crates from `main`.
+`docs/dev/releases.md`); Imago uses its library crates from `main`.
 
 ## The aim
 

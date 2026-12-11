@@ -1,14 +1,13 @@
 # Menus
 
-Every menu in Imago, and every item in it. Shortcuts are Ctrl on Linux and
-Windows, Cmd on macOS. Most items say more in their tooltip: hold the pointer
-over them.
+Every menu in Imago and every item in it. Shortcuts use **Ctrl** on Linux
+and Windows and **Cmd** on macOS. Hover over an item for more.
 
 ## The menu bar
 
-Along the top of the window: the logo and name, the version (click it to copy
-it, for a bug report), the menus, the graph's file name (a dot before it while
-unsaved; hover for the path) and the layout padlock.
+Along the top of the window: the name and version (click the version to copy
+it for a bug report), the menus, the graph's file name (with a dot before it
+while unsaved; hover for its path) and the layout padlock.
 
 ### File
 
@@ -19,8 +18,8 @@ unsaved; hover for the path) and the layout padlock.
 | Open Recent | | The graphs opened or saved last; one no longer there is greyed, "(missing)". **Clear the list** empties it |
 | Save | Ctrl+S | Saves to the graph's file; not saved yet, asks where |
 | Save As... | Ctrl+Shift+S | Saves to a new file |
-| Variables... | | The graph's own variables and `$JOB`, saved with it, for paths and command lines. See [Variables](interface.md#variables) |
-| Settings... | | The Settings window, a page per part of Imago: Scene, Viewer, Renderers, Interface. See [Settings](interface.md#settings) |
+| Variables... | | The graph's own variables and `$JOB`, saved with it, for paths and command lines. See [Variables](files.md#variables) |
+| Settings... | | The Settings window: General, Scene, Viewer, Renderers, Interface. See [Settings](settings.md) |
 | Import > Graph... | | Adds the nodes of a saved graph beside these |
 | Import > FBX... | | Adds a Load FBX node reading the file |
 | Import > USD... | | Adds a Load USD node reading the file |
@@ -50,7 +49,7 @@ For the root scene graph. An ICE or MaterialX graph has its own keys (see
 
 | Item | Does |
 |---|---|
-| Viewer, Node Graph, Scene Explorer, Parameters, Primitive Inspector, Timeline, UV Editor, History, Curve Editor, Image Viewer, Light Linker, Tools, Selection | Ticked: the pane is open. Unticking one closes all its tabs. A floating pane says "(floating)". See [Panes](interface.md#panes) |
+| Viewer, Node Graph, Scene Explorer, Parameters, Primitive Inspector, Timeline, UV Editor, History, Curve Editor, Image Viewer, Light Linker, Tools, Selection | Ticked: the pane is open. Unticking one closes all its tabs. A floating pane says "(floating)". See [Panes](layout.md) |
 | Dock floating panes | Docks every floating pane back into the window |
 | Reset layout | Back to the default layout: the one saved as default, else xms_xsi_layout |
 | Layout > xms_3split_layout, xms_xsi_layout, xms_2split_layout, xms_4split_layout | The layouts Imago comes with |
@@ -58,7 +57,7 @@ For the root scene graph. An ICE or MaterialX graph has its own keys (see
 | Layout > Forget saved default | xms_xsi_layout is the default again |
 | Save layout... | Writes this layout to a `.json` file |
 | Load layout... | Replaces this layout with one from a file |
-| Theme > Light, Dark | The colour scheme: Light (light greys and black text, after Softimage XSI) or Dark (neutral dark greys with strong text contrast). An edited one says "(edited)". See [Theme](interface.md#theme) |
+| Theme > Light, Dark | The colour scheme: Light (light greys, dark text) or Dark (dark greys, light text). An edited one says "(edited)". See [Settings](settings.md#interface) |
 | Theme > Edit colours... | The colour editor: each colour of the scheme, kept between sessions |
 
 While the layout is locked (the padlock), the items that change it are greyed.
@@ -81,7 +80,7 @@ Right-click a pane's tab:
 The **+** at the end of a tab bar does what New Tab does. A Parameters, Curve
 Editor, UV Editor, Scene Explorer or Primitive Inspector tab has a letter at
 its right: click it to choose what it follows (S the selection, D the display
-flag, P pinned). See [Panes](interface.md#panes).
+flag, P pinned). See [Panes](layout.md).
 
 ## The Viewer's menus
 
@@ -92,7 +91,7 @@ flag, P pinned). See [Panes](interface.md#panes).
 | ? | Shows or hides the navigation keys of the current style, over the Viewer |
 | Display mode (Hidden Lines, Wireframe, Shaded, Textured) | How meshes are drawn, per Viewer. **Wireframe on Shaded**: the polygons' edges over Shaded and Textured. **Points**: every point as a dot, hidden behind what is in front |
 | Camera (Perspective, or the camera looked through) | **Perspective**, the Viewer's own camera, or a camera of the scene to look through. Navigating leaves the camera where it was. A light is looked through from the Light tool; a camera locked from the Camera tool moves as you navigate |
-| Movie | **Export Movie**: Codec (H.264, H.265), Size (Viewer size, 1280 wide (720p), 1920 wide (1080p), 3840 wide (UHD)), Quality (High, Medium, Small file), then **Export Movie…**, which asks where. While a movie is made: its progress and **Stop**, which keeps the frames so far. See [Export Movie](interface.md#export-movie) |
+| Movie | **Export Movie**: Codec (H.264, H.265), Size (Viewer size, 1280 wide (720p), 1920 wide (1080p), 3840 wide (UHD)), Quality (High, Medium, Small file), then **Export Movie…**, which asks where. While a movie is made: its progress and **Stop**, which keeps the frames so far. See [Export Movie](viewer.md#export-movie) |
 
 ### Top right
 

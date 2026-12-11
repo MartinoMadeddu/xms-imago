@@ -1,7 +1,7 @@
 # Changelog
 
 What each release of XMS | Imago brought, newest first. A release is a tag
-on `main` (`v0.2.0`); see [docs/releases.md](docs/releases.md). Day-to-day
+on `main` (`v0.2.0`); see [docs/dev/releases.md](docs/dev/releases.md). Day-to-day
 changes, one line each, are in [LOGS.md](LOGS.md); between releases, note the
 ones worth announcing under **Unreleased**, and move them under the new
 version's heading when you tag it.
@@ -19,6 +19,11 @@ version's heading when you tag it.
   where it was.
 
 ### Changed
+- The documentation's Getting started and Interface parts are rewritten:
+  shorter pages in tables, a ten-minute first scene on the trees-on-a-mountain
+  example, a glossary, and a page per pane (Node Graph, Parameters, Viewer,
+  Scene Explorer and Primitive Inspector, Files and variables, Settings,
+  Panes and layouts). Plans and developer notes moved to `docs/dev/`.
 - Image Viewer: the sRGB switch is gone. It did nothing since images are
   shown through the colour config's View and Display; without a config,
   sRGB's curve is always used.
@@ -130,7 +135,7 @@ Reformat) and unique operator and ICE node names.
 ## [0.5.25] - 2026-12-09
 
 ### Added
-- Python scripting, step 1 (`docs/python-api.md`): the `xms` module, run
+- Python scripting, step 1 (`docs/dev/python-api.md`): the `xms` module, run
   with `xms --python script.py -- args` (no window; the script's exit code).
   Operators found by name or path, made by the add menu's names
   (`create_node("DomeLight")`), wired, viewed, bypassed, deleted; their
@@ -570,7 +575,7 @@ Reformat) and unique operator and ICE node names.
 - Rray displacement and raster-space subdivision (Rray 0.3.15): Render
   Settings' Subdivision Pixels (`rray:subdivPixels`) and Dicing Camera
   (`rray:dicingCamera`). See docs/rray.md.
-- docs/python-api.md: the Python API plan, agreed, for later.
+- docs/dev/python-api.md: the Python API plan, agreed, for later.
 - Load USD in line: an optional input. Load USDs in Sublayer mode wired one
   to the next are one layer stack (the lowest strongest), composed by
   openusd from a root layer in memory: model, shaders and overrides compose

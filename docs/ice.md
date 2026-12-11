@@ -301,7 +301,7 @@ the tree's parameters).
   the graph's own, its Context as Get Data's.
 - **Tangent** (Geometry) is a Get Data of **`intrinsic:tangent`**: each point's
   tangent (each corner's, read per Corner), as the Tangents operator makes it
-  (`docs/geometry.md`): on a mesh along U of its texture coordinates (`st`,
+  (`docs/dev/geometry.md`): on a mesh along U of its texture coordinates (`st`,
   else any), along its edges when it has none, square to its normals; on
   curves along the curve. In a snippet, `@intrinsic:tangent`:
 
@@ -443,10 +443,10 @@ Add); the attribute a Get or Set Data reads or writes shows under its title
 it and Delete takes it off; click a port with wires then the empty canvas to
 unplug it; drag from an input to pick its wire up and move or unplug it; drag a
 box on the canvas to select several nodes (see [Node
-graph](interface.md#node-graph)).
+graph](node-graph.md)).
 
 **Ports and wires are coloured by type**, as everywhere in XMS (see [Data type
-colours](interface.md#data-type-colours)): Scalar teal-green, Integer and
+colours](node-graph.md#data-type-colours)): Scalar teal-green, Integer and
 Boolean blue, 2D and 3D Vector yellow, 4D Vector (a quaternion, a rotation) dark
 yellow; Execute, and what the graph has not run on yet, dark grey. The types are
 worked out, as the graph is drawn, on the geometry the graph last ran on (a Get

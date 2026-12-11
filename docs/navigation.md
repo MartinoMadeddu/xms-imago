@@ -1,33 +1,26 @@
 # Viewer navigation
 
-File > Settings > Viewer chooses the navigation style, and whether the zoom
-drag is inverted. The choice is kept between sessions. The question mark at
-the top left of the Viewer shows or hides the keys of the current style.
+Choose how the Viewer's camera moves in **File > Settings > Viewer**. Each
+style copies a familiar application's controls, so you can keep the habits
+you have. The **?** at the Viewer's top left shows the current style's keys.
 
-| Style | Orbit | Pan | Zoom drag | Zoom in |
+| Style | Orbit | Pan | Zoom drag | Zoom in by dragging |
 |---|---|---|---|---|
-| Maya (default) | Alt + LMB | Alt + MMB | Alt + RMB, or Alt + LMB + MMB | Drag right |
-| Houdini | Space + LMB | Space + MMB | Space + RMB | Drag right |
-| XSI | S + RMB | S + LMB | S + MMB | Drag up |
-| Blender | MMB | Shift + MMB | Ctrl + MMB | Drag up |
-| Max | Alt + MMB | MMB | Ctrl + Alt + MMB | Drag up |
-| Modo | Alt + LMB | Alt + Shift + LMB | Alt + Ctrl + LMB | Drag right |
-| Unreal | Alt + LMB | Alt + MMB, reversed | Alt + RMB | Drag right |
+| Maya (default) | Alt + left | Alt + middle | Alt + right, or Alt + left + middle | Right |
+| Houdini | Space + left | Space + middle | Space + right | Right |
+| XSI | S + right | S + left | S + middle | Up |
+| Blender | Middle | Shift + middle | Ctrl + middle | Up |
+| Max | Alt + middle | Middle | Ctrl + Alt + middle | Up |
+| Modo | Alt + left | Alt + Shift + left | Alt + Ctrl + left | Right |
+| Unreal | Alt + left | Alt + middle, reversed | Alt + right | Right |
 
 In every style:
 
-- The mouse wheel zooms while the cursor is over the Viewer.
-- F frames the mesh.
-- D opens Settings at its Viewer page (the cursor over the Viewer).
-- Cmd or Super works in place of Alt.
-- "Invert zoom drag" in the menu swaps the zoom direction.
+- The mouse wheel zooms.
+- **F** frames the selection, **A** frames everything.
+- **Cmd** or **Super** works in place of **Alt**.
+- **Invert zoom drag**, in the same settings, swaps the zoom direction.
+- A camera drag must start inside the Viewer.
 
-Notes:
-
-- Houdini: Alt works as well as Space. Space plays the timeline only on a tap,
-  with no mouse button used while it was held.
-- The zoom directions of the XSI and Modo styles were not confirmed against
-  those packages.
-- A camera drag has to start inside the Viewer.
-- Navigation follows the cursor position, not raw mouse motion, so it works
-  through remote desktops and mouse sharing tools.
+In the Houdini style, **Alt** works as well as **Space**, and **Space** plays
+the timeline only when tapped without using the mouse.

@@ -1,8 +1,8 @@
 # Keyboard and mouse
 
-Every key Imago has, by where it works. Ctrl is Cmd on macOS. A key that
-belongs to a pane works while the pointer is over that pane; none works while
-a text field has the keyboard, except the ones of that field.
+Every shortcut in Imago, by where it works. **Ctrl** is **Cmd** on macOS. A
+pane's keys work while the pointer is over that pane. While you type in a
+field, only that field's keys work.
 
 ## Everywhere
 
@@ -48,8 +48,8 @@ zooms.
 | Shift+Enter | An Edit Primitive on the selected prims |
 | Right-click, without dragging | The Viewer's menu. See [Menus](menus.md#the-viewers-menus) |
 
-The framing keys are from Maya, Houdini, Max, Blender and Modo; they do
-nothing while a navigation key (Ctrl, Alt, Cmd, Space or S) is held.
+The framing keys do nothing while a navigation key (Ctrl, Alt, Cmd, Space or
+S) is held.
 
 ### Editing polygons (Edit Poly selected)
 
@@ -78,27 +78,28 @@ See [Paint](paint.md).
 
 | Key or mouse | Does |
 |---|---|
-| Tab, or right-click | The Add menu: type to search, Enter adds |
-| Right-click an output | Add a node wired under it |
+| Tab, or right-click the canvas | Add an operator: type to search, Enter adds |
+| Right-click an output | Add an operator wired below it |
 | Drag from an output to an input | Wire them |
-| Drag from a wired input | Rewire it |
-| Ctrl+drag an output | Moves all its wires |
-| Right-click a wire, or click it and Delete | Removes it |
-| Shift+drag a node over a wire | Puts it into the wire (the wire lights) |
-| Shift+drag a node | Takes it out of its wires, the others staying joined |
-| Shift+drag the canvas | Pans |
-| Drag a box | Selects; Shift+click adds |
-| Delete or Backspace | Deletes the selected nodes |
-| F or A | Frames every node |
-| Ctrl+C, Ctrl+V | Copy and paste nodes, between windows and sessions too |
-| Double-click, or ↓ or Enter | Goes into an ICE or MaterialX graph, or a compound |
-| ↑ | Back out |
-| P | The Parameters over the graph, at its top right; again, hides them |
-| Middle button held on a node | Shows its type, inputs, outputs and cook time |
+| Drag from a wired input | Move the wire |
+| Ctrl+drag an output | Move all its wires |
+| Right-click a wire, or click it and Delete | Remove it |
+| Shift+drag an operator onto a wire | Insert it into the wire |
+| Shift+drag an operator | Take it out of its wires |
+| Middle-drag, or Shift+drag the canvas | Pan |
+| Drag a box | Select; Shift+click adds |
+| Delete or Backspace | Delete the selection |
+| F or A | Frame every operator |
+| Ctrl+C, Ctrl+V, Ctrl+D | Copy, paste, duplicate |
+| Enter or ↓ | Go into an ICE graph, MaterialX graph or compound |
+| ↑ | Come back out |
+| Double-click | Go inside, or open a floating Parameters window. See [Settings](settings.md#general) |
+| P | Show or hide the Parameters over the graph |
+| Esc | Cancel a wire being drawn |
+| Middle button held on an operator | Show its type, inputs, outputs and cook time |
 
-ICE and MaterialX graphs take the same keys for adding, wiring, deleting,
-framing and going in and out. In an ISnippet's or Snippet's code, Ctrl+Enter
-applies the code (leaving the field does too).
+ICE and MaterialX graphs use the same keys. In ISL code, **Ctrl+Enter**
+applies the code. See [Node Graph](node-graph.md).
 
 ## Scene Explorer
 

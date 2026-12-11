@@ -3,7 +3,7 @@
 #   Cargo.toml (the version does not change with a push);
 # - on a pushed tag v<version> (v0.2.0), as the release "Imago 0.2.0", marked
 #   latest, with that version's section of CHANGELOG.md as its notes. The tag
-#   has to match the version in Cargo.toml. See docs/releases.md.
+#   has to match the version in Cargo.toml. See docs/dev/releases.md.
 name: Build and release
 
 on:

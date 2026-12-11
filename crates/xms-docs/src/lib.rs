@@ -48,7 +48,7 @@ const CATEGORY_GUIDE: [(&str, &str, &str); 15] = [
     ("Animation", "Animation and mocap", "mocap.md"),
     ("Mocap", "Animation and mocap", "mocap.md"),
     ("Rigging", "Rigging", "rigging.md"),
-    ("Placeholder", "Interface: Node graph", "interface.md#node-graph"),
+    ("Placeholder", "Node Graph", "node-graph.md#adding-operators"),
 ];
 
 /// The two references made from the program: the operators of the Node
@@ -1296,7 +1296,7 @@ fn build_with(root: &Path, out: &Path, standalone: bool) -> std::io::Result<Buil
                             && matches!(g.from, Source::File)
                             && !NOT_ABOUT.contains(&(name, g.source.as_str()))
                             && !matches!(g.part.as_str(), "For developers" | "Release notes")
-                            && !matches!(g.source.as_str(), "XMS_CORE_OPS_SPEC.md" | "docs/vocabulary.md")
+                            && !matches!(g.source.as_str(), "XMS_CORE_OPS_SPEC.md" | "docs/dev/vocabulary.md")
                     })
                     .filter_map(|(_, (g, md))| {
                         let at = covers(md, name, &others)?;

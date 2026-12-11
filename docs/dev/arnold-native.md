@@ -342,7 +342,7 @@ it, the image refining as buckets come in.
 
 ### Step 6: Imago on the farm (built)
 
-The xms command line (`src/headless.rs`, see [render.md](render.md#the-xms-command-line)):
+The xms command line (`src/headless.rs`, see [render.md](../render.md#the-xms-command-line)):
 `--render` cooks the graph frame by frame and renders in Imago with Arnold
 loaded once, `--write` and `--run` go through the graph's Write USD and Render
 Command nodes, `--tx` makes `.tx` files once.
@@ -384,7 +384,7 @@ Findings on Linux and with Alembic hair (9 November):
   transform, so an edit of that prim wrote a second `xformOp:transform`; and
   prims made in Imago under a referenced prim were placed relative to the
   first sublayered stage's axes. Both gone with the scene's axes (see
-  [usd.md](usd.md#the-scenes-axes-unit-and-rate)); to confirm on the hair.
+  [usd.md](../usd.md#the-scenes-axes-unit-and-rate)); to confirm on the hair.
 - **Merge order** changed what reached Arnold (the animated branch had to be
   first). The layer sublayered its stages weakest first (the opposite of what
   Imago shows), took its axes, unit and rate from whichever stage came first,

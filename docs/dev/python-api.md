@@ -1,8 +1,8 @@
 # XMS | Imago: the Python API (plan)
 
 *The plan the `xms` module is built from. To use the module, read [the
-guide](python.md); every function and class is in [the
-reference](python-reference.md).*
+guide](../python.md); every function and class is in [the
+reference](../python-reference.md).*
 
 ## Where it stands
 

@@ -1,7 +1,7 @@
 //! The colours of data types, on ports and wires, the same in every graph of
 //! XMS (ICE, MaterialX, the scene graph's material sockets). A graph maps its
 //! own types to a `DataType` and takes the colour from here, so a float is the
-//! same teal-green wherever it is wired. See `docs/interface.md`, "Data type
+//! same teal-green wherever it is wired. See `docs/node-graph.md`, "Data type
 //! colours".
 //!
 //! Close to Softimage ICE's, with Houdini VOPs' float and string colours. The

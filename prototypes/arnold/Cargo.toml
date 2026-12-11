@@ -1,4 +1,4 @@
-# Step 1 of docs/arnold-native.md: Arnold driven from Rust, outside Imago. Its
+# Step 1 of docs/dev/arnold-native.md: Arnold driven from Rust, outside Imago. Its
 # own workspace, so Imago's build and CI never see it.
 [package]
 name = "arnold-prototype"

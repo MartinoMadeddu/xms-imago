@@ -151,7 +151,7 @@ the hierarchy.
 ## Choosing joints
 
 Joint fields take patterns, described in
-[Interface](interface.md#name-patterns): comma-separated regular expressions
+[Interface](parameters.md#joint-name-patterns): comma-separated regular expressions
 with a picker of the joints coming in. For example
 `thumb, index, middle, ring, pinky` or `^Left.*(Arm|Hand)$`.
 
@@ -207,7 +207,7 @@ the last folder visited.
 ## Graphs
 
 The File menu (Open, Open Recent, Save, Save As, Import) reads and writes the
-graph as JSON. See [Interface](interface.md#files). Each ICE node's graph is
+graph as JSON. See [Interface](files.md). Each ICE node's graph is
 saved with it.
 
 ## Not done yet
@@ -217,7 +217,7 @@ saved with it.
   foot that slides in the source.
 - Retarget and Reach make the whole clip when they cook, not one frame at a time
   as HumanIK or MotionBuilder retarget live. Their result is kept (see [When the
-  graph is cooked](interface.md#when-the-graph-is-cooked)), so playing and
+  graph is cooked](node-graph.md#when-operators-cook)), so playing and
   scrubbing cost nothing, but dragging a parameter above them cooks the whole
   clip at each step: about 30 microseconds a frame for Retarget and 0.3 ms a
   frame for Reach on a 342-joint character, on 2 cores. The human pass in Reach

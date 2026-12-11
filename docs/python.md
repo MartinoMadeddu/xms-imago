@@ -9,7 +9,7 @@ as you expect.
 This page is how to use it. Every function and class, with its arguments,
 what it returns and what it raises, is in
 [the reference](python-reference.md). The plan it is built from, and what
-comes next, is [the Python API plan](python-api.md).
+comes next, is [the Python API plan](dev/python-api.md).
 
 ## Running a script
 
@@ -409,4 +409,4 @@ the editor held is kept in the config folder first
   selection.
 - Parameters of some operators (each says so when asked).
 - `pip install xms-imago`, to use the module outside Imago: step 6 of
-  [the plan](python-api.md).
+  [the plan](dev/python-api.md).

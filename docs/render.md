@@ -147,7 +147,7 @@ format.
 
 A renderer is a JSON file: its name, label and namespace, its settings, its
 settings per prim (`geometry`, for Geometry Render Settings) and its standard
-AOVs (the plan: [renderer-definitions.md](renderer-definitions.md)). A
+AOVs (the plan: [renderer-definitions.md](dev/renderer-definitions.md)). A
 setting with `"optional": true` has a tick beside its value: written only
 while ticked (Rray's Global Override).
 
@@ -155,7 +155,7 @@ while ticked (Rray's Global Override).
   (`assets/renderers/arnold.json`): it matches its version and cannot go
   missing. Karma's (`karma.json`) is kept beside it, not built in, for now.
 - **The project's, over them:** the `.json` files of `$JOB/renderers`
-  ([File > Variables](interface.md#variables) or the environment), read again
+  ([File > Variables](files.md#variables) or the environment), read again
   when `$JOB` changes: a show pins its own definitions, and the farm renders
   with them.
 - **Yours, over those:** your **renderers folder**, `$XMS_RENDERERS`, else
@@ -369,11 +369,11 @@ hands on what comes in.
 - **Variables:** `{usd}`, the layer, and whatever else comes down the wires
   (Render Settings' `{delegate}` and `{renderer}`, Render Commons' `{settings}`
   and `{camera}`, a Set Variable's `{shot}`: see
-  [Variables](interface.md#variables)); the built-ins with the run's values:
+  [Variables](files.md#variables)); the built-ins with the run's values:
   `$F` the frame being rendered, `$F4` in four digits (`$F2` to `$F9` likewise),
   `$FSTART`, `$FEND` and `$N` the run's frames; and the other built-ins
   (`$OPNAME`, `$GNAME`, `$GDIR`, `$JOB`…, see
-  [Variables](interface.md#variables)), then the environment. `${NAME}` sets a
+  [Variables](files.md#variables)), then the environment. `${NAME}` sets a
   name apart, `$$` is a `$`, and a name that is none of these is left for the
   shell. Lines written before braces (`$USD`, `$NAME`) still work. Output Image
   in Render Settings has Imago's variables put in but not the frame's, which the
@@ -440,7 +440,7 @@ Viewer renders the scene the view flag shows.
   it, the line as it will run now. It is kept in Imago's config folder
   (`image_viewer_command.txt`); a husk path given before it existed starts the
   husk line. Its own variables, in braces, and the built-ins (see
-  [Variables](interface.md#variables)); lines written before braces (`$USD`…)
+  [Variables](files.md#variables)); lines written before braces (`$USD`…)
   still work:
 
 | Variable | Is |
@@ -505,7 +505,7 @@ bucket; Stop stops it. Another renderer (Karma) runs the command line.
   orange; Render is free again when it is done.
 
 - Arnold is loaded from its SDK: the **Arnold Folder** in File > Settings >
-  Renderers, else `ARNOLD_PATH` from [File > Variables](interface.md#variables)
+  Renderers, else `ARNOLD_PATH` from [File > Variables](files.md#variables)
   or the environment (the renderer definition's `live.sdk`). Arnold 7 or
   later; without a licence its images are watermarked. Imago looks for it at
   launch (see Renderer definitions), so Render starts at once.

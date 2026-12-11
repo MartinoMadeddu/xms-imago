@@ -2,7 +2,7 @@
 
 Agreed 7 November 2026, revised 8 November after native Arnold (see
 [arnold-native.md](arnold-native.md)). What is built is folded into
-[render.md](render.md), "Renderer definitions"; this file keeps the plan and
+[render.md](../render.md), "Renderer definitions"; this file keeps the plan and
 what is left of it.
 
 ## The aim
@@ -76,7 +76,7 @@ husk and not in Imago, or the reverse.
 ### Shaders
 
 A definition's `shaders` block makes the renderer's own shaders nodes of
-MaterialX graphs (see [MaterialX](materialx.md#renderers-shaders)):
+MaterialX graphs (see [MaterialX](../materialx.md#renderers-shaders)):
 
 ```json
 "shaders": { "prefix": "ai_", "context": "arnold", "shipped": "arnold_shaders.mtlx",

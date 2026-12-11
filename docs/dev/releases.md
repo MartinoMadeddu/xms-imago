@@ -80,7 +80,7 @@ Each archive holds the program (`xms-0.2.0`, or `xms-0.2.0.exe`; Cargo builds it
 (`ci/python.txt`; on Windows its DLLs beside the program too). Keep them
 next to the program: the examples that load
 files look for `examples` there, and the library finds the shipped compounds
-there (see [compounds](compounds.md)).
+there (see [compounds](../compounds.md)).
 
 - Linux: built against glibc 2.28, so it runs on Rocky Linux 8, RHEL 8, Ubuntu
   20.04 and anything newer. It needs the X11 or Wayland libraries (libX11,
@@ -118,7 +118,7 @@ The page at https://martinomadeddu.github.io/xms-imago/ is this
 documentation, as the help of a DCC: the contents down the left as a tree,
 where the page is above it, its headings on the right, a search over every
 page at the top, and a page for every operator in the [Node
-reference](reference/nodes.json). `site/build.sh` makes it with `xms-docs`
+reference](../reference/nodes.json). `site/build.sh` makes it with `xms-docs`
 (`cargo run -p xms-docs -- --standalone _site`, every image copied beside the
 pages), and `.github/workflows/pages.yml` publishes it on every push to `main`
 that touches the documentation, its maker, the node reference or the artwork.
@@ -133,12 +133,12 @@ not checked in CI: before a release, `XMS_DOCS_UPDATE=1 cargo test --
 of an operator's own, `docs/reference/nodes/<operator>.md`, goes on its page
 under Details.
 
-The downloads are on [Download and install](install.md): a button per
+The downloads are on [Download and install](../install.md): a button per
 platform, the visitor's marked, each pointed at its file of the latest
 release by GitHub's public record of it, else at the release's page.
 
 ![The website: the Render Settings operator's page in the Node
-reference](xms_help.png)
+reference](../xms_help.png)
 
 One-time setup on GitHub: Settings > Pages > Source: "GitHub Actions". With
 "Deploy from a branch" selected instead, GitHub also publishes the README as a

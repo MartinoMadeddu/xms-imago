@@ -1,24 +1,16 @@
-# Examples and example files
+# Examples
 
-Examples are at the bottom of the File menu (**File > Examples**):
-ready-made graphs, by type. Picking one asks whether to add it to the
-current graph, beside the nodes already there, or open it as a new graph;
-opening as new asks to save unsaved changes first (see
-[Interface](interface.md#files)). On an empty graph it opens straight away.
-A line under the header then says what to look at.
+**File > Examples** holds ready-made graphs for every area of Imago. Pick one
+and choose **Add** to put it beside your graph, or **Open as new**. A line
+under the window's header says what to look at.
 
-Every operator of the Node Graph's Add menu and every ICE node is in at
-least one example of the menu: the [Node reference](reference/nodes.json) and
-the [ICE node reference](reference/ice-nodes.json) say what each does, an
-example shows it working.
+Every operator and every ICE node appears in at least one example. The
+[Node Reference](reference/nodes.json) and
+[ICE Node Reference](reference/ice-nodes.json) say what each does; an example
+shows it working.
 
-**File > Examples > Python** holds example scripts instead of graphs: one
-picked goes into the Script Editor, to read and run (see
-[Python](python.md#the-example-scripts)).
-
-They were called templates, by author, before 0.5.3. Some of the old ones
-are kept out of the menu (listed at the end): still built and tested, to
-bring back if needed (`shown` in `src/examples.rs`).
+**File > Examples > Python** holds example scripts: picking one opens it in
+the Script Editor. See [Python](python.md#the-example-scripts).
 
 ## Modelling
 
@@ -28,7 +20,7 @@ bring back if needed (`shown` in `src/examples.rs`).
 | Edit Poly: sea mine | Eleven operations with three rounds of subdivision: about ten thousand polygons from one cube |
 | UV: unwrap the sea mine | Conformal (LSCM) unwrap of ten thousand polygons. Open the UV Editor pane to see the charts |
 | UV: UDIM tiles | A body and two hands made of separate pieces, unwrapped over three UDIM tiles: each hand keeps its fingers on its own tile |
-| Wrap: a base head onto a scan | A clean base head's topology fitted onto a bust scan (`examples/wrap/`), as R3DS Wrap does: Wrap Landmarks (found, corrected side by side in the Viewer), Align Scan (the scan onto the base), Wrap. See [Wrap](wrap.md) |
+| Wrap: a base head onto a scan | A clean base head's topology fitted onto a bust scan (`examples/wrap/`): Wrap Landmarks (found, corrected side by side in the Viewer), Align Scan (the scan onto the base), Wrap. See [Wrap](wrap.md) |
 | Edit UV islands | A box unwrapped, then islands moved, turned and scaled in a UV Edit node |
 | Attributes: normals, tangents, UVs | A cube and a ball: hard normals and tangents made, an attribute renamed and one deleted; then one mesh (Unpack), unwrapped, its UVs moved (UV Transform) |
 
@@ -51,13 +43,13 @@ bring back if needed (`shown` in `src/examples.rs`).
 | Instancing | Cubes, spheres and the DeLorean scattered on a grid by an ICE graph: Scatter on Surface, Get Reference twice joined by Concatenate Arrays, Random Orientation and Random Value into an Instancer |
 | Instancing: trees on a mountain | A mountain made in ISL, and pines and stones scattered on it in ICE: pines below the tree line and on gentle slopes, stones above it |
 | Shrink-wrap | A subdivided cube wrapped onto a squashed sphere by an ICE graph: Closest Point on Surface on the reference input, P read there, blended from where each point was |
-| Point deformer | 1,000 spheres over a pig's head bound to the head at rest and carried by its animation, Alembic caches from Houdini loaded as USD, in two ICE graphs as Houdini's capture and deform: Capture stores each point's place on the rest head (Polygon and Param UV) and where it is in the frame there; Deform builds that frame on the animated head and puts the point back through it |
+| Point deformer | 1,000 spheres over a pig's head bound to the head at rest and carried by its animation, Alembic caches loaded as USD, in two ICE graphs: Capture stores each point's place on the rest head (Polygon and Param UV) and where it is in the frame there; Deform builds that frame on the animated head and puts the point back through it |
 | Point deformer (snippets) | Bind simple point deformer in two ISnippets, code instead of nodes: Capture binds each sphere point to the pig's head at rest (closest_point_on_surface, a frame from intrinsic:triP and intrinsic:bary), Deform carries it by the animated head |
-| Hair deformed by guides | 9,534 hairs carried by 314 animated guides, Alembic caches from Houdini loaded as USD: each hair bound to the guide nearest its root, each point read on that guide at its u along the hair, moved and turned with it |
+| Hair deformed by guides | 9,534 hairs carried by 314 animated guides, Alembic caches loaded as USD: each hair bound to the guide nearest its root, each point read on that guide at its u along the hair, moved and turned with it |
 | Hair deformed by guides (snippets) | Bind simple hair deform by guides in two ISnippets: GuideBind stores each hair's nearest guide, per curve; GuideDeform reads the guide at each point's u along its hair, at rest and animated, and moves and turns the point with it |
-| Hair deformed by skin | 9,534 hairs carried rigidly by the animated pig's head, Alembic caches from Houdini loaded as USD: each hair bound once, at its root, to the head at rest (RootBind, per curve); its move made per curve each frame (Carry), one matrix, and every point put through it (Deform) |
+| Hair deformed by skin | 9,534 hairs carried rigidly by the animated pig's head, Alembic caches loaded as USD: each hair bound once, at its root, to the head at rest (RootBind, per curve); its move made per curve each frame (Carry), one matrix, and every point put through it (Deform) |
 | Hair deformed by skin (snippets) | Bind rigid hair deform by skin in three ISnippets: RootBind binds each hair's root to the head at rest, per curve; Carry makes its move each frame, one matrix; Deform puts every point through its curve's move |
-| Snippets: roughen and relax | A sphere roughened by OSL's Perlin noise, then relaxed towards its nearest points: two Snippet operators, code instead of nodes (noise(), near_points(), get_data()) |
+| Snippets: roughen and relax | A sphere roughened by Perlin noise, then relaxed towards its nearest points: two Snippet operators, code instead of nodes (noise(), near_points(), get_data()) |
 | Snippets: stick to a surface | A subdivided cube stuck onto a squashed sphere wired into Reference 1: a Snippet operator with closest_point_on_surface(), its ground a geometry parameter (its References) |
 | ICE: noise and maths | A grid made a terraced island: Perlin, Simplex and Cell Noise, Distance, Sine, Cosine, Exponential, Negate, Power, Square Root, Floor, Minimum, Maximum |
 | ICE: logic and conversions | A sphere banded and grooved by tests on latitude and longitude: comparisons, And, Or, Not, If, To Integer, To Float, To Vector, Modulo, Round, Ceiling, Sign |
@@ -119,36 +111,6 @@ bring back if needed (`shown` in `src/examples.rs`).
 | Lights and light linking | Point, sphere, disk, cylinder and distant lights on three shapes, two links in a Light Linker, Render Commons, Render Settings and Render Variables |
 | Compositing: a slate | Every image operator: the sky loaded, reformatted and graded, a card cropped, blurred, moved and merged over it, a matte shuffled into a layer and deleted, written as EXR and PNG |
 
-## Kept out of the menu
-
-- Composition: a street (USD)
-- Open assets: teapot and car kit (USD)
-- Curves and points (USD stages)
-- Point instancer: a forest (USD stages)
-- Native instances: a hall of tables (USD stages)
-- Variant set: cube or sphere (USD stages)
-- Purposes: street lamps (USD stages)
-- ICE graph: spherify (ICE)
-- Cage deform by near points (ICE)
-- Shapes (Basics)
-- USD import (Basics)
-- Edit Poly: tower (Modelling)
-- Edit Poly: panels (Modelling)
-- Edit Poly: bridge (Modelling)
-- Edit Poly: bolt (Modelling)
-- USD: heavy model (USD)
-- Open assets: carbon frame bike (download) (USD)
-- Open assets: elephant with monochord (download) (USD)
-- Cameras (USD stages)
-- USD: material binding (USD stages)
-- FBX import (Animation & Mocap)
-- Retarget (Animation & Mocap)
-- Mocap split (Animation & Mocap)
-- Load FBX: what a file holds (FBX and characters)
-- Novasci clip onto the character (FBX and characters)
-- Novasci clip: thumbs up (download) (FBX and characters)
-- Mocap folder: retarget, skin, collide, write (FBX and characters)
-
 ## Example files
 
 In the `examples` folder:
@@ -195,29 +157,3 @@ not asked about again until another graph is opened.
 | `mocap/novasci/*.fbx`, the 17 clips not in the repository | [Novasci Free Motion Pack 1](https://github.com/J-Beardmore/FreeMotionPack1) | CC0 1.0 | 0.3 to 0.6 MB each |
 | `usd/carbon_frame_bike/CarbonFrameBike.usdz` | [USD Working Group assets](https://github.com/usd-wg/assets) | CC BY-SA 4.0 | 27 MB |
 | `usd/elephant/SoC-ElephantWithMonochord.usdc` and two textures | [USD Working Group assets](https://github.com/usd-wg/assets) | CC BY-SA 4.0 | 2 MB |
-
-The table is `SOURCES` in `src/examples.rs`: a file's path under the examples
-folder, its URL and its size in bytes, so the dialog can say how much it will
-fetch.
-
-### The templates as a regression suite
-
-Every template is also a test. `cargo test --release regression` builds each
-one, cooks it at its view flag and compares what comes out (primitives, copies,
-points, triangles, materials, cameras; for a clip its frames, joints, rate, skin
-and where the hips end; which files were missing) with the baseline in
-`tests/regression/examples.json`. A number that moves fails the test and names
-the template, the field and both values. When the change is intended,
-`XMS_REGRESS_UPDATE=1 cargo test --release regression` writes the baseline
-again; commit it. The GitHub workflow `.github/workflows/tests.yml` runs the
-suite after every build and writes the report (failed tests, the differences,
-the slowest cooks, build warnings) in the job summary.
-
-The program looks for the folder in this order: the folder named by the
-`XMS_EXAMPLES` environment variable, next to the program, the root of the source
-tree when run with `cargo run`, the working folder. If it is not found, the
-template still loads and its message says so.
-
-The USD files are generated by the program. To make them again:
-
-    cargo test write_example_files -- --ignored

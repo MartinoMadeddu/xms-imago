@@ -23,7 +23,7 @@ thread_local! {
     static EDITOR: RefCell<Editor> = RefCell::new(Editor::default());
 }
 
-const HINT: &str = "# Python, with the xms module (docs/python-api.md). Ctrl+Enter runs it:\n\
+const HINT: &str = "# Python, with the xms module (docs/python.md). Ctrl+Enter runs it:\n\
 # root = xms.node(\"/\")\n# cube = root.create_node(\"Cube\")\n# cube.parm(\"size\").set(2)\n\
 # Kept with the graph when it is saved.";
 

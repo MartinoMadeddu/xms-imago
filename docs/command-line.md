@@ -58,7 +58,8 @@ command line](render.md#the-xms-command-line).
 
 The variables of a graph's own (`$OPNAME`, `$GNAME`, `$GDIR`, `$JOB`, `$F`,
 `$F4`, `$FSTART`, `$FEND`, `$N`, `$FPS`, `$T`, and those File > Variables...
-and Set Variable add) are in [Variables](interface.md#variables).
+and Set Variable add) are in [Files and variables](files.md#variables). To set environment
+variables for Imago in a file, see [imago.env](settings.md#imagoenv).
 
 ## Where Imago keeps its settings
 

@@ -4,7 +4,7 @@
 are in Imago (0.5.3); Mesh Colors and the rest below are planned. Written 10
 November 2026 from Martino's brief; updated 27 November 2026: environment
 work first (density and IDs for scatters), one brush shared with
-[Groom](groom.md), and the environment workflow below.
+[Groom](dev/groom.md), and the environment workflow below.
 
 Mesh Colors are Cem Yuksel's work, with John Keyser and Donald H. House: see
 [Credits](#credits) for the papers.

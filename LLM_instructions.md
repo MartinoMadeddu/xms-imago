@@ -79,7 +79,7 @@ person running only one block of commands:
      would rewrite something of his is named and asked about first.
    - It adds to `DESIGN_PHILOSOPHY.md` the decisions his new code shows, in the
      same patch, and a dated line to `LOGS.md` for every change.
-   - It uses the words in `docs/vocabulary.md`.
+   - It uses the words in `docs/dev/vocabulary.md`.
    - It fetches `main` again just before making the patch. If anything new came
      in, it rebases onto it first.
 
@@ -168,7 +168,7 @@ What this needs:
   the layout does.
 - **The changelog:** a change worth announcing to users adds a line under
   **Unreleased** in `CHANGELOG.md`, beside its dated line in `LOGS.md`.
-- Details: [docs/releases.md](docs/releases.md).
+- Details: [docs/dev/releases.md](docs/dev/releases.md).
 
 ### Placeholder nodes: how a new node is asked for
 
@@ -225,8 +225,21 @@ such a file:
   website (`site/`) only when something on it is wrong. A new page goes in
   `docs/README.md`'s list, which is the HTML documentation's order (`cargo test
   -p xms-docs` checks every link and image leads somewhere).
-- **A screenshot when something visible changed**, in `docs/` and on the page
-  about it, taken from the running program.
+- **A screenshot when something visible changed**, in `docs/img/` and on the
+  page about it, taken from the running program: the Light theme, cropped to
+  the pane that matters, from the trees-on-a-mountain example where it fits,
+  labelled callouts where parts need naming. Named `<page>-<what>.png`. One
+  not taken yet is a labelled grey placeholder of that name.
+- **How the docs are written.** For artists who know other 3D software, so
+  3D basics are not explained, but no other application is named unless the
+  page cannot do without it (the navigation styles). Address the reader as
+  "you", in short plain sentences, saying what Imago does now (no history,
+  no "was"). A guide page opens with a sentence or two on what the feature is
+  for, then a numbered quick start, a screenshot, the details, and "See
+  also". Actions go in "To | Do this" tables, parameters and buttons in
+  tables; prose only where something needs explaining. Keys and UI names in
+  bold (**Ctrl+D**, **File > Settings**). One area, one page; a guide stays
+  under about 1,500 words. Plans and developer notes go in `docs/dev/`.
 - **Say what was tested and what was not.** A claim in the docs is measured
   where it can be.
 - **Files under 100 MB.** GitHub refuses larger ones. A patch sent in the chat

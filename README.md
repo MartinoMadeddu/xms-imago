@@ -49,7 +49,7 @@ One program, a few crates of its own, and open libraries under them.
 - **Edit Poly:** a whole modelling session in one node.
 - **Rigging-Mocap:** procedural rigging, and ragdoll mo-cap clean up.
 - **The Viewer and the Image Viewer:** wgpu, colour managed with OpenColorIO.
-- **[Display Attribute](docs/interface.md#display-attribute):** any
+- **[Display Attribute](docs/viewer.md#showing-attributes):** any
   attribute drawn over the prims in the Viewer: ramps, colours, lines, labels.
 - **Rendering:** UsdRender prims from the graph; Arnold and
   [Rray](docs/rray.md), our path tracer, live in Imago, others by command line.
@@ -150,7 +150,7 @@ reference](docs/python-reference.md).
 - **Download:** binaries for Linux, macOS and Windows on the [Releases
   page](https://github.com/MartinoMadeddu/xms-imago/releases): the latest
   release (a version, for example 0.2.0), or the newest build of `main` (a
-  pre-release, "Build N"). See [Builds and releases](docs/releases.md) and the
+  pre-release, "Build N"). See [Builds and releases](docs/dev/releases.md) and the
   [changelog](CHANGELOG.md).
 - **Offline:** the same pages as Markdown in [docs/](docs/README.md), or
   **Help > Documentation** in Imago.
