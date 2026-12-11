@@ -1,5 +1,5 @@
 //! References: a parameter of an operator following another operator's (see
-//! `docs/compounds.md`, Promotion and references): a number, a part of a
+//! `docs/dev/compounds.md`, Promotion and references): a number, a part of a
 //! vector, text, a switch, a choice, a vector or a list, each following one
 //! of its own kind.
 //!

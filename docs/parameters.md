@@ -41,7 +41,7 @@ the prims they act on.
 | `/set/table` | That prim and everything below it |
 | `/set/*` | Every child of `/set`, and everything below them |
 | `/set/**/leg?` | `leg1`, `legA` and so on, at any depth under `/set` |
-| `%name` | The members of a collection. See [USD](usd.md#collections) |
+| `%name` | The members of a collection. See [Collections](collections-and-variants.md#collections) |
 | *(nothing)* | Everything |
 
 Each row shows how many prims it matches, in red when none. Drag rows from

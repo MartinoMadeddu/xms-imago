@@ -8,7 +8,7 @@ list works item by item, and gives a list.
 
 | Kind | Functions |
 |---|---|
-| [Constructors](#constructors) | [point, vector, normal, color](#point-vector-normal-color), [vector2, vector4](#vector2-vector4), [quat](#quat), [matrix](#matrix), [float](#float) |
+| [Constructors](#constructors) | [point, vector, normal, color](#point-vector-normal-color), [vector2, vector4](#vector2-vector4), [quat](#quat), [matrix](#matrix), [float](#float), [int](#int) |
 | [Maths](#maths) | [abs](#abs), [sign](#sign), [floor](#floor), [ceil](#ceil), [round](#round), [sqrt](#sqrt), [pow](#pow), [exp](#exp), [log](#log), [mod](#mod), [fmod](#fmod), [min](#min), [max](#max), [clamp](#clamp) |
 | [Trigonometry](#trigonometry) | [sin](#sin), [cos](#cos), [tan](#tan), [asin](#asin), [acos](#acos), [atan2](#atan2), [radians](#radians), [degrees](#degrees) |
 | [Interpolation](#interpolation) | [mix](#mix), [step](#step), [smoothstep](#smoothstep) |
@@ -17,7 +17,7 @@ list works item by item, and gives a list.
 | [Noise](#noise) | [noise](#noise-1), [snoise](#snoise), [cellnoise](#cellnoise) |
 | [Random](#random) | [random](#random-1), [random_orientation](#random_orientation) |
 | [Lists](#lists) | [arraylength](#arraylength), [sum](#sum), [average](#average) |
-| [Geometry](#geometry) | [get_data](#get_data), [get_array_data](#get_array_data), [near_points](#near_points), [closest_point_on_surface](#closest_point_on_surface), [get_reference](#get_reference), [index](#index) |
+| [Geometry](#geometry) | [get_data](#get_data), [get_array_data](#get_array_data), [near_points](#near_points), [closest_point_on_surface](#closest_point_on_surface), [get_reference](#get_reference), [get_bounds](#get_bounds), [index](#index) |
 
 ## Constructors
 
@@ -582,7 +582,7 @@ point middle = average(get_array_data(@P, "point"));
 The ICE nodes that read geometry, as functions. Their first argument, `@x`,
 names the attribute read (its type, from the geometry or a declaration); it
 is not read in the snippet's context. A context is a string written there:
-`"point"`, `"face"`, `"corner"` or `"object"`. A [geometry](isl.md#references-other-prims),
+`"point"`, `"face"`, `"corner"` or `"object"`. A [geometry](isl.md#other-prims),
 when given, comes last and reads on those prims instead of the snippet's own.
 
 ### get_data
@@ -601,7 +601,7 @@ The Get Data node:
 |---|---|
 | `get_data(@x, "point")` | the values the element touches in that context, made one by their average |
 | `get_data(@x, "point", "max")` | the same, made one by `"average"`, `"sum"`, `"min"` or `"max"` |
-| `get_data(@x, i)` | at element `i` of `x`'s own context (VEX's `point(0, "P", i)`); a list of numbers gives a list |
+| `get_data(@x, i)` | at element `i` of `x`'s own context; a list of numbers gives a list |
 | `get_data(@x, face, uv)` | at a place on a face: a face's number and its Param UV |
 | `get_data(@x, g)` | element by element on `g`, of the same topology (a rest mesh) |
 
@@ -683,6 +683,22 @@ often a geometry parameter's default.
 
 ```c
 snippet s (geometry rocks = get_reference(1, "/set/rocks*")) { … }
+```
+
+### get_bounds
+
+```c
+int get_bounds(geometry g, output point min, output point max)
+```
+
+The Get Bounds node: the low and high corners of the box around every prim
+of `g`, in the snippet's space. It gives 1 when there is a box, 0 when `g`
+holds nothing.
+
+```c
+point lo, hi;
+if (get_bounds(target, lo, hi))
+    @P = mix(lo, hi, 0.5);       // to the middle of the target
 ```
 
 ### index

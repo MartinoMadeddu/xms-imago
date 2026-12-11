@@ -197,4 +197,4 @@ BSD-3-Clause (the licence is in `crates/xms-ice/src/noise.rs`). The icons are
 (the licence is in `assets/fonts/Phosphor-LICENSE.txt`). Paint's Mesh Colors
 are Cem Yuksel, John Keyser and Donald H. House's ([the
 papers](https://www.cemyuksel.com/research/meshcolors/); see
-[Paint](docs/paint.md#credits)).
+[Paint](docs/dev/paint.md#credits)).

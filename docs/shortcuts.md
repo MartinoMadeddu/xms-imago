@@ -140,7 +140,7 @@ applies the code. See [Node Graph](node-graph.md).
 | Wheel | Zooms about the pointer; Shift+wheel frames only, Ctrl+wheel values only |
 | Alt+right-drag | Zooms |
 
-See [Keys and the Curve Editor](keys.md).
+See [The Curve Editor](keys.md#the-curve-editor).
 
 ## UV Editor
 

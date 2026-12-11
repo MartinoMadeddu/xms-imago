@@ -169,7 +169,7 @@ Right-click a row:
 | Draw in the Viewer as: Geometry, Bounding Box, Origin | How the Viewer draws it |
 | Draw in the Viewer as: As the scene says | The prim's `model:drawMode`, or the one above it; geometry when none says |
 
-See [The Scene Explorer and the Viewer](usd.md#the-scene-explorer-and-the-viewer).
+See [What the Viewer draws](scene-explorer.md#what-the-viewer-draws).
 
 ## The Timeline's menu
 
@@ -183,8 +183,7 @@ Right-click the timeline:
 Along the timeline: First frame (Home), previous key, previous frame (Left),
 play and pause (Space), next frame (Right), next key, last frame (End),
 **Loop**, the ruler in frames or timecode, the playback speed, and the scene's
-rate. See [Animation and mocap](mocap.md) and [Keys and the Curve
-Editor](keys.md).
+rate. See [The timeline](keys.md#the-timeline).
 
 ## Other panes
 
@@ -193,9 +192,9 @@ Editor](keys.md).
 - **Image Viewer:** its channel, colour and view menus are in
   [Rendering](render.md#image-viewer).
 - **Curve Editor:** its keys, tangents and infinity are in [Keys and the
-  Curve Editor](keys.md).
+  Curve Editor](keys.md#the-curve-editor).
 - **UV Editor:** see [UV](uv.md).
-- **Light Linker:** see [Light linking](usd.md#light-linking).
+- **Light Linker:** see [Light linking](cameras-and-lights.md#light-linking).
 
 ## Not done yet
 

@@ -81,5 +81,5 @@ Explorer.
 | **Main Parameters** | The most used values of the selected type: a light's Intensity, Exposure, Colour and Normalize; a camera's Focal Length, f-Stop and Focus Distance |
 | **Edit** | **Edit Selected** (an Edit Primitive on them), **Hide**, **Show**, **Deactivate** |
 
-See [Interactive Edit Session](usd.md#interactive-edit-session) for where
+See [Interactive Edit Session](primitives.md#interactive-edit-session) for where
 edits are kept. **Window > Selection** shows or hides the bar.

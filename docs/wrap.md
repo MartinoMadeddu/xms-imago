@@ -1,16 +1,18 @@
 # Wrap
 
-Wrap fits one mesh's topology onto another mesh's shape, as R3DS Wrap does:
-a clean base head onto a scan, a game character's head onto a likeness, a
-sphere onto anything. It is three operators, one per step:
+Wrap fits one mesh's topology onto another mesh's shape: a clean base head
+onto a scan, a game character's head onto a likeness, a sphere onto anything.
+The Base keeps its polygons and UVs; only its points move.
 
-1. **Wrap Landmarks**: pairs of points, a point of the Base and its place on
-   the Scan. Found by shape, set by hand, or found and then corrected, in the
-   Viewer with the two meshes side by side.
-2. **Align Scan**: the Scan moved, turned and scaled onto the Base by the
-   landmarks. The Base stays where it is, at its size.
-3. **Wrap**: the Base bent through the landmarks and pulled onto the aligned
-   Scan.
+It takes three operators, one per step:
+
+| Step | Operator | Does |
+|---|---|---|
+| 1 | **Wrap Landmarks** | Pairs a point on the Base with its place on the Scan: found by shape, set by hand, or both |
+| 2 | **Align Scan** | Moves, turns and scales the Scan onto the Base by the landmarks |
+| 3 | **Wrap** | Bends the Base through the landmarks and pulls it onto the aligned Scan |
+
+![The three Wrap operators wired, and the base head fitted onto the scan](img/wrap-overview.png)
 
 ```
 Base ─┬────────────────► Wrap Landmarks ──┐
@@ -24,118 +26,87 @@ Base ─┬────────────────► Wrap Landmarks �
 
 ## Wrap Landmarks
 
-| Port | What |
+| Port | Is |
 |---|---|
 | **Base** (in) | The mesh whose topology you want |
-| **Scan** (in) | The mesh to fit onto, where it is drawn: a scan, a sculpt, another model |
-| **Landmarks** (out) | A points prim, `/landmarks`: a point at each place on the Scan, with `basePoint` (the Base point's number), `baseP` (its position) and `landmark` (the pair's number) |
+| **Scan** (in) | The mesh to fit onto: a scan, a sculpt, another model |
+| **Landmarks** (out) | A points prim at `/landmarks`: one point per pair, on the Scan |
 
-While none are set, **Find by Shape** finds **Count** pairs (12 by default):
-the Base is aligned onto the Scan as a whole for the search only (as below),
-points are spread evenly over the part of the Base that lies near the Scan and
-faces as it does (not a neck's end over a bust's shoulders), and each is
-paired with the nearest place on the Scan. They are found by shape, not by a
-face model: on a head they fall on the nose, the ears, the brow, the mouth
-and the chin as the two shapes meet, not on named features.
+With no pairs set, **Find by Shape** finds **Count** pairs (12 by default)
+spread over the part of the Base that lies near the Scan. They're found by
+shape, not by recognising features, so on a head they fall where the two
+shapes meet: nose, ears, brow, mouth, chin.
 
-### In the Viewer
+### Setting pairs in the Viewer
 
-Select the Wrap Landmarks node: the Viewer shows the Base where it is and the
-Scan to its right, at the Base's size (only drawn so: nothing moves). Each pair
-is a numbered dot on the Base and the same number on the Scan, a dotted line
-between them: orange found, green set by hand, yellow selected. A dot on the
-far side of its mesh is dimmed.
+Select Wrap Landmarks: the Viewer shows the Base, and the Scan to its right at
+the Base's size. Each pair is a numbered dot on each mesh, joined by a dotted
+line: orange if found, green if set by hand, yellow if selected.
 
-| Do | What happens |
+![Wrap Landmarks in the Viewer: the base and scan side by side with numbered pairs](img/wrap-landmarks.png)
+
+| To | Do this |
 |---|---|
-| Click a point on the Base, then its place on the Scan (or the Scan first) | A new pair, numbered after the last. The Base end goes to the Base's nearest point; the Scan end where you clicked. A white ring shows where a click lands; a dotted line follows the pointer once one end is down |
-| Drag a numbered dot | It slides over its mesh, and the pair is green |
-| Click a dot | Selects its pair, in the Viewer and the list |
-| Delete or Backspace | Takes the selected pair away |
-| Esc | Drops a pair begun; else, the selection |
-| Click empty space | Drops a pair begun, and the selection |
+| Add a pair | Click a point on the Base, then its place on the Scan (either order) |
+| Move a pair's end | Drag its dot over the mesh |
+| Select a pair | Click its dot |
+| Remove the selected pair | **Delete** or **Backspace** |
+| Cancel | **Esc**, or click empty space |
 
-The first change keeps the pairs found in the node, to correct: from then on
-the node holds its pairs and finds none. **Find Again** puts back the pairs
-found by shape (Undo brings yours back); **Clear** takes every pair away and
-turns finding off, to set them all by hand. The **Pairs** list numbers them as
-the Viewer does; **×** beside one takes it away.
+Your first change keeps the found pairs so you can correct them; from then on
+the operator holds its pairs and finds no new ones. **Find Again** brings back
+the found pairs; **Clear** removes every pair, to set them all by hand. The
+**Pairs** list numbers them as the Viewer does.
 
 ## Align Scan
 
-| Port | What |
-|---|---|
-| **Scan** (in) | The scan |
-| **Landmarks** (in) | Wrap Landmarks' |
-| **Scan** (out) | The Scan moved, turned and scaled so its landmarks lie on their Base points, as closely as they all can (least squares; a similarity found by Horn's quaternion method) |
-| **Landmarks** (out) | The landmarks, their places on the Scan moved with it: for Wrap |
+Moves, turns and scales the Scan so its landmarks lie on their Base points as
+closely as they all can.
 
-**Scale** (on): scaled to the Base's size too; off, only moved and turned.
-One landmark moves the Scan; two move, turn and scale it along their line;
-three or more set it fully. The panel shows how far the pairs are apart on
-average before and after, and the scale.
+| Port | Is |
+|---|---|
+| **Scan** (in, out) | The scan, then the scan aligned |
+| **Landmarks** (in, out) | The landmarks, then moved with the scan, for Wrap |
+
+With **Scale** off, the Scan is only moved and turned. One pair moves it; two
+also turn and scale it along their line; three or more place it fully. The
+panel shows the average distance between pairs before and after.
 
 ## Wrap
 
-| Port | What |
+| Port | Is |
 |---|---|
-| **Base** (in) | The mesh whose topology you want: its points move, everything else stays (polygons, texture coordinates, every other channel) |
-| **Scan** (in) | The Scan, aligned onto the Base (Align Scan's) |
-| **Landmarks** (in) | Align Scan's: each Base point held at its place on the Scan. Without them, the Base is pulled onto the nearest of the Scan only |
-| **Wrapped** (out) | The Base, its points on the Scan |
-| **Landmarks** (out) | The landmarks as points on the Scan, each with a line from its Base point |
+| **Base** (in) | The mesh whose topology you want |
+| **Scan** (in) | The aligned Scan, from Align Scan |
+| **Landmarks** (in) | From Align Scan. Optional: without them the Base is pulled onto the nearest of the Scan only |
+| **Wrapped** (out) | The Base, with its points on the Scan |
+| **Landmarks** (out) | The landmarks, each with a line from its Base point |
 
-Without a Scan, the Base goes through as it is.
+The Base is first bent smoothly through the landmarks, then pulled onto the
+Scan in passes, each following its detail more closely, and finally relaxed
+so its polygons keep their shape.
 
-1. **Warped.** With four landmarks or more, the Base is bent smoothly
-   through them (a radial basis function with an affine part), so each
-   carries the surface around it.
-2. **Fitted.** In passes, each Base point is pulled to the nearest point of
-   the Scan and the pull is smoothed over the Base's own surface. The first
-   passes are very smooth (**Stiffness**), each later pass less so, and the
-   last ones follow the Scan's detail (**Detail**). Points farther than
-   **Reach** from the Scan, or facing away from it, are carried by their
-   neighbours. Landmarks stay where they are.
-3. **Onto the Scan.** Twice, each point is eased towards the middle of its
-   neighbours along the surface, so its polygons keep their shape rather
-   than fold into the Scan's creases, then put onto the Scan as much as
-   **Detail** says, where the Scan faces the same way.
-
-| Parameter | Default | What it does |
+| Parameter | Default | Does |
 |---|---|---|
-| Passes | 12 | More follow the Scan more closely, and take longer |
-| Stiffness | 0.8 | 1: the Base bends as a whole at first. 0: every point goes its own way from the start |
-| Detail | 0.9 | How closely the last passes follow the Scan. 1: onto it |
-| Reach | 0 | Base points farther than this from the Scan are not pulled. 0: no limit |
-| Move Base onto Scan | off | Wrap as it was before these three operators: the Base moved, turned and scaled onto the Scan first (its own orientation and the four ways its principal axes can meet the Scan's, each at the Scan's size and smaller against its top, refined by closest points both ways), and with no landmarks wired, **Landmarks** found (32). On in graphs saved before |
+| **Passes** | 12 | More follow the Scan more closely, and take longer |
+| **Stiffness** | 0.8 | 1: the Base bends as a whole at first. 0: every point moves on its own from the start |
+| **Detail** | 0.9 | How closely the last passes follow the Scan. 1: right onto it |
+| **Reach** | 0 | Base points farther than this from the Scan aren't pulled. 0: no limit |
+| **Move Base onto Scan** | Off | Moves the Base onto the Scan first, finding 32 landmarks itself when none are wired. On in graphs saved before Wrap had three operators |
 
 ## The example
 
-**Wrap: a base head onto a scan** (File > Examples > Modelling) loads two
-files from `examples/wrap/`:
+**File > Examples > Modelling > Wrap: a base head onto a scan** fits a base
+head (about 94 units tall) onto a bust scan with hair and shoulders (about 1
+unit tall). It opens with Wrap Landmarks selected. Align Scan scales the scan
+up about 105 times, and Wrap fits the head onto it.
 
-- `base_head.usdz`: DEGUIDER's Male Head Base mesh (Sketchfab, CC BY 4.0),
-  its head prim only, without the eyes: about 94 units tall.
-- `head_scan.usdz`: a bust scan with hair, shoulders and colour, made with
-  Hitem3D, cut down to 120,000 triangles and a 2048 square colour map: about
-  1 unit tall.
+Both files are USD stages, drawn as boxes until opened in the Scene Explorer
+or **Show all geometry** is ticked.
 
-It opens with Wrap Landmarks selected, so the Viewer shows the two side by
-side with the 12 pairs found. Align Scan scales the scan up about 105 times
-onto the base (the pairs 59 units apart on average before, 0.75 after); Wrap
-then fits the base onto it, 0.04 units off the scan on average. Finding the
-pairs takes about a second, the fit about 0.2 seconds (measured on the build
-machine, two cores). Both files are USD stages: the Viewer draws each as its
-box until it is opened in the Scene Explorer, or **Show all geometry** is
-ticked. The hair is fitted as a surface (the Base has none), so the back of
-the head follows the bun.
+## Limits
 
-## Not done yet
-
-- Landmarks are found by shape alone. A face-landmark model run on a front
-  render of each mesh (as MetaHuman's Mesh to MetaHuman tracks markers on a
-  promoted front frame) is not built.
-- Contours (curves along the eyelids, lips and jaw, which MetaHuman tracks)
-  are not built: landmarks are points.
+- Landmarks are found by shape alone, not by a face-landmark model.
+- Landmarks are points only: no contour curves along eyelids, lips or jaw.
 - No masks: every Base point is fitted.
 - No mirroring of a pair across the Base's middle.

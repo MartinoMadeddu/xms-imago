@@ -49,7 +49,7 @@ Viewer repeats the handle you last used. Each drag is one undo step.
 
 A move is written into the operator that made the prim when it can be, or
 into the Interactive Edit Session otherwise. See
-[Interactive Edit Session](usd.md#interactive-edit-session).
+[Interactive Edit Session](primitives.md#interactive-edit-session).
 
 ## Right-click menu
 

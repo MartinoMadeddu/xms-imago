@@ -1,4 +1,4 @@
-//! Going inside a compound instance (see `docs/compounds.md`).
+//! Going inside a compound instance (see `docs/dev/compounds.md`).
 //!
 //! Entering takes the graph the instance is in, with its ICE graphs, its undo
 //! history and which ICE or MaterialX graph was open, out of the program's

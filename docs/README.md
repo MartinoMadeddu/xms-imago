@@ -35,12 +35,24 @@ sits under it.
   - [Undo and History](undo.md): steps, branches, the History pane
   - [Viewer navigation](navigation.md): the navigation styles
 - [Compounds](compounds.md): turning part of a graph into one reusable
-  operator
+  operator, promoting and referencing parameters
 
 ## Scene and USD
 
-- [USD](usd.md): stages, primitives, instancing, layers, Write USD, light
-  linking, the Interactive Edit Session
+- [USD in Imago](usd.md): loading stages, modes, payloads, big stages,
+  Alembic, volumes
+  - [Shapes and instancing](shapes-and-instancing.md): Cube, Sphere, Grid,
+    the Transform group, Merge, instancers
+  - [Editing primitives](primitives.md): Set Attribute, Edit Primitive, the
+    Interactive Edit Session, Reparent, Rename, Duplicate
+  - [Collections and variants](collections-and-variants.md): named sets of
+    prims, choosing and making variants
+  - [Materials](materials.md): materials in the Viewer, Material, Material
+    Binding
+  - [Cameras and lights](cameras-and-lights.md): the Camera and Light
+    operators, light linking
+  - [Writing USD](write-usd.md): Write USD, frames, Flatten, Layer Break, the
+    scene's axes and unit
 
 ## Modelling
 
@@ -52,17 +64,29 @@ sits under it.
 ## Procedural: ICE
 
 - [ICE graphs](ice.md): per-point, per-face and per-corner work as nodes
+  - [Reading and writing data](ice-data.md): Get Data, Set Data, contexts,
+    intrinsics, lists
+  - [Scattering and instancing](ice-scattering.md): reference inputs,
+    Scatter on Surface, the Instancer
+  - [Places and neighbours](ice-places.md): Closest Point on Surface, Near
+    Points, binding deformers
   - [ISL](isl.md): the ICE Scripting Language
   - [ISL functions](isl-functions.md): every ISL function, with examples
   - [ICE Node Reference](reference/ice-nodes.json): every ICE node
 
 ## Animation and characters
 
-- [Animation and mocap](mocap.md): clips, the timeline, FBX
-- [Keys and the Curve Editor](keys.md): keying, curves, Local Animation
-- [Body Collide](body-collide.md): keeping a captured character out of a set
-  and out of itself
+- [Keys, timeline and Curve Editor](keys.md): keying, the timeline, curves,
+  Local Animation, Merge Animation
+- [Clips and mocap](mocap.md): Load FBX, clip operators, writing FBX for an
+  engine
+  - [Characters and retargeting](retargeting.md): Characterize, Retarget,
+    Reach, skin weights
+  - [Body Collide](body-collide.md): keeping a captured character out of a
+    set and out of itself
 - [Rigging](rigging.md): guides, skeletons, binding and weights
+  - [Rigging machines and creatures](rigging-machines.md): vehicles, gears,
+    animal legs, chains
 
 ## Look development and rendering
 
@@ -108,6 +132,13 @@ sits under it.
 - [Native edits](dev/native-edits.md): a plan not yet agreed
 - [The Python API plan](dev/python-api.md): the plan the `xms` module is
   built from
+- [Compounds: the design](dev/compounds.md): definitions, instances,
+  links and cooking
+- [Body Collide: notes](dev/body-collide.md): how it works in full, and
+  what was measured
+- [Rigging: notes](dev/rigging.md): autofit, weights, and what was measured
+- [Paint: the plan](dev/paint.md): Mesh Colors and what comes next for
+  painting
 - [Groom](dev/groom.md): planned, not built yet
 - [Gather Database](dev/gather-database.md): planned, not built yet
 - [Deadline](dev/deadline.md): planned, not built yet
@@ -119,6 +150,6 @@ sits under it.
 Day-by-day changes are in [LOGS.md](../LOGS.md); how to work on Imago with an
 AI assistant is in [LLM_instructions.md](../LLM_instructions.md). Links
 between pages point to the `.md` files, and to headings by their anchor
-(`usd.md#lights`), so they work on GitHub and in the HTML alike.
+(`cameras-and-lights.md#lights`), so they work on GitHub and in the HTML alike.
 `cargo run -p xms-docs` makes the HTML in `docs/html`; `sh site/build.sh`
 makes the website in `_site`.

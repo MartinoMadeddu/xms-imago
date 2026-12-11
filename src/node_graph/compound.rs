@@ -1,4 +1,4 @@
-//! Compounds in the scene graph (see `docs/compounds.md`): the Compound
+//! Compounds in the scene graph (see `docs/dev/compounds.md`): the Compound
 //! operator, which cooks the graph of its definition, and the Compound Input
 //! and Compound Output operators inside it.
 //!

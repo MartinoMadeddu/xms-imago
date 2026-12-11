@@ -26,7 +26,7 @@ Arnold or Rray, its own path tracer, live in the Viewer.
 - **Edits go back into the graph.** Moving a prim with the Viewer's handles
   writes the move into the operator that made it, or into an Interactive
   Edit Session at the end of the graph. See
-  [Interactive Edit Session](usd.md#interactive-edit-session).
+  [Interactive Edit Session](primitives.md#interactive-edit-session).
 - **Every change to the scene can be undone,** with branches. See
   [Undo and History](undo.md).
 - **What you see is what renders.** The Viewer can render the scene live with
@@ -36,11 +36,11 @@ Arnold or Rray, its own path tracer, live in the Viewer.
 
 | Area | Pages |
 |---|---|
-| USD stages, primitives, instancing, variants, edits made in the Viewer | [USD](usd.md) |
+| USD stages, primitives, instancing, variants, materials, cameras and lights, writing layers | [USD in Imago](usd.md) |
 | Polygon modelling, fitting a mesh to a scan, UVs, painting attributes | [Edit Poly](edit-poly.md), [Wrap](wrap.md), [UV](uv.md), [Paint](paint.md) |
 | Procedural work per point, face or corner, as nodes or code | [ICE graphs](ice.md), [ISL](isl.md) |
 | Reusable pieces of graph | [Compounds](compounds.md) |
-| Keys, curves, motion capture clean-up, collisions | [Animation and mocap](mocap.md), [Keys and the Curve Editor](keys.md), [Body Collide](body-collide.md) |
+| Keys, curves, motion capture, retargeting, collisions | [Keys](keys.md), [Clips and mocap](mocap.md), [Retargeting](retargeting.md), [Body Collide](body-collide.md) |
 | Characters and machines rigged from guides | [Rigging](rigging.md) |
 | Materials, lights, rendering, colour | [MaterialX](materialx.md), [Rendering](render.md), [Rray](rray.md), [Colour](colour.md) |
 | Scripting | [Python](python.md) |

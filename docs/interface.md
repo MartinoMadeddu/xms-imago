@@ -15,12 +15,12 @@ names each part; each has its own page.
 | **Scene Explorer** | The scene as a tree of prims | [Scene Explorer](scene-explorer.md) |
 | **Primitive Inspector** | The selected prims' attributes and properties as a spreadsheet | [Primitive Inspector](scene-explorer.md#primitive-inspector) |
 | **Selection bar** (right) | Tools and values for what is selected in the Viewer | [Panes and layouts](layout.md#selection-bar) |
-| **Timeline** (bottom) | Frames, playback and keys | [Animation and mocap](mocap.md) |
+| **Timeline** (bottom) | Frames, playback and keys | [The timeline](keys.md#the-timeline) |
 | **History** | Every change, to undo or go back to | [Undo and History](undo.md) |
 | **Image Viewer** | Renders, snapshots and images | [Rendering](render.md) |
-| **Curve Editor** | Keys and their curves | [Keys and the Curve Editor](keys.md) |
+| **Curve Editor** | Keys and their curves | [Keys, timeline and Curve Editor](keys.md#the-curve-editor) |
 | **UV Editor** | UVs and islands | [UV](uv.md) |
-| **Light Linker** | Which lights light which prims | [USD](usd.md#light-linking) |
+| **Light Linker** | Which lights light which prims | [Light linking](cameras-and-lights.md#light-linking) |
 | **Script Editor** | Python scripts | [Python](python.md) |
 
 ## How the parts work together

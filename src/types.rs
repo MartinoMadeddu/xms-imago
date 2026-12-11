@@ -751,7 +751,7 @@ pub enum NodeType {
     /// above it, and the stages' files above it, are not in its layer. For a
     /// layer to compose over another (a shot's over its assets').
     LayerBreak,
-    /// A compound placed in the graph (see `docs/compounds.md`): it cooks the
+    /// A compound placed in the graph (see `docs/dev/compounds.md`): it cooks the
     /// graph of its definition, found in the library by name, or of its own
     /// copy once made editable. Its ports, and its definition's version and
     /// hash, are kept as last seen: its wires stay while the definition cannot

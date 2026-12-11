@@ -52,7 +52,7 @@ The words Imago uses, in one place. Imago keeps one word for one thing.
 | Term | Meaning |
 |---|---|
 | **Keyed** | A parameter set by frame. Its curve is a **channel**, its points are **keys** |
-| **Curve Editor** | The pane that shapes channels. See [Keys and the Curve Editor](keys.md) |
+| **Curve Editor** | The pane that shapes channels. See [Keys, timeline and Curve Editor](keys.md) |
 | **Local Animation** | An operator that keys the operator wired into it on frames of its own |
 | **View in, view out** | The part of the range the timeline shows and plays |
 | **Export Movie** | Writing the Viewer's animation to an MP4 |

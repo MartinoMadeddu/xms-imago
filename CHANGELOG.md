@@ -24,6 +24,21 @@ version's heading when you tag it.
   example, a glossary, and a page per pane (Node Graph, Parameters, Viewer,
   Scene Explorer and Primitive Inspector, Files and variables, Settings,
   Panes and layouts). Plans and developer notes moved to `docs/dev/`.
+- The USD guide is split into a page per area: USD in Imago (loading),
+  Shapes and instancing, Editing primitives, Collections and variants,
+  Materials, Cameras and lights, Writing USD. Edit Poly, Wrap, UV and Paint
+  are rewritten the same way; Paint's plan (Mesh Colors) moved to
+  `docs/dev/paint.md`.
+- ICE's guide is split into ICE graphs, Reading and writing data, Scattering
+  and instancing (the trees-on-a-mountain Forest graph node by node), and
+  Places and neighbours. ISL and Compounds are rewritten; the compounds
+  design notes moved to `docs/dev/compounds.md`. ISL functions gains
+  `get_bounds`.
+- Animation and characters are rewritten: Keys, timeline and Curve Editor
+  (the timeline moved here), Clips and mocap, Characters and retargeting
+  (Characterize and the skeleton conventions read), Body Collide, Rigging,
+  and Rigging machines and creatures. Measurements and the full workings of
+  Body Collide and Rigging moved to `docs/dev/`.
 - Image Viewer: the sRGB switch is gone. It did nothing since images are
   shown through the colour config's View and Display; without a config,
   sRGB's curve is always used.

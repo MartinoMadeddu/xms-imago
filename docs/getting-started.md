@@ -69,4 +69,4 @@ back to **Viewport** to stop.
 - [Node Graph](node-graph.md): adding and wiring your own operators
 - [Viewer](viewer.md): selecting, moving, shading and lighting tools
 - [Examples](examples.md): a graph for every area of Imago
-- [USD](usd.md): how Imago's scenes are built
+- [USD in Imago](usd.md): how Imago's scenes are built

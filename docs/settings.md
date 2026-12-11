@@ -21,7 +21,7 @@ between sessions, except the Scene page, which is saved with the graph.
 
 The up axis, unit and frame rate that layers Imago writes declare. Saved with
 the graph. Imago itself always works in Y-up metres. See
-[USD](usd.md#the-scenes-axes-unit-and-rate).
+[Writing USD](write-usd.md#the-scenes-axes-unit-and-rate).
 
 ## Viewer
 

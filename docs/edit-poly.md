@@ -1,112 +1,128 @@
 # Edit Poly
 
-One node that holds an ordered list of polygon operations, modelled on the Edit
-Poly modifier of 3ds Max. Add it from the add-node menu under Modify, and
-connect a mesh to its input.
+**Edit Poly** (Add menu, **Modify**) models polygons in one operator: it holds
+an ordered list of operations (extrude, bevel, bridge…), each on the selection
+it was made with. Wire a mesh into it and work in the Viewer.
 
-While an Edit Poly node is selected, the Viewer shows that node with a wireframe
-and the current selection, whatever the view flag says.
+While an Edit Poly is selected, the Viewer shows it with a wireframe and its
+selection, whichever operator has the View flag.
 
-## Selection
+![Edit Poly on a stone: polygons selected and extruded, the operation list in Parameters](img/edit-poly-overview.png)
 
-Levels: Vertex, Edge, Border, Polygon, Element.
+## Quick start
 
-- Border selects open edges, a whole border at a time.
-- Element selects polygons, a whole connected piece at a time.
+1. Select the Edit Poly operator.
+2. Choose a selection level: **Vertex**, **Edge**, **Border**, **Polygon** or
+   **Element**.
+3. Click or drag a box in the Viewer to select.
+4. Press an operation's button (say **Extrude**), then adjust its values in
+   the list.
+5. Press **W**, **E** or **R** to move, rotate or scale the selection.
 
-Sources:
+## Selecting
+
+| Level | Selects |
+|---|---|
+| **Vertex**, **Edge**, **Polygon** | One component at a time |
+| **Border** | A whole open border at a time |
+| **Element** | A whole connected piece at a time |
+
+| In the Viewer | Does |
+|---|---|
+| Click | Replaces the selection |
+| **Shift**+click | Adds |
+| **Ctrl**+click | Removes |
+| Drag | Box-selects |
+
+Only the side facing the camera can be picked. **Grow**, **Shrink**,
+**Invert** and **Clear** change the selection; at Edge level, **Loop** and
+**Ring** extend it.
+
+A selection can also be a rule, kept as the rule so it still works when the
+mesh coming in changes:
 
 | Source | Selects |
 |---|---|
-| Picked | What you click or box-select in the Viewer |
-| All | Everything at the current level |
-| By normal | Polygons facing within an angle of a direction |
-| In box | Components inside an axis-aligned box |
-
-In the Viewer: click replaces the selection, Shift adds, Ctrl removes, dragging
-draws a box. Only the side facing the camera can be picked.
-
-Modifiers: Grow, Shrink, Invert, Clear. At Edge level, Loop and Ring extend the
-selection.
-
-A rule-based selection is stored as the rule, so the operation adapts when the
-incoming mesh changes. A picked selection is stored as component indices.
+| **Picked** | What you click or box-select (kept as component numbers) |
+| **All** | Everything at the level |
+| **By normal** | Polygons facing within an angle of a direction |
+| **In box** | Components inside a box |
 
 ## Operations
 
-Each operation uses the selection that was active when it was added.
+Each operation works on the selection that was active when it was added.
 
-| Operation | Level | What it does |
+| Operation | Level | Does |
 |---|---|---|
-| Extrude | Polygon | Raises the selection. Group, local normal or by polygon |
-| Bevel | Polygon | Extrude, then grow or shrink the outline |
-| Inset | Polygon | New ring of polygons inside the selection |
-| Bridge | Polygon, Edge, Border | Joins two openings or two groups of polygons with quads. Needs exactly two, with the same edge count |
-| Flip | Polygon | Reverses the normals |
-| Detach | Polygon | Makes the selection a separate element |
-| Tessellate | Polygon | Splits each polygon into quads |
-| Connect | Edge, Vertex | New edges across polygons, between selected edges (with segments) or two selected vertices |
-| Remove | Edge, Vertex | Removes without leaving a hole |
-| Cap | Any | Fills open borders. At Edge or Border level, only the selected ones |
-| Weld | Any | Merges selected vertices closer than a threshold |
-| Collapse | Any | Collapses each connected part of the selection to a point |
-| Break | Any | Gives each polygon around the selected vertices its own copy |
-| Delete | Any | Deletes the selection and the polygons that use it |
-| Transform | Any | Move, rotate, scale about the selection centre. Falloff above zero is soft selection: vertices within that distance follow partly |
-| Make planar | Any | Flattens across X, Y, Z or the best fitting plane |
-| Relax | Any | Moves vertices towards the average of their neighbours |
-| Subdivide | Whole mesh | Catmull-Clark subdivision |
-| Chamfer | Vertex, Edge | Cuts the selected corners or edges back by an amount |
-| Extrude vertex | Vertex | Raises each vertex into a spike with a base width |
-| Extrude edge | Edge | Raises edges. Open edges grow new polygons |
-| Outline | Polygon | Grows or shrinks the outline of the selection in its plane |
-| Hinge | Polygon | Turns the selection about one of its edges, in segments |
-| Slice | Any | Cuts new edges where an axis plane crosses the selection |
-| Insert vertex | Edge | Splits each selected edge into segments |
-| Triangulate | Polygon | Splits polygons into triangles |
-| Turn | Edge | Turns the edge shared by two triangles |
+| **Extrude** | Polygon | Raises the selection, as a group, along local normals or by polygon |
+| **Bevel** | Polygon | Extrudes, then grows or shrinks the outline |
+| **Inset** | Polygon | Adds a ring of polygons inside the selection |
+| **Outline** | Polygon | Grows or shrinks the selection's outline in its plane |
+| **Hinge** | Polygon | Turns the selection about one of its edges, in segments |
+| **Bridge** | Polygon, Edge, Border | Joins two openings or two groups with quads; both need the same edge count |
+| **Flip** | Polygon | Reverses the normals |
+| **Detach** | Polygon | Makes the selection a separate piece |
+| **Tessellate** | Polygon | Splits each polygon into quads |
+| **Triangulate** | Polygon | Splits polygons into triangles |
+| **Connect** | Edge, Vertex | Adds edges between selected edges (with segments) or two vertices |
+| **Chamfer** | Vertex, Edge | Cuts corners or edges back |
+| **Extrude vertex** | Vertex | Raises each vertex into a spike |
+| **Extrude edge** | Edge | Raises edges; open edges grow new polygons |
+| **Insert vertex** | Edge | Splits each edge into segments |
+| **Turn** | Edge | Turns the edge shared by two triangles |
+| **Remove** | Edge, Vertex | Removes without leaving a hole |
+| **Cap** | Any | Fills open borders (only the selected ones at Edge or Border level) |
+| **Weld** | Any | Merges selected vertices closer than a threshold |
+| **Collapse** | Any | Collapses each connected part of the selection to a point |
+| **Break** | Any | Gives each polygon around the selected vertices its own copy |
+| **Delete** | Any | Deletes the selection and the polygons using it (**Delete** key) |
+| **Transform** | Any | Moves, rotates and scales about the selection's centre; **Falloff** above zero makes a soft selection |
+| **Make planar** | Any | Flattens along X, Y, Z or the best-fitting plane |
+| **Relax** | Any | Moves vertices towards their neighbours' average |
+| **Slice** | Any | Cuts new edges where an axis plane crosses the selection |
+| **Subdivide** | Whole mesh | Catmull-Clark subdivision |
 
-In the list, each live operation has: an enable checkbox, a button to edit its
-selection (the Viewer then shows the mesh entering that operation), move up,
-move down, collapse, remove.
+## The operation list
 
-## Manipulators
+Each live operation in the list has:
+
+| Control | Does |
+|---|---|
+| Checkbox | Turns it on or off |
+| Selection button | Edits its selection; the Viewer shows the mesh as it enters that operation |
+| ↑ ↓ | Moves it up or down |
+| Collapse | Freezes it |
+| ✕ | Removes it |
+
+## Moving the selection
 
 | Key | Tool |
 |---|---|
-| Q | Select |
-| W | Move |
-| E | Rotate |
-| R | Scale |
+| **Q** | Select |
+| **W** | Move |
+| **E** | Rotate |
+| **R** | Scale |
 
-The manipulator sits at the centre of the selection, on world axes. Move and
-Scale also have a centre handle: free move in the screen plane, and uniform
-scale.
+The handle sits at the centre of the selection, on world axes. Move and Scale
+have a centre handle too, for moving in the screen plane and scaling evenly.
 
-Each drag is stored as a Transform operation. Further drags on the same
-selection update that operation. A scale after a rotation starts a new one.
-
-The same handles and keys work on a selected Transform or Camera node, writing
-into its parameters: see [Interface](viewer.md#moving-prims).
-
-The Delete key in the Viewer adds a Delete operation.
+Each drag is kept as a Transform operation. Further drags on the same
+selection update it; a scale after a rotation starts a new one.
 
 ## Collapsing
 
-Two modes, chosen on the node:
+| Mode | Does |
+|---|---|
+| **Keep live** | Operations stay editable. Collapse them one by one, or with **Collapse all** |
+| **Auto-collapse** | Adding an operation collapses the ones before it |
 
-- Keep live: operations stay editable. Collapse them one by one, or with
-  Collapse all.
-- Auto-collapse: adding an operation collapses the ones before it.
+A collapsed operation is frozen and hidden, but still applied in order, and
+replayed when the mesh coming in changes. Collapsed operations show as one
+line with a **Restore** button. Collapsing a disabled operation removes it.
 
-A collapsed operation is frozen and hidden from the list. It is still applied,
-in order, and still replays when the incoming mesh changes. A run of collapsed
-operations shows as one line with a Restore button. Collapsing a disabled
-operation removes it.
+## Limits
 
-## Not done yet
-
-Interactive cut and quickslice, extrude along spline, target weld, attach, edge
-split, MSmooth on a selection, preserve UVs, smoothing groups, material IDs,
-paint deformation, constraints, local manipulator axes. UVs do not pass through
-Edit Poly: unwrap after it.
+- UVs don't pass through Edit Poly: unwrap after it (see [UV](uv.md)).
+- Not yet: interactive cut and quickslice, extrude along a curve, target weld,
+  attach, edge split, smoothing a selection, preserving UVs, material IDs,
+  local handle axes.

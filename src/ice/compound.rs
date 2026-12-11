@@ -1,4 +1,4 @@
-//! ICE compounds (see `docs/compounds.md`): an ICE graph's Compound node, which
+//! ICE compounds (see `docs/dev/compounds.md`): an ICE graph's Compound node, which
 //! runs the nodes of its definition in its place, and the Compound Input and
 //! Compound Output nodes inside it.
 //!

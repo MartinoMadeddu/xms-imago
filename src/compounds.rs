@@ -1,5 +1,5 @@
 //! Compounds: definitions, their `.icd` files and the library they are found
-//! in (see `docs/compounds.md`).
+//! in (see `docs/dev/compounds.md`).
 //!
 //! - **A definition** is a piece of graph and its interface: ports, promoted
 //!   parameters, a name, a category. It records its **context**: a scene

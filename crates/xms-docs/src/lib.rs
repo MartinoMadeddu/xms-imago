@@ -30,13 +30,13 @@ const NOT_ABOUT: [(&str, &str); 1] = [("Tangents", "docs/keys.md")];
 /// Where the guide covers each category of the Add menu, from the
 /// documentation's folder.
 const CATEGORY_GUIDE: [(&str, &str, &str); 15] = [
-    ("Create", "USD: Shapes are primitives", "usd.md#shapes-are-primitives"),
+    ("Create", "Shapes and instancing", "shapes-and-instancing.md#shapes"),
     ("Organise", "Compounds", "compounds.md"),
-    ("File", "USD", "usd.md"),
+    ("File", "USD in Imago", "usd.md"),
     ("Image", "Rendering: Image operators", "render.md#image-operators"),
-    ("Primitives", "USD: Primitives", "usd.md#primitives"),
-    ("Materials", "USD: Making materials", "usd.md#making-materials"),
-    ("Lights", "USD: Lights", "usd.md#lights"),
+    ("Primitives", "Editing primitives", "primitives.md"),
+    ("Materials", "Materials: Making materials", "materials.md#making-materials"),
+    ("Lights", "Cameras and lights: Lights", "cameras-and-lights.md#lights"),
     ("Paint", "Paint", "paint.md"),
     ("Render", "Rendering", "render.md"),
     (
@@ -45,8 +45,8 @@ const CATEGORY_GUIDE: [(&str, &str, &str); 15] = [
         "render.md#render-command",
     ),
     ("UV", "UV", "uv.md"),
-    ("Animation", "Animation and mocap", "mocap.md"),
-    ("Mocap", "Animation and mocap", "mocap.md"),
+    ("Animation", "Clips and mocap", "mocap.md#clip-operators"),
+    ("Mocap", "Characters and retargeting", "retargeting.md"),
     ("Rigging", "Rigging", "rigging.md"),
     ("Placeholder", "Node Graph", "node-graph.md#adding-operators"),
 ];
@@ -692,7 +692,7 @@ fn nodes_md(set: Set, ops: &[serde_json::Value], pages: &[Page]) -> String {
                  - **Parameters** tab: the operator's own settings, on its page here.\n\
                  - **Prims Location** tab, on operators that work on primitives: the primitives it works \
                  on, as patterns of USD paths. Drop prims from the Scene Explorer on it. Empty: every \
-                 primitive that comes in. See [USD](../usd.md).\n\
+                 primitive that comes in. See [Prims Location](../parameters.md#prims-location).\n\
                  - **Graph Variables** tab: the `{name}` variables that come down the wires to the operator, \
                  read in its fields, and those it gives the operators below it.\n\
                  - A right click on a parameter's label, with a probe (see [Compounds](../compounds.md)), \
@@ -705,9 +705,9 @@ fn nodes_md(set: Set, ops: &[serde_json::Value], pages: &[Page]) -> String {
                 "Every node of an ICE graph's Add menu (Tab, or a right click inside an ICE graph), by \
                  category as the menu has them: what it does, its inputs (with their type and what an \
                  unwired input takes), its outputs, and its settings as its Parameters panel shows them. \
-                 Made from the program itself, as the [Node reference](nodes.json) is. How a graph runs, \
-                 contexts, Get Data and Set Data are in [ICE graphs](../ice.md); the same in code in \
-                 [ISL](../isl.md).\n\n",
+                 Made from the program itself, as the [Node reference](nodes.json) is. How a graph runs is \
+                 in [ICE graphs](../ice.md), contexts, Get Data and Set Data in [Reading and writing \
+                 data](../ice-data.md); the same in code in [ISL](../isl.md).\n\n",
             );
             md.push_str("## Every node\n\n");
             md.push_str(

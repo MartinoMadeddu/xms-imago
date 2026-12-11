@@ -101,7 +101,7 @@ Rules:
 
 ### 1.4 Compounds
 
-Status: **Done** for the scene graph and ICE (`docs/compounds.md`).
+Status: **Done** for the scene graph and ICE (`docs/dev/compounds.md`).
 
 - Any operator network can be wrapped in a **Compound** (Make Compound), and an
   ICE network in an ICE compound; definitions are `.icd` files in a library.

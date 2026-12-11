@@ -384,7 +384,7 @@ Findings on Linux and with Alembic hair (9 November):
   transform, so an edit of that prim wrote a second `xformOp:transform`; and
   prims made in Imago under a referenced prim were placed relative to the
   first sublayered stage's axes. Both gone with the scene's axes (see
-  [usd.md](../usd.md#the-scenes-axes-unit-and-rate)); to confirm on the hair.
+  [write-usd.md](../write-usd.md#the-scenes-axes-unit-and-rate)); to confirm on the hair.
 - **Merge order** changed what reached Arnold (the animated branch had to be
   first). The layer sublayered its stages weakest first (the opposite of what
   Imago shows), took its axes, unit and rate from whichever stage came first,
