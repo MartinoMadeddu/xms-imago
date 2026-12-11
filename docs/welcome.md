@@ -6,7 +6,7 @@ operator and everything after it updates. Imago models, unwraps, scatters,
 rigs, cleans up motion capture, shades with MaterialX, and renders with
 Arnold or Rray, its own path tracer, live in the Viewer.
 
-![Imago in the Light theme with the trees-on-a-mountain example open](img/welcome-window.png)
+![A shot of Spring in Imago: a rock moved in the Viewer, the move a step of the Interactive Edit Session in the Node Graph](xms_edit_session.png)
 
 ## Start here
 
