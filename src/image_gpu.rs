@@ -385,7 +385,6 @@ mod tests {
         let look = Look {
             exposure: 1.0,
             gamma: 2.2,
-            srgb: false,
         };
         let b = look_bytes(Show::Alpha, &look, [0.25, 0.0, 0.5, 1.0]);
         assert_eq!(f32::from_le_bytes(b[0..4].try_into().unwrap()), 2.0);

@@ -1,8 +1,8 @@
 //! XMS | Imago's images: what a render makes, and a view of it.
 //!
 //! - `image`: an image as channels of floats, grouped into layers (AOVs) by
-//!   their names, and how a layer is shown (exposure, gamma, sRGB, or a
-//!   display transform the program gives). Pure std.
+//!   their names, and how a layer is shown (exposure, gamma, and a display
+//!   transform the program gives, else sRGB's curve). Pure std.
 //! - `read`: images read from files: every layer and channel of an OpenEXR
 //!   file, and PNG, JPEG, TIFF, TGA, HDR as RGBA, their values as stored (the
 //!   colour space they are in is the caller's to apply).

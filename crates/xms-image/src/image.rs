@@ -8,8 +8,8 @@
 //!   unprefixed `R`, `G`, `B`, `A` are the beauty, listed first; another
 //!   unprefixed channel (`Z`) is a layer of its own.
 //! - **Showing** one: its colour, one channel, its alpha or its luminance, made
-//!   brighter or darker by an exposure (in stops), through sRGB or a plain
-//!   gamma, as 8-bit RGBA.
+//!   brighter or darker by an exposure (in stops), through the program's
+//!   display transform (else sRGB's curve) and a gamma, as 8-bit RGBA.
 //!
 //! Pure std: no part of it knows a file format or a screen.
 
@@ -95,8 +95,6 @@ pub struct Look {
     pub exposure: f32,
     /// A power after the transfer: 1 leaves it.
     pub gamma: f32,
-    /// sRGB's transfer (renders are linear); off, values are shown as they are.
-    pub srgb: bool,
 }
 
 impl Default for Look {
@@ -104,7 +102,6 @@ impl Default for Look {
         Look {
             exposure: 0.0,
             gamma: 1.0,
-            srgb: true,
         }
     }
 }
@@ -137,19 +134,18 @@ impl Look {
         (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
     }
 
-    /// A linear value as a byte on screen.
+    /// A linear value as a byte on screen, with no display transform:
+    /// through sRGB's curve (renders are linear).
     pub fn byte(&self, v: f32) -> u8 {
         if !v.is_finite() {
             return 0;
         }
-        let mut x = (v * self.exposure.exp2()).max(0.0);
-        if self.srgb {
-            x = if x <= 0.003_130_8 {
-                12.92 * x
-            } else {
-                1.055 * x.powf(1.0 / 2.4) - 0.055
-            };
-        }
+        let x = (v * self.exposure.exp2()).max(0.0);
+        let mut x = if x <= 0.003_130_8 {
+            12.92 * x
+        } else {
+            1.055 * x.powf(1.0 / 2.4) - 0.055
+        };
         if (self.gamma - 1.0).abs() > 1e-6 && self.gamma > 0.0 {
             x = x.powf(1.0 / self.gamma);
         }
@@ -429,34 +425,29 @@ mod tests {
         img.channels[0].values = vec![1.0, 0.18];
         img.channels[3].values = vec![0.5, 1.0];
         let l = &img.layers()[0];
-        let lin = Look {
-            srgb: false,
-            ..Default::default()
-        };
+        let lin = Look::default();
         let px = img.display(l, Show::Colour, &lin);
         assert_eq!(&px[..4], &[255, 0, 0, 255]);
-        assert_eq!(px[4], 46, "0.18 linear, no transfer");
-        assert_eq!(
-            img.display(l, Show::Colour, &Look::default())[4],
-            118,
-            "0.18 through sRGB"
-        );
+        assert_eq!(px[4], 118, "0.18 through sRGB's curve");
         assert_eq!(
             img.display(
                 l,
                 Show::Colour,
                 &Look {
                     exposure: 1.0,
-                    srgb: false,
                     ..Default::default()
                 }
             )[4],
-            92,
-            "a stop up doubles it"
+            162,
+            "a stop up: 0.36 through the curve"
         );
         assert_eq!(img.display(l, Show::Alpha, &Look::default())[0], 128, "alpha as it is");
         assert_eq!(img.display(l, Show::Red, &lin)[..3], [255, 255, 255]);
-        assert_eq!(img.display(l, Show::Luminance, &lin)[0], 54, "0.2126 of red");
+        assert_eq!(
+            img.display(l, Show::Luminance, &lin)[0],
+            127,
+            "0.2126 of red, through the curve"
+        );
         assert_eq!(Look::default().byte(f32::NAN), 0);
         assert_eq!(
             img.probe(l, 1, 0),
@@ -475,14 +466,7 @@ mod tests {
         let mut img = Image::filled(1, 1, &["depth.Z"], 0.5);
         img.channels[0].values = vec![0.5];
         let l = &img.layers()[0];
-        let px = img.display(
-            l,
-            Show::Colour,
-            &Look {
-                srgb: false,
-                ..Default::default()
-            },
-        );
-        assert_eq!(&px[..3], &[128, 128, 128]);
+        let px = img.display(l, Show::Colour, &Look::default());
+        assert_eq!(&px[..3], &[188, 188, 188], "0.5 through sRGB's curve");
     }
 }

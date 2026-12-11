@@ -2,7 +2,7 @@
 //! with the values under the pointer.
 //!
 //! - **Controls** (`ImageView::controls`): the layer (AOV), what of it (RGB, R,
-//!   G, B, A, luminance), exposure, gamma, sRGB, Fit.
+//!   G, B, A, luminance), exposure, gamma, Fit.
 //! - **Canvas** (`ImageView::canvas`): the image in its frame (the display
 //!   window, outlined when the pixels go beyond it: overscan); the wheel zooms
 //!   about the pointer, a drag pans, a double-click or F fits it; the pixel
@@ -41,7 +41,7 @@ pub struct ImageView {
     texture: Option<egui::TextureHandle>,
     /// What the texture holds: the image, layer, show, look and display
     /// transform it was made from.
-    made: Option<(usize, String, Show, [u32; 3], Option<u64>)>,
+    made: Option<(usize, String, Show, [u32; 2], Option<u64>)>,
     /// The images kept: the program's (`Snaps::shared`) unless given others.
     pub snaps: Arc<Mutex<Snaps>>,
     /// The snapshot shown, by id; `None` (or one no longer kept): the active
@@ -153,7 +153,7 @@ impl ImageView {
         crate::write(&shown, path)
     }
 
-    /// The layer, what of it, exposure, gamma, sRGB and Fit, in a row.
+    /// The layer, what of it, exposure, gamma and Fit, in a row.
     pub fn controls(&mut self, ui: &mut egui::Ui) {
         let layers = self.shown().map(|(i, _)| i.layers()).unwrap_or_default();
         ui.add_enabled_ui(!layers.is_empty(), |ui| {
@@ -213,11 +213,6 @@ impl ImageView {
                 .prefix("G "),
         )
         .on_hover_text("Gamma. Double-click to type");
-        // With a display transform, it does what sRGB's curve does.
-        if self.display.is_none() {
-            ui.checkbox(&mut self.look.srgb, "sRGB")
-                .on_hover_text("Renders are linear: sRGB's transfer shows them as they are meant to be seen");
-        }
         if ui.button("Reset").on_hover_text("Exposure 0, gamma 1").clicked() {
             self.look = Look::default();
         }
@@ -297,11 +292,7 @@ impl ImageView {
             Arc::as_ptr(&image) as usize,
             layer.name.clone(),
             self.show,
-            [
-                self.look.exposure.to_bits(),
-                self.look.gamma.to_bits(),
-                self.look.srgb as u32,
-            ],
+            [self.look.exposure.to_bits(), self.look.gamma.to_bits()],
             self.display.as_ref().map(|t| t.id),
         );
         if gpu.is_none() && (self.made.as_ref() != Some(&key) || self.texture.is_none()) {

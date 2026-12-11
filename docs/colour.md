@@ -66,8 +66,9 @@ renders are in, or another of the config's spaces chosen in the ⚙ settings
 space of its own (a render, Load Image on Automatic for an EXR, what an image
 operator makes) is in the rendering space, on screen as in a saved file;
 only the Viewer names its own, linear Rec.709. Exposure is applied
-before the transform, gamma after; the sRGB switch is not needed and is not
-shown. Alpha is shown as it is.
+before the transform, gamma after. Alpha is shown as it is. Without a
+transform (the colour config not read), values are shown through sRGB's
+curve.
 
 ## Renders
 

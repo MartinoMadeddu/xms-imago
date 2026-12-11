@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Image Viewer: the sRGB switch is gone. It did nothing since images are
+  shown through the colour config's View and Display; without a config,
+  sRGB's curve is always used.
+
 ## [0.6.1] - 2026-12-11
 
 What a mesh inherits shown as Houdini shows it, an `imago.env` for the
