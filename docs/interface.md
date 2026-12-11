@@ -285,7 +285,10 @@ operator: nothing cooks it or wires to it.
   side, a corner its two. The rest of it is the canvas: a marquee starts on
   it, a click there clears the selection.
 - **Selected,** the Parameters pane edits its **Title**, **Description**
-  (shown under the title) and **Colour** (any, or one of seven swatches).
+  (shown under the title), **Colour** (any, or one of seven swatches),
+  **Solid** (filled with its colour, its band a shade darker, instead of
+  seen through; off to start with) and **Text Size** (its title's and
+  description's, 1 as made). Selected, it is outlined.
 - **Delete** removes it and leaves what is on it.
 
 Backdrops are saved with the graph (compounds' too) and every change is a
@@ -592,10 +595,14 @@ listed down its left:
   the Viewer's own and its field of view; the frame), **Selection** (prims
   selected, and the meshes, points and triangles in and below them) and
   **Render** (how Arnold's or Rray's render in the Viewer goes, and for how
-  long).
-- **Renderers:** each renderer as found on this machine, the **Arnold
-  Folder** and **Houdini Folder** (`$ARNOLD_PATH`, `$HFS` inside Imago), where
-  each definition comes from, Make editable copy, Revert to built-in, Reload
+  long). Its **Renderers** tab holds each renderer's **Viewport Render
+  Settings**: what it renders the Viewer with when the scene has no Render
+  Settings of its own.
+- **Renderers:** each renderer as found on this machine and what is wrong
+  with it (options its version does not have), the **Arnold Folder** and
+  **Houdini Folder** (`$ARNOLD_PATH`, `$HFS` inside Imago), its Definition
+  (where it comes from and the defaults that are not the renderer's own on
+  its tooltip), Make editable copy, Revert to built-in, Reload
   (see [Rendering](render.md#renderer-definitions)); and **Load Shader
   Definitions from SDK**, saved with the graph (`XMS_RENDERER_SHADERS=1` for
   every graph): the renderers' own shaders in MaterialX graphs (see

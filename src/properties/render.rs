@@ -436,27 +436,25 @@ pub fn definition_rows(f: &mut Rows, d: &render::Definition) {
                 ),
             );
         }
-        if !c.defaults.is_empty() {
-            let list: Vec<String> = c
-                .defaults
-                .iter()
-                .map(|(n, ours, theirs)| format!("{n} {ours} ({theirs})"))
-                .collect();
-            f.status(
-                Status::Info,
-                format!(
-                    "Defaults here that are not {}'s own (its in brackets): {}",
-                    d.label,
-                    some(&list)
-                ),
-            );
-        }
     }
-    let from = match (&d.source, d.from.as_str()) {
+    // Where its definition comes from, and the defaults it has that are not
+    // the renderer's own: on the Definition row's tooltip, out of the way.
+    let mut from = match (&d.source, d.from.as_str()) {
         (Source::Yours(_), from) if !from.is_empty() => format!("{} (copied from Imago {from})", d.source.describe()),
         _ => d.source.describe(),
     };
-    f.status(Status::Info, from);
+    if let Some(c) = renderers::checked(&d.name).filter(|c| !c.defaults.is_empty()) {
+        let list: Vec<String> = c
+            .defaults
+            .iter()
+            .map(|(n, ours, theirs)| format!("{n} {ours} ({theirs})"))
+            .collect();
+        from += &format!(
+            ". Defaults that are not {}'s own (its in brackets): {}",
+            d.label,
+            list.join(", ")
+        );
+    }
     let (params, aovs) = renderers::lacks(d);
     if !params.is_empty() || !aovs.is_empty() {
         let list = |v: &[String]| {
@@ -479,7 +477,8 @@ pub fn definition_rows(f: &mut Rows, d: &render::Definition) {
     }
     let built_in = renderers::is_built_in(&d.name);
     let mut message = None;
-    f.buttons("Definition", Some("Built in, then the project's ($JOB/renderers), then yours (your renderers folder), each over the one of its name; read at launch, on Reload and when $JOB changes"), |ui| {
+    let hint = format!("{from}. Built in, then the project's ($JOB/renderers), then yours (your renderers folder), each over the one of its name; read at launch, on Reload and when $JOB changes");
+    f.buttons("Definition", Some(hint.as_str()), |ui| {
         match &d.source {
             Source::BuiltIn | Source::Project(_) if built_in || matches!(d.source, Source::Project(_)) => {
                 if ui.button("Make editable copy").on_hover_text("Write this definition (the project's, else the built-in one) into your renderers folder, to change: from then on yours is read in its place").clicked() {

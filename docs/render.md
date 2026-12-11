@@ -564,7 +564,7 @@ bucket; Stop stops it. Another renderer (Karma) runs the command line.
   wireframe and handles you work with are drawn over it. Only the beauty is
   rendered there (no product files, no other AOVs). With no Render Settings
   in the scene, the renderer's **Viewport Render Settings** (File > Settings
-  > Renderers) are used. One render for both panes: Render in the Image
+  > Viewer > Renderers) are used. One render for both panes: Render in the Image
   Viewer takes it back to the layer's camera, and Stop stops either.
 - **Rray** is built into Imago, nothing to install. In the Viewer it shows a
   quick pass first (1 sample, smaller while slow), then the full render in

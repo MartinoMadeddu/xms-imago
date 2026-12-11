@@ -100,7 +100,7 @@ flag, P pinned). See [Panes](interface.md#panes).
 |---|---|
 | Viewport | The scene drawn by Imago's viewport (wgpu: Metal on macOS, Vulkan or DirectX 12 elsewhere), as you work |
 | Arnold | Rendered live (IPR) through the Viewer's camera, each change and move sent to Arnold. Greyed when Arnold cannot render in Imago here, saying why |
-| Rray | Rendered live through the Viewer's camera by Rray, built into Imago: a quick pass while moving, then the full render. Without Render Settings in the scene, the Viewport Render Settings of File > Settings > Renderers |
+| Rray | Rendered live through the Viewer's camera by Rray, built into Imago: a quick pass while moving, then the full render. Without Render Settings in the scene, the Viewport Render Settings of File > Settings > Viewer > Renderers |
 | Restart IPR | Renders again from the start with the same renderer, the scene written and loaded anew |
 
 See [Rendering](render.md).

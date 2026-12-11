@@ -324,11 +324,15 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
     crate::properties::form::tabs(
         ui,
         "settings_viewer_tabs",
-        &[("General", None), ("Overlays", None)],
+        &[("General", None), ("Overlays", None), ("Renderers", None)],
         &mut tab,
     );
     ui.data_mut(|d| d.insert_temp(tab_id, tab));
     ui.add_space(6.0);
+    if tab == 2 {
+        viewport_renderers(ui);
+        return;
+    }
     if tab == 1 {
         ui.strong("Overlay info");
         ui.label(
@@ -392,8 +396,37 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
     );
 }
 
-/// Each renderer: whether it is on this machine, where it is installed (for
-/// one rendering in Imago), where its definition comes from; your folder.
+/// Each renderer that renders in the Viewer: the settings it renders with
+/// when the scene has none of its own.
+fn viewport_renderers(ui: &mut egui::Ui) {
+    let dim = crate::properties::form::ink::DIM();
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        // Each renderer that renders in the Viewer: the settings it renders
+        // with when the scene has none.
+        for d in crate::core::renderers::definitions()
+            .into_iter()
+            .filter(|d| d.live.is_some())
+        {
+            let mut r = crate::live::viewport_settings(&d.name);
+            let before = r.clone();
+            let id = egui::Id::new(("viewport_render_open", d.name.as_str()));
+            egui::CollapsingHeader::new(&d.label).id_salt(id).show(ui, |ui| {
+                ui.label(
+                    egui::RichText::new(format!(
+                        "What {} renders the Viewer with when the scene has no Render Settings of its own",
+                        d.label
+                    ))
+                    .color(dim),
+                );
+                crate::properties::render::settings_rows(ui, &mut r, Some(&d));
+            });
+            if r != before {
+                crate::live::set_viewport_settings(r);
+            }
+        }
+    });
+}
+
 /// Arnold's Autodesk analytics, in Imago's process: off unless turned on,
 /// the environment's `ARNOLD_ADP_DISABLE` over both. Counts from the next
 /// start: Arnold reads it when it is loaded.
@@ -424,6 +457,9 @@ fn arnold_analytics_row(f: &mut crate::properties::form::Rows) {
     }
 }
 
+/// Each renderer: whether it is on this machine and what is wrong, where it
+/// is installed (for one rendering in Imago), its definition; your folder.
+/// What each renders the Viewer with is the Viewer page's, Renderers tab.
 fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
     use crate::core::renderers;
     use crate::properties::form::{group, Status};
@@ -445,28 +481,6 @@ fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
                 f.status(Status::Info, n);
             }
         });
-        // Each renderer that renders in the Viewer: the settings it renders
-        // with when the scene has none.
-        for d in renderers::definitions().into_iter().filter(|d| d.live.is_some()) {
-            let mut r = crate::live::viewport_settings(&d.name);
-            let before = r.clone();
-            let id = egui::Id::new(("viewport_render_open", d.name.as_str()));
-            egui::CollapsingHeader::new(format!("Viewport Render Settings: {}", d.label))
-                .id_salt(id)
-                .show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(format!(
-                            "What {} renders the Viewer with when the scene has no Render Settings of its own",
-                            d.label
-                        ))
-                        .color(dim),
-                    );
-                    crate::properties::render::settings_rows(ui, &mut r, Some(&d));
-                });
-            if r != before {
-                crate::live::set_viewport_settings(r);
-            }
-        }
         for d in renderers::definitions() {
             group(ui, &d.label, Some(d.about.as_str()), |f| {
                 if let Some(folder) = &d.folder {

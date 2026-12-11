@@ -41,6 +41,31 @@ pub struct Backdrop {
     pub size: [f32; 2],
     /// sRGB.
     pub colour: [u8; 3],
+    /// Filled with its colour, not seen through.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub solid: bool,
+    /// Its title's and description's size, 1 as made.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub text_scale: f32,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+fn is_one(v: &f32) -> bool {
+    *v == 1.0
+}
+
+/// A channel a shade darker: a solid backdrop's band.
+fn shade(c: u8) -> u8 {
+    (u16::from(c) * 4 / 5) as u8
+}
+
+/// Light text on a dark colour, dark on a light one.
+fn ink_on(c: egui::Color32) -> egui::Color32 {
+    let dark = u32::from(c.r()) * 299 + u32::from(c.g()) * 587 + u32::from(c.b()) * 114 < 140_000;
+    egui::Color32::from_gray(if dark { 245 } else { 20 })
 }
 
 impl Backdrop {
@@ -86,6 +111,8 @@ impl NodeGraphState {
             min: [rect.min.x, rect.min.y],
             size: [rect.width(), rect.height()],
             colour: SWATCHES[0],
+            solid: false,
+            text_scale: 1.0,
         });
         self.selected_backdrop = Some(self.backdrops.len() - 1);
         self.selected_nodes.clear();
@@ -122,12 +149,15 @@ pub fn draw(
         let edge = egui::Color32::from_rgb(r, g, bl);
         let corner = 4.0 * zoom;
         let selected = graph.selected_backdrop == Some(i);
-        if selected {
-            let w = super::ui::ring_width(zoom, true);
-            painter.rect_filled(rect.expand(w), corner + w, crate::theme::graph_selection());
-        }
-        painter.rect_filled(rect, corner, egui::Color32::from_rgba_unmultiplied(r, g, bl, 90));
-        let band = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), BAND * zoom));
+        let scale = b.text_scale.clamp(0.25, 8.0);
+        // Solid: its colour, the band a shade darker; else seen through, the
+        // band its colour.
+        let (body, band_colour) = match b.solid {
+            true => (edge, egui::Color32::from_rgb(shade(r), shade(g), shade(bl))),
+            false => (egui::Color32::from_rgba_unmultiplied(r, g, bl, 90), edge),
+        };
+        painter.rect_filled(rect, corner, body);
+        let band = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), BAND * scale.max(1.0) * zoom));
         painter.rect_filled(
             band,
             egui::CornerRadius {
@@ -136,43 +166,41 @@ pub fn draw(
                 sw: 0,
                 se: 0,
             },
-            edge,
+            band_colour,
         );
-        painter.rect_stroke(rect, corner, egui::Stroke::new(1.0, edge), egui::StrokeKind::Inside);
-        // Light text on a dark colour, dark on a light one.
-        let light = u32::from(r) * 299 + u32::from(g) * 587 + u32::from(bl) * 114 < 140_000;
-        let ink = if light {
-            egui::Color32::from_gray(245)
-        } else {
-            egui::Color32::from_gray(20)
+        let outline = match selected {
+            true => egui::Stroke::new(super::ui::ring_width(zoom, true), crate::theme::graph_selection()),
+            false => egui::Stroke::new(1.0, band_colour),
         };
+        painter.rect_stroke(rect, corner, outline, egui::StrokeKind::Outside);
         let clip = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
         clip.text(
             band.center(),
             egui::Align2::CENTER_CENTER,
             &b.title,
-            egui::FontId::proportional(16.0 * zoom),
-            ink,
+            egui::FontId::proportional(16.0 * scale * zoom),
+            ink_on(band_colour),
         );
-        if !b.description.is_empty() && zoom > 0.3 {
+        if !b.description.is_empty() && zoom * scale > 0.3 {
             let pad = 10.0 * zoom;
+            let colour = if b.solid {
+                ink_on(body)
+            } else {
+                ui.visuals().text_color()
+            };
             let text = clip.layout(
                 b.description.clone(),
-                egui::FontId::proportional(12.0 * zoom),
-                ui.visuals().text_color(),
+                egui::FontId::proportional(12.0 * scale * zoom),
+                colour,
                 (rect.width() - 2.0 * pad).max(1.0),
             );
-            clip.galley(
-                band.left_bottom() + egui::vec2(pad, pad),
-                text,
-                ui.visuals().text_color(),
-            );
+            clip.galley(band.left_bottom() + egui::vec2(pad, pad), text, colour);
         }
         // The corner it is resized by.
         let grip = egui::Rect::from_min_max(rect.max - egui::vec2(14.0, 14.0), rect.max);
         painter.add(egui::Shape::convex_polygon(
             vec![grip.right_top(), grip.right_bottom(), grip.left_bottom()],
-            edge,
+            band_colour,
             egui::Stroke::NONE,
         ));
 
@@ -333,6 +361,18 @@ pub fn parameters(ui: &mut egui::Ui, b: &mut Backdrop) {
                 }
             });
             ui.end_row();
+            ui.label("Solid");
+            ui.checkbox(&mut b.solid, "")
+                .on_hover_text("Filled with its colour, as a card, not seen through");
+            ui.end_row();
+            ui.label("Text Size");
+            ui.add(
+                egui::Slider::new(&mut b.text_scale, 0.5..=4.0)
+                    .suffix("×")
+                    .fixed_decimals(2),
+            )
+            .on_hover_text("Its title's and description's size: 1 as made");
+            ui.end_row();
         });
     ui.add_space(8.0);
     ui.weak("Drag its title to move it with what is on it, its edges and corners to resize it. Delete removes it, not what is on it.");
@@ -389,6 +429,23 @@ mod tests {
         assert!(g[7].0.contains(r.max) && g[4].0.contains(r.min));
         // Edges stop short of the corners.
         assert!(!g[0].0.contains(egui::pos2(0.0, 5.0)));
+    }
+
+    #[test]
+    fn a_saved_backdrop_reads_see_through_at_its_size_when_it_says_nothing() {
+        let old = r#"{"title":"T","min":[0,0],"size":[200,100],"colour":[1,2,3]}"#;
+        let b: Backdrop = serde_json::from_str(old).unwrap();
+        assert!(!b.solid && b.text_scale == 1.0);
+        // Written back as it was: neither is written at its default.
+        let again = serde_json::to_string(&b).unwrap();
+        assert!(!again.contains("solid") && !again.contains("text_scale"));
+        let b = Backdrop {
+            solid: true,
+            text_scale: 2.0,
+            ..b
+        };
+        let back: Backdrop = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
+        assert_eq!(back, b);
     }
 
     #[test]
