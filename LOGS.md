@@ -1141,3 +1141,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 11/12/2026: imago.env: environment variables set as Imago starts, from the shipped file, the user's and $JOB's (the environment's over them unless a value adds to it); Arnold prints ARNOLD_ADP_DISABLE as the process has it and as it started with it. (Claude)
 - 11/12/2026: Backdrops: Solid (filled with their colour) and Text Size in Parameters, outlined when selected. Settings > Renderers: each renderer's checks and errors only, where its definition comes from on the Definition tooltip; Viewport Render Settings moved to Viewer > Renderers. (Claude)
 - 11/12/2026: Arnold: Threads -1 by default (every core but one, as Rray), so Imago stays responsive while it renders. (Claude)
+- 11/12/2026: Release 0.6.1: inherited primvars in the Primitive Inspector, imago.env, solid backdrops and Text Size, Settings tidied (Viewport Render Settings in Viewer > Renderers), Arnold Threads -1. (Claude)

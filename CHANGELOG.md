@@ -8,6 +8,36 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
+What a mesh inherits shown as Houdini shows it, an `imago.env` for the
+environment Imago starts with, solid backdrops, and a tidier Settings.
+
+### Added
+- Primitive Inspector, Properties: constant primvars the file authors
+  (renderers' settings such as `primvars:arnold:subdiv_iterations`), on the
+  prim and inherited from the prims above it, the nearest one's, with where
+  each comes from; a mesh's schema values it does not author
+  (`subdivisionScheme`, `interpolateBoundary`, `orientation`…) as schema
+  defaults.
+- `imago.env`: environment variables Imago sets as it starts, from the file
+  it ships, yours (`~/.config/xms/imago.env`) and the project's
+  (`$JOB/imago.env`); the environment Imago is started in wins unless a
+  value adds to it (`PATH = $PATH:/tools/bin`).
+- Backdrops: **Solid** (filled with their colour) and **Text Size** in
+  Parameters; a selected backdrop is outlined.
+
+### Changed
+- File > Settings > Renderers shows each renderer's checks and errors only;
+  where its definition comes from and its defaults are on the Definition
+  row's tooltip. The Viewport Render Settings moved to File > Settings >
+  Viewer > Renderers.
+- Arnold renders on every core but one by default (Threads -1, as Rray), so
+  Imago stays responsive while it renders.
+- Arnold prints, as it starts, `ARNOLD_ADP_DISABLE` as Imago's process has
+  it and as the process was started with it: to tell why Autodesk's
+  analytics may still run with it set inside Imago.
+
 ## [0.6.0] - 2026-12-10
 
 Python scripting, with the Python 3.13 and NumPy Imago now ships with: the

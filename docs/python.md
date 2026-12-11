@@ -58,7 +58,7 @@ raises is told in the Script Editor's output, and the next one runs.
   `python/` beside the program. Nothing to install.
 - Python starts only when a script runs or there is a startup script:
   opening Imago is no slower for it. The title shows which Python it has:
-  `XMS | Imago 0.6.0 - py3.13`.
+  `XMS | Imago 0.6.1 - py3.13`.
 - **Other packages:** put them in a folder on `XMS_PYTHONPATH` (or
   `PYTHONPATH`), installed with the shipped Python's own pip, so they are
   built for it:
