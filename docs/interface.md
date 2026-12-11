@@ -17,7 +17,7 @@ names each part; each has its own page.
 | **Selection bar** (right) | Tools and values for what is selected in the Viewer | [Panes and layouts](layout.md#selection-bar) |
 | **Timeline** (bottom) | Frames, playback and keys | [The timeline](keys.md#the-timeline) |
 | **History** | Every change, to undo or go back to | [Undo and History](undo.md) |
-| **Image Viewer** | Renders, snapshots and images | [Rendering](render.md) |
+| **Image Viewer** | Renders, snapshots and images | [Image Viewer](image-viewer.md) |
 | **Curve Editor** | Keys and their curves | [Keys, timeline and Curve Editor](keys.md#the-curve-editor) |
 | **UV Editor** | UVs and islands | [UV](uv.md) |
 | **Light Linker** | Which lights light which prims | [Light linking](cameras-and-lights.md#light-linking) |

@@ -39,6 +39,10 @@ version's heading when you tag it.
   (Characterize and the skeleton conventions read), Body Collide, Rigging,
   and Rigging machines and creatures. Measurements and the full workings of
   Body Collide and Rigging moved to `docs/dev/`.
+- Look development and rendering are rewritten: MaterialX, Rendering, Image
+  Viewer and live rendering, Rray, Renderers, Batch and farm rendering, Images
+  and compositing, Colour. Rray's plan and MaterialX's internals moved to
+  `docs/dev/`.
 - Image Viewer: the sRGB switch is gone. It did nothing since images are
   shown through the colour config's View and Display; without a config,
   sRGB's curve is always used.

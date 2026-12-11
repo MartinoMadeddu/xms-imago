@@ -342,7 +342,7 @@ it, the image refining as buckets come in.
 
 ### Step 6: Imago on the farm (built)
 
-The xms command line (`src/headless.rs`, see [render.md](../render.md#the-xms-command-line)):
+The xms command line (`src/headless.rs`, see [render-farm.md](../render-farm.md#the-command-line)):
 `--render` cooks the graph frame by frame and renders in Imago with Arnold
 loaded once, `--write` and `--run` go through the graph's Write USD and Render
 Command nodes, `--tx` makes `.tx` files once.

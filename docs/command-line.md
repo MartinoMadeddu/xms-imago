@@ -39,8 +39,8 @@ One of `--render`, `--write`, `--run` or `--tx` is needed. Imago prints what
 it does line by line, with the time since it started, and a progress line
 after each frame or node, `Imago progress: 40%` (a farm manager's pattern:
 `Imago progress: (\d+)%`). It ends with code 0 when everything was written,
-1 when anything failed. More, and how to run it on a farm, in [The xms
-command line](render.md#the-xms-command-line).
+1 when anything failed. How to run it on a farm is in [Batch and farm
+rendering](render-farm.md#on-a-farm).
 
 ## Environment variables
 
@@ -51,7 +51,7 @@ command line](render.md#the-xms-command-line).
 | `JOB` | The project folder, `$JOB` in paths, when the graph sets none (File > Variables...); with neither, the graph's folder. Its `compounds` folder is a compound library, its `renderers` folder holds the project's renderer definitions |
 | `OCIO` | The OpenColorIO config the Viewer and the Image Viewer use (a file, or an `ocio://` built-in); unset, or one that does not load, Imago's own. See [Colour](colour.md) |
 | `XMS_COMPOUNDS` | More compound libraries, a list of folders as `PATH` is written. See [Compounds](compounds.md) |
-| `XMS_RENDERERS` | Your renderer definitions' folder, in place of `renderers` in Imago's settings folder. See [Renderer definitions](render.md#renderer-definitions) |
+| `XMS_RENDERERS` | Your renderer definitions' folder, in place of `renderers` in Imago's settings folder. See [Renderer definitions](renderers.md#renderer-definitions) |
 | `XMS_RENDERER_SHADERS` | `1`: the renderers' own shaders in MaterialX graphs for every graph, as Load Shader Definitions from SDK does for one. See [MaterialX](materialx.md) |
 | `XMS_EXAMPLES` | The examples folder, looked in before the one beside the program |
 | `XMS_TIMINGS` | Anything but `0`: each step slower than it should be is printed, with its time. `all`: every step from 1 ms, to see where a frame's time goes |

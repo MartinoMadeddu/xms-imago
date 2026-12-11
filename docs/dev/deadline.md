@@ -2,7 +2,7 @@
 
 *A plan, not built yet.*
 
-*Written 9 December 2026, against Imago `main` at `49d1048` (0.5.24). For whoever builds it: read this whole page, then `LLM_instructions.md`, `docs/render.md` ("RenderNode" and "The xms command line"), `docs/command-line.md` and `docs/renderer-definitions.md` ("Detecting what is installed"). Put a copy in the repository as `docs/deadline.md`.*
+*Written 9 December 2026, against Imago `main` at `49d1048` (0.5.24). For whoever builds it: read this whole page, then `LLM_instructions.md`, `docs/render-farm.md` ("RenderNode" and "The command line"), `docs/command-line.md` and `docs/renderer-definitions.md` ("Detecting what is installed"). Put a copy in the repository as `docs/deadline.md`.*
 
 ## The aim
 
@@ -188,7 +188,7 @@ Each step leaves Imago working, with tests (`cargo test --workspace`).
 3. **The Deadline tab and Farm Submit:**
    - the settings on the RenderNode, lists from the repository, the checks, submitting, the job's ID shown
    - studio defaults, and `$JOB/xms/deadline.json`
-4. **Docs:** `docs/deadline.md`, a section in `docs/render.md`, and the farm administrator's part (installing the plugin, executables per OS, path mapping).
+4. **Docs:** `docs/deadline.md`, a section in `docs/render-farm.md`, and the farm administrator's part (installing the plugin, executables per OS, path mapping).
 
 **Tests:**
 

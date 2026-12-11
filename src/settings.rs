@@ -528,7 +528,7 @@ fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
             });
         }
         ui.label(
-            egui::RichText::new("$XMS_RENDERERS names another folder. See docs/render.md, Renderer definitions")
+            egui::RichText::new("$XMS_RENDERERS names another folder. See docs/renderers.md, Renderer definitions")
                 .small()
                 .color(dim),
         );

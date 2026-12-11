@@ -91,10 +91,16 @@ sits under it.
 ## Look development and rendering
 
 - [MaterialX](materialx.md): materials as MaterialX graphs
-- [Rendering](render.md): Render Settings, AOVs, rendering in Imago and on a
-  farm
+- [Rendering](render.md): Render Commons, Render Settings, AOVs, motion blur
+  - [Image Viewer and live rendering](image-viewer.md): rendering in Imago,
+    IPR, layers, snapshots
   - [Rray](rray.md): Imago's built-in path tracer
-- [Colour](colour.md): OpenColorIO, displays and views
+  - [Renderers](renderers.md): setting up Arnold, renderer definitions
+  - [Batch and farm rendering](render-farm.md): RenderNode, Render Command,
+    the command line
+  - [Images and compositing](image-operators.md): Load Image and the image
+    operators
+- [Colour](colour.md): OpenColorIO, views and displays
 
 ## Scripting
 
@@ -137,6 +143,9 @@ sits under it.
 - [Body Collide: notes](dev/body-collide.md): how it works in full, and
   what was measured
 - [Rigging: notes](dev/rigging.md): autofit, weights, and what was measured
+- [MaterialX: notes](dev/materialx.md): the built-in library, the USD
+  network, the checks before rendering
+- [Rray: the plan](dev/rray.md): how Rray came into Imago, and what's next
 - [Paint: the plan](dev/paint.md): Mesh Colors and what comes next for
   painting
 - [Groom](dev/groom.md): planned, not built yet

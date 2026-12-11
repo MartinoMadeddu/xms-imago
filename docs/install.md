@@ -51,7 +51,7 @@ Imago offers to download it into `examples/`.
 | A GPU with Metal (macOS), or Vulkan or DirectX 12 | The Viewer |
 | glibc 2.28 or newer (Linux) | Running the Linux build |
 | [ffmpeg](https://ffmpeg.org) on the `PATH` | [Export Movie](viewer.md#export-movie) (optional) |
-| The Arnold SDK | Rendering with Arnold (optional). Set its folder in **File > Settings > Renderers**. See [Rendering](render.md) |
+| The Arnold SDK | Rendering with Arnold (optional). Set its folder in **File > Settings > Renderers**. See [Setting up Arnold](renderers.md#setting-up-arnold) |
 
 Rray and Python are built in and need nothing extra.
 

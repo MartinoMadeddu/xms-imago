@@ -113,7 +113,7 @@ description is kept, and the images are the Render Settings' products. `--write`
 kick or a farm through the graph's Write USD and Render Command nodes. Frames
 are `12`, `1-100` or `1-100x2`; `--node NAME` picks one node. For a farm it
 prints `Imago progress: 40%` lines and ends with code 1 when anything failed.
-See [The xms command line](docs/render.md#the-xms-command-line).
+See [The xms command line](docs/render-farm.md#the-command-line).
 
 **Rray** needs nothing: it is built in. **Arnold** is loaded from your Arnold
 SDK when Imago runs, nothing to build:

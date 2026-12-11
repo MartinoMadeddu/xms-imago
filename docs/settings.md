@@ -40,7 +40,7 @@ any problems with it.
 |---|---|
 | **Arnold Folder** | Where the Arnold SDK is installed (`$ARNOLD_PATH` when empty) |
 | **Houdini Folder** | Where Houdini is installed (`$HFS` when empty), for Karma |
-| **Definition** | **Make editable copy** of a renderer's definition, **Revert** your copy, **Reload**. Hover for where it comes from. See [Rendering](render.md#renderer-definitions) |
+| **Definition** | **Make editable copy** of a renderer's definition, **Revert** your copy, **Reload**. Hover for where it comes from. See [Rendering](renderers.md#renderer-definitions) |
 | **Autodesk Analytics** | Arnold's analytics in Imago. Off unless turned on; takes effect when Imago next starts. `ARNOLD_ADP_DISABLE`, set before Imago starts, overrides it |
 | **Load Shader Definitions from SDK** | Shows the renderers' own shaders in MaterialX graphs. Saved with the graph. See [MaterialX](materialx.md#renderers-shaders) |
 

@@ -14,7 +14,7 @@ as a movie.
 | **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded** and **Points** |
 | **Camera** | **Perspective** (the Viewer's own camera), or a camera of the scene to look through |
 | **Movie** | [Export Movie](#export-movie) |
-| **Viewport / Arnold / Rray** (top right) | Draw the scene, or render it live with Arnold or Rray. See [Rendering](render.md) |
+| **Viewport / Arnold / Rray** (top right) | Draw the scene, or render it live with Arnold or Rray. See [Rendering in the Viewer](image-viewer.md#rendering-in-the-viewer) |
 
 Hidden Lines is the shading every time Imago starts. Each Viewer tab has its
 own camera and shading.

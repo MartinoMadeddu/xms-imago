@@ -169,7 +169,7 @@ Principles:
   on a `rayon` pool of its own: a preview first (a quarter size or smaller
   while slow, 1 sample, the fast integrator), then the full render in
   buckets over it. Only the Viewer's view is taken live; other edits load
-  again. See `docs/rray.md` for the steps to native edits.
+  again. See `docs/dev/rray.md` for the steps to native edits.
 - **A session** (`src/live.rs`): one for the program, used by the Image Viewer
   and the Viewer. The layer written for Arnold is light: points that only
   moved (deformers, animation) are left out and sent in memory before the

@@ -102,7 +102,7 @@ flag, P pinned). See [Panes](layout.md).
 | Rray | Rendered live through the Viewer's camera by Rray, built into Imago: a quick pass while moving, then the full render. Without Render Settings in the scene, the Viewport Render Settings of File > Settings > Viewer > Renderers |
 | Restart IPR | Renders again from the start with the same renderer, the scene written and loaded anew |
 
-See [Rendering](render.md).
+See [Rendering in the Viewer](image-viewer.md#rendering-in-the-viewer).
 
 ### Right-click with a selection
 
@@ -190,7 +190,7 @@ rate. See [The timeline](keys.md#the-timeline).
 - **History:** **Selected node** shows only the steps that changed the
   selected node; right-click a step to pin it. See [Undo](undo.md).
 - **Image Viewer:** its channel, colour and view menus are in
-  [Rendering](render.md#image-viewer).
+  [Rendering](image-viewer.md).
 - **Curve Editor:** its keys, tangents and infinity are in [Keys and the
   Curve Editor](keys.md#the-curve-editor).
 - **UV Editor:** see [UV](uv.md).

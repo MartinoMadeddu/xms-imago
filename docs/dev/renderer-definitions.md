@@ -2,7 +2,7 @@
 
 Agreed 7 November 2026, revised 8 November after native Arnold (see
 [arnold-native.md](arnold-native.md)). What is built is folded into
-[render.md](../render.md), "Renderer definitions"; this file keeps the plan and
+[renderers.md](../renderers.md), "Renderer definitions"; this file keeps the plan and
 what is left of it.
 
 ## The aim
@@ -116,7 +116,7 @@ for Arnold in Imago).
    by name.
 3. **Packaging:** the release workflow puts `renderers/README.md` in every
    download.
-4. **Docs:** render.md's "Renderer definitions" brought up to date.
+4. **Docs:** renderers.md's "Renderer definitions" brought up to date.
 
 Tests with each step: detection with a variable set or not, a program on a
 temporary `PATH`, a file path with a variable, a renderer that does not load; a

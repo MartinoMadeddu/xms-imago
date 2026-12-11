@@ -42,7 +42,7 @@ Arnold or Rray, its own path tracer, live in the Viewer.
 | Reusable pieces of graph | [Compounds](compounds.md) |
 | Keys, curves, motion capture, retargeting, collisions | [Keys](keys.md), [Clips and mocap](mocap.md), [Retargeting](retargeting.md), [Body Collide](body-collide.md) |
 | Characters and machines rigged from guides | [Rigging](rigging.md) |
-| Materials, lights, rendering, colour | [MaterialX](materialx.md), [Rendering](render.md), [Rray](rray.md), [Colour](colour.md) |
+| Materials, lights, rendering, colour | [MaterialX](materialx.md), [Rendering](render.md), [Rray](rray.md), [Images](image-operators.md), [Colour](colour.md) |
 | Scripting | [Python](python.md) |
 
 ## Help and feedback
