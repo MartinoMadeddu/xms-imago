@@ -1143,3 +1143,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 11/12/2026: Arnold: Threads -1 by default (every core but one, as Rray), so Imago stays responsive while it renders. (Claude)
 - 11/12/2026: Release 0.6.1: inherited primvars in the Primitive Inspector, imago.env, solid backdrops and Text Size, Settings tidied (Viewport Render Settings in Viewer > Renderers), Arnold Threads -1. (Claude)
 - 11/12/2026: Image Viewer: sRGB switch removed (the GPU path never used it; OCIO's View and Display do the work), sRGB's curve kept as the no-config fallback. (Martino)
+- 11/12/2026: The Viewer shows the viewed image operator's image (Image Viewer controls, its own GPU slot per tab); nodes dropped or thrown onto the Viewer or Image Viewer get the view flag and go back where they were. (Martino)

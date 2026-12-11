@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- The Viewer shows an image operator's image when it has the view flag, as
+  the Image Viewer does (its controls, zoom and pan, through the Viewer's
+  View and Display), and turns back into the 3D view for a scene's
+  operator.
+- A node dropped on the Viewer or the Image Viewer, dragged out of the graph
+  and let go of there, or thrown at one, gets the view flag and goes back to
+  where it was.
+
 ### Changed
 - Image Viewer: the sRGB switch is gone. It did nothing since images are
   shown through the colour config's View and Display; without a config,

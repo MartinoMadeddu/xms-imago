@@ -811,6 +811,90 @@ fn node_type_label(t: &NodeType) -> &'static str {
     crate::types::node_type_label(t)
 }
 
+// DROPPED ON A VIEWER: an operator dragged out of the graph and let go of
+// over the Viewer or the Image Viewer, or thrown at one, gets the view flag
+// and goes back to where it was.
+
+/// How fast a node let go of outside the graph is thrown (screen points a
+/// second), and how far a throw reaches.
+const THROW_SPEED: f32 = 1200.0;
+const THROW_REACH: f32 = 2500.0;
+
+thread_local! {
+    /// Where the Viewers and the Image Viewer are on screen: this frame's so
+    /// far, and last frame's (the graph may be drawn before them).
+    static TARGETS: std::cell::RefCell<(Vec<egui::Rect>, Vec<egui::Rect>)> = Default::default();
+    /// Where the nodes being dragged started.
+    static DRAG_FROM: std::cell::RefCell<Vec<(NodeId, egui::Pos2)>> = Default::default();
+}
+
+/// A pane a node can be dropped on to view it, drawn this frame.
+pub fn view_target(rect: egui::Rect) {
+    TARGETS.with(|t| t.borrow_mut().0.push(rect));
+}
+
+/// The frame begins: the panes drawn last frame are where nodes drop.
+pub fn new_frame() {
+    TARGETS.with(|t| {
+        let mut t = t.borrow_mut();
+        t.1 = std::mem::take(&mut t.0);
+    });
+}
+
+fn view_targets() -> Vec<egui::Rect> {
+    TARGETS.with(|t| t.borrow().1.clone())
+}
+
+/// Where a node let go of at `pointer`, moving at `velocity`, is aimed: none
+/// inside the graph (`graph`); a viewer it is over; else, thrown fast enough,
+/// the nearest one ahead of it.
+fn aimed_at(
+    pointer: egui::Pos2,
+    velocity: egui::Vec2,
+    graph: egui::Rect,
+    targets: &[egui::Rect],
+) -> Option<egui::Rect> {
+    if graph.contains(pointer) {
+        return None;
+    }
+    if let Some(t) = targets.iter().find(|t| t.contains(pointer)) {
+        return Some(*t);
+    }
+    if velocity.length() < THROW_SPEED {
+        return None;
+    }
+    let dir = velocity.normalized();
+    targets
+        .iter()
+        .filter_map(|t| {
+            ray_hits(pointer, dir, *t)
+                .filter(|d| *d <= THROW_REACH)
+                .map(|d| (d, *t))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, t)| t)
+}
+
+/// How far along `dir` from `from` a ray meets `rect`, if it does.
+fn ray_hits(from: egui::Pos2, dir: egui::Vec2, rect: egui::Rect) -> Option<f32> {
+    let (mut near, mut far) = (0.0f32, f32::INFINITY);
+    for (o, d, lo, hi) in [
+        (from.x, dir.x, rect.min.x, rect.max.x),
+        (from.y, dir.y, rect.min.y, rect.max.y),
+    ] {
+        if d.abs() < 1e-6 {
+            if o < lo || o > hi {
+                return None;
+            }
+        } else {
+            let (a, b) = ((lo - o) / d, (hi - o) / d);
+            near = near.max(a.min(b));
+            far = far.min(a.max(b));
+        }
+    }
+    (near <= far).then_some(near)
+}
+
 fn draw_node(
     ui: &mut egui::Ui,
     painter: &egui::Painter,
@@ -818,7 +902,7 @@ fn draw_node(
     node: &GraphNode,
     to_screen: &impl Fn(egui::Pos2) -> egui::Pos2,
     to_canvas: &impl Fn(egui::Pos2) -> egui::Pos2,
-    _canvas_rect: egui::Rect,
+    canvas_rect: egui::Rect,
 ) -> Option<Dive> {
     let mut dive: Option<Dive> = None;
     let zoom = graph.zoom;
@@ -1459,6 +1543,13 @@ fn draw_node(
         graph.dragging_node = Some(id);
         graph.drag_offset = dr.interact_pointer_pos().unwrap_or_default() - np;
         graph.pulled_out = false;
+        let from: Vec<(NodeId, egui::Pos2)> = graph
+            .nodes
+            .iter()
+            .filter(|n| graph.selected_nodes.contains(&n.id))
+            .map(|n| (n.id, n.position))
+            .collect();
+        DRAG_FROM.with(|d| *d.borrow_mut() = from);
     }
     if dr.dragged_by(egui::PointerButton::Primary) && graph.dragging_node == Some(id) {
         // Shift held and dragged far enough: out of the wires it is in.
@@ -1472,6 +1563,27 @@ fn draw_node(
         if !graph.pulled_out && graph.selected_nodes.len() <= 1 && ui.input(far) {
             graph.pulled_out = true;
             graph.pull_out(id);
+        }
+        // Over a viewer: it lights up, to view the node let go of there
+        if let Some(ptr) = dr.interact_pointer_pos() {
+            if let Some(over) = aimed_at(ptr, egui::Vec2::ZERO, canvas_rect, &view_targets()) {
+                let fg = ui
+                    .ctx()
+                    .layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("view_drop")));
+                let blue = egui::Color32::from_rgb(0, 100, 255);
+                fg.rect_stroke(
+                    over.shrink(2.0),
+                    0.0,
+                    egui::Stroke::new(3.0, blue),
+                    egui::StrokeKind::Inside,
+                );
+                let text = format!("View {}", node.name);
+                let font = egui::FontId::proportional(14.0);
+                let galley = fg.layout_no_wrap(text, font, egui::Color32::WHITE);
+                let at = egui::Rect::from_min_size(ptr + egui::vec2(14.0, 10.0), galley.size() + egui::vec2(12.0, 6.0));
+                fg.rect_filled(at, 3.0, blue);
+                fg.galley(at.min + egui::vec2(6.0, 3.0), galley, egui::Color32::WHITE);
+            }
         }
         if let Some(ptr) = dr.interact_pointer_pos() {
             let new_pos = to_canvas(ptr - graph.drag_offset);
@@ -1492,7 +1604,22 @@ fn draw_node(
     }
     if dr.drag_stopped() {
         graph.dragging_node = None;
-        if let Some(cid) = graph.drop_on_wire.take() {
+        // Let go of over a viewer, or thrown at one: viewed, and back where
+        // it was
+        let (ptr, velocity) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.velocity()));
+        let from = DRAG_FROM.with(|d| std::mem::take(&mut *d.borrow_mut()));
+        if ptr.is_some_and(|p| aimed_at(p, velocity, canvas_rect, &view_targets()).is_some()) {
+            for (n, at) in from {
+                if let Some(node) = graph.nodes.iter_mut().find(|x| x.id == n) {
+                    node.position = at;
+                }
+            }
+            graph.drop_on_wire = None;
+            if graph.view_flag != Some(id) {
+                graph.set_view_flag(id);
+            }
+            graph.mark_dirty();
+        } else if let Some(cid) = graph.drop_on_wire.take() {
             if ui.input(|i| i.modifiers.shift) {
                 graph.insert_on_wire(id, cid);
             }
@@ -2501,5 +2628,47 @@ mod wheel_tests {
             frame(&mut g, vec![egui::Event::PointerMoved(over)]);
         }
         assert!(g.zoom > 1.0, "zoomed in over the node: {}", g.zoom);
+    }
+}
+
+#[cfg(test)]
+mod view_drop {
+    use super::*;
+
+    /// Let go of over a viewer, or thrown at one from outside the graph;
+    /// never inside the graph, nor thrown too slowly or away from it.
+    #[test]
+    fn a_node_is_aimed_at_a_viewer() {
+        let graph = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(500.0, 500.0));
+        let viewer = egui::Rect::from_min_max(egui::pos2(600.0, 0.0), egui::pos2(1200.0, 500.0));
+        let targets = [viewer];
+        let still = egui::Vec2::ZERO;
+        assert_eq!(
+            aimed_at(egui::pos2(800.0, 200.0), still, graph, &targets),
+            Some(viewer),
+            "over it"
+        );
+        assert_eq!(
+            aimed_at(egui::pos2(300.0, 200.0), egui::vec2(5000.0, 0.0), graph, &targets),
+            None,
+            "inside the graph"
+        );
+        // Just past the graph's edge, flicked towards the viewer
+        let edge = egui::pos2(520.0, 200.0);
+        assert_eq!(
+            aimed_at(edge, egui::vec2(3000.0, 100.0), graph, &targets),
+            Some(viewer),
+            "thrown at it"
+        );
+        assert_eq!(
+            aimed_at(edge, egui::vec2(300.0, 0.0), graph, &targets),
+            None,
+            "too slow"
+        );
+        assert_eq!(
+            aimed_at(edge, egui::vec2(0.0, 3000.0), graph, &targets),
+            None,
+            "away from it"
+        );
     }
 }

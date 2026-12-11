@@ -329,19 +329,8 @@ pub fn draw(
                     Some(EvalResult::Image(img, space)) => {
                         let shown = st.graph_image.as_ref().is_some_and(|(i, _)| Arc::ptr_eq(i, &img));
                         if !shown {
-                            // A file's name, else the operator's.
-                            let title = match t {
-                                crate::types::NodeType::LoadImage { path, .. } => {
-                                    let file = crate::core::image_file::path_at(path, graph.frame().round() as i64);
-                                    Path::new(&file)
-                                        .file_name()
-                                        .map(|f| f.to_string_lossy().into_owned())
-                                        .unwrap_or_else(|| name.clone())
-                                }
-                                _ => name.clone(),
-                            };
                             st.showing_live = false;
-                            st.view.set(img.clone(), title);
+                            st.view.set(img.clone(), image_title(name, t, graph));
                         }
                         Some((img, space))
                     }
@@ -631,6 +620,7 @@ pub fn draw(
                 view: view.clone(),
                 place,
                 live: live.clone(),
+                slot: 0,
             },
         ));
         // In image pixels from the image's top left, as the frame is.
@@ -674,6 +664,125 @@ pub fn draw(
             "Nothing yet: press Render",
         );
     }
+}
+
+/// What an image operator's image is called in a view: a file's name, else
+/// the operator's.
+fn image_title(name: &str, t: &crate::types::NodeType, graph: &NodeGraphState) -> String {
+    match t {
+        crate::types::NodeType::LoadImage { path, .. } => {
+            let file = crate::core::image_file::path_at(path, graph.frame().round() as i64);
+            Path::new(&file)
+                .file_name()
+                .map(|f| f.to_string_lossy().into_owned())
+                .unwrap_or_else(|| name.to_string())
+        }
+        _ => name.to_string(),
+    }
+}
+
+/// A Viewer tab showing an image operator's image.
+#[derive(Default)]
+struct ViewerImage {
+    view: xms_image::ImageView,
+    /// The graph's revision and frame it was cooked for.
+    key: Option<(u64, u64)>,
+    /// The image and the colour space it is in.
+    image: Option<(Arc<xms_image::Image>, String)>,
+    /// The space and view its CPU transform was made for.
+    shown_in: Option<(String, crate::colour::View)>,
+}
+
+thread_local! {
+    /// Each Viewer tab's, by tab.
+    static VIEWER_IMAGES: std::cell::RefCell<std::collections::HashMap<usize, ViewerImage>> =
+        Default::default();
+}
+
+/// The Viewer showing what has the view flag when it is an image: the image,
+/// with the Image Viewer's controls (layer, channel, exposure, gamma, Fit,
+/// 1:1) and the Viewer's own View and Display (Settings > Viewer), zoomed and
+/// panned as in the Image Viewer. Renders, snapshots and saving stay the
+/// Image Viewer's. Whether it showed one (else the Viewer shows its scene).
+pub fn in_viewer(ui: &mut egui::Ui, tab: usize, graph: &NodeGraphState, revision: u64) -> bool {
+    let viewed = graph.view_flag.and_then(|id| graph.nodes.iter().find(|n| n.id == id));
+    let Some(node) = viewed.filter(|n| n.node_type.gives_image()) else {
+        return false;
+    };
+    VIEWER_IMAGES.with(|all| {
+        let mut all = all.borrow_mut();
+        let st = all.entry(tab).or_insert_with(|| {
+            let mut st = ViewerImage::default();
+            st.view.saves = false;
+            st
+        });
+        // Cooked again when the graph changes or the frame moves
+        let key = (revision, graph.frame().to_bits());
+        if st.key != Some(key) {
+            st.key = Some(key);
+            let (_skip, pass) = crate::node_graph::without_ice();
+            st.image = match graph.evaluate_for_viewport_packed(&pass) {
+                Some(EvalResult::Image(img, space)) => {
+                    let shown = st.image.as_ref().is_some_and(|(i, _)| Arc::ptr_eq(i, &img));
+                    if !shown {
+                        st.view
+                            .set(img.clone(), image_title(&node.name, &node.node_type, graph));
+                    }
+                    Some((img, space))
+                }
+                _ => None,
+            };
+        }
+        // Through the Viewer's own view
+        let v = crate::colour::view(crate::colour::Pane::Viewer);
+        let from = st.image.as_ref().map(|(_, s)| s.clone()).unwrap_or_default();
+        let gpu = st.view.shown().is_some_and(|(img, _)| crate::image_gpu::fits(&img));
+        let now = (from.clone(), v.clone());
+        if !gpu && (st.shown_in.as_ref() != Some(&now) || st.view.display.is_none()) {
+            st.view.display = display_transform(&now.0, &now.1);
+        }
+        st.shown_in = Some(now);
+        ui.horizontal(|ui| {
+            st.view.controls(ui);
+            ui.separator();
+            crate::colour::menus(ui, crate::colour::Pane::Viewer);
+        });
+        ui.separator();
+        let slot = crate::image_gpu::viewer_slot(tab);
+        let draw = move |painter: &egui::Painter,
+                         rect: egui::Rect,
+                         image: &Arc<xms_image::Image>,
+                         layer: &xms_image::Layer,
+                         show: xms_image::Show,
+                         look: &xms_image::Look| {
+            let canvas = painter.clip_rect();
+            let place = [
+                (rect.min.x - canvas.min.x) / canvas.width(),
+                (rect.min.y - canvas.min.y) / canvas.height(),
+                rect.width() / canvas.width(),
+                rect.height() / canvas.height(),
+            ];
+            painter.add(eframe::egui_wgpu::Callback::new_paint_callback(
+                canvas,
+                crate::image_gpu::ImagePaint {
+                    image: image.clone(),
+                    layer: layer.clone(),
+                    show,
+                    look: *look,
+                    from: from.clone(),
+                    view: v.clone(),
+                    place,
+                    live: None,
+                    slot,
+                },
+            ));
+        };
+        let size = ui.available_size();
+        ui.allocate_ui(size, |ui| {
+            st.view.canvas(ui, gpu.then_some(&draw as &xms_image::GpuDraw))
+        });
+    });
+    true
 }
 
 /// ⚙: a floating window, so its menus (the presets) open inside it rather than

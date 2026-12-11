@@ -1,4 +1,5 @@
-//! The Image Viewer's image on the GPU, as Gaffer and Houdini's COPs show
+//! The Image Viewer's image on the GPU (and a Viewer's, showing an image
+//! operator: each pane a slot of its own), as Gaffer and Houdini's COPs show
 //! theirs: the shown layer uploaded once, as floats as stored; the colour
 //! transform (the image's colour space to the view chosen) OpenColorIO's
 //! shader; exposure, gamma and which channel values given to it. Changing the
@@ -29,6 +30,14 @@ pub struct ImagePaint {
     /// A render in Imago, shown as its buckets come in, in place of `image`'s
     /// pixels.
     pub live: Option<Arc<xms_render::Pixels>>,
+    /// Which pane's texture and pipeline: the Image Viewer's 0, a Viewer
+    /// tab's its own (`viewer_slot`), so each keeps what it shows.
+    pub slot: u64,
+}
+
+/// A Viewer tab's slot, apart from the Image Viewer's 0.
+pub fn viewer_slot(tab: usize) -> u64 {
+    tab as u64 + 1
 }
 
 /// The pipeline for one colour space and view.
@@ -46,13 +55,19 @@ struct Uploaded {
     texture: wgpu::Texture,
 }
 
-/// What the paint callback keeps between frames.
+/// One pane's image on the GPU: its pipeline and texture.
+#[derive(Default)]
+struct Slot {
+    display: Option<Display>,
+    uploaded: Option<Uploaded>,
+}
+
+/// What the paint callback keeps between frames: each pane's slot.
 pub struct ImageGpu {
     layout: wgpu::BindGroupLayout,
     format: wgpu::TextureFormat,
     samples: u32,
-    display: Option<Display>,
-    uploaded: Option<Uploaded>,
+    slots: std::collections::HashMap<u64, Slot>,
 }
 
 /// The largest side of an image the GPU takes, once installed: 0, no GPU.
@@ -102,8 +117,7 @@ pub fn install(render_state: &egui_wgpu::RenderState, samples: u32) {
         layout,
         format: render_state.target_format,
         samples,
-        display: None,
-        uploaded: None,
+        slots: Default::default(),
     });
 }
 
@@ -144,9 +158,21 @@ pub(crate) fn layer_pixels(image: &Image, layer: &Layer) -> Vec<f32> {
 }
 
 impl ImageGpu {
-    fn ensure_display(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &str, view: &crate::colour::View) {
+    fn ensure_display(
+        &mut self,
+        slot: u64,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        from: &str,
+        view: &crate::colour::View,
+    ) {
         let key = (from.to_string(), view.clone());
-        if self.display.as_ref().is_some_and(|d| d.key == key) {
+        if self
+            .slots
+            .get(&slot)
+            .and_then(|s| s.display.as_ref())
+            .is_some_and(|d| d.key == key)
+        {
             return;
         }
         let shader = crate::viewer::gpu::colour_shader(from, view, "Image Viewer");
@@ -194,25 +220,45 @@ impl ImageGpu {
             multiview_mask: None,
             cache: None,
         });
-        self.display = Some(Display { key, pipeline, group });
+        self.slots.entry(slot).or_default().display = Some(Display { key, pipeline, group });
     }
 
-    fn ensure_image(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, image: &Arc<Image>, layer: &Layer) {
+    fn ensure_image(
+        &mut self,
+        slot: u64,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        image: &Arc<Image>,
+        layer: &Layer,
+    ) {
         let key = (Arc::as_ptr(image) as usize, layer.name.clone());
-        if self.uploaded.as_ref().is_some_and(|u| u.key == key) {
+        if self
+            .slots
+            .get(&slot)
+            .and_then(|s| s.uploaded.as_ref())
+            .is_some_and(|u| u.key == key)
+        {
             return;
         }
         let pixels = layer_pixels(image, layer);
-        self.upload(device, queue, key, (image.width, image.height), &pixels);
+        self.upload(slot, device, queue, key, (image.width, image.height), &pixels);
     }
 
     /// A live render's texture, of the layer shown: made again for another
     /// render, layer or size, else written only where buckets came in.
-    fn ensure_live(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, live: &Arc<xms_render::Pixels>, layer: &str) {
+    fn ensure_live(
+        &mut self,
+        slot: u64,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        live: &Arc<xms_render::Pixels>,
+        layer: &str,
+    ) {
         let key = (Arc::as_ptr(live) as usize, format!("live {layer}"));
         let size = self
-            .uploaded
-            .as_ref()
+            .slots
+            .get(&slot)
+            .and_then(|s| s.uploaded.as_ref())
             .filter(|u| u.key == key)
             .map(|u| u.texture.size());
         let Some(region) = live.take(layer, 0, size.is_none()) else {
@@ -225,10 +271,12 @@ impl ImageGpu {
             } else {
                 live.take(layer, 0, true).unwrap_or(region)
             };
-            self.upload(device, queue, key, (w, h), bytemuck::cast_slice(&all.rgba));
+            self.upload(slot, device, queue, key, (w, h), bytemuck::cast_slice(&all.rgba));
             return;
         }
-        let Some(u) = &self.uploaded else { return };
+        let Some(u) = self.slots.get(&slot).and_then(|s| s.uploaded.as_ref()) else {
+            return;
+        };
         queue.write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture: &u.texture,
@@ -257,6 +305,7 @@ impl ImageGpu {
     /// A texture of RGBA floats, `size` big, with its bind group.
     fn upload(
         &mut self,
+        slot: u64,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         key: (usize, String),
@@ -304,7 +353,7 @@ impl ImageGpu {
                 },
             ],
         });
-        self.uploaded = Some(Uploaded {
+        self.slots.entry(slot).or_default().uploaded = Some(Uploaded {
             key,
             group,
             look,
@@ -325,12 +374,12 @@ impl CallbackTrait for ImagePaint {
         let Some(gpu) = resources.get_mut::<ImageGpu>() else {
             return vec![];
         };
-        gpu.ensure_display(device, queue, &self.from, &self.view);
+        gpu.ensure_display(self.slot, device, queue, &self.from, &self.view);
         match &self.live {
-            Some(live) => gpu.ensure_live(device, queue, live, &self.layer.name),
-            None => gpu.ensure_image(device, queue, &self.image, &self.layer),
+            Some(live) => gpu.ensure_live(self.slot, device, queue, live, &self.layer.name),
+            None => gpu.ensure_image(self.slot, device, queue, &self.image, &self.layer),
         }
-        if let Some(u) = &gpu.uploaded {
+        if let Some(u) = gpu.slots.get(&self.slot).and_then(|s| s.uploaded.as_ref()) {
             queue.write_buffer(&u.look, 0, &look_bytes(self.show, &self.look, self.place));
         }
         vec![]
@@ -343,7 +392,11 @@ impl CallbackTrait for ImagePaint {
         resources: &CallbackResources,
     ) {
         let Some(gpu) = resources.get::<ImageGpu>() else { return };
-        let (Some(d), Some(u)) = (&gpu.display, &gpu.uploaded) else {
+        let Some(Slot {
+            display: Some(d),
+            uploaded: Some(u),
+        }) = gpu.slots.get(&self.slot)
+        else {
             return;
         };
         pass.set_pipeline(&d.pipeline);

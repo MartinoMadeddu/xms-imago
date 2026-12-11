@@ -486,6 +486,7 @@ pub(crate) fn draw_ui(
     // Every pane is a tab of one dock area: drag a tab to move it, stack it
     // with another, or pull it out as a window.
     vp_rect.0.clear(); // set again by each Viewer tab showing
+    crate::node_graph::ui::new_frame();
     let locked = layout.locked;
     // Top bar
     // Fixed line above the panes, for things that belong to the whole
@@ -1631,6 +1632,12 @@ impl Panes<'_> {
     fn draw_tab(&mut self, ui: &mut egui::Ui, tab: &mut Tab) {
         match tab.pane {
             Pane::Viewer => {
+                // What has the view flag is an image: the Viewer shows it, as
+                // the Image Viewer would (`image_viewer::in_viewer`)
+                crate::node_graph::ui::view_target(ui.max_rect());
+                if image_viewer::in_viewer(ui, tab.id as usize, self.graph, self.revision) {
+                    return;
+                }
                 self.vp_rect.0.push((tab.id, ui.max_rect()));
                 // The program's own Viewer, or this tab's, looking where the
                 // first looks to start with.
@@ -1961,6 +1968,7 @@ impl Panes<'_> {
             }
 
             Pane::ImageViewer => {
+                crate::node_graph::ui::view_target(ui.max_rect());
                 image_viewer::draw(
                     ui,
                     self.image_viewer,

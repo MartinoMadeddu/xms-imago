@@ -360,6 +360,12 @@ in groups, with explanations in the tooltips.
 There is no Output node: one operator always has the view flag. Holding the
 middle button on a node shows its type, inputs, outputs and cook time.
 
+**Dropping a node on a viewer** views it too: drag it out of the graph and
+let go of it over the Viewer or the Image Viewer (it lights up, with "View"
+and the node's name), or throw it at one: let go with a quick flick once out
+of the graph, towards it. The node goes back to where it was; only the view
+flag moves. A fast drag inside the graph is a move as before.
+
 ![MoveCube ghosted (its cube is the pink wireframe in the Viewer), MoveSphere
 frozen and viewed, with the middle button held on it](xms_node_flags.png)
 
@@ -370,6 +376,16 @@ comma-separated regular expressions, case ignored, matching anywhere in the
 name. **Pick** lists the names coming in; under the field, how many match.
 
 ## Viewer
+
+**An image operator with the view flag** (Load Image, Grade, Merge of
+images…) turns the Viewer into an image view, as the Image Viewer shows it:
+the image with the Image Viewer's controls (layer, channel, exposure, gamma,
+Reset, Fit, 1:1), zoomed by the wheel about the pointer, panned by a drag,
+fitted by a double-click or F, through the Viewer's own View and Display
+(Settings > Viewer, also in its row). Renders, snapshots and saving stay the
+Image Viewer's. It turns back into the 3D view when a scene's operator gets
+the view flag, its camera and selection as they were. Each Viewer keeps its
+own zoom.
 
 A Viewer can be open more than once: add one from a tab bar's **+**.
 Each has its own camera, look-through, shading and Arnold render; only one
