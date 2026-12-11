@@ -54,6 +54,8 @@ rendering](render-farm.md#on-a-farm).
 | `XMS_RENDERERS` | Your renderer definitions' folder, in place of `renderers` in Imago's settings folder. See [Renderer definitions](renderers.md#renderer-definitions) |
 | `XMS_RENDERER_SHADERS` | `1`: the renderers' own shaders in MaterialX graphs for every graph, as Load Shader Definitions from SDK does for one. See [MaterialX](materialx.md) |
 | `XMS_EXAMPLES` | The examples folder, looked in before the one beside the program |
+| `XMS_PYTHONPATH` | Folders of Python modules and startup scripts (`init.py`), separated as `PATH` is. See [Python](python.md) |
+| `XMS_CACHE_DIR` | Where Body Collide keeps its solves, in place of the system's cache folder. See [Body Collide](body-collide.md#long-takes) |
 | `XMS_TIMINGS` | Anything but `0`: each step slower than it should be is printed, with its time. `all`: every step from 1 ms, to see where a frame's time goes |
 
 The variables of a graph's own (`$OPNAME`, `$GNAME`, `$GDIR`, `$JOB`, `$F`,
@@ -73,19 +75,27 @@ In its settings folder: `~/.config/xms` on Linux and macOS
 | `theme.json` | The colour scheme, edited or not |
 | `interface.txt` | The interface size |
 | `icons.txt` | The icons' weight |
+| `imago.env` | Your environment variables for Imago. See [imago.env](settings.md#imagoenv) |
+| `viewer_defaults.txt` | The shading and Show all geometry a new Viewer starts with |
+| `double_click.txt` | What double-clicking an operator does |
+| `scripting_area.txt` | The Script Editor and Snippet editors' colours |
 | `navigation.txt` | The Viewer's navigation style, and whether the zoom drag is inverted |
 | `viewer_overlays.txt` | Which overlays show over the Viewer |
 | `colour.txt` | Each pane's display and view: the Image Viewer's, and the Viewer's when it has its own |
 | `movie.txt` | Export Movie's codec, size and quality last chosen |
 | `viewport_render.json` | Each renderer's Viewport Render Settings |
+| `image_viewer_command.txt` | The Image Viewer's command line, for renderers that don't render in Imago |
+| `arnold_options.txt` | Arnold's options as last found, to list what a new Arnold changed |
+| `arnold_analytics.txt` | Whether Arnold's Autodesk Analytics is on (File > Settings > Renderers) |
 | `renderer_folders.txt` | Where renderers are installed: the Arnold Folder and Houdini Folder of File > Settings > Renderers |
 | `renderers/` | Your renderer definitions |
 | `compounds/` | Your compound library |
 | `recent.json` | File > Open Recent's list |
 | `last_dir.txt` | The folder the file browser opened last |
+| `script_editor_before_example.py` | What the Script Editor held before an example was opened in it |
 | `clipboard.json` | The nodes copied last, for a later session: the system clipboard can lose them when the program that copied them closes |
 
-## Not done yet
+## Limits
 
 - No `--help` or `--version`: `xms --headless` with something missing or
   wrong says what, and the version is beside the name in the window.

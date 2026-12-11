@@ -1,32 +1,37 @@
-# Python in Imago: the guide
+# Python
 
 Imago is scripted in Python through the `xms` module: build and change
-graphs, set and key parameters, read the scenes and images operators
-output, build ICE graphs, write and render, add your own menus. One style
-throughout, Houdini's `hou`: if you have scripted Houdini, most of it reads
-as you expect.
+graphs, set and key parameters, read the scenes and images operators put
+out, build ICE graphs, write and render, and add your own menus.
 
 This page is how to use it. Every function and class, with its arguments,
-what it returns and what it raises, is in
-[the reference](python-reference.md). The plan it is built from, and what
-comes next, is [the Python API plan](dev/python-api.md).
+what it returns and what it raises, is in the [Python
+reference](python-reference.md).
+
+![The Script Editor: a script building a scene, its output below](img/python-script-editor.png)
 
 ## Running a script
 
-**In the window:** the **Script Editor** (Window > Script Editor; the ⧉
-beside it opens it in a window of its own).
+| Where | How |
+|---|---|
+| **In the window** | The **Script Editor** (**Window > Script Editor**; ⧉ opens it in a window of its own) |
+| **Without the window** | `xms --python script.py -- args` |
+| **At startup** | An `init.py` in one of the startup folders (below) |
 
-- Type or paste Python, or Load a `.py` file. **Ctrl+Enter** (or ▶ Run)
-  runs the selection, or all of it when nothing is selected; Run all runs
-  all of it.
-- What it prints, and the traceback of an error, show in the output under
-  it (Clear output empties it).
-- `xms` is already imported, and what a run defines the next one sees: run
+**In the Script Editor:**
+
+| To | Do this |
+|---|---|
+| Run the selection, or everything | **Ctrl+Enter**, or ▶ **Run** |
+| Run everything | **Run all** |
+| Open a file | **Load** |
+| Try an example | **File > Examples > Python** |
+
+- `xms` is already imported, and what one run defines the next one sees: run
   a function's `def` once, then call it.
-- A run is one step of History: Ctrl+Z undoes all it changed.
-- The text is saved with the graph, and comes back when it is opened.
-- **File > Examples > Python** puts a shipped example script in the
-  Script Editor, to read and run.
+- What a script prints, and an error's traceback, show in the output below.
+- A run is one undo step: **Ctrl+Z** undoes everything it changed.
+- The text is saved with the graph.
 
 **Without the window:**
 
@@ -41,8 +46,7 @@ xms --python publish.py -- sh010 1001 1100
   printed), or the number given to `sys.exit(n)`: a farm or pipeline step
   can tell.
 
-**At startup:** when the window opens, these run in order, each in a
-namespace of its own:
+**At startup:** when the window opens, these run in order, each on its own:
 
 1. `~/.xms/init.py`
 2. `$JOB/xms/init.py`
@@ -54,7 +58,7 @@ raises is told in the Script Editor's output, and the next one runs.
 
 ## The Python Imago ships with
 
-- **Python 3.13 and NumPy 2.3**, the VFX Reference Platform's for CY2026, in
+- **Python 3.13 and NumPy 2.3** (the VFX Reference Platform for 2026), in
   `python/` beside the program. Nothing to install.
 - Python starts only when a script runs or there is a startup script:
   opening Imago is no slower for it. The title shows which Python it has:
@@ -401,12 +405,14 @@ the editor held is kept in the config folder first
 - **A studio menu:** an Examples menu after Help (with a shortcut), and a
   callback giving new cameras the show's lens.
 
-## Not there yet
+## Limits
 
 - The operators inside a compound, and Make Compound or Save as Definition
   from Python.
 - Variant sets and time samples on primitives; the Scene Explorer's
   selection.
 - Parameters of some operators (each says so when asked).
-- `pip install xms-imago`, to use the module outside Imago: step 6 of
-  [the plan](dev/python-api.md).
+- The module can't be used outside Imago yet (`pip install xms-imago`).
+
+The plan the module is built from is [The Python API
+plan](dev/python-api.md).
