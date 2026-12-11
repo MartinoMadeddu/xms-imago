@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-11
+
+The documentation rewritten for artists coming from any 3D software, and
+images shown in the Viewer.
+
 ### Added
 - The Viewer shows an image operator's image when it has the view flag, as
   the Image Viewer does (its controls, zoom and pan, through the Viewer's

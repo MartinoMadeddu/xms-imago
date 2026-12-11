@@ -15,7 +15,7 @@ source.
 The buttons download the latest release for your platform. Every build is on
 the [Releases page](https://github.com/MartinoMadeddu/xms-imago/releases):
 
-- **Releases** have a version number, such as `0.6.1`. Use these.
+- **Releases** have a version number, such as `0.6.2`. Use these.
 - **Builds** of the latest code are pre-releases named "Build N", with
   `-build<N>` in the file name.
 
