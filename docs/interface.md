@@ -549,6 +549,24 @@ and Display. Stop keeps the frames so far.
 
 ![The Movie menu over the helicopter rig](xms_export_movie.png)
 
+## imago.env
+
+Environment variables Imago sets for itself as it starts, as Houdini's
+`houdini.env`: `NAME = value` lines, `#` comments, `$NAME` and `${NAME}` for
+another variable. Read in order, each over the ones before:
+
+1. the one Imago ships beside the program (`assets/imago.env` in the
+   repository, all of it commented examples),
+2. yours: `~/.config/xms/imago.env` (`%APPDATA%\xms\imago.env` on Windows),
+3. the project's: `$JOB/imago.env`, when `JOB` is set by then.
+
+A variable already set where Imago is started wins over the files, unless
+the value names it: `PATH = $PATH:/tools/bin` adds to it. Imago prints each
+variable it set, and the file, as it starts. They are set inside Imago's
+process, so what is read when used follows them (`JOB`, plugin and shader
+paths, most renderers' variables); what the system reads only as a process
+starts (`LD_LIBRARY_PATH`) does not.
+
 ## Settings
 
 **File > Settings** opens the Settings window, a page per part of Imago

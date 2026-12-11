@@ -108,6 +108,7 @@ fn begin(ai: &Api, sdk: &Path) {
     let mut begun = BEGUN.lock().unwrap_or_else(|e| e.into_inner());
     if begun.is_none() {
         environment(sdk);
+        analytics_diagnostic();
         ai.no_analytics_window();
         // SAFETY: before any call that needs it, once until `AiEnd`; the
         // callback is a function of this crate, its data none.
@@ -136,6 +137,29 @@ pub fn end() {
 
 /// Arnold's environment, as its own programs (kick) have it from a shell,
 /// for an SDK set in Imago's Settings rather than the environment:
+/// What Arnold will see of Autodesk's analytics, printed once as it starts:
+/// `ARNOLD_ADP_DISABLE` as Imago's process has it now (what C's `getenv`
+/// returns), and as the process was started with it (Linux's
+/// `/proc/self/environ`). `1` now and analytics running all the same:
+/// Autodesk reads only what the process started with.
+fn analytics_diagnostic() {
+    const ADP: &str = "ARNOLD_ADP_DISABLE";
+    let now = std::env::var(ADP).unwrap_or_else(|_| "unset".into());
+    #[cfg(target_os = "linux")]
+    let started = std::fs::read("/proc/self/environ")
+        .ok()
+        .and_then(|all| {
+            all.split(|&c| c == 0).find_map(|kv| {
+                kv.strip_prefix(b"ARNOLD_ADP_DISABLE=")
+                    .map(|v| String::from_utf8_lossy(v).into_owned())
+            })
+        })
+        .unwrap_or_else(|| "unset".into());
+    #[cfg(not(target_os = "linux"))]
+    let started = String::from("not known on this system");
+    eprintln!("Imago: Arnold starts with {ADP}={now} in Imago's process, {started} as the process started");
+}
+
 /// `ARNOLD_PATH` the SDK unless set, its `plugins` folder first on
 /// `ARNOLD_PLUGIN_PATH` (the USD reader among them), before `AiBegin`.
 /// (Autodesk's analytics, `ARNOLD_ADP_DISABLE`, is read when libai is

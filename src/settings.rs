@@ -411,7 +411,10 @@ fn arnold_analytics_row(f: &mut crate::properties::form::Rows) {
         }
     });
     match outside {
-        Some(v) => f.status(Status::Info, format!("Set by the environment: {ADP}={v}")),
+        Some(v) => {
+            let by = crate::env_file::set_by(ADP).map_or("the environment".into(), |f| f.display().to_string());
+            f.status(Status::Info, format!("Set by {by}: {ADP}={v}"))
+        }
         None => {
             let now = std::env::var(ADP).is_ok_and(|v| v.trim() == "0");
             if now != arnold_analytics() {

@@ -59,7 +59,11 @@ This is the first backend of a **renderer interface** that rray will fit next.
    (`AiADPDisableDialogWindow`). Its worker thread can abort the process
    (`free(): invalid pointer` in `libAdpIPC.so`, seen on Rocky Linux 8), and
    it is what asks for the privacy settings. Arnold's own programs (kick,
-   HtoA) are not changed.
+   HtoA) are not changed. As Arnold starts, Imago prints the variable as
+   its process has it and as the process was started with it
+   (`/proc/self/environ` on Linux): `1` now and analytics running all the
+   same means Autodesk reads only what the process started with, and it has
+   to be set before Imago starts.
 
 ### 2. Render progressively
 

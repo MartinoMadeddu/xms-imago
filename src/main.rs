@@ -10,6 +10,7 @@ mod docs;
 mod docs_reference;
 mod downloads;
 mod edits;
+mod env_file;
 mod eframe_app;
 mod example_files;
 mod examples;
@@ -88,7 +89,9 @@ use types::{IceGraphId, MeshData, PrimInspectorState, SceneHierarchy};
 fn main() {
     #[cfg(target_os = "linux")]
     arnold_library_path();
-    // Before any thread, and before Arnold is loaded (it reads it then).
+    // Before any thread, and before Arnold is loaded: imago.env, then the
+    // analytics setting (imago.env and the environment over it).
+    env_file::apply();
     crate::core::renderers::arnold_analytics_environment();
     let args: Vec<String> = std::env::args().collect();
     // `--python script.py -- args`: a script run without the window.
