@@ -11,8 +11,9 @@ version's heading when you tag it.
 ### Added
 - The Viewer shows an image operator's image when it has the view flag, as
   the Image Viewer does (its controls, zoom and pan, through the Viewer's
-  View and Display), and turns back into the 3D view for a scene's
-  operator.
+  View and Display, saved from its right-click menu), and turns back into
+  the 3D view for a scene's operator. The Image Viewer hides its render row
+  then (nothing to render), keeping it while a render runs, to stop it.
 - A node dropped on the Viewer or the Image Viewer, dragged out of the graph
   and let go of there, or thrown at one, gets the view flag and goes back to
   where it was.

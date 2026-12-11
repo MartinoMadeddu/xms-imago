@@ -382,8 +382,11 @@ images…) turns the Viewer into an image view, as the Image Viewer shows it:
 the image with the Image Viewer's controls (layer, channel, exposure, gamma,
 Reset, Fit, 1:1), zoomed by the wheel about the pointer, panned by a drag,
 fitted by a double-click or F, through the Viewer's own View and Display
-(Settings > Viewer, also in its row). Renders, snapshots and saving stay the
-Image Viewer's. It turns back into the 3D view when a scene's operator gets
+(Settings > Viewer, also in its row), saved from its right-click menu as in
+the Image Viewer. Renders and snapshots stay the Image Viewer's. The Image
+Viewer then hides its render row (RenderSettings, camera, IPR, Render, Stop,
+Log, ⚙): there is no scene to render; it stays while a render runs, to stop
+it. It turns back into the 3D view when a scene's operator gets
 the view flag, its camera and selection as they were. Each Viewer keeps its
 own zoom.
 

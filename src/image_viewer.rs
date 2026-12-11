@@ -401,8 +401,16 @@ pub fn draw(
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
     }
 
+    // An image operator viewed: nothing to render, so no render row; it stays
+    // while a render runs, to stop it
+    let image_op = graph
+        .view_flag
+        .and_then(|id| graph.nodes.iter().find(|n| n.id == id))
+        .is_some_and(|n| n.node_type.gives_image());
+    let render_row = !image_op || running;
     // Top bar: what to render, Render and Stop
-    ui.horizontal(|ui| {
+    if render_row {
+        ui.horizontal(|ui| {
         let current = match &chosen {
             Some(s) => s.path.clone(),
             None => "No RenderSettings".into(),
@@ -550,6 +558,7 @@ pub fn draw(
                 .on_hover_text("What the command prints");
         });
     });
+    }
     settings_window(ui.ctx(), st, graph, chosen.as_ref());
     // The image through the display transform of the view chosen.
     let v = crate::colour::view(crate::colour::Pane::ImageViewer);
@@ -578,7 +587,8 @@ pub fn draw(
     ui.separator();
     // The image, the snapshots bar under it, the log under that.
     let w = ui.available_width();
-    let below = 34.0 + if st.show_log { 210.0 } else { 0.0 };
+    let show_log = st.show_log && render_row;
+    let below = 34.0 + if show_log { 210.0 } else { 0.0 };
     let h = (ui.available_height() - below).max(80.0);
     // The image on the GPU (the colour transform a shader: a change of space
     // or view shows at once), else the view's own CPU path.
@@ -641,16 +651,10 @@ pub fn draw(
     });
     // Its right-click menu's Save: where to, then `save_chosen`.
     if let Some(raw) = st.view.save_asked.take() {
-        use crate::file_browser::{BrowseMode, BrowseTarget};
-        let (title, exts, name): (&str, &[&str], &str) = if raw {
-            ("Save raw image", &["exr"], "render.exr")
-        } else {
-            ("Save image as shown", &["png", "jpg", "tif"], "render.png")
-        };
-        browser.open(BrowseTarget::SaveImage(raw), BrowseMode::Save, title, exts, name);
+        ask_save(browser, crate::file_browser::BrowseTarget::SaveImage(raw), raw);
     }
     ui.horizontal(|ui| st.view.snapshots(ui));
-    if st.show_log {
+    if show_log {
         // A render in Imago: Arnold's own warnings and errors.
         let log = st
             .last_live
@@ -702,20 +706,23 @@ thread_local! {
 /// The Viewer showing what has the view flag when it is an image: the image,
 /// with the Image Viewer's controls (layer, channel, exposure, gamma, Fit,
 /// 1:1) and the Viewer's own View and Display (Settings > Viewer), zoomed and
-/// panned as in the Image Viewer. Renders, snapshots and saving stay the
-/// Image Viewer's. Whether it showed one (else the Viewer shows its scene).
-pub fn in_viewer(ui: &mut egui::Ui, tab: usize, graph: &NodeGraphState, revision: u64) -> bool {
+/// panned as in the Image Viewer, saved from its right-click menu as there.
+/// Renders and snapshots stay the Image Viewer's. Whether it showed one (else
+/// the Viewer shows its scene).
+pub fn in_viewer(
+    ui: &mut egui::Ui,
+    tab: usize,
+    graph: &NodeGraphState,
+    revision: u64,
+    browser: &mut crate::file_browser::FileBrowser,
+) -> bool {
     let viewed = graph.view_flag.and_then(|id| graph.nodes.iter().find(|n| n.id == id));
     let Some(node) = viewed.filter(|n| n.node_type.gives_image()) else {
         return false;
     };
     VIEWER_IMAGES.with(|all| {
         let mut all = all.borrow_mut();
-        let st = all.entry(tab).or_insert_with(|| {
-            let mut st = ViewerImage::default();
-            st.view.saves = false;
-            st
-        });
+        let st = all.entry(tab).or_default();
         // Cooked again when the graph changes or the frame moves
         let key = (revision, graph.frame().to_bits());
         if st.key != Some(key) {
@@ -781,6 +788,14 @@ pub fn in_viewer(ui: &mut egui::Ui, tab: usize, graph: &NodeGraphState, revision
         ui.allocate_ui(size, |ui| {
             st.view.canvas(ui, gpu.then_some(&draw as &xms_image::GpuDraw))
         });
+        // Its right-click menu's Save: where to, then `save_viewer`
+        if let Some(raw) = st.view.save_asked.take() {
+            ask_save(
+                browser,
+                crate::file_browser::BrowseTarget::SaveViewerImage(tab, raw),
+                raw,
+            );
+        }
     });
     true
 }
@@ -916,15 +931,40 @@ fn start(
 /// (an `.exr` added when it has no extension); else as shown (`.png`). What
 /// happened, for the status line.
 pub fn save_chosen(st: &ImageViewerState, path: &Path, raw: bool) -> String {
+    saved(&st.view, path, raw)
+}
+
+/// A Viewer tab's image saved where the file browser said, as `save_chosen`.
+pub fn save_viewer(tab: usize, path: &Path, raw: bool) -> String {
+    VIEWER_IMAGES.with(|all| match all.borrow().get(&tab) {
+        Some(st) => saved(&st.view, path, raw),
+        None => "The image was not saved: that Viewer shows no image now".into(),
+    })
+}
+
+/// What `view` shows written to `path` (an extension added when it has
+/// none): what happened, for the status line.
+fn saved(view: &xms_image::ImageView, path: &Path, raw: bool) -> String {
     let path = if path.extension().is_none() {
         path.with_extension(if raw { "exr" } else { "png" })
     } else {
         path.to_path_buf()
     };
-    match st.view.save(&path, raw) {
+    match view.save(&path, raw) {
         Ok(()) => format!("Saved {}{}", path.display(), if raw { "" } else { " (as shown)" }),
         Err(e) => format!("The image was not saved: {e}"),
     }
+}
+
+/// The file browser asked where to save a view's image: raw as an `.exr`,
+/// else as shown.
+fn ask_save(browser: &mut crate::file_browser::FileBrowser, target: crate::file_browser::BrowseTarget, raw: bool) {
+    let (title, exts, name): (&str, &[&str], &str) = if raw {
+        ("Save raw image", &["exr"], "render.exr")
+    } else {
+        ("Save image as shown", &["png", "jpg", "tif"], "render.png")
+    };
+    browser.open(target, crate::file_browser::BrowseMode::Save, title, exts, name);
 }
 
 /// Renders live: the renderer started, once, then the scene written and

@@ -51,9 +51,6 @@ pub struct ImageView {
     /// every channel as it is) or as shown (`false`: the view baked in). The
     /// program asks where, then calls [`ImageView::save`].
     pub save_asked: Option<bool>,
-    /// Whether its right-click menu offers saving (a view the program saves
-    /// from elsewhere: off).
-    pub saves: bool,
 }
 
 impl Default for ImageView {
@@ -74,7 +71,6 @@ impl Default for ImageView {
             snaps: Snaps::shared(),
             showing: None,
             save_asked: None,
-            saves: true,
         }
     }
 }
@@ -257,7 +253,7 @@ impl ImageView {
     pub fn canvas(&mut self, ui: &mut egui::Ui, gpu: Option<&GpuDraw>) {
         let (rect, resp) = ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
         // Right-click: save what is shown
-        if self.saves && self.current().is_some() {
+        if self.current().is_some() {
             resp.context_menu(|ui| {
                 if ui
                     .button("Save Raw Image…")

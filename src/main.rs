@@ -335,6 +335,10 @@ pub(crate) fn draw_ui(
             BrowseTarget::SaveImage(raw) => {
                 graph_file.message = image_viewer::save_chosen(image_viewer, &path, raw);
             }
+            // A Viewer tab's image (an image operator viewed), saved.
+            BrowseTarget::SaveViewerImage(tab, raw) => {
+                graph_file.message = image_viewer::save_viewer(tab, &path, raw);
+            }
             // Export Movie: made from the next frame, in the Viewer.
             BrowseTarget::ExportMovie => {
                 viewer::movie::request(viewer::movie::with_extension(&path), viewer::movie::Settings::load());
@@ -1635,7 +1639,7 @@ impl Panes<'_> {
                 // What has the view flag is an image: the Viewer shows it, as
                 // the Image Viewer would (`image_viewer::in_viewer`)
                 crate::node_graph::ui::view_target(ui.max_rect());
-                if image_viewer::in_viewer(ui, tab.id as usize, self.graph, self.revision) {
+                if image_viewer::in_viewer(ui, tab.id as usize, self.graph, self.revision, self.browser) {
                     return;
                 }
                 self.vp_rect.0.push((tab.id, ui.max_rect()));

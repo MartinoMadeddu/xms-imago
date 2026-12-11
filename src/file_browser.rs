@@ -64,6 +64,8 @@ pub enum BrowseTarget {
     ExportMovie,
     /// The Image Viewer's image, raw (`true`) or as shown.
     SaveImage(bool),
+    /// A Viewer tab's image (an image operator viewed), raw or as shown.
+    SaveViewerImage(usize, bool),
 }
 
 struct Request {
