@@ -25,7 +25,7 @@ while unsaved; hover for its path) and the layout padlock.
 | Import > USD... | | Adds a Load USD node reading the file |
 | Import > MaterialX... | | Adds a MaterialX operator for each material of a `.mtlx` file |
 | Quit | Ctrl+Q | Closes Imago, asking to save unsaved changes first |
-| Examples | | Ready-made graphs by area: Modelling, USD, ICE, Paint, Shading, Animation, Rigging, Rendering. Picking one asks whether to add it to this graph or open it as new. See [Examples](examples.md) |
+| Examples | | Ready-made graphs by area: Modelling, USD, ICE, Paint, Shading, Animation, Rigging, Rendering. Picking one asks whether to add it to this graph or open it as new. |
 
 An imported file's node goes to the right of the nodes there, selected, the
 graph framed on it.

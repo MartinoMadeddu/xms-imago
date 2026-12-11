@@ -13,7 +13,6 @@ sits under it.
   source
 - [Your first scene](getting-started.md): a ten-minute tour on the
   trees-on-a-mountain example
-- [Examples](examples.md): ready-made graphs for every area
 - [Glossary](glossary.md): Imago's words in one place
 - [About XMS | Imago](../README.md): the program, how it is built, credits
 

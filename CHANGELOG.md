@@ -45,6 +45,9 @@ version's heading when you tag it.
   `docs/dev/`.
 - Python and Command line tidied (more environment variables and settings
   files listed); the 46 old screenshots no page used any more are deleted.
+- The Examples page is gone from the documentation: File > Examples says
+  what each shows. Its list of example files and their licences moved to
+  `docs/dev/examples.md`.
 - Image Viewer: the sRGB switch is gone. It did nothing since images are
   shown through the colour config's View and Display; without a config,
   sRGB's curve is always used.

@@ -12,8 +12,8 @@ Arnold or Rray, its own path tracer, live in the Viewer.
 
 1. [Download and install](install.md) Imago.
 2. Follow [Your first scene](getting-started.md), a ten-minute tour.
-3. Open the [Examples](examples.md) under **File > Examples**: ready-made
-   graphs for every area.
+3. Open **File > Examples**: ready-made graphs for every area, each saying
+   what to look at.
 4. Learn the [Interface](interface.md) and pick your
    [navigation style](navigation.md).
 5. Look up any operator in the [Node Reference](reference/nodes.json).
