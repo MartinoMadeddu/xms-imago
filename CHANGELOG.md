@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- A colour picker opened from a Gain, Offset or Colour row (Colour Correct
+  and the other compositing nodes) stays open when the colour stops being a
+  grey and the row splits into red, green and blue, and back.
+
 ## [0.6.2] - 2026-12-11
 
 The documentation rewritten for artists coming from any 3D software, and

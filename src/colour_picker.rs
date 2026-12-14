@@ -9,8 +9,15 @@ use std::sync::Mutex;
 
 /// A colour swatch for `c`, RGB: a click opens the picker.
 pub fn rgb(ui: &mut Ui, c: &mut [f32; 3]) -> Response {
+    rgb_keyed(ui, None, c)
+}
+
+/// [`rgb`] with its own `id`, for a swatch whose row changes layout: an
+/// open picker is kept by the swatch's id, and egui's own ids count the
+/// widgets before it, so a row going from one field to three would close it.
+pub fn rgb_keyed(ui: &mut Ui, id: Option<egui::Id>, c: &mut [f32; 3]) -> Response {
     let mut v = [c[0], c[1], c[2], 1.0];
-    let r = edit(ui, &mut v, false);
+    let r = edit(ui, id, &mut v, false);
     if r.changed() {
         *c = [v[0], v[1], v[2]];
     }
@@ -20,7 +27,7 @@ pub fn rgb(ui: &mut Ui, c: &mut [f32; 3]) -> Response {
 /// A colour swatch for `c`, RGBA (alpha not premultiplied): a click opens
 /// the picker, with an A row.
 pub fn rgba(ui: &mut Ui, c: &mut [f32; 4]) -> Response {
-    edit(ui, c, true)
+    edit(ui, None, c, true)
 }
 
 /// What an open picker keeps: the colour it opened on (Cancel puts it back)
@@ -35,9 +42,15 @@ const WHEEL: f32 = 176.0;
 const BAR_W: f32 = 210.0;
 const BAR_H: f32 = 14.0;
 
-fn edit(ui: &mut Ui, c: &mut [f32; 4], alpha: bool) -> Response {
+fn edit(ui: &mut Ui, id: Option<egui::Id>, c: &mut [f32; 4], alpha: bool) -> Response {
     let size = Vec2::new(ui.spacing().interact_size.y * 2.0, ui.spacing().interact_size.y);
-    let (rect, mut response) = ui.allocate_exact_size(size, Sense::click());
+    let (rect, mut response) = match id {
+        Some(id) => {
+            let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+            (rect, ui.interact(rect, id, Sense::click()))
+        }
+        None => ui.allocate_exact_size(size, Sense::click()),
+    };
     let shown = display(&[[c[0], c[1], c[2], 1.0]])[0];
     let painter = ui.painter();
     painter.rect_filled(rect, 2.0, shown);

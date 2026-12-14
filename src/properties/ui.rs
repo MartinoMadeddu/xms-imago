@@ -4355,6 +4355,7 @@ fn colour_slider(
     range: std::ops::RangeInclusive<f32>,
     speed: f64,
 ) {
+    let key = f.ui.id().with(("colour_square", label));
     f.row(label, hint, |ui| {
         ui.horizontal(|ui| {
             let h = ui.spacing().interact_size.y;
@@ -4376,11 +4377,9 @@ fn colour_slider(
                 r |= form::number(ui, Some([w, h]), &mut rgb[2], |d| d.speed(speed).prefix("B "));
                 r
             };
-            // Its own id: the row changes layout when the channels part, and
-            // an open picker is kept by it
-            r |= ui
-                .push_id("colour_square", |ui| crate::colour_picker::rgb(ui, rgb))
-                .inner;
+            // An id from the row's name: the row changes layout when the
+            // channels part, and an open picker is kept by the swatch's id
+            r |= crate::colour_picker::rgb_keyed(ui, Some(key), rgb);
             r
         })
         .inner
