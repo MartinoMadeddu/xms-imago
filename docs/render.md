@@ -54,7 +54,7 @@ Makes the RenderSettings prim (`/Render/Settings`) and a RenderProduct
 | **Pixel Aspect** | The pixels' width over their height |
 | **Aspect Conform** | How the camera's aperture meets the image's shape: Expand Aperture, Crop Aperture, and others |
 | **Overscan** | How much is rendered beyond the frame on each side (0.1 is 10%) |
-| **Motion Blur**, **Depth of Field** | Turn each off for everything |
+| **Motion Blur**, **Depth of Field** | Turn each off for everything, in every renderer: the one place to do it. The camera's shutter and f-stop are left as they are |
 | **Purposes** | Which purposes render: default, render, proxy, guide |
 | **Output Image** | The file: `$JOB/render/$GNAME.$F4.exr`. The frame (`$F4`) is put in by the renderer |
 | **EXR Compression** | ZIPS by default; None, RLE, ZIP, PIZ, PXR24, B44, B44A, DWAA, DWAB |
@@ -134,7 +134,11 @@ beyond those (`driver:parameters:aov:format`, `arnold:filter`).
 
 What moves blurs over the camera's **Shutter** (Camera operator: open and close
 in frames, −0.25 to 0.25 by default; both 0, no blur). Render Commons' **Motion
-Blur** off turns it off for everything.
+Blur** off turns it off for everything, in every renderer: it writes USD's
+`disableMotionBlur`, and Arnold's and Rray's own switches. **Depth of Field**
+off does the same for focus. A renderer's Render Settings can turn either off
+for that renderer alone (Arnold's **Ignore**, Rray's **Global Override**), not
+back on.
 
 A render from Imago cooks the scene at the shutter's open and close as well as
 the frame, so keyed transforms, rigs, deformers and ICE all blur. Particles

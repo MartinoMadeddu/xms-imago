@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Render Commons is the one place to turn motion blur and depth of field off,
+  for every renderer: off there now turns them off in Rray too, depth of field
+  included. Rray's Camera group is gone; its Motion Blur and Depth of Field
+  are in Global Override, ticked to turn them off for Rray alone.
+
 ### Fixed
 - A colour picker opened from a Gain, Offset or Colour row (Colour Correct
   and the other compositing nodes) stays open when the colour stops being a

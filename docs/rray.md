@@ -18,7 +18,7 @@ Rray is also a standalone renderer, with its own command line and viewer:
 | **Hair** | MaterialX's `chiang_hair_bsdf`, and **Rray Hair** (`rray_hair`): melanin and dye, roughness along and around, a diffuse layer, per-strand variation, medulla, presets |
 | **Subsurface** | A random walk inside closed meshes. Open meshes shade as diffuse, with a warning |
 | **Lights** | Every UsdLux light, light linking. With no lights, a default sun and sky (**Default Light**) |
-| **Camera** | Depth of field, motion blur |
+| **Camera** | Depth of field, motion blur (Render Commons turns them off) |
 | **Colour** | Textures and HDRIs through Imago's colour config, as Arnold reads them |
 
 ## Settings
@@ -29,10 +29,9 @@ In Render Settings, with Rray chosen:
 |---|---|
 | **Sampling** | Samples, Adaptive Sampling and its threshold, Light and Dome Samples, Sampler, Indirect Clamp, Path Regularization, Transmissive Shadows, **Progressive**, Bucket Order and Size |
 | **Ray Bounces** | Bounces, Hair Bounces |
-| **Global Override** | Subdivision Pixels, Subsurface Walk, Hair Soft Bounces, Hair Far Field: ticked, they apply to every prim |
+| **Global Override** | Subdivision Pixels, Subsurface Walk, Hair Soft Bounces, Hair Far Field, Motion Blur, Depth of Field: ticked, they apply to every prim |
 | **Subdivision** | Dicing Camera, Max Level |
 | **Lighting** | Default Light, Light Groups |
-| **Camera** | Motion Blur, Depth of Field |
 | **Filter** | Pixel Filter, Filter Width |
 | **Textures** | Texture Footprint, Texture Cache |
 | **Geometry** | Curves, Curve Attributes |

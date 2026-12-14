@@ -344,12 +344,12 @@ pub fn scene_settings_rows(ui: &mut egui::Ui, s: &mut SceneSettings, ctx: &Conte
     group(ui, "Render", None, |f| {
         f.toggle(
             "Motion Blur",
-            Some("Off: nothing blurs, a file's animation included: disableMotionBlur, and Arnold's ignore_motion_blur. The camera's shutter stays as it is"),
+            Some("Off: nothing blurs in any renderer, a file's animation included (disableMotionBlur, and Arnold's and Rray's own switches). The camera's shutter stays as it is"),
             &mut s.motion_blur,
         );
         f.toggle(
             "Depth of Field",
-            Some("Off: everything in focus: disableDepthOfField, and Arnold's ignore_dof"),
+            Some("Off: everything in focus in any renderer (disableDepthOfField, and Arnold's and Rray's own switches). The camera's f-stop stays as it is"),
             &mut s.depth_of_field,
         );
         f.row(

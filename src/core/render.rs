@@ -1050,16 +1050,20 @@ impl RendererSettings {
 }
 
 /// Motion blur and depth of field turned off (`disableMotionBlur`,
-/// `disableDepthOfField`) for Arnold too, whose USD reader goes by its own
-/// settings: `arnold:global:ignore_motion_blur` and `ignore_dof` on, so what a
-/// file animates does not blur either. The camera's shutter is left as it is.
+/// `disableDepthOfField`) for Arnold and Rray too, whose USD readers go by
+/// their own settings: Arnold's `arnold:global:ignore_motion_blur` and
+/// `ignore_dof` on, Rray's `rray:motionBlur` and `rray:depthOfField` off, so
+/// what a file animates does not blur either. The camera's shutter and f-stop
+/// are left as they are: Render Commons is the one place to turn them off.
 fn turned_off(st: &mut RenderPrim) {
-    for (usd, arnold) in [
-        ("disableMotionBlur", "arnold:global:ignore_motion_blur"),
-        ("disableDepthOfField", "arnold:global:ignore_dof"),
+    for (usd, name, value) in [
+        ("disableMotionBlur", "arnold:global:ignore_motion_blur", true),
+        ("disableDepthOfField", "arnold:global:ignore_dof", true),
+        ("disableMotionBlur", "rray:motionBlur", false),
+        ("disableDepthOfField", "rray:depthOfField", false),
     ] {
         if st.attrs.get(usd).is_some_and(|a| a.literal.trim() == "true") {
-            st.set(arnold, RAttr::of(&Value::Bool(true)));
+            st.set(name, RAttr::of(&Value::Bool(value)));
         }
     }
 }
@@ -1756,6 +1760,7 @@ mod tests {
             "uniform bool disableMotionBlur = true",
             "uniform bool disableDepthOfField = false",
             "bool arnold:global:ignore_motion_blur = true",
+            "bool rray:motionBlur = false",
             "uniform token[] includedPurposes = [\"default\", \"render\"]",
             "uniform token aspectRatioConformPolicy = \"expandAperture\"",
             "rel camera = </cams/main>",
@@ -1770,7 +1775,12 @@ mod tests {
             "uniform token productType = \"raster\""
         );
         assert_eq!(layer_settings(&prims).as_deref(), Some("/Render/Settings"));
-        assert!(!lines.iter().any(|l| l.contains("ignore_dof")), "depth of field is on");
+        assert!(
+            !lines
+                .iter()
+                .any(|l| l.contains("ignore_dof") || l.contains("rray:depthOfField")),
+            "depth of field is on"
+        );
         // Arnold's Render Settings after it, its own ignore_motion_blur off:
         // Render Commons' Motion Blur off still turns it on.
         let r = RendererSettings::for_renderer("arnold");
@@ -1782,6 +1792,11 @@ mod tests {
                 .any(|l| l == "bool arnold:global:ignore_motion_blur = true"),
             "{lines:#?}"
         );
+        // Rray's, its Global Override unticked: off too.
+        let r = RendererSettings::for_renderer("rray");
+        let after = named(renderer_settings(Some(&EvalResult::Named(after)), &r));
+        let lines = at(&after, "/Render/Settings").lines();
+        assert!(lines.iter().any(|l| l == "bool rray:motionBlur = false"), "{lines:#?}");
     }
 
     #[test]
