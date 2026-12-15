@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-15
+
+One place to turn motion blur and depth of field off, and a colour picker
+that stays open.
+
 ### Changed
 - Render Commons is the one place to turn motion blur and depth of field off,
   for every renderer: off there now turns them off in Rray too, depth of field
