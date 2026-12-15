@@ -61,9 +61,12 @@ share.
 
 ### Renderers' settings
 
-Below the USD values, a tab per renderer whose definition has settings for
-lights. As in Geometry Render Settings, **tick a setting to write it**:
-unticked, the renderer's own default applies, and the light stays plain USD.
+Below the USD values, **Renderers** has a choice per renderer with settings
+for lights, and Rray. None is chosen to start with, so the panel shows only
+USD's values; choose a renderer to see its settings, click it again to hide
+them. A renderer with settings ticked shows how many: **Arnold (2)**. As in
+Geometry Render Settings, **tick a setting to write it**: unticked, the
+renderer's own default applies, and the light stays plain USD.
 Changing the light's type keeps them, except those the new type has not.
 
 | Renderer | Settings |

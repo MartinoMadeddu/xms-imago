@@ -1441,9 +1441,11 @@ pub fn geometry_rows(ui: &mut egui::Ui, values: &mut std::collections::BTreeMap<
     });
 }
 
-/// The Light operator's renderers: a tab per renderer whose definition has
-/// settings for this type of light (`lights`), their groups and rows. As
-/// Geometry Render Settings, a setting is written only when ticked.
+/// The Light operator's renderers: a choice per renderer whose definition has
+/// settings for this type of light (`lights`), and Rray, Imago's own, always.
+/// None is chosen to start with, so a light shows only USD's values; a choice
+/// shows its groups and rows, and clicked again hides them. As Geometry Render
+/// Settings, a setting is written only when ticked.
 pub fn light_renderer_rows(
     ui: &mut egui::Ui,
     values: &mut std::collections::BTreeMap<String, Value>,
@@ -1451,19 +1453,28 @@ pub fn light_renderer_rows(
     id: NodeId,
 ) {
     let mut defs = crate::core::light::renderer_params(kind);
+    if !defs.iter().any(|(d, _)| d.name == "rray") {
+        if let Some(rray) = crate::core::renderers::definitions()
+            .into_iter()
+            .find(|d| d.name == "rray")
+        {
+            defs.push((rray, vec![]));
+        }
+    }
     if defs.is_empty() {
         return;
     }
     defs.sort_by_key(|(d, _)| (d.name != "rray", d.label.clone()));
     let key = egui::Id::new(("light_render_tab", id));
-    let mut tab: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| defs[0].0.name.clone());
+    // Empty: none chosen.
+    let mut tab: String = ui.data(|d| d.get_temp(key)).unwrap_or_default();
     if !defs.iter().any(|(d, _)| d.name == tab) {
-        tab = defs[0].0.name.clone();
+        tab.clear();
     }
     group(
         ui,
         "Renderers",
-        Some("Each renderer's own settings for this light. Tick one to write it; unticked, the renderer's default applies"),
+        Some("Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies"),
         |f| {
             f.row("Renderer", None, |ui| {
                 ui.horizontal(|ui| {
@@ -1475,11 +1486,23 @@ pub fn light_renderer_rows(
                             d.label.clone()
                         };
                         if ui.selectable_label(tab == d.name, text).clicked() {
-                            tab = d.name.clone();
+                            if tab == d.name {
+                                tab.clear();
+                            } else {
+                                tab = d.name.clone();
+                            }
                         }
                     }
                 });
             });
+            if let Some((d, ps)) = defs.iter().find(|(d, _)| d.name == tab) {
+                if ps.is_empty() {
+                    f.status(
+                        Status::Info,
+                        format!("{} has no settings for lights yet. Light Group, above, is read by it", d.label),
+                    );
+                }
+            }
         },
     );
     ui.data_mut(|d| d.insert_temp(key, tab.clone()));

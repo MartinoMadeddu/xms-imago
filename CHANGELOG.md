@@ -9,9 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
-- Renderers' own settings on lights: the Light operator has a tab per
-  renderer whose definition lists settings for lights (`lights`), ticked to
-  write them. Arnold's: Samples, Volume Samples, Max Bounces, contributions,
+- Renderers' own settings on lights: the Light operator's Renderers group
+  has a choice per renderer whose definition lists settings for lights
+  (`lights`), and Rray; none is chosen to start with, so a light shows only
+  USD's values. Settings are ticked to write them. Arnold's: Samples, Volume Samples, Max Bounces, contributions,
   Volumetric Shadows, and the rect, disk and dome lights' own. Rray has none
   yet.
 
