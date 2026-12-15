@@ -652,6 +652,10 @@ pub struct Param {
     /// (Rray's Global Override: off, the prims' own settings apply).
     #[serde(default)]
     pub optional: bool,
+    /// For a light's setting: the UsdLux types it is for (`DomeLight`);
+    /// empty, every light.
+    #[serde(default)]
+    pub types: Vec<String>,
 }
 
 impl Param {
@@ -763,6 +767,10 @@ pub struct Definition {
     /// prim's own attribute (`subdivisionScheme`).
     #[serde(default)]
     pub geometry: Vec<Param>,
+    /// Its settings per light (samples, contributions…), on the Light
+    /// operator's tab for it: written on the light only when ticked.
+    #[serde(default)]
+    pub lights: Vec<Param>,
     /// Attributes every RenderVar of its AOVs carries (Karma's
     /// `driver:parameters:aov:clearValue`, `…:karma:filter`).
     #[serde(default)]

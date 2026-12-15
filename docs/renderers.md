@@ -77,6 +77,7 @@ written, and listed.
 |---|---|
 | `params` | Its settings: name, type, default, range, choices, group, label, help. `"optional": true` adds a tick: written only while ticked |
 | `geometry` | Settings per prim, for Geometry Render Settings, in the same shape |
+| `lights` | Settings per light, on the Light operator's tab for the renderer, in the same shape. `"types": ["DomeLight"]` keeps one to those types |
 | `aovs` | Its standard AOVs. `format`, `multiSampled` and `extras` set more on each RenderVar |
 | `folder` | Where it's installed: `{ "label": "Houdini Folder", "variable": "HFS" }` |
 | `detect` | How to find it on the command line: `env`, `programs`, `files` |

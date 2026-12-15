@@ -45,8 +45,9 @@ share.
 | **Primitive Location** | `/lights/$OPNAME` by default, so `/lights/KeyLight` |
 | **Transform** | Translate and Rotate. A new light starts 2 m up and 4 m back, tilted 30° down |
 | **Light** | Intensity, Exposure (stops), Colour, Use Temperature and Temperature (kelvin), Normalize |
-| **Contribution** | Diffuse and Specular multipliers |
+| **Contribution** | Diffuse and Specular multipliers, Light Group |
 | **Shape** | The type's own: see below |
+| **Renderers** | A tab per renderer with settings for lights: see below |
 
 | Type | Shape parameters | Drawn as |
 |---|---|---|
@@ -57,6 +58,22 @@ share.
 | **Disk** | Radius | A circle and an arrow along −Z |
 | **Cylinder** | Length, Radius, Treat as Line | A circle at each end, along X |
 | **Distant** | Angle | Parallel arrows along −Z |
+
+### Renderers' settings
+
+Below the USD values, a tab per renderer whose definition has settings for
+lights. As in Geometry Render Settings, **tick a setting to write it**:
+unticked, the renderer's own default applies, and the light stays plain USD.
+Changing the light's type keeps them, except those the new type has not.
+
+| Renderer | Settings |
+|---|---|
+| **Arnold** | Samples, Volume Samples, Max Bounces; Camera, Transmission, SSS, Indirect and Volume contributions; Volumetric Shadows; Spread (rect, disk), Roundness and Soft Edge (rect); Resolution and Portal Mode (dome) |
+| **Rray** | None yet: Light Group, above, is read by both |
+
+Arnold's names (`primvars:arnold:samples`…) are written as Light Group's
+is, but not yet checked against Arnold: Samples at 0 turning the light off
+in a render confirms them.
 
 Each value starts at UsdLux's default. A changed value has a dot after its
 label and its default in its tooltip; **Reset to the schema's** restores them

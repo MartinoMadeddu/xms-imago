@@ -118,21 +118,26 @@ pub fn light_rows(
             }
         });
     }
+    super::render::light_renderer_rows(ui, &mut light.values, light.kind, node);
     let set = light.values.len();
     group(ui, "Defaults", None, |f| {
-        f.buttons("Reset", Some("Every value back to the schema's"), |ui| {
-            if ui
-                .add_enabled(set > 0, egui::Button::new("Reset to the schema's"))
-                .clicked()
-            {
-                // A point light stays one.
-                let point = light.is_point();
-                light.values.clear();
-                if point {
-                    light.set("treatAsPoint", Value::Bool(true));
+        f.buttons(
+            "Reset",
+            Some("Every value back to the schema's, and every renderer's setting unticked"),
+            |ui| {
+                if ui
+                    .add_enabled(set > 0, egui::Button::new("Reset to the schema's"))
+                    .clicked()
+                {
+                    // A point light stays one.
+                    let point = light.is_point();
+                    light.values.clear();
+                    if point {
+                        light.set("treatAsPoint", Value::Bool(true));
+                    }
                 }
-            }
-        });
+            },
+        );
         f.status(
             Status::Info,
             if set == 0 {

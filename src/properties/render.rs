@@ -1441,6 +1441,67 @@ pub fn geometry_rows(ui: &mut egui::Ui, values: &mut std::collections::BTreeMap<
     });
 }
 
+/// The Light operator's renderers: a tab per renderer whose definition has
+/// settings for this type of light (`lights`), their groups and rows. As
+/// Geometry Render Settings, a setting is written only when ticked.
+pub fn light_renderer_rows(
+    ui: &mut egui::Ui,
+    values: &mut std::collections::BTreeMap<String, Value>,
+    kind: crate::core::light::LightType,
+    id: NodeId,
+) {
+    let mut defs = crate::core::light::renderer_params(kind);
+    if defs.is_empty() {
+        return;
+    }
+    defs.sort_by_key(|(d, _)| (d.name != "rray", d.label.clone()));
+    let key = egui::Id::new(("light_render_tab", id));
+    let mut tab: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| defs[0].0.name.clone());
+    if !defs.iter().any(|(d, _)| d.name == tab) {
+        tab = defs[0].0.name.clone();
+    }
+    group(
+        ui,
+        "Renderers",
+        Some("Each renderer's own settings for this light. Tick one to write it; unticked, the renderer's default applies"),
+        |f| {
+            f.row("Renderer", None, |ui| {
+                ui.horizontal(|ui| {
+                    for (d, ps) in &defs {
+                        let set = ps.iter().filter(|p| values.contains_key(&p.name)).count();
+                        let text = if set > 0 {
+                            format!("{} ({set})", d.label)
+                        } else {
+                            d.label.clone()
+                        };
+                        if ui.selectable_label(tab == d.name, text).clicked() {
+                            tab = d.name.clone();
+                        }
+                    }
+                });
+            });
+        },
+    );
+    ui.data_mut(|d| d.insert_temp(key, tab.clone()));
+    let Some((def, params)) = defs.iter().find(|(d, _)| d.name == tab) else {
+        return;
+    };
+    let mut groups: Vec<&str> = vec![];
+    for p in params {
+        if !groups.contains(&p.group.as_str()) {
+            groups.push(&p.group);
+        }
+    }
+    for g in groups {
+        let title = format!("{} {}", def.label, if g.is_empty() { "Settings" } else { g });
+        group(ui, &title, None, |f| {
+            for p in params.iter().filter(|p| p.group == g) {
+                ticked_row(f, values, p);
+            }
+        });
+    }
+}
+
 /// A setting with a tick: set (kept in `values`) only while ticked, its value
 /// beside the tick, greyed out until then. Geometry Render Settings' rows,
 /// and a definition's optional settings.

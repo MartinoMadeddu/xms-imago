@@ -103,6 +103,24 @@ fn type_def(kind: LightType) -> &'static TypeDef {
         .expect("every light type is defined")
 }
 
+/// The renderers' own settings for a type of light: each definition with
+/// some (`lights` in its file), and those of them for this type. Written on
+/// the light as they are named, only when set.
+pub fn renderer_params(kind: LightType) -> Vec<(Arc<crate::core::render::Definition>, Vec<Param>)> {
+    crate::core::renderers::definitions()
+        .into_iter()
+        .filter_map(|d| {
+            let ps: Vec<Param> = d
+                .lights
+                .iter()
+                .filter(|p| p.types.is_empty() || p.types.iter().any(|t| t == kind.usd()))
+                .cloned()
+                .collect();
+            (!ps.is_empty()).then_some((d, ps))
+        })
+        .collect()
+}
+
 impl Light {
     pub fn new(kind: LightType) -> Self {
         Light {
@@ -178,8 +196,10 @@ impl Light {
     pub fn set_kind(&mut self, kind: LightType) {
         let old = std::mem::take(&mut self.values);
         self.kind = kind;
+        let theirs = renderer_params(kind);
         for (k, v) in old {
-            if self.params().iter().any(|p| p.name == k) {
+            if self.params().iter().any(|p| p.name == k) || theirs.iter().any(|(_, ps)| ps.iter().any(|p| p.name == k))
+            {
                 self.set(&k, v);
             }
         }
@@ -524,6 +544,33 @@ pub fn scales(kind: LightType) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn renderer_settings_are_written_kept_and_dropped_by_type() {
+        let arnold = |k: LightType| -> Vec<String> {
+            renderer_params(k)
+                .into_iter()
+                .filter(|(d, _)| d.name == "arnold")
+                .flat_map(|(_, ps)| ps.into_iter().map(|p| p.name))
+                .collect()
+        };
+        let dome = arnold(LightType::Dome);
+        assert!(dome.iter().any(|n| n == "primvars:arnold:samples"));
+        assert!(dome.iter().any(|n| n == "primvars:arnold:portal_mode"));
+        assert!(!arnold(LightType::Rect)
+            .iter()
+            .any(|n| n == "primvars:arnold:portal_mode"));
+        let mut l = Light::new(LightType::Dome);
+        l.values.insert("primvars:arnold:samples".into(), Value::Int(3));
+        l.values
+            .insert("primvars:arnold:portal_mode".into(), Value::Token("off".into()));
+        assert!(l
+            .usda_lines(false)
+            .contains(&"int primvars:arnold:samples = 3".to_string()));
+        l.set_kind(LightType::Rect);
+        assert_eq!(l.values.get("primvars:arnold:samples"), Some(&Value::Int(3)));
+        assert!(!l.values.contains_key("primvars:arnold:portal_mode"), "a dome's alone");
+    }
 
     #[test]
     fn every_type_is_defined_with_lightapi_first() {

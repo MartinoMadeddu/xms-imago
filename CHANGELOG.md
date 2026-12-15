@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Renderers' own settings on lights: the Light operator has a tab per
+  renderer whose definition lists settings for lights (`lights`), ticked to
+  write them. Arnold's: Samples, Volume Samples, Max Bounces, contributions,
+  Volumetric Shadows, and the rect, disk and dome lights' own. Rray has none
+  yet.
+
 ## [0.6.3] - 2026-12-15
 
 One place to turn motion blur and depth of field off, and a colour picker
