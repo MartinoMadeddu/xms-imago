@@ -16,6 +16,7 @@ Rray is also a standalone renderer, with its own command line and viewer:
 | **Geometry** | Meshes, subdivision surfaces, curves, points, native instances and point instancers |
 | **Materials** | MaterialX (OpenPBR, Standard Surface, closure graphs), UsdPreviewSurface, bump maps, displacement |
 | **Hair** | MaterialX's `chiang_hair_bsdf`, and **Rray Hair** (`rray_hair`): melanin and dye, roughness along and around, a diffuse layer, per-strand variation, medulla, presets |
+| **Volumes** | **Rray Volume** (`rray_volume`): Color the colour it ends up after many bounces (Rray works out the albedo), Density, Transparency Color, two phase lobes, fast Multiple Scattering; presets Smoke, Soot, Steam, Cloud, Dust. Arnold's `ai_standard_volume` is read too |
 | **Subsurface** | A random walk inside closed meshes. Open meshes shade as diffuse, with a warning |
 | **Lights** | Every UsdLux light, light linking. With no lights, a default sun and sky (**Default Light**) |
 | **Camera** | Depth of field, motion blur (Render Commons turns them off) |
@@ -66,8 +67,8 @@ light path expressions (see [Rendering](render.md#render-settings)).
 
 - No denoiser, no Cryptomatte.
 - No mesh lights or skinned meshes (UsdSkel) yet.
-- Volumes (Load VDB) render, shaded by `ai_standard_volume`'s scatter,
-  absorption and anisotropy; not yet its emission (fire).
+- Volumes (Load VDB) render, shaded by Rray Volume or `ai_standard_volume`;
+  not yet emission (fire).
 - SSS, coat and sheen AOVs aren't split into direct and indirect.
 
 How Rray came into Imago, and what's next, is in [Rray: the plan](dev/rray.md).

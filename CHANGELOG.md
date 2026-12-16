@@ -12,6 +12,10 @@ version's heading when you tag it.
 - Rray renders volumes (Load VDB), shaded by `ai_standard_volume`; its
   Render Settings get **Volume Bounces** (`rray:volumeDepth`), scattering in
   volumes counted apart from Bounces.
+- **Rray Volume** (`rray_volume`) in the MaterialX library, with presets
+  (Smoke, Soot, Steam, Cloud, Dust): Color the colour a volume ends up,
+  Density, Transparency Color, two phase lobes, fast Multiple Scattering.
+  The same `rray_volume.mtlx` as Rray's.
 
 ## [0.6.4] - 2026-12-16
 

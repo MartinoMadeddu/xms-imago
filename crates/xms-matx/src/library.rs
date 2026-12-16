@@ -79,6 +79,10 @@ pub const FILES: &[(&str, &str)] = &[
     ),
     ("bxdf/rray_hair.mtlx", include_str!("../libraries/bxdf/rray_hair.mtlx")),
     (
+        "bxdf/rray_volume.mtlx",
+        include_str!("../libraries/bxdf/rray_volume.mtlx"),
+    ),
+    (
         "bxdf/lama/lama_layer.mtlx",
         include_str!("../libraries/bxdf/lama/lama_layer.mtlx"),
     ),

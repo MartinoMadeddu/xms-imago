@@ -134,9 +134,12 @@ pub fn inner(ui: &mut egui::Ui, op: NodeId, op_name: &str, graph: &mut Graph, io
         }
     });
 
-    // Rray Hair: looks to start from.
+    // Rray Hair and Rray Volume: looks to start from.
     if node.node == "rray_hair" {
         hair_presets(ui, id, graph);
+    }
+    if node.node == "rray_volume" {
+        volume_presets(ui, id, graph);
     }
 
     // A `ramp`: its keys as a ramp, in place of their inputs.
@@ -238,6 +241,43 @@ fn hair_presets(ui: &mut egui::Ui, id: u32, graph: &mut Graph) {
                             .is_some_and(|b| matches!(b, Binding::Connect { .. }));
                         if !wired {
                             graph.set_value(id, key, Value::Floats(vec![v]));
+                        }
+                    }
+                }
+            }
+        });
+    });
+}
+
+/// Rray Volume's presets: each sets Density, Color, Anisotropy, Back Mix and
+/// Multiple Scattering (those not connected), the rest as they are.
+fn volume_presets(ui: &mut egui::Ui, id: u32, graph: &mut Graph) {
+    // Density, Color (3), Anisotropy, Back Mix, Multiple Scattering
+    const PRESETS: [(&str, [f32; 7]); 5] = [
+        ("Smoke", [1.0, 0.35, 0.35, 0.35, 0.1, 0.0, 0.0]),
+        ("Soot", [3.0, 0.04, 0.04, 0.04, 0.0, 0.0, 0.0]),
+        ("Steam", [0.6, 0.95, 0.95, 0.95, 0.4, 0.1, 0.6]),
+        ("Cloud", [2.0, 0.98, 0.98, 0.98, 0.7, 0.25, 1.0]),
+        ("Dust", [0.5, 0.6, 0.5, 0.38, 0.3, 0.0, 0.3]),
+    ];
+    group(ui, "Presets", Some("A look to start from: sets Density, Color, Anisotropy, Back Mix and Multiple Scattering, where they're not connected. Density depends on the grid: scale it after"), |f| {
+        f.buttons("Volume", None, |ui| {
+            for (name, v) in PRESETS {
+                if ui.button(name).clicked() {
+                    let values = [
+                        ("density", vec![v[0]]),
+                        ("color", vec![v[1], v[2], v[3]]),
+                        ("anisotropy", vec![v[4]]),
+                        ("back_mix", vec![v[5]]),
+                        ("multiple_scattering", vec![v[6]]),
+                    ];
+                    for (key, value) in values {
+                        let wired = graph
+                            .node(id)
+                            .and_then(|n| n.binding(key))
+                            .is_some_and(|b| matches!(b, Binding::Connect { .. }));
+                        if !wired {
+                            graph.set_value(id, key, Value::Floats(value));
                         }
                     }
                 }

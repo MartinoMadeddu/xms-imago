@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<materialx version="1.39" colorspace="lin_rec709">
+  <!--
+    Rray Volume: smoke, steam, clouds, dust. Few controls, named for what
+    you see: Color is the colour the volume ends up after light has scattered
+    through it many times (Rray works out the single-scattering albedo that
+    gives it), Density how thick it is. Two phase lobes for clouds, and an
+    approximate multiple scattering (Wrenninge et al. 2015) for bright thick
+    volumes at few bounces.
+
+    Rray reads it natively. Its graph, of standard nodes, is for other
+    renderers: Color used as the albedo, one phase lobe, no approximate
+    multiple scattering.
+
+    The same file is in Imago (crates/xms-matx/libraries/bxdf) and Rray
+    (crates/rray-mtlx/libraries/bxdf): change both.
+  -->
+  <nodedef name="ND_rray_volume" node="rray_volume" nodegroup="pbr" uiname="Rray Volume"
+           doc="Smoke, steam, clouds, dust: the colour it ends up, its density, two phase lobes, fast multiple scattering.">
+    <input name="density" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" uiname="Density" uifolder="Density"
+           doc="How thick it is: extinction per unit of the grid, per unit of world distance." />
+    <input name="density_channel" type="string" value="density" uniform="true" uiname="Density Channel" uifolder="Density"
+           doc="The grid that is its density." />
+    <input name="color" type="color3" value="0.8, 0.8, 0.8" uiname="Color" uifolder="Colour"
+           doc="The colour it ends up after light has scattered through it many times: Rray works out the albedo. Black only absorbs (soot); white never absorbs (steam, clouds)." />
+    <input name="transparency_color" type="color3" value="1, 1, 1" uiname="Transparency Color" uifolder="Colour"
+           doc="Extra absorption per channel: the colour light keeps through one unit at density 1. White: none, grey smoke and grey shadows; tinted: coloured shadows and light through it." />
+    <input name="anisotropy" type="float" value="0.0" uimin="-0.99" uimax="0.99" uiname="Anisotropy" uifolder="Phase"
+           doc="Which way it scatters: -1 backwards, 0 evenly, 1 forwards. Clouds 0.6 to 0.8, smoke 0 to 0.3." />
+    <input name="back_anisotropy" type="float" value="-0.3" uimin="-0.99" uimax="0.99" uiname="Back Anisotropy" uifolder="Phase"
+           doc="A second lobe, backwards: the soft back side of clouds." />
+    <input name="back_mix" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Back Mix" uifolder="Phase"
+           doc="The second lobe's share: 0 none, clouds 0.2 to 0.3." />
+    <input name="multiple_scattering" type="float" value="0.0" uimin="0.0" uisoftmax="1.0" uiname="Multiple Scattering" uifolder="Multiple Scattering"
+           doc="Approximate multiple scattering: the brightness of many bounces without tracing them, for quick turnarounds. 0 off, 1 full. It stands in for the bounces past Volume Bounces. Not energy-conserving: an artistic control. Rray only." />
+    <input name="octaves" type="integer" value="4" uimin="1" uimax="16" uniform="true" uiname="Octaves" uifolder="Multiple Scattering"
+           doc="How many approximate bounces: each one reaches deeper, softer and dimmer. Rray only." />
+    <output name="out" type="volumeshader" />
+  </nodedef>
+
+  <nodegraph name="NG_rray_volume" nodedef="ND_rray_volume">
+    <!-- Color as the albedo: scattering = density × color -->
+    <convert name="albedo" type="vector3">
+      <input name="in" type="color3" interfacename="color" />
+    </convert>
+    <multiply name="scattering" type="vector3">
+      <input name="in1" type="vector3" nodename="albedo" />
+      <input name="in2" type="float" interfacename="density" />
+    </multiply>
+    <!-- Absorption: what isn't scattered, plus −ln(transparency) -->
+    <subtract name="unscattered" type="vector3">
+      <input name="in1" type="vector3" value="1, 1, 1" />
+      <input name="in2" type="vector3" nodename="albedo" />
+    </subtract>
+    <convert name="transparency" type="vector3">
+      <input name="in" type="color3" interfacename="transparency_color" />
+    </convert>
+    <ln name="transparency_ln" type="vector3">
+      <input name="in" type="vector3" nodename="transparency" />
+    </ln>
+    <subtract name="absorbed" type="vector3">
+      <input name="in1" type="vector3" nodename="unscattered" />
+      <input name="in2" type="vector3" nodename="transparency_ln" />
+    </subtract>
+    <multiply name="absorption" type="vector3">
+      <input name="in1" type="vector3" nodename="absorbed" />
+      <input name="in2" type="float" interfacename="density" />
+    </multiply>
+    <anisotropic_vdf name="vdf" type="VDF">
+      <input name="absorption" type="vector3" nodename="absorption" />
+      <input name="scattering" type="vector3" nodename="scattering" />
+      <input name="anisotropy" type="float" interfacename="anisotropy" />
+    </anisotropic_vdf>
+    <volume name="medium" type="volumeshader">
+      <input name="vdf" type="VDF" nodename="vdf" />
+    </volume>
+    <output name="out" type="volumeshader" nodename="medium" />
+  </nodegraph>
+</materialx>
