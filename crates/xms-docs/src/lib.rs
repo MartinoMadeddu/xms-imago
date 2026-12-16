@@ -35,7 +35,11 @@ const CATEGORY_GUIDE: [(&str, &str, &str); 15] = [
     ("File", "USD in Imago", "usd.md"),
     ("Image", "Images and compositing", "image-operators.md#image-operators"),
     ("Primitives", "Editing primitives", "primitives.md"),
-    ("Materials", "Materials: Making materials", "materials.md#making-materials"),
+    (
+        "Materials",
+        "Materials: Making materials",
+        "materials.md#making-materials",
+    ),
     ("Lights", "Cameras and lights: Lights", "cameras-and-lights.md#lights"),
     ("Paint", "Paint", "paint.md"),
     ("Render", "Rendering", "render.md"),
