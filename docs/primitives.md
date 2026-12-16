@@ -89,7 +89,7 @@ values:
 | Mesh | Double sided, Subdivision |
 | Curves | Type, Basis, Wrap |
 | Camera | Projection, focal length, filmback and offset, clipping, f-stop, focus distance |
-| Light | Its UsdLux values |
+| Light | Its UsdLux values, and under **Renderers** each renderer's own settings for lights (none chosen to start with, as on the Light operator); a value changed is written, the others stay the light's own or the renderer's default |
 | RenderSettings | Camera, resolution, pixel aspect, data window, motion blur and depth of field off |
 
 **Only what you change is an override.** A changed value is marked with a

@@ -131,21 +131,25 @@ pub fn rows(
             }
         },
     );
-    // The form, by its groups, in their order.
+    // The form, by its groups, in their order; renderers' own settings
+    // apart, below.
     let mut groups: Vec<&str> = vec![];
-    for p in &found.form {
+    for p in found.form.iter().filter(|p| p.renderer.is_empty()) {
         if !groups.contains(&p.group.as_str()) {
             groups.push(&p.group);
         }
     }
     for g in groups {
         group(ui, g, None, |f| {
-            for p in found.form.iter().filter(|p| p.group == g) {
+            for p in found.form.iter().filter(|p| p.renderer.is_empty() && p.group == g) {
                 if let Some(name) = row(f, p, edits) {
                     back.push(name);
                 }
             }
         });
+    }
+    if *kind == EditKind::Light && found.targets > 0 {
+        back.extend(renderer_rows(ui, &found.form, edits));
     }
     if !edits.is_empty() {
         group(
@@ -189,6 +193,97 @@ pub fn rows(
         let path = format!("edits/{name}");
         channels.retain(|c| c.path != path && !c.path.starts_with(&format!("{path}/")));
     }
+}
+
+/// A light's renderers, as the Light operator has them: a choice per renderer
+/// with settings for lights, and Rray always; none chosen to start with, so
+/// only USD's values show. A chosen renderer shows its groups, its settings
+/// edited as any other value (an override when changed); clicked again, they
+/// hide. The names given back by ↺.
+fn renderer_rows(ui: &mut egui::Ui, form: &[Param], edits: &mut BTreeMap<String, serde_json::Value>) -> Vec<String> {
+    let defs = crate::core::renderers::definitions();
+    let mut names: Vec<String> = vec![];
+    for p in form.iter().filter(|p| !p.renderer.is_empty()) {
+        if !names.contains(&p.renderer) {
+            names.push(p.renderer.clone());
+        }
+    }
+    if !names.iter().any(|n| n == "rray") && defs.iter().any(|d| d.name == "rray") {
+        names.push("rray".into());
+    }
+    if names.is_empty() {
+        return vec![];
+    }
+    let label = |n: &str| {
+        defs.iter()
+            .find(|d| d.name == n)
+            .map(|d| d.label.clone())
+            .unwrap_or_else(|| n.to_string())
+    };
+    names.sort_by_key(|n| (n != "rray", label(n)));
+    let key = ui.id().with("edit_light_renderer");
+    // Empty: none chosen.
+    let mut tab: String = ui.data(|d| d.get_temp(key)).unwrap_or_default();
+    if !names.contains(&tab) {
+        tab.clear();
+    }
+    group(
+        ui,
+        "Renderers",
+        Some("Each renderer's own settings for these lights. Choose one to see them; a value changed is written, the others are the prim's own or the renderer's default"),
+        |f| {
+            f.row("Renderer", None, |ui| {
+                ui.horizontal(|ui| {
+                    for n in &names {
+                        let set = form
+                            .iter()
+                            .filter(|p| p.renderer == *n && edits.contains_key(&p.name))
+                            .count();
+                        let text = if set > 0 {
+                            format!("{} ({set})", label(n))
+                        } else {
+                            label(n)
+                        };
+                        if ui.selectable_label(tab == *n, text).clicked() {
+                            if tab == *n {
+                                tab.clear();
+                            } else {
+                                tab = n.clone();
+                            }
+                        }
+                    }
+                });
+            });
+            if !tab.is_empty() && !form.iter().any(|p| p.renderer == tab) {
+                f.status(
+                    Status::Info,
+                    format!("{} has no settings for lights yet", label(&tab)),
+                );
+            }
+        },
+    );
+    ui.data_mut(|d| d.insert_temp(key, tab.clone()));
+    let mut back = vec![];
+    if tab.is_empty() {
+        return back;
+    }
+    let mut groups: Vec<&str> = vec![];
+    for p in form.iter().filter(|p| p.renderer == tab) {
+        if !groups.contains(&p.group.as_str()) {
+            groups.push(&p.group);
+        }
+    }
+    let title = label(&tab);
+    for g in groups {
+        group(ui, &format!("{title} {g}"), None, |f| {
+            for p in form.iter().filter(|p| p.renderer == tab && p.group == g) {
+                if let Some(name) = row(f, p, edits) {
+                    back.push(name);
+                }
+            }
+        });
+    }
+    back
 }
 
 /// One value: the override when there is one, else the target's. A change

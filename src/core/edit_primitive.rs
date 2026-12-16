@@ -135,6 +135,9 @@ pub struct Param {
     pub choices: Vec<String>,
     /// A slider's range, where the operator making the prim has one.
     pub range: Option<(f64, f64)>,
+    /// A renderer's own setting (a light's, from its definition's `lights`):
+    /// that renderer's name. Empty: USD's.
+    pub renderer: String,
 }
 
 fn param(group: &str, name: &str, label: &str, help: &str, value: Value) -> Param {
@@ -146,6 +149,7 @@ fn param(group: &str, name: &str, label: &str, help: &str, value: Value) -> Para
         value,
         choices: vec![],
         range: None,
+        renderer: String::new(),
     }
 }
 
@@ -591,7 +595,30 @@ pub fn params(kind: EditKind, target: &Target) -> Vec<Param> {
                         value: l.value(&lp.name).unwrap_or_else(|| l.fallback(lp)),
                         choices: lp.choices.clone(),
                         range: lp.min.zip(lp.max),
+                        renderer: String::new(),
                     });
+                }
+                // Each renderer's own settings for this type of light: the
+                // prim's value when it has one, else the renderer's default
+                // (not written until changed).
+                for (d, ps) in crate::core::light::renderer_params(l.kind) {
+                    for rp in ps {
+                        let own = l.value(&rp.name);
+                        let mut help = rp.help.clone();
+                        if own.is_none() {
+                            help.push_str(&format!("\n\nNot set on the prim: {}'s default applies", d.label));
+                        }
+                        out.push(Param {
+                            name: rp.name.clone(),
+                            label: rp.shown().to_string(),
+                            help,
+                            group: rp.group.clone(),
+                            value: own.unwrap_or_else(|| rp.default_value()),
+                            choices: rp.choices.clone(),
+                            range: rp.min.zip(rp.max),
+                            renderer: d.name.clone(),
+                        });
+                    }
                 }
             }
         }

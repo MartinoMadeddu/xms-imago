@@ -119,7 +119,8 @@ Arnold and Rray both render them.
 - The Viewer isn't lit by the scene's lights, and a dome's image isn't shown
   as the background.
 - A file's light's values can't be edited in a Light operator; use
-  [Edit Primitive](primitives.md#edit-primitive).
+  [Edit Primitive](primitives.md#edit-primitive), whose Light type has the
+  same Renderers group.
 - ShapingAPI, ShadowAPI and portals aren't in the Light operator yet.
 - Gate offsets and depth of field aren't shown in the Viewer.
 - Links aren't shown in the Viewer.

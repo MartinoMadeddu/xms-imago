@@ -12,9 +12,11 @@ version's heading when you tag it.
 - Renderers' own settings on lights: the Light operator's Renderers group
   has a choice per renderer whose definition lists settings for lights
   (`lights`), and Rray; none is chosen to start with, so a light shows only
-  USD's values. Settings are ticked to write them. Arnold's: Samples, Volume Samples, Max Bounces, contributions,
-  Volumetric Shadows, and the rect, disk and dome lights' own. Rray has none
-  yet.
+  USD's values. Settings are ticked to write them. Arnold's: Samples, Volume
+  Samples, Max Bounces, contributions, Volumetric Shadows, and the rect, disk
+  and dome lights' own. Rray has none yet.
+- Edit Primitive's Light type has the same Renderers group, so a file's
+  lights get renderers' settings too: a value changed is an override.
 
 ## [0.6.3] - 2026-12-15
 
