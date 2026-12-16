@@ -1164,3 +1164,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 16/12/2026: Release 0.6.4: renderers' settings on lights (Light operator and Edit Primitive, Arnold's list), Edit Primitives of lights and cameras coloured and named after them, one each; docs test anchor fixed. (Claude)
 - 16/12/2026: Rray's definition gets Volume Bounces (rray:volumeDepth, Ray Bounces group) for its volumes; docs/rray.md says volumes render. (Claude)
 - 16/12/2026: Rray Volume (rray_volume) added to the MaterialX library (bxdf/rray_volume.mtlx, Rray's copy the same) with presets Smoke, Soot, Steam, Cloud, Dust; docs/rray.md. (Claude)
+- 16/12/2026: Rray Volume: emission inputs (emission mode none/channel/blackbody, emission, colour, channels, temperature scale, Kelvin, physical); its presets removed; docs/rray.md. (Claude)

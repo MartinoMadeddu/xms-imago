@@ -1,16 +1,17 @@
 <?xml version="1.0"?>
 <materialx version="1.39" colorspace="lin_rec709">
   <!--
-    Rray Volume: smoke, steam, clouds, dust. Few controls, named for what
-    you see: Color is the colour the volume ends up after light has scattered
-    through it many times (Rray works out the single-scattering albedo that
-    gives it), Density how thick it is. Two phase lobes for clouds, and an
-    approximate multiple scattering (Wrenninge et al. 2015) for bright thick
-    volumes at few bounces.
+    Rray Volume: smoke, steam, clouds, dust, fire. Few controls, named for
+    what you see: Color is the colour the volume ends up after light has
+    scattered through it many times (Rray works out the single-scattering
+    albedo that gives it), Density how thick it is. Two phase lobes for
+    clouds, an approximate multiple scattering (Wrenninge et al. 2015) for
+    bright thick volumes at few bounces, and emission: blackbody from a
+    temperature grid, or a grid times a colour.
 
     Rray reads it natively. Its graph, of standard nodes, is for other
     renderers: Color used as the albedo, one phase lobe, no approximate
-    multiple scattering.
+    multiple scattering, no emission.
 
     The same file is in Imago (crates/xms-matx/libraries/bxdf) and Rray
     (crates/rray-mtlx/libraries/bxdf): change both.
@@ -35,6 +36,22 @@
            doc="Approximate multiple scattering: the brightness of many bounces without tracing them, for quick turnarounds. 0 off, 1 full. It stands in for the bounces past Volume Bounces. Not energy-conserving: an artistic control. Rray only." />
     <input name="octaves" type="integer" value="4" uimin="1" uimax="16" uniform="true" uiname="Octaves" uifolder="Multiple Scattering"
            doc="How many approximate bounces: each one reaches deeper, softer and dimmer. Rray only." />
+    <input name="emission_mode" type="string" value="none" enum="none,channel,blackbody" uniform="true" uiname="Emission Mode" uifolder="Emission"
+           doc="none; channel: a grid times Emission Color; blackbody: the colour of a temperature grid (fire, explosions)." />
+    <input name="emission" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" uiname="Emission" uifolder="Emission"
+           doc="Its intensity. Emission is light per unit of distance, whatever the density: flames show where there is little smoke." />
+    <input name="emission_color" type="color3" value="1, 1, 1" uiname="Emission Color" uifolder="Emission"
+           doc="Channel mode: its colour." />
+    <input name="emission_channel" type="string" value="heat" uniform="true" uiname="Emission Channel" uifolder="Emission"
+           doc="Channel mode: the grid it emits from." />
+    <input name="temperature_channel" type="string" value="temperature" uniform="true" uiname="Temperature Channel" uifolder="Emission"
+           doc="Blackbody: the temperature grid." />
+    <input name="temperature_scale" type="float" value="1.0" uimin="0.0" uisoftmax="2.0" uiname="Temperature Scale" uifolder="Emission"
+           doc="Blackbody: the grid times this, times Kelvin, is the temperature." />
+    <input name="kelvin" type="float" value="5000" uimin="0.0" uisoftmax="10000" uiname="Kelvin" uifolder="Emission"
+           doc="Blackbody: the temperature, in Kelvin, where the grid times Temperature Scale is 1. Fire glows from about 800 K (deep red) to 2000 K (yellow); 6500 K is white." />
+    <input name="physical" type="boolean" value="false" uniform="true" uiname="Physical" uifolder="Emission"
+           doc="Blackbody brightness. Off: the colour of the temperature, its brightness the grid times Temperature Scale times Emission (easy to art-direct). On: Planck's law, 1 at 1500 K and rising steeply with heat: a hot core blows out, as real fire." />
     <output name="out" type="volumeshader" />
   </nodedef>
 
