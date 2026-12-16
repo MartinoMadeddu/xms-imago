@@ -1138,11 +1138,17 @@ impl NodeGraphState {
             return None;
         }
         let output = self.view_output;
-        let reuse = self
-            .nodes
-            .iter()
-            .find(|n| n.id == view)
-            .is_some_and(|n| matches!(&n.node_type, NodeType::EditPrimitive { edits, .. } if edits.is_empty()));
+        // Not one editing a light or a camera, named after it, for another:
+        // each light gets its own, even two of the same name.
+        let reuse = self.nodes.iter().find(|n| n.id == view).is_some_and(|n| {
+            matches!(&n.node_type, NodeType::EditPrimitive { edits, kind }
+                if edits.is_empty()
+                    && (!matches!(
+                        kind,
+                        crate::core::edit_primitive::EditKind::Light
+                            | crate::core::edit_primitive::EditKind::Camera
+                    ) || n.locations == paths))
+        });
         let id = if reuse {
             view
         } else {
@@ -1216,7 +1222,22 @@ impl NodeGraphState {
             .map(str::to_string);
         let name = match (first, leaf) {
             (EditKind::Light | EditKind::Camera, Some(leaf)) if auto => {
-                Some(self.free_name(&format!("edit_{leaf}"), id))
+                // Two lights of one name in different places: `edit_Area_003`,
+                // then `edit_Area_003_2`.
+                let base = node_name(&format!("edit_{leaf}"));
+                let taken: Vec<&str> = self
+                    .nodes
+                    .iter()
+                    .filter(|n| n.id != id)
+                    .map(|n| n.name.as_str())
+                    .collect();
+                let mut name = base.clone();
+                let mut k = 2;
+                while taken.contains(&name.as_str()) {
+                    name = format!("{base}_{k}");
+                    k += 1;
+                }
+                Some(name)
             }
             _ => None,
         };
@@ -3060,6 +3081,31 @@ mod cook_tests {
                 ..
             }
         ));
+        // Two lights of one name in different places: an operator each.
+        let mut g = NodeGraphState::default();
+        let at = |at: &str| {
+            let mut t = NodeType::light(Light::new(LightType::Rect));
+            if let NodeType::Light { location, .. } = &mut t {
+                *location = at.into();
+            }
+            t
+        };
+        let a = g.add_node("A".into(), at("/LGT_alpha_glow/Area_003"), egui::pos2(0.0, 0.0));
+        let b = g.add_node("B".into(), at("/LGT_kick/Area_003"), egui::pos2(300.0, 0.0));
+        let both = g.add_node("Merge".into(), NodeType::merge(), egui::pos2(0.0, 200.0));
+        g.add_connection(a, 0, both, 0);
+        g.add_connection(b, 0, both, 1);
+        g.view_flag = Some(both);
+        let first = g.edit_primitives(&["/LGT_alpha_glow/Area_003".to_string()]).unwrap();
+        let again = g.edit_primitives(&["/LGT_alpha_glow/Area_003".to_string()]).unwrap();
+        assert_eq!(first, again, "the same light: the same operator");
+        let second = g.edit_primitives(&["/LGT_kick/Area_003".to_string()]).unwrap();
+        assert_ne!(first, second, "a light each");
+        let name = |id: NodeId| g.nodes.iter().find(|n| n.id == id).unwrap().name.clone();
+        assert_eq!(
+            (name(first), name(second)),
+            ("edit_Area_003".into(), "edit_Area_003_2".into())
+        );
         let mut g = NodeGraphState::default();
         let cube = g.add_node("Cube".into(), NodeType::cube(1.0), egui::pos2(0.0, 0.0));
         g.view_flag = Some(cube);

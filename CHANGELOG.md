@@ -11,7 +11,9 @@ version's heading when you tag it.
 ### Added
 - An Edit Primitive editing a light or a camera takes the Light or Camera
   operator's colour, and one made from the Viewer or Scene Explorer is named
-  after it: `edit_Area_003` for `/LGT_alpha_glow/Area_003`.
+  after it: `edit_Area_003` for `/LGT_alpha_glow/Area_003`. Each light or
+  camera gets its own operator; one of the same name elsewhere is
+  `edit_Area_003_2`.
 - Renderers' own settings on lights: the Light operator's Renderers group
   has a choice per renderer whose definition lists settings for lights
   (`lights`), and Rray; none is chosen to start with, so a light shows only
