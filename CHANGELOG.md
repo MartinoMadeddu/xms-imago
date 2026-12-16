@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-16
+
+Renderers' own settings on lights, in the Light operator and in Edit
+Primitive, and Edit Primitives that read as the lights and cameras they edit.
+
 ### Added
 - An Edit Primitive editing a light or a camera takes the Light or Camera
   operator's colour, and one made from the Viewer or Scene Explorer is named
