@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Rray renders volumes (Load VDB), shaded by `ai_standard_volume`; its
+  Render Settings get **Volume Bounces** (`rray:volumeDepth`), scattering in
+  volumes counted apart from Bounces.
+
 ## [0.6.4] - 2026-12-16
 
 Renderers' own settings on lights, in the Light operator and in Edit

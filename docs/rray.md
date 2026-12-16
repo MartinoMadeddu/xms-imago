@@ -28,7 +28,7 @@ In Render Settings, with Rray chosen:
 | Group | Settings |
 |---|---|
 | **Sampling** | Samples, Adaptive Sampling and its threshold, Light and Dome Samples, Sampler, Indirect Clamp, Path Regularization, Transmissive Shadows, **Progressive**, Bucket Order and Size |
-| **Ray Bounces** | Bounces, Hair Bounces |
+| **Ray Bounces** | Bounces, Hair Bounces, Volume Bounces (scattering in volumes, 0: lit directly only) |
 | **Global Override** | Subdivision Pixels, Subsurface Walk, Hair Soft Bounces, Hair Far Field, Motion Blur, Depth of Field: ticked, they apply to every prim |
 | **Subdivision** | Dicing Camera, Max Level |
 | **Lighting** | Default Light, Light Groups |
@@ -65,7 +65,9 @@ light path expressions (see [Rendering](render.md#render-settings)).
 ## Limits
 
 - No denoiser, no Cryptomatte.
-- No mesh lights, skinned meshes (UsdSkel) or volumes yet.
+- No mesh lights or skinned meshes (UsdSkel) yet.
+- Volumes (Load VDB) render, shaded by `ai_standard_volume`'s scatter,
+  absorption and anisotropy; not yet its emission (fire).
 - SSS, coat and sheen AOVs aren't split into direct and indirect.
 
 How Rray came into Imago, and what's next, is in [Rray: the plan](dev/rray.md).

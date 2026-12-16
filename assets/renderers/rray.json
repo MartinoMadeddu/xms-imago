@@ -35,6 +35,8 @@
       "group": "Ray Bounces", "label": "Bounces", "help": "How many times a ray may bounce." },
     { "name": "rray:hairBounces", "type": "int", "default": 10, "min": 0, "max": 64,
       "group": "Ray Bounces", "label": "Hair Bounces", "help": "How many times a ray may bounce off hair, counted apart from Bounces: light goes deep into a groom, light hair most (blonde or white may want 20 or more)." },
+    { "name": "rray:volumeDepth", "type": "int", "default": 0, "min": 0, "max": 64,
+      "group": "Ray Bounces", "label": "Volume Bounces", "help": "How many more times light may scatter in volumes after the first, counted apart from Bounces (Arnold's Volume ray depth). 0: volumes lit directly only; thick smoke and clouds look darker than they are without more (4 to 16)." },
     { "name": "rray:subdivPixels", "type": "float", "default": 2.0, "min": 0.0, "max": 16.0, "optional": true,
       "group": "Global Override", "label": "Subdivision Pixels", "help": "Ticked: over every prim's own Subdivision Pixels (set per prim with Geometry Render Settings), each subdivision mesh's level chosen so its faces are about this many pixels across, seen from the dicing camera (up to level 6). Off, the default: each prim's own settings apply. Chosen once when the render or IPR starts; restart the IPR to choose again." },
     { "name": "rray:subsurfaceWalk", "type": "bool", "default": false, "optional": true,

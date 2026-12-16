@@ -1162,3 +1162,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 16/12/2026: Edit Primitive of a light or camera: the Light (yellow) or Camera (grey) colour, and named edit_<prim> when made from the Viewer, Scene Explorer or Selection bar (its own or an earlier edit_ name replaced, a typed one kept); its Type set from the prim on making. (Claude)
 - 16/12/2026: Edit Selected on another light or camera: its own Edit Primitive (an empty one editing a light or camera is reused only for the same paths), lights of one name numbered edit_Area_003_2, _3. (Claude)
 - 16/12/2026: Release 0.6.4: renderers' settings on lights (Light operator and Edit Primitive, Arnold's list), Edit Primitives of lights and cameras coloured and named after them, one each; docs test anchor fixed. (Claude)
+- 16/12/2026: Rray's definition gets Volume Bounces (rray:volumeDepth, Ray Bounces group) for its volumes; docs/rray.md says volumes render. (Claude)
