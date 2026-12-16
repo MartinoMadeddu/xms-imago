@@ -1459,7 +1459,7 @@ mod tests {
         let get = std::fs::read_to_string(out.join("ice-node-get-data.html")).unwrap();
         assert!(get.contains("id=\"settings\"") && get.contains("Resample"));
         let usd = std::fs::read_to_string(out.join("usd.html")).unwrap();
-        assert!(usd.contains("id=\"big-stages-boxes-first\""));
+        assert!(usd.contains("id=\"big-stages\""));
         assert!(usd.contains("<code>"), "code spans stay code");
         assert!(!usd.contains(".md\""), "links between the pages are to the pages");
         let interface = std::fs::read_to_string(out.join("interface.html")).unwrap();
