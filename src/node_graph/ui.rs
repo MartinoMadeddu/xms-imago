@@ -1729,7 +1729,26 @@ fn node_colours(t: &NodeType) -> (egui::Color32, egui::Color32, egui::Color32) {
         let [r, g, b] = ICE_NODE_COLOUR;
         return colours_on(r, g, b);
     }
-    if matches!(t, NodeType::Camera { .. }) {
+    // An Edit Primitive editing lights or cameras: their operators' colours,
+    // so the graph reads as what it edits.
+    use crate::core::edit_primitive::EditKind;
+    if let NodeType::EditPrimitive {
+        kind: EditKind::Light, ..
+    } = t
+    {
+        if let Some(c) = category_colours("Lights") {
+            return c;
+        }
+    }
+    if matches!(t, NodeType::Camera { .. })
+        || matches!(
+            t,
+            NodeType::EditPrimitive {
+                kind: EditKind::Camera,
+                ..
+            }
+        )
+    {
         let [r, g, b] = CAMERA_NODE_COLOUR;
         // Dark text on its mid grey, a darker dim than on the light colours.
         return (

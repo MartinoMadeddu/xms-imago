@@ -1166,11 +1166,68 @@ impl NodeGraphState {
         if let Some(n) = self.nodes.iter_mut().find(|n| n.id == id) {
             n.locations = paths.to_vec();
         }
+        self.edit_named_after(id, paths);
         self.view_flag = Some(id);
         self.view_output = 0;
         self.selected_node = Some(id);
         self.selected_nodes = vec![id];
         Some(id)
+    }
+
+    /// An Edit Primitive with nothing overridden yet, made to edit `paths`:
+    /// its Type the first prim's, and, editing a light or a camera, named
+    /// after it (`edit_Area_003` for `/LGT/Area_003`), so the graph reads as
+    /// what it edits. A name typed by hand is kept; only its own
+    /// (`EditPrimitive2`) or one given here before is replaced.
+    fn edit_named_after(&mut self, id: NodeId, paths: &[String]) {
+        use crate::core::edit_primitive::{survey, EditKind};
+        let Some(n) = self.nodes.iter().find(|n| n.id == id) else {
+            return;
+        };
+        let NodeType::EditPrimitive { edits, .. } = &n.node_type else {
+            return;
+        };
+        if !edits.is_empty() {
+            return;
+        }
+        let own = ui::default_name(&n.node_type);
+        let auto = n
+            .name
+            .strip_prefix(&own)
+            .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
+            || n.name.starts_with("edit_");
+        let (_skip, pass) = without_ice();
+        let scene = n
+            .inputs
+            .first()
+            .and_then(|i| i.connected_output)
+            .and_then(|(src, out)| self.eval_node_out(src, out, &mut Default::default(), &pass));
+        let Some(EvalResult::Named(prims)) = scene else {
+            return;
+        };
+        let list = crate::core::collections::resolved(paths, &prims);
+        let (_, first, _) = survey(&prims, &list, EditKind::default());
+        let Some(first) = first else {
+            return;
+        };
+        let leaf = paths
+            .first()
+            .and_then(|p| p.rsplit('/').find(|s| !s.is_empty()))
+            .map(str::to_string);
+        let name = match (first, leaf) {
+            (EditKind::Light | EditKind::Camera, Some(leaf)) if auto => {
+                Some(self.free_name(&format!("edit_{leaf}"), id))
+            }
+            _ => None,
+        };
+        if let Some(n) = self.nodes.iter_mut().find(|n| n.id == id) {
+            if let NodeType::EditPrimitive { kind, .. } = &mut n.node_type {
+                *kind = first;
+            }
+            if let Some(name) = name.filter(|s| !s.is_empty()) {
+                n.name = name;
+            }
+        }
     }
 
     /// Choose a variant (Variant Select, a Scene Explorer row's right-click):
@@ -2978,6 +3035,42 @@ mod cook_tests {
         let next = g.edit_primitives(&["/cube".to_string()]).unwrap();
         assert_ne!(next, edit);
         assert!(g.connections.iter().any(|c| c.from_node == edit && c.to_node == next));
+    }
+
+    /// Editing a light: the Edit Primitive is a Light edit named after it; a
+    /// mesh's keeps its own name.
+    #[test]
+    fn an_edit_of_a_light_is_named_after_it() {
+        use crate::core::edit_primitive::EditKind;
+        use crate::core::light::{Light, LightType};
+        let mut g = NodeGraphState::default();
+        let lamp = g.add_node(
+            "Area_003".into(),
+            NodeType::light(Light::new(LightType::Rect)),
+            egui::pos2(0.0, 0.0),
+        );
+        g.view_flag = Some(lamp);
+        let edit = g.edit_primitives(&["/lights/Area_003".to_string()]).unwrap();
+        let n = g.nodes.iter().find(|n| n.id == edit).unwrap();
+        assert_eq!(n.name, "edit_Area_003");
+        assert!(matches!(
+            n.node_type,
+            NodeType::EditPrimitive {
+                kind: EditKind::Light,
+                ..
+            }
+        ));
+        let mut g = NodeGraphState::default();
+        let cube = g.add_node("Cube".into(), NodeType::cube(1.0), egui::pos2(0.0, 0.0));
+        g.view_flag = Some(cube);
+        let edit = g.edit_primitives(&["/cube".to_string()]).unwrap();
+        assert!(g
+            .nodes
+            .iter()
+            .find(|n| n.id == edit)
+            .unwrap()
+            .name
+            .starts_with("EditPrimitive"));
     }
 
     #[test]

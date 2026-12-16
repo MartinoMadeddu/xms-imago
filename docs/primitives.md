@@ -92,6 +92,11 @@ values:
 | Light | Its UsdLux values, and under **Renderers** each renderer's own settings for lights (none chosen to start with, as on the Light operator); a value changed is written, the others stay the light's own or the renderer's default |
 | RenderSettings | Camera, resolution, pixel aspect, data window, motion blur and depth of field off |
 
+Made from a light or a camera (**Edit Selected** in the Viewer or the
+Scene Explorer), the operator is named after it and takes its colour: editing
+`/LGT_alpha_glow/Area_003` gives a yellow **edit_Area_003**. A name typed by
+hand is kept.
+
 **Only what you change is an override.** A changed value is marked with a
 pencil, with a reset arrow beside it; the **Overrides** group lists them, with
 **Revert all**. Everything else follows the prim, so a value the file
