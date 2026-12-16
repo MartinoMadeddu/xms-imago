@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-16
+
+Volumes in Rray (0.4.0): VDB smoke, clouds and fire, shaded by Rray Volume
+or Arnold's `ai_standard_volume`, with Volume Bounces.
+
 ### Added
 - Rray renders volumes (Load VDB), shaded by `ai_standard_volume`; its
   Render Settings get **Volume Bounces** (`rray:volumeDepth`), scattering in

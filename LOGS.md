@@ -1165,3 +1165,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 16/12/2026: Rray's definition gets Volume Bounces (rray:volumeDepth, Ray Bounces group) for its volumes; docs/rray.md says volumes render. (Claude)
 - 16/12/2026: Rray Volume (rray_volume) added to the MaterialX library (bxdf/rray_volume.mtlx, Rray's copy the same) with presets Smoke, Soot, Steam, Cloud, Dust; docs/rray.md. (Claude)
 - 16/12/2026: Rray Volume: emission inputs (emission mode none/channel/blackbody, emission, colour, channels, temperature scale, Kelvin, physical); its presets removed; docs/rray.md. (Claude)
+- 16/12/2026: Release 0.6.5: Rray 0.4.0's volumes (Rray Volume, ai_standard_volume read, fire), Volume Bounces. (Claude)
