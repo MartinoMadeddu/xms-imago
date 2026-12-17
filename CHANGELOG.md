@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-17
+
+Textured mode shows materials: textures sized to a memory budget, roughness
+as the highlight, transmission as tinted glass, MaterialX colours baked from
+their graphs, and `.tx` and TGA textures. New MaterialX materials start
+with OpenPBR.
+
 ### Added
 - Settings > Viewer, **Textures**: **Texture Size** (512, 1024, 2048; 1024
   by default, 2048 before) and **Texture Memory** (1024 MB): over it, the
