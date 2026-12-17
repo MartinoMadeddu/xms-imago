@@ -27,9 +27,16 @@ the graph. Imago itself always works in Y-up metres. See
 
 | Tab | Holds |
 |---|---|
-| **General** | The shading and Show all geometry a new Viewer starts with, your [navigation style](navigation.md) and zoom direction, and the colour View and Display: the Image Viewer's, or the Viewer's own (see [Colour](colour.md)) |
-| **Overlays** | Information shown at the Viewer's top right: **FPS**, **Memory**, **Camera**, **Selection** and **Render** |
+| **General** | The shading and Show all geometry a new Viewer starts with, your [navigation style](navigation.md) and zoom direction, **Textures** (below), and the colour View and Display: the Image Viewer's, or the Viewer's own (see [Colour](colour.md)) |
+| **Overlays** | Information shown at the Viewer's top right: **FPS**, **Memory** (and what the scene's textures take on the GPU), **Camera**, **Selection** and **Render** |
 | **Renderers** | Each renderer's **Viewport Render Settings**: what it renders the Viewer with when the scene has no Render Settings of its own |
+
+**Textures**, for [Textured](materials.md#materials-in-the-viewer) mode:
+
+| Setting | Does |
+|---|---|
+| **Texture Size** | 512, 1024 (default) or 2048: the largest side a texture is shown at. Smaller loads quicker and takes less memory; changing it reads every texture again |
+| **Texture Memory** | The GPU memory the scene's textures may take (default 1024 MB). Over it, the largest are shown a size smaller, then the next, until all fit; images no longer shown are let go |
 
 ## Renderers
 

@@ -1168,3 +1168,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 16/12/2026: Release 0.6.5: Rray 0.4.0's volumes (Rray Volume, ai_standard_volume read, fire), Volume Bounces. (Claude)
 - 17/12/2026: Rray Volume's Multiple Scattering renamed Multiple Scatter Approx (both mtlx copies); volumes picked, box-selected, outlined and framed in the Viewer by their box's edges (pick.rs glyph_lines, has_glyph). (Claude)
 - 17/12/2026: New MaterialX materials start with open_pbr_surface (Graph::open_pbr_surface), first in the node menu; docs/materialx.md. (Claude)
+- 17/12/2026: Viewer textures: Texture Size and Texture Memory settings (viewport/textures.rs size(), budget(), fit(), release_unused(); upload_texture skips top levels), Memory overlay line; normals by the cofactor matrix in shaders.wgsl; docs (settings.md, materials.md). (Claude)

@@ -8,7 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Settings > Viewer, **Textures**: **Texture Size** (512, 1024, 2048; 1024
+  by default, 2048 before) and **Texture Memory** (1024 MB): over it, the
+  largest textures are shown a size smaller until all fit, and decoded images
+  no longer shown are let go. The Memory overlay shows what textures take.
+
 ### Changed
+- Normals in the Viewer turn with a prim scaled differently along its axes
+  (the cofactor matrix), as they did not.
 - A new MaterialX material starts with an `open_pbr_surface` (OpenPBR) in
   place of a `standard_surface`, and OpenPBR comes first in its node menu.
 - Rray Volume's Multiple Scattering is named **Multiple Scatter Approx**: it

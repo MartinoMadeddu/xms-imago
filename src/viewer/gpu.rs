@@ -198,7 +198,9 @@ pub struct ViewerGpu {
     /// Textures by file, kept while a material uses them.
     material_layout: wgpu::BindGroupLayout,
     map_sampler: wgpu::Sampler,
-    textures: HashMap<PathBuf, (Arc<Decoded>, wgpu::TextureView)>,
+    /// Each texture on the GPU: what it was made from, how many of its
+    /// largest levels were left off (Texture Memory), its view.
+    textures: HashMap<PathBuf, (Arc<Decoded>, u32, wgpu::TextureView)>,
     /// A white pixel, for a material without a texture.
     white: wgpu::TextureView,
     /// The scene's materials, and the one for everything without textures.
@@ -929,23 +931,34 @@ impl ViewerGpu {
         let _t = crate::timings::span(format!("viewer: send {} draws to the GPU", scene.meshes.len()));
         // Textures: the ones already on the GPU are kept, new ones uploaded
         // with their smaller copies, unused ones let go.
-        let mut textures: HashMap<PathBuf, (Arc<Decoded>, wgpu::TextureView)> = HashMap::new();
+        // Over Texture Memory, the largest are sent smaller (their top levels
+        // left off) until all fit.
+        let mut wanted: Vec<(&PathBuf, &Arc<Decoded>)> = vec![];
         for m in &scene.materials {
             for (path, decoded) in m.colour.iter().chain(m.emissive.iter()) {
-                if textures.contains_key(path) {
-                    continue;
+                if !wanted.iter().any(|(p, _)| *p == path) {
+                    wanted.push((path, decoded));
                 }
-                let view = match self.textures.remove(path) {
-                    Some((d, v)) if Arc::ptr_eq(&d, decoded) => v,
-                    // Too big for the GPU even at its smallest: drawn untextured.
-                    _ => match upload_texture(device, queue, decoded) {
-                        Some(v) => v,
-                        None => continue,
-                    },
-                };
-                textures.insert(path.clone(), (decoded.clone(), view));
             }
         }
+        let sizes: Vec<u64> = wanted.iter().map(|(_, d)| d.pixels.len() as u64).collect();
+        let skips = crate::viewport::textures::fit(&sizes, crate::viewport::textures::budget());
+        let mut textures: HashMap<PathBuf, (Arc<Decoded>, u32, wgpu::TextureView)> = HashMap::new();
+        let mut bytes = 0u64;
+        for ((path, decoded), skip) in wanted.into_iter().zip(skips) {
+            let view = match self.textures.remove(path) {
+                Some((d, s, v)) if Arc::ptr_eq(&d, decoded) && s == skip => v,
+                // Too big for the GPU even at its smallest: drawn untextured.
+                _ => match upload_texture(device, queue, decoded, skip) {
+                    Some(v) => v,
+                    None => continue,
+                },
+            };
+            bytes += decoded.pixels.len() as u64 >> (2 * skip);
+            textures.insert(path.clone(), (decoded.clone(), skip, view));
+        }
+        crate::viewport::textures::set_on_gpu(bytes);
+        crate::viewport::textures::release_unused(&textures.keys().cloned().collect());
         self.textures = textures;
         self.materials = scene
             .materials
@@ -954,7 +967,7 @@ impl ViewerGpu {
                 let view = |t: &Option<(PathBuf, Arc<Decoded>)>| {
                     t.as_ref()
                         .and_then(|(p, _)| self.textures.get(p))
-                        .map(|(_, v)| v)
+                        .map(|(_, _, v)| v)
                         .unwrap_or(&self.white)
                 };
                 let tiles = |t: &Option<(PathBuf, Arc<Decoded>)>| {
@@ -1247,14 +1260,16 @@ fn material_group(
     })
 }
 
-/// A decoded image and its smaller copies, as an sRGB texture. Larger than the
-/// GPU takes (8,192 pixels a side is the guaranteed maximum; a 16K texture is
-/// not unusual), the image starts from its first smaller copy that fits. `None`
-/// when none does.
-fn upload_texture(device: &wgpu::Device, queue: &wgpu::Queue, d: &Decoded) -> Option<wgpu::TextureView> {
+/// A decoded image and its smaller copies, as an sRGB texture, its `skip`
+/// largest left off (Texture Memory). Larger than the GPU takes (8,192 pixels
+/// a side is the guaranteed maximum; a 16K texture is not unusual), the image
+/// starts from its first smaller copy that fits. `None` when none does.
+fn upload_texture(device: &wgpu::Device, queue: &wgpu::Queue, d: &Decoded, skip: u32) -> Option<wgpu::TextureView> {
     let max = device.limits().max_texture_dimension_2d;
     let (mut w, mut h, mut at, mut levels) = (d.width, d.height, 0usize, d.levels.max(1));
-    while w > max || h > max {
+    let mut left = skip;
+    while w > max || h > max || (left > 0 && levels > 1) {
+        left = left.saturating_sub(1);
         if levels <= 1 {
             return None;
         }

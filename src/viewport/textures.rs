@@ -18,8 +18,131 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// Largest side kept. Larger images are reduced: the viewport is a preview.
-pub const MAX_SIDE: u32 = 2048;
+/// Largest side kept unless Settings > Viewer > Textures say otherwise.
+/// Larger images are reduced: the viewport is a preview.
+pub const MAX_SIDE: u32 = 1024;
+/// GPU memory the scene's textures may take, in MB, unless Settings say
+/// otherwise.
+pub const MEMORY_MB: u32 = 1024;
+
+/// Texture Size: the largest side an image is decoded at (512, 1024, 2048).
+static SIZE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// Texture Memory, in MB: what the scene's textures may take on the GPU.
+static BUDGET_MB: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// What the scene's textures take on the GPU now, in bytes (the Memory
+/// overlay shows it).
+static ON_GPU: AtomicU64 = AtomicU64::new(0);
+
+fn settings_file() -> Option<PathBuf> {
+    crate::file_browser::config_path("viewer_textures.txt")
+}
+
+/// Texture Size and Texture Memory, read from their file once.
+fn load_settings() {
+    if SIZE.load(Ordering::Relaxed) != 0 {
+        return;
+    }
+    let (mut size, mut mb) = (MAX_SIDE, MEMORY_MB);
+    let text = settings_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .unwrap_or_default();
+    for line in text.lines() {
+        match line
+            .split_once('=')
+            .map(|(k, v)| (k.trim(), v.trim().parse::<u32>().ok()))
+        {
+            Some(("size", Some(v))) if [512, 1024, 2048].contains(&v) => size = v,
+            Some(("memory_mb", Some(v))) if v >= 64 => mb = v,
+            _ => {}
+        }
+    }
+    SIZE.store(size, Ordering::Relaxed);
+    BUDGET_MB.store(mb, Ordering::Relaxed);
+}
+
+/// The largest side an image is decoded at.
+pub fn size() -> u32 {
+    load_settings();
+    SIZE.load(Ordering::Relaxed)
+}
+
+/// What the scene's textures may take on the GPU, in bytes.
+pub fn budget() -> u64 {
+    load_settings();
+    BUDGET_MB.load(Ordering::Relaxed) as u64 * 1024 * 1024
+}
+
+/// Texture Size and Texture Memory set and saved. A new size decodes every
+/// file again at it.
+pub fn set(size: u32, memory_mb: u32) {
+    load_settings();
+    let resized = SIZE.swap(size, Ordering::Relaxed) != size;
+    BUDGET_MB.store(memory_mb.max(64), Ordering::Relaxed);
+    if let Some(f) = settings_file() {
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(f, format!("size={size}\nmemory_mb={}\n", memory_mb.max(64)));
+    }
+    if resized {
+        if let Ok(mut c) = CACHE.lock() {
+            *c = None;
+        }
+    }
+    touch();
+}
+
+/// What the scene's textures take on the GPU now, in bytes.
+pub fn on_gpu() -> u64 {
+    ON_GPU.load(Ordering::Relaxed)
+}
+
+pub fn set_on_gpu(bytes: u64) {
+    ON_GPU.store(bytes, Ordering::Relaxed);
+}
+
+/// Decoded images not in `used` let go, when what is decoded is over the
+/// budget: the Viewer keeps those it shows (they are on the GPU), files no
+/// longer shown are read again if they come back.
+pub fn release_unused(used: &std::collections::HashSet<PathBuf>) {
+    let Ok(mut guard) = CACHE.lock() else { return };
+    let Some(cache) = guard.as_mut() else { return };
+    let held: u64 = cache
+        .values()
+        .map(|s| match s {
+            State::Ready(d) => d.pixels.len() as u64,
+            _ => 0,
+        })
+        .sum();
+    if held > budget() {
+        cache.retain(|p, s| !matches!(s, State::Ready(_)) || used.contains(p));
+    }
+}
+
+/// How many of each texture's largest sizes to leave off the GPU so that
+/// they all fit in `budget` bytes: the largest made smaller first, a level
+/// (a quarter of its bytes) at a time. `sizes`: each one's bytes, all its
+/// levels.
+pub fn fit(sizes: &[u64], budget: u64) -> Vec<u32> {
+    let mut skip = vec![0u32; sizes.len()];
+    let mut now: Vec<u64> = sizes.to_vec();
+    let mut total: u64 = now.iter().sum();
+    while total > budget {
+        let Some((i, _)) = now
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| **b > 4 * 4)
+            .max_by_key(|(_, b)| **b)
+        else {
+            break;
+        };
+        let less = now[i] / 4;
+        total -= now[i] - less;
+        now[i] = less;
+        skip[i] += 1;
+    }
+    skip
+}
 
 /// A decoded image with its chain of half-size copies, ready for the GPU.
 #[derive(Debug)]
@@ -186,8 +309,9 @@ fn decode(path: &Path) -> Option<Decoded> {
         return decode_udim(path);
     }
     let mut img = read(path)?;
-    if img.width().max(img.height()) > MAX_SIDE {
-        img = img.resize(MAX_SIDE, MAX_SIDE, image::imageops::FilterType::Triangle);
+    let side = size();
+    if img.width().max(img.height()) > side {
+        img = img.resize(side, side, image::imageops::FilterType::Triangle);
     }
     let rgba = to_srgb8(img);
     let (w, h) = rgba.dimensions();
@@ -208,7 +332,8 @@ fn decode_udim(path: &Path) -> Option<Decoded> {
     }
     let cols = tiles.iter().map(|(n, _)| tile_place(*n).0).max().unwrap_or(0) + 1;
     let rows = tiles.iter().map(|(n, _)| tile_place(*n).1).max().unwrap_or(0) + 1;
-    let side = (UDIM_SIDE / cols.max(rows)).clamp(32, 1024);
+    // The tiles together at most twice Texture Size, each at most it
+    let side = ((size() * 2).min(UDIM_SIDE) / cols.max(rows)).clamp(32, size());
     let mut atlas = image::RgbaImage::from_pixel(cols * side, rows * side, image::Rgba([128, 128, 128, 255]));
     let mut any = false;
     for (n, file) in &tiles {
@@ -274,6 +399,17 @@ mod tests {
         // The second level is a white pixel and a black one; the last their mean.
         assert_eq!(&d.pixels[32..40], &[255, 255, 255, 255, 0, 0, 0, 255]);
         assert_eq!(d.pixels[40], 128);
+    }
+
+    /// Over the budget, the largest texture loses a level first (a quarter
+    /// of its bytes), until all fit; under it, none.
+    #[test]
+    fn textures_fit_the_budget_largest_first() {
+        let mb = 1024 * 1024;
+        assert_eq!(fit(&[16 * mb, 4 * mb], 64 * mb), vec![0, 0]);
+        assert_eq!(fit(&[16 * mb, 4 * mb], 12 * mb), vec![1, 0]);
+        // 16 → 4 still over 6: then one of the two of 4
+        assert_eq!(fit(&[16 * mb, 4 * mb], 6 * mb), vec![1, 1]);
     }
 
     /// A `<UDIM>` path is its tiles in one image, laid out as in UV space: 1001

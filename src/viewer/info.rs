@@ -243,6 +243,15 @@ pub fn lines(shown: Shown, fps: usize, ms: f32, facts: &Facts) -> Vec<String> {
             Some(n) => format!("Memory {}", bytes(n)),
             None => "Memory: not known here".into(),
         });
+        // The scene's textures on the GPU, against Texture Memory
+        let textures = crate::viewport::textures::on_gpu();
+        if textures > 0 {
+            out.push(format!(
+                "Textures {} of {}",
+                bytes(textures),
+                bytes(crate::viewport::textures::budget())
+            ));
+        }
     }
     if shown.camera {
         if let Some(c) = &facts.camera {

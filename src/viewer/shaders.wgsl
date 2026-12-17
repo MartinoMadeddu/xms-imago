@@ -49,7 +49,12 @@ fn mesh_out(v: MeshIn) -> MeshOut {
     let m = mat4x4<f32>(v.m0, v.m1, v.m2, v.m3);
     var o: MeshOut;
     o.clip = view.view_proj * (m * vec4<f32>(v.pos, 1.0));
-    o.nrm = (m * vec4<f32>(v.nrm, 0.0)).xyz;
+    // Normals by the cofactor matrix (the inverse transpose up to its scale):
+    // right under scaling that differs along the axes, as `m` alone is not.
+    let a = m[0].xyz;
+    let b = m[1].xyz;
+    let c = m[2].xyz;
+    o.nrm = mat3x3<f32>(cross(b, c), cross(c, a), cross(a, b)) * v.nrm;
     o.colour = v.colour * v.vcol;
     o.flags = v.flags;
     o.uv = v.uv;

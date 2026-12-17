@@ -199,6 +199,38 @@ fn set_viewer_defaults(d: ViewerDefaults) {
     }
 }
 
+/// Settings > Viewer, Textures: the size images are shown at in Textured
+/// mode, and the GPU memory the scene's textures may take.
+fn viewer_textures(ui: &mut egui::Ui) {
+    use crate::viewport::textures;
+    let dim = crate::properties::form::ink::DIM();
+    let (mut size, mut mb) = (textures::size(), (textures::budget() / (1024 * 1024)) as u32);
+    let before = (size, mb);
+    ui.strong("Textures");
+    ui.horizontal(|ui| {
+        ui.label("Texture Size");
+        let choices = [(512u32, "512"), (1024, "1024"), (2048, "2048")];
+        crate::properties::form::choice_widget(ui, egui::Id::new("settings_texture_size"), &mut size, &choices);
+    })
+    .response
+    .on_hover_text("The largest side a texture is shown at in Textured mode: smaller is quicker to load and takes less memory. Changing it reads every texture again");
+    ui.horizontal(|ui| {
+        ui.label("Texture Memory");
+        ui.add(egui::DragValue::new(&mut mb).range(64..=16384).speed(16.0).suffix(" MB"));
+    })
+    .response
+    .on_hover_text("The GPU memory the scene's textures may take. Over it, the largest are shown smaller until all fit; the Memory overlay shows what they take");
+    if (size, mb) != before {
+        textures::set(size, mb);
+    }
+    ui.label(
+        egui::RichText::new("Textured mode is a preview: what renders is the full textures")
+            .small()
+            .color(dim),
+    );
+    ui.add_space(8.0);
+}
+
 /// Settings > Viewer, Start with: the shading and Show all geometry a new
 /// Imago starts with. Changing them changes nothing until then.
 fn viewer_start(ui: &mut egui::Ui) {
@@ -370,6 +402,8 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
             .color(dim),
     );
     ui.add_space(8.0);
+
+    viewer_textures(ui);
 
     ui.strong("Colour");
     let mut follows = crate::colour::viewer_follows();
