@@ -17,10 +17,13 @@ struct View {
 // ordinary texture is read as it is; a UDIM texture's tiles lie side by
 // side in one image, 1001 at the bottom left.
 struct MapPlace {
-    colour:   vec4<f32>,
-    emissive: vec4<f32>,
+    colour:    vec4<f32>,
+    emissive:  vec4<f32>,
+    roughness: vec4<f32>,
 };
 @group(1) @binding(3) var<uniform> map_place: MapPlace;
+// Read for its grey (as authored: its sRGB curve undone below).
+@group(1) @binding(4) var roughness_map: texture_2d<f32>;
 
 struct MeshIn {
     @location(0) pos:    vec3<f32>,
@@ -35,6 +38,8 @@ struct MeshIn {
     @location(8) uv:     vec2<f32>,
     // The vertex's own colour: an attribute shown, white else.
     @location(9) vcol:   vec4<f32>,
+    // x: roughness, y: metallic, z: transmission, w: roughness map.
+    @location(10) shade: vec4<f32>,
 };
 
 struct MeshOut {
@@ -43,12 +48,17 @@ struct MeshOut {
     @location(1) colour: vec4<f32>,
     @location(2) flags:  vec4<f32>,
     @location(3) uv:     vec2<f32>,
+    @location(4) shade:  vec4<f32>,
+    @location(5) world:  vec3<f32>,
 };
 
 fn mesh_out(v: MeshIn) -> MeshOut {
     let m = mat4x4<f32>(v.m0, v.m1, v.m2, v.m3);
     var o: MeshOut;
-    o.clip = view.view_proj * (m * vec4<f32>(v.pos, 1.0));
+    let world = m * vec4<f32>(v.pos, 1.0);
+    o.clip = view.view_proj * world;
+    o.world = world.xyz;
+    o.shade = v.shade;
     // Normals by the cofactor matrix (the inverse transpose up to its scale):
     // right under scaling that differs along the axes, as `m` alone is not.
     let a = m[0].xyz;
@@ -74,6 +84,8 @@ fn fs_mesh(i: MeshOut) -> @location(0) vec4<f32> {
     let emissive_uv = i.uv * map_place.emissive.xy + map_place.emissive.zw;
     let tex = mix(vec4<f32>(1.0), textureSample(colour_map, map_sampler, colour_uv), i.flags.y);
     let glow = textureSample(emissive_map, map_sampler, emissive_uv).rgb * i.flags.z;
+    let rough_uv = i.uv * map_place.roughness.xy + map_place.roughness.zw;
+    let rough_tex = textureSample(roughness_map, map_sampler, rough_uv).r;
     let base = i.colour * tex;
     if i.flags.w > 0.5 && base.a < 0.5 {
         discard;
@@ -84,9 +96,35 @@ fn fs_mesh(i: MeshOut) -> @location(0) vec4<f32> {
     // A key light and the sky, lighting both sides alike.
     let len = length(i.nrm);
     let n = select(vec3<f32>(0.0, 1.0, 0.0), i.nrm / len, len > 1e-8);
-    let key = abs(dot(n, normalize(vec3<f32>(0.4, 0.8, 0.45))));
+    let light = normalize(vec3<f32>(0.4, 0.8, 0.45));
+    let key = abs(dot(n, light));
     let sky = 0.5 + 0.5 * abs(n.y);
-    return vec4<f32>(base.rgb * (0.22 + 0.18 * sky + 0.6 * key) + glow, base.a);
+    let lit = base.rgb * (0.22 + 0.18 * sky + 0.6 * key) + glow;
+    // The key light's highlight, as broad and as faint as the surface is
+    // rough: Blinn-Phong normalised, the normal turned to the eye (both sides
+    // are lit alike). A dielectric's 4%, the colour's for a metal.
+    let to_eye = normalize(view.eye.xyz - i.world);
+    let facing = select(-n, n, dot(n, to_eye) >= 0.0);
+    let rough = mix(i.shade.x, srgb_to_data(rough_tex), i.shade.w);
+    let a = max(rough * rough, 0.02);
+    let power = clamp(2.0 / (a * a) - 2.0, 1.0, 4096.0);
+    let half_way = normalize(light + to_eye);
+    let peak = (power + 8.0) / 25.13274;
+    let spec = pow(max(dot(facing, half_way), 0.0), power) * min(peak, 40.0)
+        * max(dot(facing, light), 0.0);
+    let f0 = mix(vec3<f32>(0.04), base.rgb, i.shade.y);
+    // None at all for what has no material (`PLAIN`: roughness 1, no map).
+    let plain = i.shade.x >= 0.999 && i.shade.w < 0.5;
+    let highlight = select(f0 * spec, vec3<f32>(0.0), plain);
+    // A highlight on glass stays as bright where the glass is see-through.
+    let alpha = clamp(base.a + max(highlight.r, max(highlight.g, highlight.b)) * i.shade.z, 0.0, 1.0);
+    return vec4<f32>(lit + highlight, alpha);
+}
+
+// A value stored on sRGB's curve, back as it was authored (a roughness map
+// is data, but every texture is read as colour).
+fn srgb_to_data(x: f32) -> f32 {
+    return select(1.055 * pow(x, 1.0 / 2.4) - 0.055, x * 12.92, x <= 0.0031308);
 }
 
 // Polygon edges: a mesh's edges drawn at each of its copies, as the surfaces

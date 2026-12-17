@@ -2663,7 +2663,11 @@ impl Placement {
     }
 }
 
-/// How a surface looks in the viewport.
+/// How a surface looks in the viewport: the Viewer's material record. Each
+/// channel is a value and, where one feeds it, a texture. Every channel the
+/// Viewer may one day draw is kept, drawn or not: today the colour, the
+/// emission, the opacity, the transmission and the roughness are drawn; the
+/// metallic and the normal map are read only.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
     pub name: String,
@@ -2671,11 +2675,38 @@ pub struct Look {
     pub roughness: f32,
     pub metallic: f32,
     pub opacity: f32,
+    /// How much light goes through (0 to 1), and the colour it takes: drawn
+    /// see-through and tinted.
+    pub transmission: f32,
+    pub transmission_color: [f32; 3],
     /// Texture files, as full paths.
     pub color_map: Option<std::path::PathBuf>,
     pub emissive_map: Option<std::path::PathBuf>,
+    pub roughness_map: Option<std::path::PathBuf>,
+    pub metallic_map: Option<std::path::PathBuf>,
+    pub normal_map: Option<std::path::PathBuf>,
     /// The colour texture's alpha cuts the surface out.
     pub cutout: bool,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Look {
+            name: String::new(),
+            color: [0.18; 3],
+            roughness: 0.5,
+            metallic: 0.0,
+            opacity: 1.0,
+            transmission: 0.0,
+            transmission_color: [1.0; 3],
+            color_map: None,
+            emissive_map: None,
+            roughness_map: None,
+            metallic_map: None,
+            normal_map: None,
+            cutout: false,
+        }
+    }
 }
 
 impl Prim {

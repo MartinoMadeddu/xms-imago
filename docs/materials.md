@@ -8,8 +8,18 @@ networks, use [MaterialX](materialx.md).
 ## Materials in the Viewer
 
 In **Textured** mode the Viewer shows each material's colour, opacity,
-colour texture and emissive texture. Roughness and metallic are read, not
-drawn yet.
+colour texture and emissive texture, and:
+
+- **Roughness** as the key light's highlight: small and bright on a smooth
+  surface, broad and faint on a rough one. A roughness texture is read too,
+  for its grey.
+- **Transmission** (OpenPBR's `transmission_weight`, standard_surface's
+  `transmission`, an FBX's transmission factor) as see-through glass tinted
+  by its transmission colour: a quick look, not a refraction.
+
+Metallic tints the highlight only, and normal maps are read, not drawn yet.
+**File > Examples > Shading > MaterialX: four materials** shows a metal, a
+plastic, a textured surface and glass side by side.
 
 ![The pine and stone in Textured mode](img/materials-textured.png)
 
@@ -71,7 +81,8 @@ Material Binding that bound it.
 
 ## Limits
 
-- Normal, roughness, metallic and occlusion maps aren't shown in the Viewer.
+- Normal, metallic and occlusion maps aren't shown in the Viewer. A metal
+  is drawn with its colour, not as a mirror: there is no reflection.
 - A file's preview and full bindings, and its binding strengths, aren't read:
   the Viewer draws a file's binding as All.
 - A row on a group binds each prim below it, not the group itself.

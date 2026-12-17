@@ -569,7 +569,11 @@ impl UsdScene {
                     opacity: m.opacity.unwrap_or(1.0),
                     color_map: file("diffuseColor"),
                     emissive_map: file("emissiveColor"),
+                    roughness_map: file("roughness"),
+                    metallic_map: file("metallic"),
+                    normal_map: file("normal"),
                     cutout: m.textures.iter().any(|(r, _)| r == "opacity"),
+                    ..Default::default()
                 };
                 (m.path.clone(), Arc::new(look))
             })

@@ -13,6 +13,11 @@ version's heading when you tag it.
   by default, 2048 before) and **Texture Memory** (1024 MB): over it, the
   largest textures are shown a size smaller until all fit, and decoded images
   no longer shown are let go. The Memory overlay shows what textures take.
+- Textured mode shows roughness, as the key light's highlight (its size and
+  strength; a roughness texture too), and transmission, as see-through glass
+  tinted by its colour, for OpenPBR, standard_surface, USD and FBX
+  materials. The MaterialX example has a glass sphere for it, and is named
+  **MaterialX: four materials**.
 
 ### Fixed
 - Textured mode reads TGA textures: formats are found by the file's

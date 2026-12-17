@@ -17,8 +17,9 @@ node of MaterialX 1.39 is built into Imago: nothing to install.
 4. Press **↑**, and wire the MaterialX operator's output into a **Material
    Binding**.
 
-**File > Examples > Shading > MaterialX: three shaders** has a gold
-`standard_surface`, a red `open_pbr_surface`, and a textured one.
+**File > Examples > Shading > MaterialX: four materials** has a gold
+`standard_surface`, a red `open_pbr_surface`, a textured one and blue
+OpenPBR glass.
 
 ## Working in the graph
 

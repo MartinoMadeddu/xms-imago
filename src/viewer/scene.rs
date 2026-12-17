@@ -153,10 +153,23 @@ impl Geometry {
 pub struct Material {
     pub colour: Option<(std::path::PathBuf, Arc<crate::viewport::textures::Decoded>)>,
     pub emissive: Option<(std::path::PathBuf, Arc<crate::viewport::textures::Decoded>)>,
+    /// Read for its grey: the key light's highlight is as broad as it says.
+    pub roughness: Option<(std::path::PathBuf, Arc<crate::viewport::textures::Decoded>)>,
+}
+
+impl Material {
+    /// Its textures, each once.
+    pub fn maps(&self) -> impl Iterator<Item = &(std::path::PathBuf, Arc<crate::viewport::textures::Decoded>)> {
+        self.colour
+            .iter()
+            .chain(self.emissive.iter())
+            .chain(self.roughness.iter())
+    }
 }
 
 /// One mesh and its copies. `instances`: per copy, a column-major matrix (16
-/// floats), a linear colour (4) and flags (4: x = lit).
+/// floats), a linear colour (4), flags (4: x = lit) and its shading (4,
+/// `Shade`).
 pub struct MeshDraw {
     pub geometry: Arc<Geometry>,
     pub instances: Vec<f32>,
@@ -488,9 +501,40 @@ fn push_instance(out: &mut Vec<f32>, m: &Mat4, colour: [f32; 4], lit: bool) {
 
 /// `flags`: lit, colour map, emissive map, cut out (1 or 0 each).
 fn push_instance_with(out: &mut Vec<f32>, m: &Mat4, colour: [f32; 4], flags: [f32; 4]) {
+    push_instance_shaded(out, m, colour, flags, PLAIN);
+}
+
+/// A copy's shading, after its flags: roughness, metallic, transmission, and
+/// 1 when a roughness map is read. Room is kept here for channels to come.
+type Shade = [f32; 4];
+
+/// No highlight, nothing see-through: what all but a material's surface get.
+const PLAIN: Shade = [1.0, 0.0, 0.0, 0.0];
+
+fn push_instance_shaded(out: &mut Vec<f32>, m: &Mat4, colour: [f32; 4], flags: [f32; 4], shade: Shade) {
     out.extend_from_slice(&m.to_cols_array());
     out.extend_from_slice(&colour);
     out.extend_from_slice(&flags);
+    out.extend_from_slice(&shade);
+}
+
+/// What a look draws as: its colour (alpha the opacity, less where light goes
+/// through), its flags' shading, and whether it is drawn see-through.
+/// Transmission tints the colour towards the transmission colour and lets
+/// the background through: a quick glass, not a refraction.
+pub fn look_draw(l: &crate::types::Look, roughness_map: bool) -> ([f32; 4], Shade, bool) {
+    let t = l.transmission.clamp(0.0, 1.0);
+    let base = linear_f(l.color);
+    let tint = linear_f(l.transmission_color);
+    let c = [0, 1, 2].map(|i| base[i] + (tint[i] - base[i]) * t);
+    let alpha = l.opacity.clamp(0.0, 1.0) * (1.0 - 0.75 * t);
+    let shade = [
+        l.roughness.clamp(0.0, 1.0),
+        l.metallic.clamp(0.0, 1.0),
+        t,
+        roughness_map as u8 as f32,
+    ];
+    ([c[0], c[1], c[2], alpha], shade, alpha < 0.999)
 }
 
 fn push_lines(out: &mut Vec<f32>, points: &[[f32; 3]], pairs: &[u32], at: &Mat4, colour: [f32; 4]) {
@@ -927,6 +971,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 let mut add = |kind: Kind,
                                colour: [f32; 4],
                                flags: [f32; 4],
+                               shade: Shade,
                                look_key: usize,
                                material: Option<usize>,
                                blend: bool| {
@@ -941,7 +986,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         groups.len() - 1
                     });
                     for m in places {
-                        push_instance_with(&mut groups[at].2, m, colour, flags);
+                        push_instance_shaded(&mut groups[at].2, m, colour, flags, shade);
                     }
                 };
                 let is_selected = !selected.is_empty()
@@ -959,25 +1004,31 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             [c[0], c[1], c[2], 1.0]
                         }
                     };
-                    add(Kind::Strands, c, [0.0; 4], 0, None, false);
+                    add(Kind::Strands, c, [0.0; 4], PLAIN, 0, None, false);
                 }
                 if p.mesh.vertices.is_empty() {
                     continue;
                 }
                 if is_selected {
-                    add(Kind::Edges, selected_ink, [0.0; 4], 0, None, false);
+                    add(Kind::Edges, selected_ink, [0.0; 4], PLAIN, 0, None, false);
                 } else if matches!(mode, DisplayMode::HiddenLine | DisplayMode::Wireframe) {
-                    add(Kind::Edges, wire_ink, [0.0; 4], 0, None, false);
+                    add(Kind::Edges, wire_ink, [0.0; 4], PLAIN, 0, None, false);
                 } else if wire_over {
-                    add(Kind::Edges, over_ink, [0.0; 4], 0, None, false);
+                    add(Kind::Edges, over_ink, [0.0; 4], PLAIN, 0, None, false);
                 }
                 match (mode, look) {
                     (DisplayMode::Wireframe, _) => {}
                     _ if coloured.contains(&p.path) => {}
-                    (DisplayMode::HiddenLine, _) => add(Kind::Surface, bg_lin, [0.0; 4], 0, None, false),
-                    (DisplayMode::RandomId, _) => {
-                        add(Kind::Surface, random_id(&p.path), [1.0, 0.0, 0.0, 0.0], 0, None, false)
-                    }
+                    (DisplayMode::HiddenLine, _) => add(Kind::Surface, bg_lin, [0.0; 4], PLAIN, 0, None, false),
+                    (DisplayMode::RandomId, _) => add(
+                        Kind::Surface,
+                        random_id(&p.path),
+                        [1.0, 0.0, 0.0, 0.0],
+                        PLAIN,
+                        0,
+                        None,
+                        false,
+                    ),
                     (_, Some(l)) => {
                         let look_key = l as *const crate::types::Look as usize;
                         let material = match looks.iter().find(|(k, _)| *k == look_key) {
@@ -990,6 +1041,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                                 s.materials.push(Material {
                                     colour: map(&l.color_map),
                                     emissive: map(&l.emissive_map),
+                                    roughness: map(&l.roughness_map),
                                 });
                                 looks.push((look_key, s.materials.len() - 1));
                                 s.materials.len() - 1
@@ -1004,22 +1056,15 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             m.emissive.is_some() as u8 as f32,
                             cut as u8 as f32,
                         ];
-                        let c = linear_f(l.color);
-                        let kind = if has_colour || m.emissive.is_some() {
+                        let (colour, shade, blend) = look_draw(l, m.roughness.is_some());
+                        let kind = if has_colour || m.emissive.is_some() || m.roughness.is_some() {
                             Kind::Textured
                         } else {
                             Kind::Surface
                         };
-                        add(
-                            kind,
-                            [c[0], c[1], c[2], l.opacity],
-                            flags,
-                            look_key,
-                            Some(material),
-                            l.opacity < 0.999,
-                        );
+                        add(kind, colour, flags, shade, look_key, Some(material), blend);
                     }
-                    _ => add(Kind::Surface, surface_grey, [1.0, 0.0, 0.0, 0.0], 0, None, false),
+                    _ => add(Kind::Surface, surface_grey, [1.0, 0.0, 0.0, 0.0], PLAIN, 0, None, false),
                 }
             }
             // A member's copies are each instance's matrix then its place in
@@ -1446,6 +1491,34 @@ fn skeleton(out: &mut Vec<f32>, clip: &crate::core::anim::AnimData, time: f64) {
                 seg(at(k), at(k + 1), joint);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod look_draw_tests {
+    use super::*;
+
+    /// A plain surface is opaque with its roughness; glass is drawn
+    /// see-through, tinted by its transmission colour.
+    #[test]
+    fn glass_is_tinted_and_see_through() {
+        let plain = crate::types::Look::default();
+        let (c, shade, blend) = look_draw(&plain, false);
+        assert_eq!(c[3], 1.0);
+        assert!(!blend);
+        assert_eq!(shade, [0.5, 0.0, 0.0, 0.0]);
+
+        let glass = crate::types::Look {
+            roughness: 0.05,
+            transmission: 1.0,
+            transmission_color: [0.2, 0.6, 1.0],
+            ..Default::default()
+        };
+        let (c, shade, blend) = look_draw(&glass, true);
+        assert!(blend);
+        assert!((c[3] - 0.25).abs() < 1e-6);
+        assert_eq!([c[0], c[1], c[2]], linear_f([0.2, 0.6, 1.0]));
+        assert_eq!(shade, [0.05, 0.0, 1.0, 1.0]);
     }
 }
 

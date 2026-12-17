@@ -78,8 +78,8 @@ pub const EXAMPLES: &[Example] = &[
         hint: "A sphere roughened by OSL's Perlin noise, then relaxed towards its nearest points: two Snippet operators, code instead of nodes (noise(), near_points(), get_data())" },
     Example { shown: true, group: "Paint", name: "A meadow scattered in ICE", build: paint_meadow,
         hint: "Hills (a grid lifted by noise in an ISnippet), painted: density where the meadow is, biome IDs (grass, fern, rock). The Meadow ICE graph scatters on the painted density (Scatter on Surface's Weight) and picks each instance's prototype by the biome read there (Get Data at its Polygon and Param UV). Select Paint and paint in the Viewer" },
-    Example { shown: true, group: "Shading", name: "MaterialX: three shaders", build: materialx_shaders,
-        hint: "Three spheres with MaterialX materials: a gold standard_surface, a red open_pbr_surface, and a standard_surface reading a texture through an image node. Double-click a MaterialX node to open its graph. Write USD is viewed" },
+    Example { shown: true, group: "Shading", name: "MaterialX: four materials", build: materialx_shaders,
+        hint: "Four spheres with MaterialX materials: a gold standard_surface, a red open_pbr_surface, a standard_surface reading a texture through an image node, and blue open_pbr_surface glass. Textured shading shows each one's colour, highlight and transmission. Double-click a MaterialX node to open its graph. Write USD is viewed" },
     Example { shown: true, group: "Shading", name: "Material bindings", build: material_bindings,
         hint: "Four shapes in one Merge, three materials bound to them by row under /root/materials, and a second Material Binding giving a fourth shape the textured ground material by Location. Write USD is viewed" },
     Example { shown: true, group: "Animation", name: "Keys: a bouncing ball", build: keys_bounce,
@@ -1692,6 +1692,12 @@ fn materialx_shaders(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
         .expect("a surface shader goes into a material");
     red.set_value(o, "base_color", rgb(0.6, 0.05, 0.05));
     red.set_value(o, "specular_roughness", f(0.4));
+    // Glass: an OpenPBR surface that lets light through, tinted blue.
+    let mut glass = Graph::open_pbr_surface(lib);
+    let o = glass.surface_shader().expect("a new graph has its surface");
+    glass.set_value(o, "transmission_weight", f(1.0));
+    glass.set_value(o, "transmission_color", rgb(0.55, 0.8, 1.0));
+    glass.set_value(o, "specular_roughness", f(0.05));
     // Textured: an image into a standard_surface's colour.
     let mut textured = Graph::standard_surface(lib);
     let s = textured.surface_shader().expect("a new graph has its surface");
@@ -1737,11 +1743,13 @@ fn materialx_shaders(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
         p(520.0, -330.0),
     );
     let c_at = g.add_node("Right".into(), shift(1.3), p(520.0, -240.0));
+    let d = g.add_node("GlassSphere".into(), sphere("glass"), p(750.0, -420.0));
+    let d_at = g.add_node("FarRight".into(), shift(2.6), p(750.0, -330.0));
     let merge = g.add_node(
         "Merge".into(),
         NodeType::Merge {
             mode: MergeMode::Auto,
-            inputs: 3,
+            inputs: 4,
         },
         p(290.0, -140.0),
     );
@@ -1752,18 +1760,24 @@ fn materialx_shaders(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
         NodeType::MaterialX { graph: textured },
         p(60.0, 225.0),
     );
+    let glass = g.add_node("Glass".into(), NodeType::MaterialX { graph: glass }, p(60.0, 320.0));
     let bind = g.add_node(
         "MaterialBinding".into(),
         NodeType::MaterialBinding {
             library: "/root/materials".into(),
-            inputs: 4,
+            inputs: 5,
             bindings: vec![],
             options: vec![],
         },
         p(290.0, 80.0),
     );
     if let Some(n) = g.nodes.iter_mut().find(|n| n.id == bind) {
-        n.locations = vec!["/root/gold".into(), "/root/red".into(), "/root/textured".into()];
+        n.locations = vec![
+            "/root/gold".into(),
+            "/root/red".into(),
+            "/root/textured".into(),
+            "/root/glass".into(),
+        ];
     }
     let write = g.add_node(
         "WriteUSD".into(),
@@ -1773,22 +1787,23 @@ fn materialx_shaders(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
                 .to_string_lossy()
                 .to_string(),
         ),
-        p(290.0, 300.0),
+        p(290.0, 400.0),
     );
 
     g.add_connection(a, 0, a_at, 0);
     g.add_connection(c, 0, c_uv, 0);
     g.add_connection(c_uv, 0, c_at, 0);
-    for (k, src) in [a_at, b, c_at].into_iter().enumerate() {
+    g.add_connection(d, 0, d_at, 0);
+    for (k, src) in [a_at, b, c_at, d_at].into_iter().enumerate() {
         g.add_connection(src, 0, merge, k);
     }
     g.add_connection(merge, 0, bind, 0);
-    for (k, m) in [gold, red, textured].into_iter().enumerate() {
+    for (k, m) in [gold, red, textured, glass].into_iter().enumerate() {
         g.add_connection(m, 0, bind, k + 1);
     }
     g.add_connection(bind, 0, write, 0);
     finish(g, write, gold);
-    "MaterialX: Gold (standard_surface, metal), RedPlastic (open_pbr_surface) and Textured (an image into a standard_surface) bound to three spheres under /root/materials. Double-click a MaterialX node, or select it and press ↓, to open its graph; the Viewer shows what it can of each shader. Write USD writes them as MaterialX networks to the temporary folder.".into()
+    "MaterialX: Gold (standard_surface, metal), RedPlastic (open_pbr_surface), Textured (an image into a standard_surface) and Glass (open_pbr_surface, transmission) bound to four spheres under /root/materials. Textured shading shows each one's colour, its highlight as broad as it is rough, and the glass see-through and tinted. Double-click a MaterialX node, or select it and press ↓, to open its graph; the Viewer shows what it can of each shader. Write USD writes them as MaterialX networks to the temporary folder.".into()
 }
 
 // UV

@@ -246,9 +246,7 @@ fn look(role: Role) -> crate::types::Look {
         roughness: 0.5,
         metallic,
         opacity: 1.0,
-        color_map: None,
-        emissive_map: None,
-        cutout: false,
+        ..Default::default()
     }
 }
 

@@ -561,18 +561,18 @@
     "cameras": 0,
     "cook_ms": 2
   },
-  "MaterialX: three shaders": {
-    "nodes": 12,
+  "MaterialX: four materials": {
+    "nodes": 15,
     "viewed": "WriteUSD1",
     "output": 0,
     "kind": "prims",
-    "prims": 6,
-    "copies": 6,
-    "points": 7203,
-    "triangles": 13824,
-    "materials": 3,
+    "prims": 8,
+    "copies": 8,
+    "points": 9604,
+    "triangles": 18432,
+    "materials": 4,
     "cameras": 0,
-    "cook_ms": 3
+    "cook_ms": 5
   },
   "Mocap folder: retarget, skin, collide, write": {
     "nodes": 15,

@@ -722,7 +722,16 @@ fn look_of(m: &ufbx::Material, dir: &std::path::Path) -> crate::types::Look {
         opacity: real(&m.pbr.opacity, 1.0).clamp(0.0, 1.0),
         color_map: map(&m.pbr.base_color, &m.fbx.diffuse_color),
         emissive_map: map(&m.pbr.emission_color, &m.fbx.emission_color),
+        roughness_map: map(&m.pbr.roughness, &m.pbr.roughness),
+        metallic_map: map(&m.pbr.metalness, &m.pbr.metalness),
+        normal_map: map(&m.pbr.normal_map, &m.fbx.normal_map),
+        transmission: real(&m.pbr.transmission_factor, 0.0).clamp(0.0, 1.0),
+        transmission_color: match &m.pbr.transmission_color {
+            t if t.has_value => [t.value_vec4.x as f32, t.value_vec4.y as f32, t.value_vec4.z as f32],
+            _ => [1.0; 3],
+        },
         cutout: false,
+        ..Default::default()
     }
 }
 

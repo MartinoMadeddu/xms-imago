@@ -33,6 +33,9 @@ pub struct Preview {
     pub clearcoat: f32,
     /// A normal map's file.
     pub normal: Option<String>,
+    /// How much light goes through (0 to 1), and the colour it takes.
+    pub transmission: Channel<f32>,
+    pub transmission_color: [f32; 3],
 }
 
 impl Default for Preview {
@@ -52,6 +55,8 @@ impl Default for Preview {
             },
             clearcoat: 0.0,
             normal: None,
+            transmission: Channel { value: 0.0, file: None },
+            transmission_color: [1.0; 3],
         }
     }
 }
@@ -66,6 +71,8 @@ struct Inputs {
     emission: (&'static str, Option<&'static str>),
     clearcoat: &'static str,
     normal: &'static str,
+    /// The transmission's weight and colour; none for shaders without one.
+    transmission: Option<(&'static str, &'static str)>,
 }
 
 fn inputs_of(shader: &str) -> Option<Inputs> {
@@ -78,6 +85,7 @@ fn inputs_of(shader: &str) -> Option<Inputs> {
             emission: ("emission_color", Some("emission")),
             clearcoat: "coat",
             normal: "normal",
+            transmission: Some(("transmission", "transmission_color")),
         },
         "open_pbr_surface" => Inputs {
             color: ("base_color", Some("base_weight")),
@@ -87,6 +95,7 @@ fn inputs_of(shader: &str) -> Option<Inputs> {
             emission: ("emission_color", None),
             clearcoat: "coat_weight",
             normal: "geometry_normal",
+            transmission: Some(("transmission_weight", "transmission_color")),
         },
         "UsdPreviewSurface" => Inputs {
             color: ("diffuseColor", None),
@@ -96,6 +105,7 @@ fn inputs_of(shader: &str) -> Option<Inputs> {
             emission: ("emissiveColor", None),
             clearcoat: "clearcoat",
             normal: "normal",
+            transmission: None,
         },
         "gltf_pbr" => Inputs {
             color: ("base_color", None),
@@ -105,6 +115,7 @@ fn inputs_of(shader: &str) -> Option<Inputs> {
             emission: ("emissive", Some("emissive_strength")),
             clearcoat: "clearcoat",
             normal: "normal",
+            transmission: None,
         },
         _ => return None,
     })
@@ -225,6 +236,16 @@ pub fn preview(graph: &Graph, lib: &Library) -> Preview {
 
     p.clearcoat = float_of(val(names.clearcoat)).unwrap_or(0.0);
     p.normal = tex(names.normal);
+    if let Some((weight, colour)) = names.transmission {
+        let file = tex(weight);
+        let value = if file.is_some() {
+            1.0
+        } else {
+            float_of(val(weight)).unwrap_or(0.0)
+        };
+        p.transmission = Channel { value, file };
+        p.transmission_color = colour_of(val(colour)).unwrap_or([1.0; 3]);
+    }
     p
 }
 
@@ -249,6 +270,23 @@ mod tests {
         let p = preview(&g, lib);
         assert_eq!(p.color.value, [0.4; 3]);
         assert_eq!(p.metallic.value, 1.0);
+    }
+
+    #[test]
+    fn transmission_is_read_from_both_shaders() {
+        let lib = Library::standard();
+        for (mut g, weight) in [
+            (Graph::standard_surface(lib), "transmission"),
+            (Graph::open_pbr_surface(lib), "transmission_weight"),
+        ] {
+            let s = g.surface_shader().unwrap();
+            assert_eq!(preview(&g, lib).transmission.value, 0.0);
+            g.set_value(s, weight, Value::Floats(vec![0.9]));
+            g.set_value(s, "transmission_color", Value::Floats(vec![0.2, 0.6, 1.0]));
+            let p = preview(&g, lib);
+            assert_eq!(p.transmission.value, 0.9, "{weight}");
+            assert_eq!(p.transmission_color, [0.2, 0.6, 1.0]);
+        }
     }
 
     #[test]

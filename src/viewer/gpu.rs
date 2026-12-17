@@ -29,14 +29,15 @@ const MOVIE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// else).
 const MESH_ATTRS: [wgpu::VertexAttribute; 4] =
     wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 8 => Float32x2, 9 => Unorm8x4];
-const INSTANCE_ATTRS: [wgpu::VertexAttribute; 6] = wgpu::vertex_attr_array![
-    2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4];
+const INSTANCE_ATTRS: [wgpu::VertexAttribute; 7] = wgpu::vertex_attr_array![
+    2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4,
+    10 => Float32x4];
 const LINE_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4];
 const POINT_ATTRS: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Float32];
 /// Floats per vertex dot: position, colour, radius.
 const POINT_FLOATS: usize = 8;
 /// Floats per instance and per line vertex.
-const INSTANCE_FLOATS: usize = 24;
+const INSTANCE_FLOATS: usize = 28;
 const LINE_FLOATS: usize = 7;
 
 /// One frame of the Viewer, handed to the GPU.
@@ -290,6 +291,8 @@ impl ViewerGpu {
             entries: &[
                 texture_entry(0),
                 texture_entry(1),
+                // The roughness map (`MaterialMaps` in the shader).
+                texture_entry(4),
                 wgpu::BindGroupLayoutEntry {
                     binding: 2,
                     visibility: wgpu::ShaderStages::FRAGMENT,
@@ -603,7 +606,7 @@ impl ViewerGpu {
                 &[255, 255, 255, 255],
             )
             .create_view(&wgpu::TextureViewDescriptor::default());
-        let plain = material_group(device, &material_layout, &white, &white, &map_sampler, [1, 1], [1, 1]);
+        let plain = material_group(device, &material_layout, [&white; 3], &map_sampler, [[1, 1]; 3]);
 
         ViewerGpu {
             view_buffer,
@@ -935,7 +938,7 @@ impl ViewerGpu {
         // left off) until all fit.
         let mut wanted: Vec<(&PathBuf, &Arc<Decoded>)> = vec![];
         for m in &scene.materials {
-            for (path, decoded) in m.colour.iter().chain(m.emissive.iter()) {
+            for (path, decoded) in m.maps() {
                 if !wanted.iter().any(|(p, _)| *p == path) {
                     wanted.push((path, decoded));
                 }
@@ -978,11 +981,9 @@ impl ViewerGpu {
                 material_group(
                     device,
                     &self.material_layout,
-                    view(&m.colour),
-                    view(&m.emissive),
+                    [view(&m.colour), view(&m.emissive), view(&m.roughness)],
                     &self.map_sampler,
-                    tiles(&m.colour),
-                    tiles(&m.emissive),
+                    [tiles(&m.colour), tiles(&m.emissive), tiles(&m.roughness)],
                 )
             })
             .collect();
@@ -1208,7 +1209,6 @@ fn line_buffer(device: &wgpu::Device, lines: &[f32]) -> Vec<(wgpu::Buffer, u32)>
         .collect()
 }
 
-/// A material's bind group: its colour and emissive textures and the sampler.
 /// How a map's UVs read it: scale then offset, as `MapPlace` in the shader. The
 /// GPU's UVs are (u, 1 - v); a UDIM image holds `tiles` across and up, tile
 /// 1001 at the bottom left, so u is divided by the tiles across and v by the
@@ -1218,19 +1218,16 @@ pub fn map_place(tiles: [u32; 2]) -> [f32; 4] {
     [sx, sy, 0.0, 1.0 - sy]
 }
 
+/// A material's bind group: its colour, emissive and roughness textures, the
+/// sampler, and where each is read from.
 fn material_group(
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
-    colour: &wgpu::TextureView,
-    emissive: &wgpu::TextureView,
+    [colour, emissive, roughness]: [&wgpu::TextureView; 3],
     sampler: &wgpu::Sampler,
-    colour_tiles: [u32; 2],
-    emissive_tiles: [u32; 2],
+    tiles: [[u32; 2]; 3],
 ) -> wgpu::BindGroup {
-    let place: Vec<f32> = map_place(colour_tiles)
-        .into_iter()
-        .chain(map_place(emissive_tiles))
-        .collect();
+    let place: Vec<f32> = tiles.into_iter().flat_map(map_place).collect();
     let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("viewer map place"),
         contents: bytemuck::cast_slice(&place),
@@ -1255,6 +1252,10 @@ fn material_group(
             wgpu::BindGroupEntry {
                 binding: 3,
                 resource: buffer.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: wgpu::BindingResource::TextureView(roughness),
             },
         ],
     })

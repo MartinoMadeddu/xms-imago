@@ -39,6 +39,11 @@ pub struct PreviewSurface {
     /// Below this opacity the surface is cut out; 0: see-through instead.
     pub opacity_threshold: f32,
     pub ior: f32,
+    /// Not UsdPreviewSurface's: how much light goes through and its colour,
+    /// from a MaterialX shader that has them (OpenPBR, standard_surface).
+    /// The Viewer draws it see-through and tinted; it is not written to USD.
+    pub transmission: f32,
+    pub transmission_color: [f32; 3],
     /// Texture files by the input they feed (`TEXTURED`). An input fed by a
     /// texture takes its value from it.
     pub textures: BTreeMap<String, String>,
@@ -56,6 +61,8 @@ impl Default for PreviewSurface {
             opacity: 1.0,
             opacity_threshold: 0.0,
             ior: 1.5,
+            transmission: 0.0,
+            transmission_color: [1.0; 3],
             textures: BTreeMap::new(),
         }
     }
@@ -191,8 +198,13 @@ fn look(name: &str, s: &PreviewSurface) -> Look {
         roughness: s.roughness,
         metallic: s.metallic,
         opacity: if file("opacity").is_some() { 1.0 } else { s.opacity },
+        transmission: s.transmission,
+        transmission_color: s.transmission_color,
         color_map: file("diffuseColor"),
         emissive_map: file("emissiveColor"),
+        roughness_map: file("roughness"),
+        metallic_map: file("metallic"),
+        normal_map: file("normal"),
         cutout: file("opacity").is_some(),
     }
 }

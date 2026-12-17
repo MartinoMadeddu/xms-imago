@@ -210,6 +210,8 @@ pub fn surface_of(graph: &Graph) -> PreviewSurface {
         roughness: p.roughness.value,
         opacity: p.opacity.value,
         clearcoat: p.clearcoat,
+        transmission: p.transmission.value,
+        transmission_color: p.transmission_color,
         ..Default::default()
     };
     for (input, file) in [
