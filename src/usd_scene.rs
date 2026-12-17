@@ -1507,12 +1507,19 @@ pub fn read_render_meshes() -> bool {
 /// now, when they were not), or a stage is being read.
 pub fn ready_to_render() -> Result<(), String> {
     if !read_render_meshes() {
-        return Err("Reading the stages' render meshes: try again when they are read".into());
+        return Err("Loading renderable geometry (the stages' render meshes)".into());
     }
     if any_reading() {
-        return Err("A stage is still being read: try again when it is done".into());
+        return Err("A stage is still being read".into());
     }
     Ok(())
+}
+
+/// True while a render must wait: render meshes still to be read (asked
+/// for now, when they were not) or a stage being read. A render asked for
+/// meanwhile waits and starts by itself (the Image Viewer, the Viewer).
+pub fn loading_for_render() -> bool {
+    ready_to_render().is_err()
 }
 
 /// From a layer's up axis and unit to Y-up metres (a unit not stated is

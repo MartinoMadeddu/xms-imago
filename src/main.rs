@@ -4152,7 +4152,7 @@ pub(crate) fn write_usd(graph: &NodeGraphState, subnets: &IceGraphStore, id: typ
             return Err("No file set".to_string());
         }
         // Never boxes in place of geometry: every stage read whole.
-        usd_scene::ready_to_render()?;
+        usd_scene::ready_to_render().map_err(|why| format!("{why}: write again when it is read"))?;
         let (src, out) = if own {
             node.inputs
                 .iter()

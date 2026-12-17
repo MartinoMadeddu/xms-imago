@@ -92,6 +92,9 @@ pub struct ImageViewerState {
     /// shows (its texture then kept up to date bucket by bucket).
     live_shown: Option<std::time::Instant>,
     showing_live: bool,
+    /// Render was pressed while the scene's geometry was still being read:
+    /// it starts by itself once it is (Stop cancels).
+    waiting: bool,
 }
 
 /// How often a render in Imago is drawn as its buckets come in: only what
@@ -484,16 +487,30 @@ pub fn draw(
                 crate::live::with(|l| l.as_mut().map(|l| l.stop()));
             }
         }
-        let can = chosen.is_some() && !running;
-        if ui
+        let can = chosen.is_some() && !running && !st.waiting;
+        let clicked = ui
             .add_enabled(can, egui::Button::new(format!("{} Render", crate::icons::PLAY)))
             .on_hover_text(match (in_imago, ipr) {
                 (true, true) => "The scene the view flag shows, in Imago, in passes: changes go to it as you work",
                 (true, false) => "The current frame of the scene the view flag shows, in Imago, bucket by bucket at the Render Settings' samples",
                 _ => "The current frame of the scene the view flag shows, with the command line in the settings (gear), in the background",
             })
-            .clicked()
-        {
+            .clicked();
+        // The scene's geometry still being read (the render meshes, the
+        // first time): the render waits for it, then starts by itself.
+        let mut go = false;
+        if clicked || st.waiting {
+            if crate::usd_scene::loading_for_render() {
+                if clicked {
+                    st.message.clear();
+                }
+                st.waiting = chosen.is_some();
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            } else {
+                go = std::mem::take(&mut st.waiting) || clicked;
+            }
+        }
+        if go {
             if let Some(s) = &chosen {
                 st.message.clear();
                 if in_imago {
@@ -506,7 +523,11 @@ pub fn draw(
                 }
             }
         }
-        if ui.add_enabled(running, egui::Button::new(format!("{} Stop", crate::icons::STOP))).clicked() {
+        if ui
+            .add_enabled(running || st.waiting, egui::Button::new(format!("{} Stop", crate::icons::STOP)))
+            .clicked()
+        {
+            st.waiting = false;
             // The Viewer's render too: it would start again.
             crate::live::set_in_viewer(false);
             let stopped = crate::live::with(|l| match l.as_mut().filter(|l| l.rendering()) {
@@ -521,7 +542,11 @@ pub fn draw(
             }
         }
         let status = crate::live::with(|l| l.as_ref().map(|l| (l.status(), l.elapsed()))).filter(|_| st.last_live);
-        if let Some((status, elapsed)) = status {
+        if st.waiting {
+            ui.spinner();
+            ui.label("Loading renderable geometry: the render starts when it is read")
+                .on_hover_text("The stages' render meshes, not read while the Viewer shows proxies, are read the first time something is rendered");
+        } else if let Some((status, elapsed)) = status {
             // The time running, else what it took
             ui.label(format!("{status}  {:.1} s", elapsed.as_secs_f32()));
         } else {

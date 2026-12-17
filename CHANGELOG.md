@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Fixed
+- The Image Viewer's Render no longer stops the first time because the
+  scene's render geometry is still being read: it says **Loading renderable
+  geometry** and starts by itself once it is read (Stop cancels). The Viewer
+  says it starts by itself too, as it did.
 - Textured mode reads OpenEXR textures at the size it shows: a mipmapped
   one (maketx, OIIO) reads only the level shown, any other is made smaller
   as it is decoded. An 8K scan-line EXR loads in about half the time and in

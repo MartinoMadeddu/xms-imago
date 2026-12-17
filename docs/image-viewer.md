@@ -12,9 +12,9 @@ the scene with the View flag, with no Write USD or Render Command needed.
 |---|---|
 | **RenderSettings** | Which of the scene's RenderSettings prims to render |
 | **Camera** | The settings' own camera, or any camera of the scene. With none, the Viewer's view |
-| **Render** | Renders the current frame |
+| **Render** | Renders the current frame. The first time, the stages' render geometry is read first (the Viewer shows proxies without it): **Loading renderable geometry** shows, and the render starts by itself once it is read |
 | **IPR** | On (default): renders in passes from few samples up, and sends each change to the renderer while it renders. Off: renders once, bucket by bucket |
-| **Stop** | Stops the render |
+| **Stop** | Stops the render, or one waiting for its geometry |
 | **Log** | What the renderer prints |
 | **⚙** | The command line used for other renderers, and a file to open |
 

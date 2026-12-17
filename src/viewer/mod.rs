@@ -920,7 +920,7 @@ impl Viewer {
         // Every stage read whole first, render meshes and all: the Viewer
         // draws meanwhile, and looks again.
         if let Err(why) = crate::usd_scene::ready_to_render() {
-            self.render_note = Some(why);
+            self.render_note = Some(format!("{why}: the render starts when it is read"));
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
             return None;
         }
