@@ -25,6 +25,10 @@ version's heading when you tag it.
   its first texture, and its Parameters say why.
 
 ### Fixed
+- Textured mode reads `.tx` textures at the level it shows (the file's own
+  smaller copy, not the whole image made smaller: much less memory and
+  time for large ones), planar ones too (txmake's, `maketx --separate`),
+  which were refused, and with their alpha divided out as maketx stores it.
 - Textured mode reads TGA textures: formats are found by the file's
   extension first (TGA has no signature to find it by).
 - Errors Imago shows are printed to the terminal too, each once: a panel's

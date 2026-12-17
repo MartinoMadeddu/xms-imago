@@ -4786,6 +4786,7 @@ dependencies = [
  "rray-mtlx",
  "serde",
  "serde_json",
+ "tiff",
  "ufbx",
  "ureq",
  "xms-colour",

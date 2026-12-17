@@ -34,7 +34,8 @@ plastic, a textured surface and glass side by side.
 
 | | |
 |---|---|
-| **Formats** | PNG, JPEG, TIFF, TGA, HDR and OpenEXR. EXR and HDR are shown as linear light |
+| **Formats** | PNG, JPEG, TIFF, `.tx`, TGA, HDR and OpenEXR. EXR and HDR are shown as linear light |
+| **.tx** | maketx's and txmake's textures: only the level shown is read (a 16K texture shown at 1024 reads its 1024 level), in 8 or 16 bits, half or float, planar or not; alpha stored multiplied in is divided out |
 | **Loading** | Textures decode in the background: a surface shows its plain colour until its texture is ready, and **loading N** shows beside the Viewer menu |
 | **Paths** | Variables are put in (`$JOB`, `$GDIR`, the graph's own, the environment's); a relative path is from the graph's folder |
 | **Not shown** | A texture that can't be read (not found, or a format the Viewer doesn't read) leaves its surface its plain colour; **N not shown** beside the Viewer menu lists each and why on hover |

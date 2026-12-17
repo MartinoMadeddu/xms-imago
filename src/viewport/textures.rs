@@ -324,16 +324,247 @@ fn to_srgb8(img: image::DynamicImage) -> image::RgbaImage {
 /// extension first (TGA has no signature to find it by), else from what it
 /// holds.
 fn read_why(path: &Path) -> Result<image::DynamicImage, String> {
-    let bytes = std::fs::read(path).map_err(|e| match e.kind() {
+    let not_read = |e: std::io::Error| match e.kind() {
         std::io::ErrorKind::NotFound => "not found".to_string(),
         _ => e.to_string(),
-    })?;
+    };
+    // A TIFF (a .tx among them) is read at the level it is shown at.
+    let tiff_error = if is_tiff(path).map_err(not_read)? {
+        match read_tiff(path, size()) {
+            Ok(img) => return Ok(img),
+            Err(e) => Some(e),
+        }
+    } else {
+        None
+    };
+    let bytes = std::fs::read(path).map_err(not_read)?;
     match image::ImageFormat::from_path(path) {
         Ok(format) => image::load_from_memory_with_format(&bytes, format)
             .or_else(|first| image::load_from_memory(&bytes).map_err(|_| first)),
         Err(_) => image::load_from_memory(&bytes),
     }
-    .map_err(|e| e.to_string())
+    .map_err(|e| tiff_error.unwrap_or_else(|| e.to_string()))
+}
+
+/// True when the file starts as a TIFF does (`.tx`, `.tif`, ...).
+fn is_tiff(path: &Path) -> std::io::Result<bool> {
+    use std::io::Read;
+    let mut head = [0u8; 4];
+    let mut f = std::fs::File::open(path)?;
+    let n = f.read(&mut head)?;
+    Ok(n == 4 && (head == *b"II*\0" || head == *b"MM\0*" || head == *b"II+\0" || head == *b"MM\0+"))
+}
+
+/// A TIFF at the smallest of its levels at least `side` pixels across (the
+/// largest when none is): a `.tx` made by maketx or txmake keeps its
+/// smaller copies (mip levels) after the image, so a 16K texture shown at
+/// 1024 reads its 1024 level only, not the whole image. 8 and 16-bit,
+/// half and float, grey, RGB and RGBA, tiled or in strips, and planar
+/// (one plane a colour, txmake's and `maketx --separate`) are read.
+fn read_tiff(path: &Path, side: u32) -> Result<image::DynamicImage, String> {
+    use tiff::decoder::{Decoder, Limits};
+    let open = || -> Result<Decoder<std::io::BufReader<std::fs::File>>, String> {
+        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        Ok(Decoder::new(std::io::BufReader::new(f))
+            .map_err(|e| e.to_string())?
+            .with_limits(Limits::unlimited()))
+    };
+    let mut d = open()?;
+    // The levels: each image after the first no larger than the one
+    // before. Other pages (a multi-page TIFF) are not levels.
+    let mut levels = vec![d.dimensions().map_err(|e| e.to_string())?];
+    while d.more_images() {
+        if d.next_image().is_err() {
+            break;
+        }
+        let Ok((w, h)) = d.dimensions() else { break };
+        let (pw, ph) = levels[levels.len() - 1];
+        if w > pw || h > ph || (w, h) == (pw, ph) {
+            break;
+        }
+        levels.push((w, h));
+    }
+    let level = levels.iter().rposition(|&(w, h)| w.max(h) >= side).unwrap_or(0);
+    d.seek_to_image(level).map_err(|e| e.to_string())?;
+    let (w, h) = levels[level];
+    let colour = d.colortype().map_err(|e| e.to_string())?;
+    let planar = d
+        .find_tag_unsigned::<u16>(tiff::tags::Tag::PlanarConfiguration)
+        .ok()
+        .flatten()
+        == Some(2);
+    // Alpha stored multiplied in (ExtraSamples 1, as maketx writes it).
+    let premultiplied = d
+        .find_tag_unsigned_vec::<u16>(tiff::tags::Tag::ExtraSamples)
+        .ok()
+        .flatten()
+        .is_some_and(|e| e.first() == Some(&1));
+    let data = if planar {
+        read_planes(&mut d, w, h, channels(colour)?)?
+    } else {
+        d.read_image().map_err(|e| e.to_string())?
+    };
+    let img = tiff_image(data, colour, w, h)?;
+    Ok(if premultiplied { unpremultiply(img) } else { img })
+}
+
+/// Colours divided by their alpha, where there is one.
+fn unpremultiply(img: image::DynamicImage) -> image::DynamicImage {
+    use image::DynamicImage as D;
+    fn each<T: Copy>(px: &mut [T], n: usize, f: impl Fn(T, T) -> T) {
+        for p in px.chunks_exact_mut(n) {
+            let a = p[n - 1];
+            for c in p[..n - 1].iter_mut() {
+                *c = f(*c, a);
+            }
+        }
+    }
+    let div = |c: f32, a: f32, max: f32| if a > 0.0 { (c * max / a).min(max) } else { c };
+    match img {
+        D::ImageRgba8(mut b) => {
+            each(&mut b, 4, |c, a| div(c as f32, a as f32, 255.0).round() as u8);
+            D::ImageRgba8(b)
+        }
+        D::ImageLumaA8(mut b) => {
+            each(&mut b, 2, |c, a| div(c as f32, a as f32, 255.0).round() as u8);
+            D::ImageLumaA8(b)
+        }
+        D::ImageRgba16(mut b) => {
+            each(&mut b, 4, |c, a| div(c as f32, a as f32, 65535.0).round() as u16);
+            D::ImageRgba16(b)
+        }
+        D::ImageLumaA16(mut b) => {
+            each(&mut b, 2, |c, a| div(c as f32, a as f32, 65535.0).round() as u16);
+            D::ImageLumaA16(b)
+        }
+        D::ImageRgba32F(mut b) => {
+            each(&mut b, 4, |c, a| if a > 0.0 { c / a } else { c });
+            D::ImageRgba32F(b)
+        }
+        other => other,
+    }
+}
+
+fn channels(colour: tiff::ColorType) -> Result<u32, String> {
+    use tiff::ColorType as C;
+    Ok(match colour {
+        C::Gray(_) => 1,
+        C::GrayA(_) => 2,
+        C::RGB(_) => 3,
+        C::RGBA(_) => 4,
+        other => return Err(format!("a TIFF of {other:?} is not read")),
+    })
+}
+
+/// A planar image (each colour on its own) put together pixel by pixel. The
+/// tiff crate reads one plane only, and sizes the chunks of the others
+/// wrongly, so each chunk's place is worked out here.
+fn read_planes(
+    d: &mut tiff::decoder::Decoder<std::io::BufReader<std::fs::File>>,
+    w: u32,
+    h: u32,
+    planes: u32,
+) -> Result<tiff::decoder::DecodingResult, String> {
+    use tiff::decoder::{ChunkType, DecodingResult as R};
+    let (cw, ch) = d.chunk_dimensions();
+    let (cw, ch) = match d.get_chunk_type() {
+        ChunkType::Tile => (cw, ch),
+        ChunkType::Strip => (w, ch),
+    };
+    let across = w.div_ceil(cw.max(1));
+    let per_plane = across * h.div_ceil(ch.max(1));
+    let n = (w * h * planes) as usize;
+    let mut out: Option<R> = None;
+    for p in 0..planes {
+        for i in 0..per_plane {
+            let index = p * per_plane + i;
+            let stride = d.chunk_data_dimensions(index).0 as usize;
+            let chunk = d.read_chunk(index).map_err(|e| e.to_string())?;
+            let (tx, ty) = (i % across, i / across);
+            let (dw, dh) = (cw.min(w - tx * cw), ch.min(h - ty * ch));
+            let at = |x: u32, y: u32| {
+                (
+                    (((ty * ch + y) * w + tx * cw + x) * planes + p) as usize,
+                    (y as usize) * stride + x as usize,
+                )
+            };
+            macro_rules! put {
+                ($v:ident, $variant:ident, $zero:expr) => {{
+                    let o = out.get_or_insert_with(|| R::$variant(vec![$zero; n]));
+                    let R::$variant(o) = o else {
+                        return Err("planes of different kinds".into());
+                    };
+                    for y in 0..dh {
+                        for x in 0..dw {
+                            let (to, from) = at(x, y);
+                            o[to] = *$v.get(from).ok_or("a chunk shorter than its size")?;
+                        }
+                    }
+                }};
+            }
+            match chunk {
+                R::U8(v) => put!(v, U8, 0u8),
+                R::U16(v) => put!(v, U16, 0u16),
+                R::F32(v) => put!(v, F32, 0f32),
+                R::F16(v) => {
+                    let v: Vec<f32> = v.into_iter().map(|x| x.to_f32()).collect();
+                    put!(v, F32, 0f32)
+                }
+                _ => return Err("a planar TIFF of this sample type is not read".into()),
+            }
+        }
+    }
+    out.ok_or_else(|| "an empty TIFF".into())
+}
+
+/// Decoded TIFF samples as an image.
+fn tiff_image(
+    data: tiff::decoder::DecodingResult,
+    colour: tiff::ColorType,
+    w: u32,
+    h: u32,
+) -> Result<image::DynamicImage, String> {
+    use image::{DynamicImage as D, ImageBuffer as B};
+    use tiff::decoder::DecodingResult as R;
+    let n = channels(colour)?;
+    let short = || "fewer samples than the image's size".to_string();
+    // Floats in RGB or RGBA: grey is spread to the three colours.
+    let floats = |v: Vec<f32>| -> Result<D, String> {
+        let px = (w * h) as usize;
+        if v.len() < px * n as usize {
+            return Err(short());
+        }
+        let rgba: Vec<f32> = (0..px)
+            .flat_map(|i| {
+                let s = &v[i * n as usize..(i + 1) * n as usize];
+                match n {
+                    1 => [s[0], s[0], s[0], 1.0],
+                    2 => [s[0], s[0], s[0], s[1]],
+                    3 => [s[0], s[1], s[2], 1.0],
+                    _ => [s[0], s[1], s[2], s[3]],
+                }
+            })
+            .collect();
+        Ok(D::ImageRgba32F(B::from_raw(w, h, rgba).ok_or_else(short)?))
+    };
+    Ok(match data {
+        R::U8(v) => match n {
+            1 => D::ImageLuma8(B::from_raw(w, h, v).ok_or_else(short)?),
+            2 => D::ImageLumaA8(B::from_raw(w, h, v).ok_or_else(short)?),
+            3 => D::ImageRgb8(B::from_raw(w, h, v).ok_or_else(short)?),
+            _ => D::ImageRgba8(B::from_raw(w, h, v).ok_or_else(short)?),
+        },
+        R::U16(v) => match n {
+            1 => D::ImageLuma16(B::from_raw(w, h, v).ok_or_else(short)?),
+            2 => D::ImageLumaA16(B::from_raw(w, h, v).ok_or_else(short)?),
+            3 => D::ImageRgb16(B::from_raw(w, h, v).ok_or_else(short)?),
+            _ => D::ImageRgba16(B::from_raw(w, h, v).ok_or_else(short)?),
+        },
+        R::F32(v) => floats(v)?,
+        R::F16(v) => floats(v.into_iter().map(|x| x.to_f32()).collect())?,
+        R::F64(v) => floats(v.into_iter().map(|x| x as f32).collect())?,
+        _ => return Err("a TIFF of this sample type is not read".into()),
+    })
 }
 
 fn read(path: &Path) -> Option<image::DynamicImage> {
@@ -482,6 +713,52 @@ pub fn linear_to_byte(x: f32) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tx(name: &str) -> PathBuf {
+        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/textures")).join(name)
+    }
+
+    /// maketx's .tx files (200 x 120: red across, green 128, blue down):
+    /// 16-bit, half, and planar (each colour on its own) all read alike.
+    #[test]
+    fn tx_files_are_read() {
+        for name in ["rgb16.tx", "half.tx", "planar.tx"] {
+            let img = read_why(&tx(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!((img.width(), img.height()), (200, 120), "{name}");
+            let px = img.to_rgba8();
+            let right_top = px.get_pixel(199, 0).0;
+            let left_bottom = px.get_pixel(0, 119).0;
+            assert!(right_top[0] > 250 && right_top[2] < 5, "{name}: {right_top:?}");
+            assert!(left_bottom[0] < 5 && left_bottom[2] > 250, "{name}: {left_bottom:?}");
+            assert!((126..=130).contains(&right_top[1]), "{name}: {right_top:?}");
+        }
+    }
+
+    /// maketx stores alpha multiplied in: the colour under half alpha is
+    /// read back as painted (200, 100, 50).
+    #[test]
+    fn a_tx_alpha_is_divided_out() {
+        let img = read_why(&tx("rgba_alpha.tx")).unwrap().to_rgba8();
+        let half = img.get_pixel(150, 60).0;
+        assert!((127..=129).contains(&half[3]), "{half:?}");
+        for (got, want) in half[..3].iter().zip([200u8, 100, 50]) {
+            assert!(got.abs_diff(want) <= 2, "{half:?}");
+        }
+        assert_eq!(img.get_pixel(20, 60).0, [200, 100, 50, 255]);
+    }
+
+    /// A .tx is read at its smallest level at least the size shown: 64
+    /// takes its 100 x 60 level, not the full image; over its size, the full
+    /// image.
+    #[test]
+    fn a_tx_is_read_at_the_level_shown() {
+        for name in ["rgb16.tx", "planar.tx"] {
+            let img = read_tiff(&tx(name), 64).unwrap();
+            assert_eq!((img.width(), img.height()), (100, 60), "{name}");
+            let img = read_tiff(&tx(name), 4096).unwrap();
+            assert_eq!((img.width(), img.height()), (200, 120), "{name}");
+        }
+    }
 
     #[test]
     fn levels_run_down_to_one_pixel() {
