@@ -320,13 +320,20 @@ fn to_srgb8(img: image::DynamicImage) -> image::RgbaImage {
 }
 
 /// An image file read, or why not: not there, or a format (or a kind of a
-/// format, as a tiled TIFF) the reader does not know.
+/// format, as a tiled TIFF) the reader does not know. Its format from its
+/// extension first (TGA has no signature to find it by), else from what it
+/// holds.
 fn read_why(path: &Path) -> Result<image::DynamicImage, String> {
     let bytes = std::fs::read(path).map_err(|e| match e.kind() {
         std::io::ErrorKind::NotFound => "not found".to_string(),
         _ => e.to_string(),
     })?;
-    image::load_from_memory(&bytes).map_err(|e| e.to_string())
+    match image::ImageFormat::from_path(path) {
+        Ok(format) => image::load_from_memory_with_format(&bytes, format)
+            .or_else(|first| image::load_from_memory(&bytes).map_err(|_| first)),
+        Err(_) => image::load_from_memory(&bytes),
+    }
+    .map_err(|e| e.to_string())
 }
 
 fn read(path: &Path) -> Option<image::DynamicImage> {
@@ -398,7 +405,10 @@ pub fn request(path: &Path) -> Option<Arc<Decoded>> {
     std::thread::spawn(move || {
         let state = match decode_why(&path) {
             Ok(d) => State::Ready(Arc::new(d)),
-            Err(why) => State::Failed(why),
+            Err(why) => {
+                crate::errors::report("Viewer texture", &format!("{}: {why}", path.display()));
+                State::Failed(why)
+            }
         };
         if let Ok(mut guard) = CACHE.lock() {
             guard.get_or_insert_with(HashMap::new).insert(path, state);
@@ -429,6 +439,25 @@ mod tests {
         // The second level is a white pixel and a black one; the last their mean.
         assert_eq!(&d.pixels[32..40], &[255, 255, 255, 255, 0, 0, 0, 255]);
         assert_eq!(d.pixels[40], 128);
+    }
+
+    /// A TGA (no signature to know it by) is read by its extension.
+    #[test]
+    fn a_tga_is_read_by_its_extension() {
+        let dir = std::env::temp_dir().join(format!("xms_tga_test_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("red.tga");
+        image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 0, 0, 255]))
+            .save(&file)
+            .unwrap();
+        let d = decode_why(&file).expect("a TGA is read");
+        // Red (into the Viewer's ACEScg, so not 255, 0, 0)
+        let p = &d.pixels[0..4];
+        assert!(
+            d.width == 4 && p[0] > 2 * p[1] && p[0] > 2 * p[2] && p[3] == 255,
+            "{p:?}"
+        );
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     /// Over the budget, the largest texture loses a level first (a quarter

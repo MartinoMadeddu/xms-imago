@@ -199,6 +199,11 @@ such a file:
   downloadable example files present
   (`cargo test --release download_example_files -- --ignored` fetches them), as
   the GitHub workflow does, or the `missing` field differs.
+- **Errors go to the terminal too.** An error Imago shows (a panel's status,
+  beside the Viewer menu, a texture or file it can't read) is also printed to
+  the terminal it was started from: call `crate::errors::report(from, text)`,
+  which prints each distinct message once. A panel's `Status::Bad` line does
+  it already (`properties::form::status_label`).
 - **Read the CI report.** `.github/workflows/tests.yml` checks the formatting
   and runs the build, the download and the tests after every push and writes
   `ci/report.py`'s Markdown to the job summary and the artifact `test-report`:

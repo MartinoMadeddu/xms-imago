@@ -12,6 +12,7 @@ mod downloads;
 mod edits;
 mod eframe_app;
 mod env_file;
+mod errors;
 mod example_files;
 mod examples;
 mod examples_stage;

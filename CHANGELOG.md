@@ -15,6 +15,10 @@ version's heading when you tag it.
   no longer shown are let go. The Memory overlay shows what textures take.
 
 ### Fixed
+- Textured mode reads TGA textures: formats are found by the file's
+  extension first (TGA has no signature to find it by).
+- Errors Imago shows are printed to the terminal too, each once: a panel's
+  errors and textures the Viewer can't read.
 - Textured mode: texture paths have their variables put in (`$JOB`,
   `$GDIR`…) and relative ones are read from the graph's folder, as
   renderers read them; a texture that can't be read says so (**N not shown**

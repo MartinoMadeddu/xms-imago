@@ -1170,3 +1170,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 17/12/2026: New MaterialX materials start with open_pbr_surface (Graph::open_pbr_surface), first in the node menu; docs/materialx.md. (Claude)
 - 17/12/2026: Viewer textures: Texture Size and Texture Memory settings (viewport/textures.rs size(), budget(), fit(), release_unused(); upload_texture skips top levels), Memory overlay line; normals by the cofactor matrix in shaders.wgsl; docs (settings.md, materials.md). (Claude)
 - 17/12/2026: Textured mode: texture paths expanded and resolved from $GDIR (material.rs texture_path); textures that fail keep why (textures.rs Failed(reason), failures()) and show as N not shown by the Viewer menu. (Claude)
+- 17/12/2026: TGA textures read in the Viewer (format by extension first, textures.rs read_why); errors to the terminal too (src/errors.rs report(), from status_label's Bad lines and texture failures), the rule in LLM_instructions.md. (Claude)

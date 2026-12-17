@@ -894,7 +894,12 @@ pub fn slider_look(ui: &mut egui::Ui) {
     ui.visuals_mut().widgets.inactive.bg_fill = ink::RAIL();
 }
 
+/// An error shown here is printed to the terminal too, once (Imago's rule:
+/// `crate::errors`).
 pub fn status_label(ui: &mut egui::Ui, s: Status, text: &str) -> egui::Response {
+    if s == Status::Bad {
+        crate::errors::report("", text);
+    }
     let (mark, col) = match s {
         Status::Ok => (format!("{} ", crate::icons::CHECK), ink::OK()),
         Status::Bad => (format!("{} ", crate::icons::X), ink::BAD()),
