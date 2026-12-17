@@ -144,10 +144,20 @@ impl Material {
     /// A MaterialX operator's material: its graph, shown as its surface.
     pub fn from_graph(name: &str, graph: &xms_matx::Graph) -> Self {
         let surface = crate::materialx::surface_of(graph);
-        Self {
+        let mut m = Self {
             graph: Some(Arc::new(graph.clone())),
             ..Material::new(name, &surface)
+        };
+        // A colour made by the graph (noise, maths, mixed images): baked for
+        // Textured mode, under its weight.
+        if let crate::viewport::bake::Albedo::Baked(path) = crate::viewport::bake::albedo(graph) {
+            let w = xms_matx::preview(graph, crate::materialx::lib()).color_weight;
+            let mut look = (*m.look).clone();
+            look.color = [w; 3];
+            look.color_map = Some(path);
+            m.look = Arc::new(look);
         }
+        m
     }
 }
 

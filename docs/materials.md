@@ -17,6 +17,15 @@ colour texture and emissive texture, and:
   `transmission`, an FBX's transmission factor) as see-through glass tinted
   by its transmission colour: a quick look, not a refraction.
 
+A MaterialX material whose colour is made in its graph (noise, a ramp,
+maths, colour correction, images mixed or moved) has that colour **baked**
+into a texture over the UV square, by the evaluator Rray renders with: 256
+pixels a side at once, then at **Texture Size** once the graph stops
+changing. An image straight into the colour is shown as it is, not baked.
+A graph that reads more than the UV (the position, the normal, a primvar),
+uses a node the evaluator doesn't have, or reads a UDIM texture shows its
+first texture instead, and its Parameters say why under **Shader**.
+
 Metallic tints the highlight only, and normal maps are read, not drawn yet.
 **File > Examples > Shading > MaterialX: four materials** shows a metal, a
 plastic, a textured surface and glass side by side.
@@ -83,6 +92,8 @@ Material Binding that bound it.
 
 - Normal, metallic and occlusion maps aren't shown in the Viewer. A metal
   is drawn with its colour, not as a mirror: there is no reflection.
+- Only the colour is baked from a MaterialX graph: its roughness and
+  transmission are its values or its first texture.
 - A file's preview and full bindings, and its binding strengths, aren't read:
   the Viewer draws a file's binding as All.
 - A row on a group binds each prim below it, not the group itself.

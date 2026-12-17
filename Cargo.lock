@@ -4783,6 +4783,7 @@ dependencies = [
  "pyo3",
  "rayon",
  "regex",
+ "rray-mtlx",
  "serde",
  "serde_json",
  "ufbx",

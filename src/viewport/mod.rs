@@ -2,6 +2,7 @@
 //! boxes, background texture decoding. The drawing itself is in
 //! `crate::viewer`.
 
+pub mod bake;
 pub mod bounds;
 pub mod display;
 pub mod nav;

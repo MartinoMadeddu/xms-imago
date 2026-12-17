@@ -18,6 +18,11 @@ version's heading when you tag it.
   tinted by its colour, for OpenPBR, standard_surface, USD and FBX
   materials. The MaterialX example has a glass sphere for it, and is named
   **MaterialX: four materials**.
+- Textured mode bakes a MaterialX material's colour when its graph makes
+  it (noise, ramps, maths, colour correction, mixed or moved images), with
+  Rray's MaterialX evaluator over the UV: 256 pixels at once, Texture Size
+  once the graph stops changing. A graph that reads more than the UV shows
+  its first texture, and its Parameters say why.
 
 ### Fixed
 - Textured mode reads TGA textures: formats are found by the file's

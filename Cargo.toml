@@ -21,6 +21,9 @@ edition = "2021"
 xms-scene = { path = "crates/xms-scene" }
 xms-usd   = { path = "crates/xms-usd" }
 xms-rray  = { path = "crates/xms-rray" }
+# Rray's MaterialX evaluator: Textured mode bakes a graph's colour with it
+# (viewport/bake.rs), as Rray renders it. The commit is xms-rray's.
+rray-mtlx = { git = "https://github.com/MartinoMadeddu/rust-rray", branch = "main" }
 xms-matx  = { path = "crates/xms-matx" }
 # The geometry model, and the ICE engine on it.
 xms-geo   = { path = "crates/xms-geo" }

@@ -26,6 +26,9 @@ pub struct Preview {
     /// material, or the shader is not one of those read.
     pub shader: Option<String>,
     pub color: Channel<[f32; 3]>,
+    /// The weight the colour is scaled by (`base`, `base_weight`): what a
+    /// colour from a texture or a baked graph is multiplied by.
+    pub color_weight: f32,
     pub roughness: Channel<f32>,
     pub metallic: Channel<f32>,
     pub opacity: Channel<f32>,
@@ -46,6 +49,7 @@ impl Default for Preview {
                 value: [0.18; 3],
                 file: None,
             },
+            color_weight: 1.0,
             roughness: Channel { value: 0.5, file: None },
             metallic: Channel { value: 0.0, file: None },
             opacity: Channel { value: 1.0, file: None },
@@ -199,6 +203,7 @@ pub fn preview(graph: &Graph, lib: &Library) -> Preview {
         value: [c[0] * w, c[1] * w, c[2] * w],
         file,
     };
+    p.color_weight = w;
 
     for (slot, input, default) in [
         (&mut p.roughness, names.roughness, 0.5),

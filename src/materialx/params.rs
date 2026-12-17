@@ -60,7 +60,17 @@ fn summary(ui: &mut egui::Ui, graph: &Graph) {
                         let tex: Vec<&str> = [&p.color.file, &p.roughness.file, &p.metallic.file, &p.opacity.file, &p.emission.file, &p.normal]
                             .into_iter().flatten().map(|f| f.rsplit(['/', '\\']).next().unwrap_or(f.as_str())).collect();
                         let what = if tex.is_empty() { "its values".to_string() } else { format!("its values and {}", tex.join(", ")) };
-                        f.status(Status::Info, format!("The Viewer shows {what}"));
+                        match crate::viewport::bake::albedo(graph) {
+                            crate::viewport::bake::Albedo::Baked(_) => f.status(
+                                Status::Info,
+                                format!("The Viewer shows {what}, its colour baked from the graph (Textured mode)"),
+                            ),
+                            crate::viewport::bake::Albedo::Plain(None) => f.status(Status::Info, format!("The Viewer shows {what}")),
+                            crate::viewport::bake::Albedo::Plain(Some(why)) => {
+                                f.status(Status::Info, format!("The Viewer shows {what}"));
+                                f.status(Status::Info, format!("Not as it renders: {why}"));
+                            }
+                        }
                     }
                     None => f.status(Status::Info, "The Viewer shows a grey: it reads standard_surface, open_pbr_surface, UsdPreviewSurface and gltf_pbr"),
                 }

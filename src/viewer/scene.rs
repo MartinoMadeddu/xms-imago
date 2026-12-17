@@ -1035,8 +1035,13 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             Some((_, m)) => *m,
                             None => {
                                 let map = |path: &Option<std::path::PathBuf>| {
-                                    path.as_ref()
-                                        .and_then(|p| crate::viewport::textures::request(p).map(|d| (p.clone(), d)))
+                                    path.as_ref().and_then(|p| {
+                                        if crate::viewport::bake::is_baked(p) {
+                                            crate::viewport::bake::request(p)
+                                        } else {
+                                            crate::viewport::textures::request(p).map(|d| (p.clone(), d))
+                                        }
+                                    })
                                 };
                                 s.materials.push(Material {
                                     colour: map(&l.color_map),

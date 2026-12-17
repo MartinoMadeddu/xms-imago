@@ -393,29 +393,90 @@ fn decode_udim(path: &Path) -> Option<Decoded> {
 /// The decoded file, if it is ready. The first call for a file starts its
 /// decoding and returns nothing.
 pub fn request(path: &Path) -> Option<Arc<Decoded>> {
-    let mut guard = CACHE.lock().ok()?;
+    match claim(path) {
+        Claim::Ready(d) => Some(d),
+        Claim::Busy => None,
+        Claim::Yours => {
+            let path = path.to_path_buf();
+            std::thread::spawn(move || {
+                let decoded = decode_why(&path);
+                finish(&path, decoded);
+            });
+            None
+        }
+    }
+}
+
+/// What `claim` found of a texture.
+pub enum Claim {
+    Ready(Arc<Decoded>),
+    /// Being made, or it could not be.
+    Busy,
+    /// Not there: it is now marked as being made, and the caller makes it,
+    /// then hands it to `finish`.
+    Yours,
+}
+
+/// A texture from the cache, or the right to make it: how textures that are
+/// not files (baked materials, `bake`) share the cache.
+pub fn claim(path: &Path) -> Claim {
+    let Ok(mut guard) = CACHE.lock() else {
+        return Claim::Busy;
+    };
     let cache = guard.get_or_insert_with(HashMap::new);
     match cache.get(path) {
-        Some(State::Ready(d)) => return Some(d.clone()),
-        Some(_) => return None,
-        None => {}
-    }
-    cache.insert(path.to_path_buf(), State::Loading);
-    let path = path.to_path_buf();
-    std::thread::spawn(move || {
-        let state = match decode_why(&path) {
-            Ok(d) => State::Ready(Arc::new(d)),
-            Err(why) => {
-                crate::errors::report("Viewer texture", &format!("{}: {why}", path.display()));
-                State::Failed(why)
-            }
-        };
-        if let Ok(mut guard) = CACHE.lock() {
-            guard.get_or_insert_with(HashMap::new).insert(path, state);
+        Some(State::Ready(d)) => Claim::Ready(d.clone()),
+        Some(_) => Claim::Busy,
+        None => {
+            cache.insert(path.to_path_buf(), State::Loading);
+            Claim::Yours
         }
-        GENERATION.fetch_add(1, Ordering::Relaxed);
-    });
-    None
+    }
+}
+
+/// A texture claimed made: shown from now on, or why not (reported).
+pub fn finish(path: &Path, made: Result<Decoded, String>) {
+    let state = match made {
+        Ok(d) => State::Ready(Arc::new(d)),
+        Err(why) => {
+            crate::errors::report("Viewer texture", &format!("{}: {why}", path.display()));
+            State::Failed(why)
+        }
+    };
+    if let Ok(mut guard) = CACHE.lock() {
+        guard.get_or_insert_with(HashMap::new).insert(path.to_path_buf(), state);
+    }
+    GENERATION.fetch_add(1, Ordering::Relaxed);
+}
+
+/// A texture claimed and not made after all: claimable again.
+pub fn forget(path: &Path) {
+    if let Ok(mut guard) = CACHE.lock() {
+        if let Some(cache) = guard.as_mut() {
+            if matches!(cache.get(path), Some(State::Loading)) {
+                cache.remove(path);
+            }
+        }
+    }
+}
+
+/// True when the file could not be read.
+pub fn failed(path: &Path) -> bool {
+    CACHE
+        .lock()
+        .ok()
+        .is_some_and(|g| matches!(g.as_ref().and_then(|c| c.get(path)), Some(State::Failed(_))))
+}
+
+/// An eight-bit value on sRGB's curve, as linear light: how a baked material
+/// reads the textures the Viewer decoded.
+pub fn byte_to_linear(b: u8) -> f32 {
+    linear(b)
+}
+
+/// Linear light as an eight-bit value on sRGB's curve.
+pub fn linear_to_byte(x: f32) -> u8 {
+    srgb(x)
 }
 
 #[cfg(test)]
