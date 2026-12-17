@@ -14,6 +14,12 @@ version's heading when you tag it.
   largest textures are shown a size smaller until all fit, and decoded images
   no longer shown are let go. The Memory overlay shows what textures take.
 
+### Fixed
+- Textured mode: texture paths have their variables put in (`$JOB`,
+  `$GDIR`…) and relative ones are read from the graph's folder, as
+  renderers read them; a texture that can't be read says so (**N not shown**
+  beside the Viewer menu, each and why on hover), where it was silent.
+
 ### Changed
 - Normals in the Viewer turn with a prim scaled differently along its axes
   (the cofactor matrix), as they did not.

@@ -161,10 +161,26 @@ pub fn prim_name(name: &str) -> String {
     out
 }
 
+/// A texture's path as the Viewer reads it: its variables put in (`$JOB`,
+/// `$GDIR`, the graph's own and the environment's), and, relative, from the
+/// graph's folder. A `<UDIM>` tag stays for the tiles to be found.
+pub fn texture_path(text: &str) -> std::path::PathBuf {
+    let expanded = crate::core::vars::expand(text.trim(), &[]);
+    let path = std::path::PathBuf::from(&expanded);
+    if path.is_absolute() || expanded.is_empty() {
+        return path;
+    }
+    let dir = crate::core::vars::expand("$GDIR", &[]);
+    if dir.is_empty() || dir.contains('$') {
+        return path;
+    }
+    std::path::Path::new(&dir).join(path)
+}
+
 /// The surface as the viewport shows it. A textured colour is white under its
 /// texture, as USD gives it.
 fn look(name: &str, s: &PreviewSurface) -> Look {
-    let file = |input: &str| s.texture(input).map(std::path::PathBuf::from);
+    let file = |input: &str| s.texture(input).map(texture_path);
     Look {
         name: name.to_string(),
         color: if file("diffuseColor").is_some() {
@@ -661,6 +677,18 @@ mod tests {
         let (lines, shaders) = network(&Material::from_graph("empty", &g), "/m");
         assert!(lines[0].contains("PreviewSurface"), "{lines:?}");
         assert_eq!(shaders[0].name, "PreviewSurface");
+    }
+
+    /// A texture's path as the Viewer reads it: variables put in; absolute
+    /// paths as they are; a `<UDIM>` tag kept.
+    #[test]
+    fn texture_paths_are_expanded() {
+        std::env::set_var("XMS_TEXTURE_TEST_ROOT", "/shows/escape");
+        assert_eq!(
+            texture_path("$XMS_TEXTURE_TEST_ROOT/tex/suit.<UDIM>.exr"),
+            std::path::PathBuf::from("/shows/escape/tex/suit.<UDIM>.exr")
+        );
+        assert_eq!(texture_path(" /tex/red.png "), std::path::PathBuf::from("/tex/red.png"));
     }
 
     #[test]

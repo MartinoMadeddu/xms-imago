@@ -162,7 +162,8 @@ pub struct Decoded {
 enum State {
     Loading,
     Ready(Arc<Decoded>),
-    Failed,
+    /// Why it could not be shown
+    Failed(String),
 }
 
 static CACHE: Mutex<Option<HashMap<PathBuf, State>>> = Mutex::new(None);
@@ -179,6 +180,25 @@ pub fn touch() {
 }
 
 /// Files still being decoded.
+/// The textures that could not be shown, and why: the Viewer says so (the
+/// surface shows its plain colour).
+pub fn failures() -> Vec<(PathBuf, String)> {
+    let Ok(guard) = CACHE.lock() else { return vec![] };
+    let mut out: Vec<(PathBuf, String)> = guard
+        .as_ref()
+        .map(|m| {
+            m.iter()
+                .filter_map(|(p, s)| match s {
+                    State::Failed(why) => Some((p.clone(), why.clone())),
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort();
+    out
+}
+
 pub fn pending() -> usize {
     CACHE
         .lock()
@@ -299,23 +319,33 @@ fn to_srgb8(img: image::DynamicImage) -> image::RgbaImage {
     }
 }
 
-fn read(path: &Path) -> Option<image::DynamicImage> {
-    let bytes = std::fs::read(path).ok()?;
-    image::load_from_memory(&bytes).ok()
+/// An image file read, or why not: not there, or a format (or a kind of a
+/// format, as a tiled TIFF) the reader does not know.
+fn read_why(path: &Path) -> Result<image::DynamicImage, String> {
+    let bytes = std::fs::read(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => "not found".to_string(),
+        _ => e.to_string(),
+    })?;
+    image::load_from_memory(&bytes).map_err(|e| e.to_string())
 }
 
-fn decode(path: &Path) -> Option<Decoded> {
+fn read(path: &Path) -> Option<image::DynamicImage> {
+    read_why(path).ok()
+}
+
+/// A texture decoded, or why not.
+fn decode_why(path: &Path) -> Result<Decoded, String> {
     if crate::core::sequences::is_udim(path) {
-        return decode_udim(path);
+        return decode_udim(path).ok_or_else(|| "no UDIM tile found or read".to_string());
     }
-    let mut img = read(path)?;
+    let mut img = read_why(path)?;
     let side = size();
     if img.width().max(img.height()) > side {
         img = img.resize(side, side, image::imageops::FilterType::Triangle);
     }
     let rgba = to_srgb8(img);
     let (w, h) = rgba.dimensions();
-    Some(with_levels(rgba.into_raw(), w, h))
+    Ok(with_levels(rgba.into_raw(), w, h))
 }
 
 /// Largest side of the image a set of UDIM tiles is laid out in.
@@ -366,9 +396,9 @@ pub fn request(path: &Path) -> Option<Arc<Decoded>> {
     cache.insert(path.to_path_buf(), State::Loading);
     let path = path.to_path_buf();
     std::thread::spawn(move || {
-        let state = match decode(&path) {
-            Some(d) => State::Ready(Arc::new(d)),
-            None => State::Failed,
+        let state = match decode_why(&path) {
+            Ok(d) => State::Ready(Arc::new(d)),
+            Err(why) => State::Failed(why),
         };
         if let Ok(mut guard) = CACHE.lock() {
             guard.get_or_insert_with(HashMap::new).insert(path, state);
@@ -424,7 +454,7 @@ mod tests {
                 .save(dir.join(format!("t.{n}.png")))
                 .unwrap();
         }
-        let d = decode(&dir.join("t.<UDIM>.png")).expect("tiles found");
+        let d = decode_why(&dir.join("t.<UDIM>.png")).expect("tiles found");
         assert_eq!(d.tiles, [2, 2]);
         let (w, h) = (d.width, d.height);
         assert_eq!(w, h);
@@ -439,7 +469,7 @@ mod tests {
         assert_eq!(most(at(w - q, b)), 1, "1002: bottom right");
         assert_eq!(most(at(q, h / 4)), 2, "1011: top left");
         assert_eq!(at(w - q, h / 4), [128, 128, 128], "1012 is not there: grey");
-        assert!(decode(&dir.join("none.<UDIM>.png")).is_none());
+        assert!(decode_why(&dir.join("none.<UDIM>.png")).is_err());
         // Linear light, encoded as sRGB: half is about 188.
         assert_eq!((srgb(0.0), srgb(0.5), srgb(1.0), srgb(4.0)), (0, 188, 255, 255));
     }

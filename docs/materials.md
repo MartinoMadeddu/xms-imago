@@ -17,6 +17,8 @@ drawn yet.
 |---|---|
 | **Formats** | PNG, JPEG, TIFF, TGA, HDR and OpenEXR. EXR and HDR are shown as linear light |
 | **Loading** | Textures decode in the background: a surface shows its plain colour until its texture is ready, and **loading N** shows beside the Viewer menu |
+| **Paths** | Variables are put in (`$JOB`, `$GDIR`, the graph's own, the environment's); a relative path is from the graph's folder |
+| **Not shown** | A texture that can't be read (not found, or a format the Viewer doesn't read) leaves its surface its plain colour; **N not shown** beside the Viewer menu lists each and why on hover |
 | **Size** | Images over **Texture Size** (1024 pixels a side by default) are reduced to it, and all of them kept within **Texture Memory**: both in Settings > Viewer |
 | **Opacity** | Below one is blended; opacity read from the colour texture's alpha cuts out |
 | **Turn off** | **Textures** in the Viewer menu shows plain grey |

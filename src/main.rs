@@ -1001,6 +1001,22 @@ pub(crate) fn draw_ui(
                                 ui.label(egui::RichText::new(format!("loading {loading}")).small());
                                 ui.ctx().request_repaint();
                             }
+                            // Textures that could not be shown: how many, each
+                            // one and why on hover
+                            let failed = viewport::textures::failures();
+                            if !failed.is_empty() {
+                                let why: Vec<String> =
+                                    failed.iter().map(|(p, w)| format!("{}: {w}", p.display())).collect();
+                                ui.label(
+                                    egui::RichText::new(format!("{} not shown", failed.len()))
+                                        .small()
+                                        .color(crate::properties::form::ink::BAD()),
+                                )
+                                .on_hover_text(format!(
+                                    "Textures the Viewer could not read (their surfaces show their plain colour):\n{}",
+                                    why.join("\n")
+                                ));
+                            }
                         });
                     });
             });
