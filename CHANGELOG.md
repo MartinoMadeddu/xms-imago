@@ -8,7 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-17
+
+Rray 0.4.1: eyes and anything else behind glass lit by the dim side of an
+HDRI. EXR textures read at the size shown, and Render starts by itself once
+the scene's geometry is read.
+
 ### Fixed
+- Rray 0.4.1: an iris behind its cornea (anything behind glass) went black
+  when lit by the dim side of an HDRI, its key light behind; it is lit.
 - The Image Viewer's Render no longer stops the first time because the
   scene's render geometry is still being read: it says **Loading renderable
   geometry** and starts by itself once it is read (Stop cancels). The Viewer
