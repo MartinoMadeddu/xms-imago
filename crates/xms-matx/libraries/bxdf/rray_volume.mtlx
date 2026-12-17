@@ -32,9 +32,9 @@
            doc="A second lobe, backwards: the soft back side of clouds." />
     <input name="back_mix" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Back Mix" uifolder="Phase"
            doc="The second lobe's share: 0 none, clouds 0.2 to 0.3." />
-    <input name="multiple_scattering" type="float" value="0.0" uimin="0.0" uisoftmax="1.0" uiname="Multiple Scattering" uifolder="Multiple Scattering"
+    <input name="multiple_scattering" type="float" value="0.0" uimin="0.0" uisoftmax="1.0" uiname="Multiple Scatter Approx" uifolder="Multiple Scatter Approx"
            doc="Approximate multiple scattering: the brightness of many bounces without tracing them, for quick turnarounds. 0 off, 1 full. It stands in for the bounces past Volume Bounces. Not energy-conserving: an artistic control. Rray only." />
-    <input name="octaves" type="integer" value="4" uimin="1" uimax="16" uniform="true" uiname="Octaves" uifolder="Multiple Scattering"
+    <input name="octaves" type="integer" value="4" uimin="1" uimax="16" uniform="true" uiname="Octaves" uifolder="Multiple Scatter Approx"
            doc="How many approximate bounces: each one reaches deeper, softer and dimmer. Rray only." />
     <input name="emission_mode" type="string" value="none" enum="none,channel,blackbody" uniform="true" uiname="Emission Mode" uifolder="Emission"
            doc="none; channel: a grid times Emission Color; blackbody: the colour of a temperature grid (fire, explosions)." />

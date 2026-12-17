@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Rray Volume's Multiple Scattering is named **Multiple Scatter Approx**: it
+  approximates, it does not trace the bounces.
+- Volumes are picked in the Viewer by their box's edges, as lights by their
+  shape (what is inside stays clickable), selected by a box across them,
+  outlined when selected, and framed.
+
 ## [0.6.5] - 2026-12-16
 
 Volumes in Rray (0.4.0): VDB smoke, clouds and fire, shaded by Rray Volume

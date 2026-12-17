@@ -61,7 +61,7 @@ pub(super) fn ray_mesh(o: Vec3, d: Vec3, mesh: &crate::types::MeshData, m: &Mat4
 }
 
 /// The lines a primitive without geometry is drawn with: a light's shape, a
-/// camera's pyramid. Empty for the rest.
+/// camera's pyramid, a volume's box. Empty for the rest.
 pub fn glyph_lines(p: &Prim) -> Vec<[Vec3; 2]> {
     let world = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
     if let Some(l) = &p.light {
@@ -70,7 +70,17 @@ pub fn glyph_lines(p: &Prim) -> Vec<[Vec3; 2]> {
     if let Some(c) = &p.camera {
         return c.glyph(world);
     }
+    if let Some(v) = &p.volume {
+        return v.glyph(world);
+    }
     vec![]
+}
+
+/// Drawn by its lines (`glyph_lines`), and picked by them: lights, cameras,
+/// volumes. A volume is picked by its box's edges, not its inside, so what is
+/// inside it can still be clicked.
+fn has_glyph(p: &Prim) -> bool {
+    p.light.is_some() || p.camera.is_some() || p.volume.is_some()
 }
 
 /// How near the pointer has to be to a line, in pixels.
@@ -163,7 +173,7 @@ pub fn prim_at_drawn(
     let d = d.normalize_or_zero();
     // The nearest hit: the prim, and which of its copies.
     let mut best: Option<(f32, &Prim, usize)> = None;
-    for p in prims.iter().filter(|p| p.light.is_some() || p.camera.is_some()) {
+    for p in prims.iter().filter(|p| has_glyph(p)) {
         for [a, b] in glyph_lines(p) {
             if let Some(t) = near_line(view, pixel, o, d, a, b) {
                 if best.is_none_or(|x| t < x.0) {
@@ -354,7 +364,7 @@ fn against(s0: Vec2, s1: Vec2, lo: Vec2, hi: Vec2) -> Against {
 fn touched(view: &PickView, lo: Vec2, hi: Vec2, p: &Prim, boxed: bool) -> Vec<String> {
     use rayon::prelude::*;
     let mut out = vec![];
-    if p.light.is_some() || p.camera.is_some() {
+    if has_glyph(p) {
         let hit = glyph_lines(p)
             .iter()
             .any(|[a, b]| match (view.project(*a), view.project(*b)) {
@@ -458,12 +468,12 @@ fn touched(view: &PickView, lo: Vec2, hi: Vec2, p: &Prim, boxed: bool) -> Vec<St
     out
 }
 
-/// The lines of the selected lights and cameras, drawn in the selection's
-/// colour: they have no bounds to outline.
+/// The lines of the selected lights, cameras and volumes, drawn in the
+/// selection's colour: they have no bounds to outline.
 pub fn selected_glyphs(prims: &[Prim], selected: &std::collections::HashSet<String>) -> Vec<[Vec3; 2]> {
     prims
         .iter()
-        .filter(|p| (p.light.is_some() || p.camera.is_some()) && selected.contains(&p.path))
+        .filter(|p| has_glyph(p) && selected.contains(&p.path))
         .flat_map(glyph_lines)
         .collect()
 }
@@ -695,6 +705,43 @@ mod tests {
         assert_eq!(prim_at(&v, off, &shown), None);
         assert!(!selected_glyphs(&shown, &["/lights/rect".to_string()].into()).is_empty());
         assert!(selected_glyphs(&shown, &Default::default()).is_empty());
+    }
+
+    /// A volume is picked by its box's edges, not its inside (what is in it
+    /// stays clickable), selected by a box across it, and outlined when
+    /// selected.
+    #[test]
+    fn a_volume_is_picked_by_its_box() {
+        use crate::core::volume::{Grid, Volume};
+        let volume = Volume {
+            grids: vec![Grid {
+                name: "density".into(),
+                value_type: "float".into(),
+                bounds: Some(([-0.5, -0.5, -0.5], [0.5, 0.5, 0.5])),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let smoke = Prim {
+            volume: Some(std::sync::Arc::new(volume)),
+            place: Placement::One(Mat4::IDENTITY),
+            ..Prim::new("/volumes/smoke".into(), crate::types::MeshData::default())
+        };
+        let v = view();
+        let shown = [smoke];
+        let edge = v.project(Vec3::new(-0.5, 0.0, 0.5)).unwrap();
+        assert_eq!(prim_at(&v, edge, &shown).as_deref(), Some("/volumes/smoke"));
+        let inside = v.project(Vec3::new(0.1, 0.1, 0.5)).unwrap();
+        assert_eq!(prim_at(&v, inside, &shown), None, "its inside is not it");
+        let (lo, hi) = (
+            v.project(Vec3::new(-1.0, -1.0, 0.0)).unwrap(),
+            v.project(Vec3::new(1.0, 1.0, 0.0)).unwrap(),
+        );
+        assert_eq!(
+            prims_in_rect(&v, lo, hi, &shown, &Default::default()),
+            vec!["/volumes/smoke".to_string()]
+        );
+        assert!(!selected_glyphs(&shown, &["/volumes/smoke".to_string()].into()).is_empty());
     }
 
     /// A curve is picked by its line, as drawn, the pointer near it, not beside

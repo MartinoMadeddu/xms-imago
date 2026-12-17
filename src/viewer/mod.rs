@@ -1192,6 +1192,10 @@ impl Viewer {
                     for (lo, hi) in prims.iter().filter_map(crate::viewport::bounds::world_bounds) {
                         points.extend([lo, hi]);
                     }
+                    // Volumes: their boxes (they have no mesh)
+                    for p in prims.iter().filter(|p| p.volume.is_some()) {
+                        points.extend(pick::glyph_lines(p).iter().flatten().copied());
+                    }
                 }
                 Some(other) => {
                     let mesh = other.shared_mesh();

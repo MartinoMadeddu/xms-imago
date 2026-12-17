@@ -1166,3 +1166,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 16/12/2026: Rray Volume (rray_volume) added to the MaterialX library (bxdf/rray_volume.mtlx, Rray's copy the same) with presets Smoke, Soot, Steam, Cloud, Dust; docs/rray.md. (Claude)
 - 16/12/2026: Rray Volume: emission inputs (emission mode none/channel/blackbody, emission, colour, channels, temperature scale, Kelvin, physical); its presets removed; docs/rray.md. (Claude)
 - 16/12/2026: Release 0.6.5: Rray 0.4.0's volumes (Rray Volume, ai_standard_volume read, fire), Volume Bounces. (Claude)
+- 17/12/2026: Rray Volume's Multiple Scattering renamed Multiple Scatter Approx (both mtlx copies); volumes picked, box-selected, outlined and framed in the Viewer by their box's edges (pick.rs glyph_lines, has_glyph). (Claude)

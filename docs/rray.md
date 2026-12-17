@@ -16,7 +16,7 @@ Rray is also a standalone renderer, with its own command line and viewer:
 | **Geometry** | Meshes, subdivision surfaces, curves, points, native instances and point instancers |
 | **Materials** | MaterialX (OpenPBR, Standard Surface, closure graphs), UsdPreviewSurface, bump maps, displacement |
 | **Hair** | MaterialX's `chiang_hair_bsdf`, and **Rray Hair** (`rray_hair`): melanin and dye, roughness along and around, a diffuse layer, per-strand variation, medulla, presets |
-| **Volumes** | **Rray Volume** (`rray_volume`): Color the colour it ends up after many bounces (Rray works out the albedo), Density, Transparency Color, two phase lobes, fast Multiple Scattering, emission (blackbody from a temperature grid, physical or art-directed, or a grid × a colour). Arnold's `ai_standard_volume` is read too, its emission included |
+| **Volumes** | **Rray Volume** (`rray_volume`): Color the colour it ends up after many bounces (Rray works out the albedo), Density, Transparency Color, two phase lobes, Multiple Scatter Approx (fast, approximate multiple scattering), emission (blackbody from a temperature grid, physical or art-directed, or a grid × a colour). Arnold's `ai_standard_volume` is read too, its emission included |
 | **Subsurface** | A random walk inside closed meshes. Open meshes shade as diffuse, with a warning |
 | **Lights** | Every UsdLux light, light linking. With no lights, a default sun and sky (**Default Light**) |
 | **Camera** | Depth of field, motion blur (Render Commons turns them off) |
