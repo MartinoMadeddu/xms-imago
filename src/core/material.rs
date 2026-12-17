@@ -641,7 +641,7 @@ mod tests {
         let (lines, shaders) = network(&m, "/materials/blue_glass");
         assert_eq!(
             lines,
-            ["token outputs:mtlx:surface.connect = </materials/blue_glass/standard_surface1.outputs:out>"]
+            ["token outputs:mtlx:surface.connect = </materials/blue_glass/open_pbr_surface1.outputs:out>"]
         );
         assert_eq!(shaders.len(), 1);
         assert!(
@@ -654,7 +654,7 @@ mod tests {
         let listed = inputs(&m);
         assert_eq!(
             listed[0],
-            ("info:id".to_string(), "ND_standard_surface_surfaceshader".to_string())
+            ("info:id".to_string(), "ND_open_pbr_surface_surfaceshader".to_string())
         );
         // Nothing into its material: written as the grey it shows.
         g.remove(sh);

@@ -107,7 +107,7 @@ mod tests {
         };
         let problems = render_problems(&[p.clone(), p], None);
         assert_eq!(problems.len(), 1, "each material once: {problems:?}");
-        assert!(problems[0].starts_with("lion: standard_surface"), "{problems:?}");
+        assert!(problems[0].starts_with("lion: open_pbr_surface"), "{problems:?}");
         let why = refusal(&problems, "Arnold").unwrap();
         assert!(why.contains("Not rendered") && why.contains("not in the graph"));
         assert!(refusal(&[], "Arnold").is_none());

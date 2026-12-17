@@ -1288,7 +1288,7 @@ impl NodeType {
         }
     }
 
-    /// A MaterialX operator with a new graph: a standard_surface into a
+    /// A MaterialX operator with a new graph: an open_pbr_surface into a
     /// surfacematerial.
     pub fn materialx() -> Self {
         NodeType::MaterialX {

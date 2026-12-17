@@ -752,8 +752,8 @@ fn add_menu(ui: &mut egui::Ui, opened_now: bool) -> Option<String> {
     }
     // The surface shaders and the material first: what a material needs.
     for node in [
-        "standard_surface",
         "open_pbr_surface",
+        "standard_surface",
         "UsdPreviewSurface",
         "gltf_pbr",
         "surfacematerial",

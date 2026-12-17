@@ -114,10 +114,21 @@ impl Graph {
 
     /// A new material: a `standard_surface` into a `surfacematerial`.
     pub fn standard_surface(lib: &Library) -> Graph {
+        Graph::surface(lib, "standard_surface")
+    }
+
+    /// A new material: an `open_pbr_surface` into a `surfacematerial`. What a
+    /// new MaterialX material starts with.
+    pub fn open_pbr_surface(lib: &Library) -> Graph {
+        Graph::surface(lib, "open_pbr_surface")
+    }
+
+    /// A new material: the surface shader `shader` into a `surfacematerial`.
+    fn surface(lib: &Library, shader: &str) -> Graph {
         let mut g = Graph::new();
         let surface = g
-            .add(lib, "standard_surface", [0.0, 0.0])
-            .expect("standard_surface is in the library");
+            .add(lib, shader, [0.0, 0.0])
+            .expect("the surface shader is in the library");
         let material = g
             .add(lib, "surfacematerial", [320.0, 0.0])
             .expect("surfacematerial is in the library");

@@ -153,9 +153,11 @@ fn with_renderers(base: &Library, files: Files) -> (Library, Vec<String>) {
     (lib, notes)
 }
 
-/// A new graph: a `standard_surface` into a `surfacematerial`.
+/// A new graph: an `open_pbr_surface` into a `surfacematerial`. OpenPBR is
+/// MaterialX's own surface (Autodesk and Adobe's successor to
+/// `standard_surface`), read by Arnold and Rray alike.
 pub fn new_graph() -> Graph {
-    Graph::standard_surface(lib())
+    Graph::open_pbr_surface(lib())
 }
 
 /// A graph saved in a graph file: as the MaterialX document it is.
@@ -322,7 +324,7 @@ mod tests {
         g.set_value(s, "base_color", xms_matx::Value::Floats(vec![0.9, 0.1, 0.1]));
         let t = crate::types::NodeType::MaterialX { graph: g.clone() };
         let json = serde_json::to_string(&t).unwrap();
-        assert!(json.contains("standard_surface"), "{json}");
+        assert!(json.contains("open_pbr_surface"), "{json}");
         let back: crate::types::NodeType = serde_json::from_str(&json).unwrap();
         let crate::types::NodeType::MaterialX { graph } = back else {
             panic!()

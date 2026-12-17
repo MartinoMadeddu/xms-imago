@@ -1914,7 +1914,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         ]),
         (crate::icons::PALETTE, "Materials", vec![
             (NodeType::Material { surface: Default::default() }, "A UsdPreviewSurface material: colour, roughness, metallic, opacity and textures. Named by the node"),
-            (NodeType::materialx(), "A material made from a graph of MaterialX nodes: standard_surface, open_pbr_surface, textures, maths. Double-click it to open its graph. Named by the node"),
+            (NodeType::materialx(), "A material made from a graph of MaterialX nodes: open_pbr_surface (it starts with one), standard_surface, textures, maths. Double-click it to open its graph. Named by the node"),
             (NodeType::MaterialBinding { library: crate::types::material_library(), inputs: 1, bindings: vec![], options: vec![] }, "Put materials in the scene and bind them: each Prims Location row binds the material input of its number"),
         ]),
         (crate::icons::LIGHTBULB, "Lights", vec![

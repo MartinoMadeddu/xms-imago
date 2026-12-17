@@ -9,10 +9,11 @@ node of MaterialX 1.39 is built into Imago: nothing to install.
 
 ## Quick start
 
-1. Add a **MaterialX** operator. A new one is a `standard_surface` wired into a
-   `surfacematerial`.
+1. Add a **MaterialX** operator. A new one is an `open_pbr_surface` (OpenPBR,
+   MaterialX's own surface, `standard_surface`'s successor) wired into a
+   `surfacematerial`. `standard_surface` is still there, from the node menu.
 2. Select it and press **↓** (or **Enter**) to go inside.
-3. Select `standard_surface1` and set its inputs in the Parameters pane.
+3. Select `open_pbr_surface1` and set its inputs in the Parameters pane.
 4. Press **↑**, and wire the MaterialX operator's output into a **Material
    Binding**.
 
@@ -41,7 +42,7 @@ and wires are coloured by type, as everywhere in Imago (see [Data type
 colours](node-graph.md#data-type-colours)).
 
 **Parameters.** The selected node's inputs, grouped by the library's folders
-(Base, Specular, Coat… for `standard_surface`): sliders, colour swatches, file
+(Base, Specular, Coat… for `open_pbr_surface`): sliders, colour swatches, file
 fields with 📂. A connected input shows what it reads (`← image1`); ↺ puts an
 input back to its default. Tick **Advanced** for the inputs MaterialX marks as
 advanced.

@@ -9,6 +9,8 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Changed
+- A new MaterialX material starts with an `open_pbr_surface` (OpenPBR) in
+  place of a `standard_surface`, and OpenPBR comes first in its node menu.
 - Rray Volume's Multiple Scattering is named **Multiple Scatter Approx**: it
   approximates, it does not trace the bounces.
 - Volumes are picked in the Viewer by their box's edges, as lights by their
