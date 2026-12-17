@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- Textured mode reads OpenEXR textures at the size it shows: a mipmapped
+  one (maketx, OIIO) reads only the level shown, any other is made smaller
+  as it is decoded. An 8K scan-line EXR loads in about half the time and in
+  36 MB, where it needed 1.5 GB, and a mipmapped one in a twentieth of a
+  second. Only the first part with a colour is decoded.
+- Textures needing more than 512 MB while decoded (8K EXRs, 16K PNGs) are
+  shown, where they were refused.
+
 ## [0.6.6] - 2026-12-17
 
 Textured mode shows materials: textures sized to a memory budget, roughness

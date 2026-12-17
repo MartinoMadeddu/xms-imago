@@ -56,6 +56,8 @@ serde_json = "1"
 regex = "1"
 # .tx textures read at the level shown, planar ones too (viewport/textures.rs)
 tiff = "0.10"
+# OpenEXR read block by block, at the size shown (viewport/textures.rs)
+exr = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "exr", "tiff", "tga", "hdr"] }
 egui_dock = { version = "0.21", features = ["serde"] }
 # The collision solver, in the repository. Its own crate, so that it is

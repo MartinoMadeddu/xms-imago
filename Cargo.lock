@@ -4776,6 +4776,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_dock",
+ "exr",
  "flate2",
  "glam 0.27.0",
  "image",

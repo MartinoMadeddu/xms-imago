@@ -337,13 +337,164 @@ fn read_why(path: &Path) -> Result<image::DynamicImage, String> {
     } else {
         None
     };
+    // An OpenEXR too, read at the size shown as it is decoded.
+    let tiff_error = match tiff_error {
+        None if is_exr(path).map_err(not_read)? => match read_exr(path, size()) {
+            Ok(img) => return Ok(img),
+            Err(e) => Some(e),
+        },
+        other => other,
+    };
     let bytes = std::fs::read(path).map_err(not_read)?;
+    // Without the image crate's 512 MB limit: an 8K float image needs 1 GB
+    // while it is decoded, and was refused.
+    let with_format = |format: image::ImageFormat| {
+        let mut r = image::ImageReader::with_format(std::io::Cursor::new(&bytes), format);
+        r.no_limits();
+        r.decode()
+    };
+    let guessed = || {
+        let mut r = image::ImageReader::new(std::io::Cursor::new(&bytes))
+            .with_guessed_format()
+            .map_err(image::ImageError::IoError)?;
+        r.no_limits();
+        r.decode()
+    };
     match image::ImageFormat::from_path(path) {
-        Ok(format) => image::load_from_memory_with_format(&bytes, format)
-            .or_else(|first| image::load_from_memory(&bytes).map_err(|_| first)),
-        Err(_) => image::load_from_memory(&bytes),
+        Ok(format) => with_format(format).or_else(|first| guessed().map_err(|_| first)),
+        Err(_) => guessed(),
     }
     .map_err(|e| tiff_error.unwrap_or_else(|| e.to_string()))
+}
+
+/// True when the file starts as an OpenEXR does.
+fn is_exr(path: &Path) -> std::io::Result<bool> {
+    use std::io::Read;
+    let mut head = [0u8; 4];
+    let n = std::fs::File::open(path)?.read(&mut head)?;
+    Ok(n == 4 && head == [0x76, 0x2f, 0x31, 0x01])
+}
+
+/// An OpenEXR at about `side` pixels across, as linear RGBA, without the
+/// whole image in memory: a mipmapped one (maketx, OIIO) reads only its
+/// smallest level at least `side` across; any other is made smaller as its
+/// blocks are decoded (each output pixel the mean of the ones it covers),
+/// so a 16K scan-line EXR takes the memory of the image shown, not 4 GB.
+/// Only the chunks of the part shown are decoded: the first part with
+/// R, G and B (else Y, a grey; else its first channel), its alpha if it has
+/// one. Other layers in the same part (`depth.R`...) are skipped when
+/// put together, though decoded with it, as EXR stores them.
+fn read_exr(path: &Path, side: u32) -> Result<image::DynamicImage, String> {
+    use exr::block::{self, reader::ChunksReader};
+    use exr::meta::attribute::{LevelMode, SampleType};
+    use exr::meta::BlockDescription;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let reader = block::read(std::io::BufReader::new(file), false).map_err(|e| e.to_string())?;
+    let headers = reader.headers().to_vec();
+    // The part shown and the channels read for red, green, blue and alpha.
+    let named = |h: &exr::meta::header::Header, name: &str| h.channels.list.iter().position(|c| c.name.eq(name));
+    let (layer, rgba) = headers
+        .iter()
+        .enumerate()
+        .find_map(|(i, h)| {
+            let (r, g, b) = (named(h, "R")?, named(h, "G")?, named(h, "B")?);
+            Some((i, [Some(r), Some(g), Some(b), named(h, "A")]))
+        })
+        .or_else(|| {
+            let h = headers.first()?;
+            let y = named(h, "Y").unwrap_or(0);
+            Some((0, [Some(y), Some(y), Some(y), named(h, "A")]))
+        })
+        .ok_or("no image in the file")?;
+    let header = &headers[layer];
+    if header.deep {
+        return Err("deep EXR is not shown".into());
+    }
+    // The level read: the smallest at least `side` across, of a mipmap.
+    let full = header.layer_size;
+    let (level, size) = match header.blocks {
+        BlockDescription::Tiles(t) if t.level_mode != LevelMode::Singular => {
+            let levels: Vec<(usize, exr::math::Vec2<usize>)> =
+                exr::meta::mip_map_levels(t.rounding_mode, full).collect();
+            let pick = levels
+                .iter()
+                .rposition(|(_, s)| s.width().max(s.height()) >= side as usize)
+                .unwrap_or(0);
+            let (index, size) = levels[pick];
+            (exr::math::Vec2(index, index), size)
+        }
+        _ => (exr::math::Vec2(0, 0), full),
+    };
+    // Each output pixel the mean of a `k` x `k` square of the level's, `k`
+    // as large as keeps the output at least `side` across (the rest of the
+    // way is made smaller after, as for every texture).
+    let k = (size.width().max(size.height()) / (side as usize).max(1)).max(1);
+    let (ow, oh) = (size.width().div_ceil(k), size.height().div_ceil(k));
+    let mut sum = vec![0f32; ow * oh * 4];
+    let mut count = vec![0u32; ow * oh];
+    let types: Vec<SampleType> = header.channels.list.iter().map(|c| c.sample_type).collect();
+    let chunks = reader
+        .filter_chunks(false, |_, _, b| b.layer == layer && b.level == level)
+        .map_err(|e| e.to_string())?;
+    chunks
+        .decompress_parallel(false, |meta, b| {
+            let channels = &meta.headers[layer].channels;
+            for line in b.lines(channels) {
+                let at = line.location;
+                let slots: Vec<usize> = (0..4).filter(|&s| rgba[s] == Some(at.channel)).collect();
+                if slots.is_empty() {
+                    continue;
+                }
+                let y = at.position.y() / k;
+                if y >= oh {
+                    continue;
+                }
+                let first = at.channel == rgba[0].unwrap_or(usize::MAX);
+                let mut put = |i: usize, v: f32| {
+                    let x = (at.position.x() + i) / k;
+                    if x < ow {
+                        let px = y * ow + x;
+                        for &s in &slots {
+                            sum[px * 4 + s] += v;
+                        }
+                        if first {
+                            count[px] += 1;
+                        }
+                    }
+                };
+                match types[at.channel] {
+                    SampleType::F16 => {
+                        for (i, v) in line.read_samples::<exr::prelude::f16>().enumerate() {
+                            put(i, v?.to_f32());
+                        }
+                    }
+                    SampleType::F32 => {
+                        for (i, v) in line.read_samples::<f32>().enumerate() {
+                            put(i, v?);
+                        }
+                    }
+                    SampleType::U32 => {
+                        for (i, v) in line.read_samples::<u32>().enumerate() {
+                            put(i, v? as f32);
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .map_err(|e| e.to_string())?;
+    let has_alpha = rgba[3].is_some();
+    for (px, n) in count.iter().enumerate() {
+        let n = (*n).max(1) as f32;
+        for c in 0..4 {
+            sum[px * 4 + c] /= n;
+        }
+        if !has_alpha {
+            sum[px * 4 + 3] = 1.0;
+        }
+    }
+    let buffer = image::ImageBuffer::from_raw(ow as u32, oh as u32, sum).ok_or("an EXR of no pixels")?;
+    Ok(image::DynamicImage::ImageRgba32F(buffer))
 }
 
 /// True when the file starts as a TIFF does (`.tx`, `.tif`, ...).
@@ -732,6 +883,35 @@ mod tests {
             assert!(left_bottom[0] < 5 && left_bottom[2] > 250, "{name}: {left_bottom:?}");
             assert!((126..=130).contains(&right_top[1]), "{name}: {right_top:?}");
         }
+    }
+
+    /// EXRs (200 x 120: red across, green 0.5, blue down, half floats):
+    /// mipmapped and scan-line read alike, the picked level of the mipmap,
+    /// a scan-line one made smaller as it is decoded; in a layered one the
+    /// R, G, B layer, not `depth`.
+    #[test]
+    fn exr_files_are_read_at_the_size_shown() {
+        for name in ["mip.exr", "scan.exr", "layered.exr"] {
+            let img = read_exr(&tx(name), 4096).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!((img.width(), img.height()), (200, 120), "{name}");
+            let f = img.to_rgba32f();
+            let (rt, lb) = (f.get_pixel(199, 0).0, f.get_pixel(0, 119).0);
+            // The PNG's sRGB values, read as linear (oiiotool kept them).
+            assert!(
+                rt[0] > 0.99 && rt[2] < 0.01 && lb[0] < 0.01 && lb[2] > 0.99,
+                "{name}: {rt:?} {lb:?}"
+            );
+            assert!((rt[1] - 128.0 / 255.0).abs() < 0.01 && rt[3] == 1.0, "{name}: {rt:?}");
+        }
+        // Shown at 64: the mipmap's 100 x 60 level; the scan-line one
+        // averaged 3 x 3 (at least 64 across).
+        let img = read_exr(&tx("mip.exr"), 64).unwrap();
+        assert_eq!((img.width(), img.height()), (100, 60));
+        let img = read_exr(&tx("scan.exr"), 64).unwrap();
+        assert_eq!((img.width(), img.height()), (67, 40));
+        let f = img.to_rgba32f();
+        let mean = (0..3).map(|i| (i as f32 * 255.0 / 199.0).round() / 255.0).sum::<f32>() / 3.0;
+        assert!((f.get_pixel(0, 0).0[0] - mean).abs() < 0.002, "{:?}", f.get_pixel(0, 0));
     }
 
     /// maketx stores alpha multiplied in: the colour under half alpha is
