@@ -9,6 +9,13 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Image sequences play fast: while the timeline plays a viewed Load Image,
+  its frames are read ahead on threads of their own (the beauty only, ready
+  for the GPU) and kept to loop from memory; the timeline marks the frames
+  kept, the title shows the frames shown a second, and the UI no longer
+  waits on each frame. **Proxy** (Full, ½, ¼) in the Image Viewer and the
+  Viewer, and **Playback Cache** in File > Settings > Viewer. Only for 2D:
+  viewing anything else lets the frames go, and 3D work is untouched.
 - Rray blurs deforming curves: hair and fur moving during the shutter blur,
   as meshes do (Rray at its `main`, after 0.4.1).
 

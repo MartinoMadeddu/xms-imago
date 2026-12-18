@@ -80,6 +80,12 @@ pub fn fits(image: &Image) -> bool {
     image.width <= max && image.height <= max && image.width * image.height > 0
 }
 
+/// Whether a GPU draws images (a sequence playing needs it: its frames are
+/// packed for it).
+pub fn available() -> bool {
+    MAX_SIDE.load(std::sync::atomic::Ordering::Relaxed) > 0
+}
+
 /// Put the Image Viewer's GPU state where its paint callback finds it.
 pub fn install(render_state: &egui_wgpu::RenderState, samples: u32) {
     MAX_SIDE.store(
@@ -240,8 +246,54 @@ impl ImageGpu {
         {
             return;
         }
+        // A frame of a sequence playing: its packed pixels, into the same
+        // texture when it is the same size and kind.
+        if let Some(p) = crate::playback_cache::packed_for(image) {
+            let (format, bytes): (wgpu::TextureFormat, &[u8]) = match &p.pixels {
+                xms_image::Pixels::Half(v) => (wgpu::TextureFormat::Rgba16Float, bytemuck::cast_slice(v)),
+                xms_image::Pixels::Byte(v) => (wgpu::TextureFormat::Rgba8Unorm, v),
+            };
+            let reused = self.slots.get_mut(&slot).and_then(|s| s.uploaded.as_mut()).filter(|u| {
+                let t = &u.texture;
+                (t.width(), t.height(), t.format()) == (p.width as u32, p.height as u32, format)
+            });
+            if let Some(u) = reused {
+                let size = wgpu::Extent3d {
+                    width: p.width as u32,
+                    height: p.height as u32,
+                    depth_or_array_layers: 1,
+                };
+                queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &u.texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    bytes,
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(p.width as u32 * format.block_copy_size(None).unwrap_or(8)),
+                        rows_per_image: Some(p.height as u32),
+                    },
+                    size,
+                );
+                u.key = key;
+            } else {
+                self.upload(slot, device, queue, key, (p.width, p.height), format, bytes);
+            }
+            return;
+        }
         let pixels = layer_pixels(image, layer);
-        self.upload(slot, device, queue, key, (image.width, image.height), &pixels);
+        self.upload(
+            slot,
+            device,
+            queue,
+            key,
+            (image.width, image.height),
+            wgpu::TextureFormat::Rgba32Float,
+            bytemuck::cast_slice(&pixels),
+        );
     }
 
     /// A live render's texture, of the layer shown: made again for another
@@ -271,7 +323,15 @@ impl ImageGpu {
             } else {
                 live.take(layer, 0, true).unwrap_or(region)
             };
-            self.upload(slot, device, queue, key, (w, h), bytemuck::cast_slice(&all.rgba));
+            self.upload(
+                slot,
+                device,
+                queue,
+                key,
+                (w, h),
+                wgpu::TextureFormat::Rgba32Float,
+                bytemuck::cast_slice(&all.rgba),
+            );
             return;
         }
         let Some(u) = self.slots.get(&slot).and_then(|s| s.uploaded.as_ref()) else {
@@ -310,7 +370,8 @@ impl ImageGpu {
         queue: &wgpu::Queue,
         key: (usize, String),
         size: (usize, usize),
-        pixels: &[f32],
+        format: wgpu::TextureFormat,
+        bytes: &[u8],
     ) {
         let size = wgpu::Extent3d {
             width: size.0 as u32,
@@ -325,12 +386,12 @@ impl ImageGpu {
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba32Float,
+                format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
             },
             wgpu::util::TextureDataOrder::LayerMajor,
-            bytemuck::cast_slice(pixels),
+            bytes,
         );
         let look = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("image viewer look"),

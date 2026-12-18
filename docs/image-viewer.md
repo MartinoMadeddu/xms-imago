@@ -46,6 +46,7 @@ Rray shows a quick pass first, then refines in passes from the centre out.
 | **RGB** | RGB, R, G, B, A, or L (luminance) |
 | **E**, **G** | Exposure in stops, gamma. **Reset** puts them back |
 | **View**, **Display** | The colour transform: see [Colour](colour.md) |
+| **Proxy** | Full, ½ or ¼: the resolution a sequence plays at. Smaller holds four or sixteen times more frames in memory and shows them sooner; a plain EXR still takes as long to read. Stopped, the frame is shown in full. See [Playing a sequence](image-operators.md#load-image) |
 
 | To | Do this |
 |---|---|

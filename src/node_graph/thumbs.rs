@@ -31,6 +31,26 @@ pub fn get(ctx: &egui::Context, file: &str, space: &str) -> Option<(egui::Textur
     let key = (file.to_string(), space.to_string());
     let mut guard = THUMBS.lock().ok()?;
     let map = guard.get_or_insert_with(HashMap::new);
+    // A sequence playing: no frame read for its preview (that is the
+    // playback cache's work); the last one shown stays
+    if crate::playback_cache::playing() && !map.contains_key(&key) {
+        return LAST.lock().ok()?.clone();
+    }
+    let shown = get_in(ctx, map, key);
+    if let (Some(t), Ok(mut last)) = (&shown, LAST.lock()) {
+        *last = Some(t.clone());
+    }
+    shown
+}
+
+/// The preview shown last (kept up while a sequence plays).
+static LAST: Mutex<Option<(egui::TextureHandle, (usize, usize))>> = Mutex::new(None);
+
+fn get_in(
+    ctx: &egui::Context,
+    map: &mut HashMap<(String, String), Entry>,
+    key: (String, String),
+) -> Option<(egui::TextureHandle, (usize, usize))> {
     match map.get_mut(&key) {
         Some(Entry::Shown(t)) => t.clone(),
         Some(Entry::Reading) => None,

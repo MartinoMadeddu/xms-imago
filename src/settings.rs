@@ -231,6 +231,34 @@ fn viewer_textures(ui: &mut egui::Ui) {
     ui.add_space(8.0);
 }
 
+/// Settings > Viewer, Playback: the memory a sequence's frames read ahead
+/// may take (`crate::playback_cache`).
+fn playback(ui: &mut egui::Ui) {
+    let dim = crate::properties::form::ink::DIM();
+    let mut gb = crate::playback_cache::budget_mb() as f64 / 1024.0;
+    let before = gb;
+    ui.strong("Playback");
+    ui.horizontal(|ui| {
+        ui.label("Playback Cache");
+        ui.add(egui::DragValue::new(&mut gb).range(0.25..=1024.0).speed(0.25).max_decimals(2).suffix(" GB"));
+    })
+    .response
+    .on_hover_text("The memory an image sequence's frames may take while it plays, read ahead of the playhead and kept to loop. Only while a Load Image is viewed: anything else viewed lets it go");
+    if gb != before {
+        crate::playback_cache::set_budget_mb((gb * 1024.0).round() as u64);
+    }
+    let used = crate::playback_cache::kept_bytes() as f64 / (1024.0 * 1024.0 * 1024.0);
+    ui.label(
+        egui::RichText::new(format!(
+            "{used:.1} GB kept now. A quarter of this computer's memory to start with ({:.1} GB)",
+            crate::playback_cache::default_mb() as f64 / 1024.0
+        ))
+        .small()
+        .color(dim),
+    );
+    ui.add_space(8.0);
+}
+
 /// Settings > Viewer, Start with: the shading and Show all geometry a new
 /// Imago starts with. Changing them changes nothing until then.
 fn viewer_start(ui: &mut egui::Ui) {
@@ -404,6 +432,7 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
     ui.add_space(8.0);
 
     viewer_textures(ui);
+    playback(ui);
 
     ui.strong("Colour");
     let mut follows = crate::colour::viewer_follows();

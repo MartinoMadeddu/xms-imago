@@ -19,6 +19,18 @@ and channel of an EXR, and PNG, JPEG, TIFF, TGA and HDR as RGBA.
 | **Colour Space** | What the file's pixels are in, from the colour config. **Automatic**: EXR and HDR as the rendering space, the rest as sRGB |
 | **Cache** | Frames seen are kept (up to about a gigabyte), so scrubbing back is instant |
 
+**Playing a sequence.** While the timeline plays a viewed Load Image's
+sequence, its frames are read ahead of the playhead on threads of their own
+and kept ready to show: the beauty only, at the **Proxy** chosen in the
+Image Viewer (Full, ½, ¼). The first pass goes as fast as the computer
+decodes; looped, the frames play from memory. The timeline marks the frames
+kept with a green bar under its ruler, and the image's title shows the frames
+shown a second. A frame not read yet is skipped and the last one stays up;
+with the timeline's **Every Frame** speed, it waits for it. Stopped, the frame
+is shown in full, every layer. How much memory the frames may take is
+**Playback Cache** in File > Settings > Viewer; viewing anything else lets
+them go.
+
 **Choosing a colour space.** For a picture made for a screen (a screenshot, a
 JPEG of a render), choose the display space it was made for (`sRGB -
 Display`): it then looks as it did. To see values exactly as stored, choose

@@ -6,6 +6,9 @@
 //! - `read`: images read from files: every layer and channel of an OpenEXR
 //!   file, and PNG, JPEG, TIFF, TGA, HDR as RGBA, their values as stored (the
 //!   colour space they are in is the caller's to apply).
+//! - `packed`: an image file read for playback: the beauty only, packed RGBA
+//!   (half floats, or bytes for 8-bit files), smaller by a whole factor for
+//!   proxy playback, decoded on the calling thread alone.
 //! - `view`: an egui view of one: layer and channel menus, exposure and gamma,
 //!   zoom and pan, the values under the pointer.
 //!
@@ -13,12 +16,14 @@
 //! it an `Image`. The Image Viewer pane is built on it.
 
 pub mod image;
+pub mod packed;
 pub mod read;
 pub mod snaps;
 pub mod view;
 mod write;
 
 pub use crate::image::{Channel, Image, Layer, Look, Show, Transform};
+pub use packed::{read_packed, Packed, Pixels};
 pub use read::read;
 pub use snaps::{Snap, Snaps};
 pub use view::{GpuDraw, ImageView};

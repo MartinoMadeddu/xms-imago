@@ -320,9 +320,21 @@ pub fn draw(
         .cloned();
 
     // The viewed operator's image, when it gives one: shown as the Viewer
-    // shows a scene, again when the graph changes or the frame moves.
+    // shows a scene, again when the graph changes or the frame moves. A
+    // sequence playing: its frames from the playback cache, read ahead.
     let key = (revision, graph.frame().to_bits());
-    if st.graph_key != Some(key) {
+    let viewed_node = graph.view_flag.and_then(|id| graph.nodes.iter().find(|n| n.id == id));
+    if let Some(played) = viewed_node.and_then(|n| playing_frame(n, graph)) {
+        // Cooked again, all its layers, when it stops
+        st.graph_key = None;
+        if let (Some((img, space)), Some(n)) = (played, viewed_node) {
+            if !st.graph_image.as_ref().is_some_and(|(i, _)| Arc::ptr_eq(i, &img)) {
+                st.showing_live = false;
+                st.view.set(img.clone(), played_title(&n.name, &n.node_type, graph));
+            }
+            st.graph_image = Some((img, space));
+        }
+    } else if st.graph_key != Some(key) {
         st.graph_key = Some(key);
         let viewed = graph.view_flag.and_then(|id| graph.nodes.iter().find(|n| n.id == id));
         st.graph_image = match viewed.map(|n| (&n.name, &n.node_type)) {
@@ -608,6 +620,8 @@ pub fn draw(
         st.view.controls(ui);
         ui.separator();
         crate::colour::menus(ui, crate::colour::Pane::ImageViewer);
+        ui.separator();
+        proxy_menu(ui, "image_viewer_proxy");
     });
     ui.separator();
     // The image, the snapshots bar under it, the log under that.
@@ -695,6 +709,60 @@ pub fn draw(
     }
 }
 
+/// A sequence of the viewed Load Image while the timeline plays: read ahead
+/// (`crate::playback_cache`), its frame now if read (`Some(None)`: not yet,
+/// the last one stays). `None`: not one playing, cooked as always; anything
+/// but a Load Image viewed lets the cache go.
+fn playing_frame(
+    node: &crate::node_graph::GraphNode,
+    graph: &NodeGraphState,
+) -> Option<Option<(Arc<xms_image::Image>, String)>> {
+    let crate::types::NodeType::LoadImage { path, colour } = &node.node_type else {
+        crate::playback_cache::not_viewed();
+        return None;
+    };
+    let sequence = crate::core::image_file::path_at(path, 1) != crate::core::image_file::path_at(path, 2);
+    if !sequence || !crate::playback_cache::playing() || !crate::image_gpu::available() {
+        return None;
+    }
+    let frame = graph.frame().round() as i64;
+    crate::playback_cache::want(path, frame);
+    let file = crate::core::image_file::path_at(path, frame);
+    // Not read yet: the last frame stays up (never cooked here: that waits)
+    let Some(img) = crate::playback_cache::frame(&file) else {
+        return Some(None);
+    };
+    crate::playback_cache::shown_file(&file);
+    Some(Some((img, crate::core::image_file::colour_space(colour, &file))))
+}
+
+/// Proxy: the resolution a sequence plays at (one choice for every view).
+fn proxy_menu(ui: &mut egui::Ui, id: &str) {
+    let mut div = crate::playback_cache::proxy();
+    let before = div;
+    let choices = [(1u32, "Full"), (2, "½"), (4, "¼")];
+    ui.label("Proxy")
+        .on_hover_text("The resolution a sequence plays at: smaller reads, holds and shows more frames. Stopped, the frame is shown in full");
+    crate::properties::form::choice_widget(ui, egui::Id::new(id), &mut div, &choices);
+    if div != before {
+        crate::playback_cache::set_proxy(div);
+    }
+}
+
+/// A frame playing's title: its file, the proxy, and the frames shown a
+/// second.
+fn played_title(name: &str, t: &crate::types::NodeType, graph: &NodeGraphState) -> String {
+    let proxy = match crate::playback_cache::proxy() {
+        2 => "  ½",
+        4 => "  ¼",
+        _ => "",
+    };
+    let fps = crate::playback_cache::fps()
+        .map(|f| format!("  {f} fps"))
+        .unwrap_or_default();
+    format!("{}{proxy}{fps}", image_title(name, t, graph))
+}
+
 /// What an image operator's image is called in a view: a file's name, else
 /// the operator's.
 fn image_title(name: &str, t: &crate::types::NodeType, graph: &NodeGraphState) -> String {
@@ -743,14 +811,26 @@ pub fn in_viewer(
 ) -> bool {
     let viewed = graph.view_flag.and_then(|id| graph.nodes.iter().find(|n| n.id == id));
     let Some(node) = viewed.filter(|n| n.node_type.gives_image()) else {
+        // Nothing to play viewed: the playback cache let go
+        crate::playback_cache::not_viewed();
         return false;
     };
     VIEWER_IMAGES.with(|all| {
         let mut all = all.borrow_mut();
         let st = all.entry(tab).or_default();
-        // Cooked again when the graph changes or the frame moves
+        // A sequence playing: its frames read ahead; else cooked again when
+        // the graph changes or the frame moves
         let key = (revision, graph.frame().to_bits());
-        if st.key != Some(key) {
+        if let Some(played) = playing_frame(node, graph) {
+            st.key = None;
+            if let Some((img, space)) = played {
+                if !st.image.as_ref().is_some_and(|(i, _)| Arc::ptr_eq(i, &img)) {
+                    st.view
+                        .set(img.clone(), played_title(&node.name, &node.node_type, graph));
+                }
+                st.image = Some((img, space));
+            }
+        } else if st.key != Some(key) {
             st.key = Some(key);
             let (_skip, pass) = crate::node_graph::without_ice();
             st.image = match graph.evaluate_for_viewport_packed(&pass) {
@@ -778,6 +858,8 @@ pub fn in_viewer(
             st.view.controls(ui);
             ui.separator();
             crate::colour::menus(ui, crate::colour::Pane::Viewer);
+            ui.separator();
+            proxy_menu(ui, "viewer_image_proxy");
         });
         ui.separator();
         let slot = crate::image_gpu::viewer_slot(tab);

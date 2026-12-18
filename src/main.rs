@@ -38,6 +38,7 @@ mod materialx;
 mod menus;
 mod modelling;
 mod node_graph;
+mod playback_cache;
 mod prim_inspector;
 mod properties;
 mod python;

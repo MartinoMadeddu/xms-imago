@@ -266,6 +266,10 @@ impl Axis<'_> {
 /// range while stopped.
 fn advance(pb: &mut Playback, ax: &Axis, dt: f64) {
     let (lo, hi) = ax.playing(pb);
+    // Every Frame, a sequence's frame still being read: wait for it
+    if pb.playing && matches!(pb.speed, Speed::EveryFrame) && crate::playback_cache::holding() {
+        return;
+    }
     if !pb.playing {
         pb.frac = 0.0;
         let f = ax.at(pb);
@@ -529,6 +533,17 @@ fn ruler(painter: &egui::Painter, s: &Span, ax: &Axis, pb: &Playback, view: (i64
                 );
             }
             f += minor;
+        }
+    }
+    // A sequence's frames read and kept to play: a green bar under the ruler
+    for f in crate::playback_cache::kept_frames() {
+        if f >= view.0 && f <= view.1 {
+            let (a, b) = (s.x(f as f64 - 0.5), s.x(f as f64 + 0.5));
+            painter.rect_filled(
+                egui::Rect::from_min_max(egui::pos2(a, bar_top), egui::pos2(b.max(a + 1.0), bar_top + 3.0)),
+                0.0,
+                egui::Color32::from_rgb(80, 190, 90),
+            );
         }
     }
     let mut f = view.0.div_euclid(major) * major;
@@ -804,6 +819,13 @@ fn draw_scene(
         timecode: &timecode,
     };
     advance(pb, &ax, dt);
+    // What plays, for a sequence's frames read ahead (`playback_cache`)
+    crate::playback_cache::set_transport(
+        pb.playing,
+        matches!(pb.speed, Speed::EveryFrame),
+        ax.playing(pb),
+        pb.looping,
+    );
     if keys {
         key_input(ui, pb, &ax, space_plays);
     }

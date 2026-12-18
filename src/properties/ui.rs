@@ -1034,10 +1034,13 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                     f.status(Status::Info, "No file set");
                 } else {
                     if file != path.trim() { f.status(Status::Info, format!("→ {file}")); }
-                    match crate::core::image_file::read(&file) {
+                    // Playing: nothing read here (the playback cache reads)
+                    if crate::playback_cache::playing() {
+                        f.status(Status::Info, "Playing");
+                    } else { match crate::core::image_file::read(&file) {
                         Ok(img) => f.status(Status::Ok, format!("{} × {}, {} channels", img.width, img.height, img.channels.len())),
                         Err(e) => f.status(Status::Bad, e),
-                    }
+                    } }
                 }
                 // A sequence: its frames on disk, and the timeline set to them.
                 if let Some((a, b)) = crate::core::image_file::sequence_range(path) {
