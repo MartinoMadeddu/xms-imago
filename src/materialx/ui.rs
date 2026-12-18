@@ -279,6 +279,9 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
             let mut ids = std::mem::take(&mut view.selected_nodes);
             ids.extend(view.selected.take());
             for id in ids {
+                // Taken out of its wires first: what fed it feeds what it
+                // fed, where the types allow.
+                graph.pull_out(lib, id);
                 graph.remove(id);
             }
         }
@@ -468,6 +471,7 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
         view.wiring = None;
         view.drop = None;
         view.unplug = None;
+        view.carrying.clear();
     }
 
     // Nodes
@@ -1077,6 +1081,12 @@ fn draw_node(
             if let Some((src, output)) = graph.source(id, name).map(|(s, o)| (s, o.to_string())) {
                 graph.disconnect(id, name);
                 view.wiring = Some((src, output));
+                view.unplug = None;
+                view.message.clear();
+            } else {
+                // An empty input dragged: a wire drawn backwards, from it to
+                // the output it is let go of on (where the types allow).
+                view.carrying = vec![(id, name.clone())];
                 view.unplug = None;
                 view.message.clear();
             }

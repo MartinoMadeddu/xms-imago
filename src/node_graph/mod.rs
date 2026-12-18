@@ -1105,16 +1105,10 @@ impl NodeGraphState {
                 .map(|(src, _)| src)
                 .filter(|src| !to_delete.contains(src));
             for nid in &to_delete {
-                // Remove all connections involving this node
-                let conns_to_remove: Vec<ConnectionId> = self
-                    .connections
-                    .iter()
-                    .filter(|c| c.from_node == *nid || c.to_node == *nid)
-                    .map(|c| c.id)
-                    .collect();
-                for cid in conns_to_remove {
-                    self.remove_connection(cid);
-                }
+                // Taken out of its wires first, so what fed it feeds what it
+                // fed: a chain stays joined across it (and across a run of
+                // deleted nodes, taken out one after the other).
+                self.pull_out(*nid);
                 self.nodes.retain(|n| n.id != *nid);
             }
             if self.selected_node.map(|id| to_delete.contains(&id)).unwrap_or(false) {
@@ -3318,6 +3312,33 @@ mod cook_tests {
         pairs.sort_by_key(|(_, to)| to.0);
         assert_eq!(pairs, [(b, a), (cube, b), (cube, d)]);
         assert!(!g.pull_out(c), "no wires left");
+    }
+
+    /// Deleting a node in a chain keeps the chain joined: what fed it feeds
+    /// what it fed. Two deleted in a row join the ends of the run.
+    #[test]
+    fn deleting_a_node_in_a_chain_keeps_it_joined() {
+        let mut g = NodeGraphState::default();
+        let p = |y: f32| egui::pos2(0.0, y);
+        let ids: Vec<NodeId> = (0..5)
+            .map(|k| g.add_node(format!("N{k}"), NodeType::PassThrough, p(k as f32 * 100.0)))
+            .collect();
+        for w in ids.windows(2) {
+            g.add_connection(w[0], 0, w[1], 0);
+        }
+        let pairs = |g: &NodeGraphState| {
+            let mut v: Vec<(NodeId, NodeId)> = g.connections.iter().map(|c| (c.from_node, c.to_node)).collect();
+            v.sort_by_key(|(f, _)| f.0);
+            v
+        };
+        g.selected_nodes = vec![ids[1]];
+        g.delete_selected();
+        assert_eq!(pairs(&g), [(ids[0], ids[2]), (ids[2], ids[3]), (ids[3], ids[4])]);
+        g.selected_nodes = vec![ids[2], ids[3]];
+        g.delete_selected();
+        assert_eq!(pairs(&g), [(ids[0], ids[4])]);
+        let last = g.nodes.iter().find(|n| n.id == ids[4]).unwrap();
+        assert_eq!(last.inputs[0].connected_output, Some((ids[0], 0)));
     }
 
     #[test]

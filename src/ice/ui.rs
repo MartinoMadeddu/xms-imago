@@ -1775,6 +1775,7 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         graph.connecting_from = None;
         graph.unplug = None;
+        graph.carrying.clear();
     }
 
     // Draw all nodes — sockets handle their own press/release via raw input
@@ -2533,7 +2534,13 @@ fn draw_subnet_node(
         // the pointer, to go into another input or, let go of over the
         // canvas, nowhere.
         if sr.drag_started_by(egui::PointerButton::Primary) && graph.connecting_from.is_none() {
-            if let Some(src) = inp.connected_output {
+            if inp.connected_output.is_none() {
+                // An empty input dragged: a wire drawn backwards, from it to
+                // the output it is let go of on.
+                graph.carrying = vec![(id, i)];
+                graph.wire_dragged = true;
+                graph.unplug = None;
+            } else if let Some(src) = inp.connected_output {
                 let cid = graph
                     .connections
                     .iter()

@@ -623,6 +623,7 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         graph.connecting_from = None;
         graph.unplug = None;
+        graph.carrying.clear();
     }
 
     // Delete selected nodes or wire
@@ -1330,10 +1331,12 @@ fn draw_node(
         }
         // Wires picked up off another output, let go of here: they come
         // from this output now (not into its own node).
+        // So does a wire drawn backwards from an empty input.
         if sr.contains_pointer() && ui.input(|i| i.pointer.primary_released()) && !graph.carrying.is_empty() {
             for (to, input) in std::mem::take(&mut graph.carrying) {
                 if to != id {
                     graph.add_connection(id, i, to, input);
+                    graph.keep_an_input_free(to);
                 }
             }
         }
@@ -1456,9 +1459,15 @@ fn draw_node(
         }
         let pulled = graph.pressed_input == Some((id, i))
             && ui.input(|i| i.pointer.primary_down() && i.pointer.is_decidedly_dragging());
-        if pulled && graph.connecting_from.is_none() {
+        if pulled && graph.connecting_from.is_none() && graph.carrying.is_empty() {
             graph.pressed_input = None;
-            if let Some(src) = inp.connected_output {
+            if inp.connected_output.is_none() {
+                // An empty input dragged: a wire drawn backwards, from it to
+                // the output it is let go of on.
+                graph.carrying = vec![(id, i)];
+                graph.wire_dragged = true;
+                graph.unplug = None;
+            } else if let Some(src) = inp.connected_output {
                 let cid = graph
                     .connections
                     .iter()

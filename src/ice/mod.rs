@@ -1128,7 +1128,8 @@ impl IceGraph {
     }
 
     /// Delete what is selected: the wire, else every node selected (not the
-    /// root, which every graph keeps).
+    /// root, which every graph keeps), each taken out of its wires first so
+    /// what fed it feeds what it fed.
     pub fn delete_selected(&mut self) {
         if let Some(cid) = self.selected_wire.take() {
             self.remove_connection(cid);
@@ -1137,6 +1138,13 @@ impl IceGraph {
         let mut ids = std::mem::take(&mut self.selected_nodes);
         ids.extend(self.selected_node);
         for id in ids {
+            let root = self
+                .nodes
+                .iter()
+                .any(|n| n.id == id && matches!(n.node_type, IceGraphNodeType::Root { .. }));
+            if !root {
+                self.pull_out(id);
+            }
             self.remove_node(id);
         }
     }
@@ -2174,6 +2182,22 @@ mod tests {
         g.add_connection(mul, 0, set, 0);
         g.add_connection(set, 0, root, 0);
         g
+    }
+
+    /// Deleting a node in a chain: what fed it feeds what it fed. The root
+    /// is never deleted.
+    #[test]
+    fn deleting_a_node_keeps_its_chain_joined() {
+        let mut g = doubling();
+        let root = g.root().unwrap();
+        let set = g.connections.iter().find(|c| c.to_node == root).unwrap().from_node;
+        let mul = g.connections.iter().find(|c| c.to_node == set).unwrap().from_node;
+        let p = g.connections.iter().find(|c| c.to_node == mul).unwrap().from_node;
+        g.selected_nodes = vec![mul, root];
+        g.delete_selected();
+        let from = |to: NodeId| g.connections.iter().find(|c| c.to_node == to).map(|c| c.from_node);
+        assert_eq!(from(set), Some(p));
+        assert_eq!(from(root), Some(set), "the root stays, still wired");
     }
 
     /// A node dragged into a wire with Shift: in between its ends; not the

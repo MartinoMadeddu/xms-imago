@@ -26,8 +26,9 @@ OpenPBR glass.
 | To | Do this |
 |---|---|
 | Add a node | **Tab** or right-click. Surface shaders, `surfacematerial` and image nodes come first, then every node by group, or type to search |
-| Wire | Drag from an output to an input |
+| Wire | Drag from an output to an input, or from an empty input to an output |
 | Remove a wire | Click it and press **Delete**, or right-click it, or ✕ beside the input in Parameters |
+| Delete a node | **Delete**: the nodes before and after it stay wired, where the types allow |
 | Insert a node into a wire | **Shift**-drag it over the wire and let go |
 | Take a node out of its wires | **Shift**-drag it away: the chain closes up |
 

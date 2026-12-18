@@ -39,7 +39,7 @@ through it unchanged.
 
 | To | Do this |
 |---|---|
-| Wire two operators | Drag from an output to an input |
+| Wire two operators | Drag from an output to an input, or from an empty input to an output |
 | Move a wire to another input | Drag it from the input it is in |
 | Move every wire of an output | **Ctrl**+drag the output |
 | Remove a wire | Right-click it, or click it and press **Delete** |
@@ -61,7 +61,7 @@ Ports and wires are coloured by the kind of data they carry: see
 | Frame everything | **F** or **A** |
 | Tidy the layout | **Tidy** in the Node Graph's header |
 | Copy, paste, duplicate | **Ctrl+C**, **Ctrl+V**, **Ctrl+D**. Paste also works between two Imago windows |
-| Delete | **Delete** or **Backspace** |
+| Delete | **Delete** or **Backspace**. The operators above and below stay wired to each other |
 | Rename | Select it and edit **Name** at the top of its Parameters |
 
 Hold the middle button on an operator to see its type, inputs, outputs and

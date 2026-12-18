@@ -8,6 +8,15 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Deleting a node keeps the chain it was in joined: what fed it feeds what
+  it fed (several deleted in a row join the ends of the run). In the Node
+  Graph, ICE and MaterialX graphs.
+
+### Added
+- Wires can be drawn backwards: drag from an empty input to an output. In
+  the Node Graph, ICE and MaterialX graphs.
+
 ## [0.6.7] - 2026-12-17
 
 Rray 0.4.1: eyes and anything else behind glass lit by the dim side of an
