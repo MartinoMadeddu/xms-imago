@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-18
+
+Node graphs: delete keeps a chain joined, wires drawn backwards, cut with
+X, and wires that bend well left to right.
+
 ### Changed
 - Left-to-right wires (ICE, MaterialX, the Node Graph's side ports) bend
   smoothly: nodes stacked above each other get an S, not a kinked diagonal,
