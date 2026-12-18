@@ -40,6 +40,8 @@ One program, a few crates of its own, and open libraries under them.
   attribute columns in parallel batches.
 - **ISL:** ICE as code, OSL's syntax with ICE's attributes, compiled into
   the same plans as the nodes. See [ISL](docs/isl.md).
+- **Compounds:** part of a graph packed into one operator or ICE node,
+  parameters promoted, kept in a library. See [Compounds](docs/compounds.md).
 - **Editing in the Viewer:** the Selection bar and handles, as XSI and
   Maya have them; a move goes back to the operator that set it.
 - **Inspection:** the Primitive Inspector lists a prim's every value, its
@@ -49,6 +51,8 @@ One program, a few crates of its own, and open libraries under them.
 - **Edit Poly:** a whole modelling session in one node.
 - **Rigging-Mocap:** procedural rigging, and ragdoll mo-cap clean up.
 - **The Viewer and the Image Viewer:** wgpu, colour managed with OpenColorIO.
+- **Images:** 2D operators in the graph: load, grade, merge, reformat and
+  write. See [Images and compositing](docs/image-operators.md).
 - **[Display Attribute](docs/viewer.md#showing-attributes):** any
   attribute drawn over the prims in the Viewer: ramps, colours, lines, labels.
 - **Rendering:** UsdRender prims from the graph; Arnold and

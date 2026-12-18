@@ -1182,3 +1182,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 18/12/2026: Node graph wires: graph_ports::wire_h (handles from the distance across and up/down; two joined curves for a wire going back left) used by ICE and MaterialX, graph_ports::across for the Node Graph's side ports; graph_ports::Cut: X held and a line dragged cuts the wires it crosses (lines_cross), in all three graphs, the box selection held off meanwhile. (Claude)
 - 18/12/2026: Node Graph: the wire being drawn from a side output ends going across (or as the input under the pointer takes it), and one drawn backwards into a side input leaves the pointer going across. (Claude)
 - 18/12/2026: Release 0.6.8: node graph work (delete keeps a chain joined, wires drawn backwards, X cuts wires, left-to-right and side wires bend well). (Claude)
+- 18/12/2026: README Structure: Compounds and Images lines. (Claude)
