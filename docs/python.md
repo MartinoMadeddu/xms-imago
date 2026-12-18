@@ -93,7 +93,7 @@ merge = root.create_node("Merge")
 merge.set_input(0, move)
 merge.set_view_flag()                      # what the Viewer shows
 
-print([n.name for n in xms.nodes()])       # ['Cube1', 'Lift', 'Merge1']
+print([n.name() for n in xms.nodes()])     # ['Cube1', 'Lift', 'Merge1']
 ```
 
 Run in the Script Editor, the operators appear in the Node Graph and the
@@ -111,12 +111,16 @@ Viewer shows the lifted cube. Ctrl+Z takes it all away.
   its `type()` says `DomeLight`. A compound is made by its definition's name
   (`"Frame Camera"`); `xms.compounds()` lists them.
 - **Names** are unique, numbered as the menu numbers them (`Merge1`,
-  `Merge2`). A name you give that is taken is numbered too. Rename by
-  setting it: `node.name = "KeyLight"`.
+  `Merge2`). A name you give that is taken is numbered too.
+  `node.name()` reads it and `node.set_name("KeyLight")` renames.
+- **Everything is a call,** as in Houdini's `hou`: `node.name()`,
+  `node.path()`, `parm.label()`, `prim.path()`, `job.exit_code()`. Nothing
+  is read as an attribute.
 - **Wires:** `node.set_input(input, other)`, the input by number (from 0)
   or by name (`"Scene"`, `"Mask"`); `None` unwires it. `inputs()`,
   `input_names()` and `outputs()` read them back.
-- **Flags:** `set_view_flag()`, `set_bypass(True)`; `destroy()` deletes.
+- **Flags:** `set_view_flag()`, `set_bypass(True)`; `destroy()` deletes,
+  wiring what came in to what it fed, as the window's Delete does.
 - **`Node` objects** stay valid while the operator is there, through
   renames; once it is deleted they raise `InvalidNode`.
 
@@ -263,7 +267,7 @@ w = root.create_node("WriteUSD")
 w.set_input(0, merge)
 w.set_parms({"path": "$GDIR/out/$SHOT.usda", "flatten": True})
 job = w.execute(frames=range(1001, 1101))
-print(job.exit_code, job.log)
+print(job.exit_code(), job.log())
 ```
 
 - `execute` runs Write USD, Write Image and Render Command, as File > Write

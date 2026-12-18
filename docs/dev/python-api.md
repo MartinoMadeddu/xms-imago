@@ -119,7 +119,7 @@ cam.set_parms({"focal_length": 50, "f_stop": 2.8})   # several at once, one undo
 ```python
 scene = xms.node("Merge1").scene(frame=1001)
 for prim in scene.traverse("/root/island", type="Mesh"):
-    print(prim.path, prim.type, prim.bound())
+    print(prim.path(), prim.type(), prim.bound())
 
 rock = scene.prim("/root/island/rockA")
 pts = rock.attribute("P")                  # NumPy, N×3 float32
@@ -148,7 +148,7 @@ xms.node("WriteUSD1").execute(frames=range(1001, 1011))
 xms.node("WriteImage1").execute(frames=[1001])
 job = xms.node("RenderCommand1").execute(frames=xms.frame_range(), wait=False)
 job.wait()
-print(job.exit_code, job.log_path)
+print(job.exit_code(), job.log())
 ```
 
 ### Finding and changing in bulk
@@ -177,7 +177,7 @@ rocks.parm("density").set(0.4)
 
 img = xms.node("ImageMerge1").image(frame=1001)
 beauty = img.pixels("R", "G", "B", "A")              # NumPy, H×W×4 float32
-print(img.size(), img.channel_names(), img.colour_space)
+print(img.size(), img.channel_names(), img.colour_space())
 ```
 
 ### Callbacks and menus

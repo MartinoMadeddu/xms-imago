@@ -169,7 +169,6 @@ impl Scene {
 #[pymethods]
 impl Scene {
     /// The frame it was cooked at.
-    #[getter]
     fn frame(&self) -> f64 {
         self.frame
     }
@@ -319,13 +318,11 @@ fn positions(m: &crate::types::MeshData) -> &[[f32; 3]] {
 #[pymethods]
 impl Prim {
     /// Its path: `/root/island/rockA`.
-    #[getter]
     fn path(&self) -> String {
         self.path.clone()
     }
 
     /// The last part of its path: `rockA`.
-    #[getter]
     fn name(&self) -> String {
         self.path.rsplit('/').next().unwrap_or_default().to_string()
     }
@@ -512,7 +509,6 @@ impl Prim {
     }
 
     /// Its USD purpose: `default`, `render`, `proxy` or `guide`.
-    #[getter]
     fn purpose(&self) -> PyResult<&'static str> {
         Ok(match self.made()?.purpose {
             Purpose::Default => "default",
@@ -523,7 +519,6 @@ impl Prim {
     }
 
     /// Whether it is drawn: its `visibility` is not `invisible`.
-    #[getter]
     fn visible(&self) -> bool {
         self.index.is_none_or(|i| {
             !matches!(self.prims[i].props.get("visibility"),
@@ -553,7 +548,6 @@ pub struct Image {
 #[pymethods]
 impl Image {
     /// The frame it was cooked at.
-    #[getter]
     fn frame(&self) -> f64 {
         self.frame
     }
@@ -576,7 +570,6 @@ impl Image {
 
     /// The colour space its pixels are in: `ACEScg`, Imago's working space,
     /// unless it was loaded in another and not converted.
-    #[getter]
     fn colour_space(&self) -> String {
         if self.space.is_empty() {
             "ACEScg".into()

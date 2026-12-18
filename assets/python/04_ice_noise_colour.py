@@ -30,5 +30,5 @@ paint.set_input("Value", ramp)
 ice.root().set_input(0, paint)  # what is wired into the root is done
 ice_op.set_view_flag()
 
-print("ICE nodes:", [f"{n.name} ({n.type()})" for n in ice.nodes()])
+print("ICE nodes:", [f"{n.name()} ({n.type()})" for n in ice.nodes()])
 print("Every ICE node type:", ", ".join(xms.ice_types()))

@@ -49,8 +49,8 @@ def members(cls):
         if name.startswith("_"):
             continue
         out.append((name, obj))
-    # Properties first, then methods, each in the order they are written
-    return sorted(out, key=lambda m: not inspect.isdatadescriptor(m[1]))
+    # In the order they are written
+    return out
 
 
 def markdown(doc):
@@ -166,11 +166,7 @@ def page():
         c = getattr(xms, cls)
         out += [f"## {cls}", "", markdown(c.__doc__), ""]
         for name, obj in members(c):
-            if inspect.isdatadescriptor(obj):
-                title = f"{var}.{name}"
-            else:
-                title = f"{var}.{name}{signature(obj)}"
-            out.append(entry(title, obj.__doc__))
+            out.append(entry(f"{var}.{name}{signature(obj)}", obj.__doc__))
     out += ["## Exceptions", ""]
     out.append("All three are Python exceptions (`Exception`), caught as `xms.InvalidParm` and so on.\n")
     for e in EXCEPTIONS:

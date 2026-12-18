@@ -470,12 +470,10 @@ fn channel(v: serde_json::Value, k: Option<usize>, what: &str) -> PyResult<serde
 #[pymethods]
 impl Node {
     /// The operator's name, unique in the scene graph (`Merge1`); empty for the
-    /// scene graph.
+    /// scene graph. `set_name` renames it.
     ///
-    /// Rename it by setting it: `node.name = "KeyLight"`. A name taken by
-    /// another
-    /// operator is numbered (`KeyLight1`).
-    #[getter]
+    /// Returns:
+    ///     str: The name.
     fn name(&self) -> PyResult<String> {
         match self.id {
             None => Ok(String::new()),
@@ -483,7 +481,14 @@ impl Node {
         }
     }
 
-    #[setter]
+    /// Rename it. A name another operator has is numbered: `KeyLight`
+    /// becomes `KeyLight1`.
+    ///
+    /// Args:
+    ///     name: The new name, one word.
+    ///
+    /// Raises:
+    ///     OperationFailed: The name is empty.
     fn set_name(&self, name: &str) -> PyResult<()> {
         let id = self.own()?;
         with(|g, _, _| {
@@ -503,7 +508,6 @@ impl Node {
     }
 
     /// The operator's path: `/Merge1`, or `/` for the scene graph.
-    #[getter]
     fn path(&self) -> PyResult<String> {
         Ok(format!("/{}", self.name()?))
     }
@@ -932,7 +936,7 @@ impl Node {
     ///
     ///     scene = xms.node("Merge1").scene(frame=1001)
     ///     for prim in scene.traverse(type="Mesh"):
-    ///         print(prim.path, prim.bound())
+    ///         print(prim.path(), prim.bound())
     ///
     /// Args:
     ///     frame: The frame; the playhead's when None.
@@ -994,7 +998,7 @@ impl Node {
     /// window, a long write then does not freeze it).
     ///
     ///     job = xms.node("WriteUSD1").execute(frames=range(1001, 1101))
-    ///     print(job.exit_code, job.log)
+    ///     print(job.exit_code(), job.log())
     ///
     /// Args:
     ///     frames: Any iterable of frames (`range(1001, 1101)`, `[1001,
@@ -1115,7 +1119,7 @@ fn execute(
 ///     job = node.execute(wait=False)
 ///     ...
 ///     job.wait()
-///     print(job.exit_code, job.log)
+///     print(job.exit_code(), job.log())
 #[pyclass(module = "xms", name = "Job")]
 pub struct Job {
     node: String,
@@ -1163,19 +1167,16 @@ impl Job {
     }
 
     /// Whether it has ended.
-    #[getter]
     fn done(&self) -> bool {
         self.done
     }
 
     /// How it ended: 0 when it went well, 1 when not; None while it runs.
-    #[getter]
     fn exit_code(&self) -> Option<i32> {
         self.done.then_some(if self.ok { 0 } else { 1 })
     }
 
     /// What it has said so far: one line per frame written, and any error.
-    #[getter]
     fn log(&self) -> String {
         self.log.clone()
     }
@@ -1207,13 +1208,11 @@ pub struct Parm {
 #[pymethods]
 impl Parm {
     /// Its name, as `Node.parm` takes it (`focal_length`, `translate_x`).
-    #[getter]
     fn name(&self) -> String {
         self.name.clone()
     }
 
     /// Its label in Parameters (`Focal Length`).
-    #[getter]
     fn label(&self) -> PyResult<String> {
         with(|g, _, _| Ok(Node::of(self.node).decl(g, &self.name)?.0.label))
     }
@@ -2723,10 +2722,10 @@ mod tests {
 made = []
 @xms.on_node_created
 def any_made(node):
-    made.append(node.name)
+    made.append(node.name())
 @xms.on_node_created("Merge")
 def merge_made(node):
-    made.append("merge " + node.name)
+    made.append("merge " + node.name())
 def stop(path):
     if path.endswith("no.xms"):
         raise xms.OperationFailed("not that one")
@@ -2743,7 +2742,7 @@ print("hello from the editor")
         assert!(go(r#"
 @xms.on_node_created
 def any_made(node):
-    made.append(node.name)
+    made.append(node.name())
 xms.node("/").create_node("Cube", "TwiceProbe")
 assert made.count("TwiceProbe") == 1, made
 "#));
@@ -2779,8 +2778,8 @@ root = xms.node("/")
 cube = root.create_node("Cube")
 move = root.create_node("Transform", "Lift")
 merge = root.create_node("Merge")
-assert (cube.name, move.name, merge.name) == ("Cube1", "Lift", "Merge1"), (cube.name, move.name, merge.name)
-assert cube.type() == "Cube" and cube.path == "/Cube1"
+assert (cube.name(), move.name(), merge.name()) == ("Cube1", "Lift", "Merge1"), (cube.name(), move.name(), merge.name())
+assert cube.type() == "Cube" and cube.path() == "/Cube1"
 move.set_input(0, cube)
 merge.set_input(0, move)
 merge.set_input(1, cube)
@@ -2792,14 +2791,14 @@ move.parm("translate_y").set(5)
 cube.set_parms({"size": 2.5, "location": "/box"})
 assert move.eval_parm("translate") == [1, 5, 3]
 assert xms.node("Merge1").inputs()[0] == move
-assert [n.name for n in xms.nodes(type="Merge")] == ["Merge1"]
+assert [n.name() for n in xms.nodes(type="Merge")] == ["Merge1"]
 other = root.create_node("Merge")
-assert other.name == "Merge2"
-other.name = "Lift"
-assert other.name == "Lift1", other.name
+assert other.name() == "Merge2"
+other.set_name("Lift")
+assert other.name() == "Lift1", other.name()
 other.destroy()
 try:
-    other.name
+    other.name()
     raise SystemExit("a destroyed operator still answers")
 except xms.InvalidNode:
     pass
@@ -2808,7 +2807,7 @@ xms.save(path)
 xms.new()
 assert xms.nodes() == []
 xms.open(path)
-assert [n.name for n in xms.nodes()] == ["Cube1", "Lift", "Merge1"]
+assert [n.name() for n in xms.nodes()] == ["Cube1", "Lift", "Merge1"]
 assert xms.node("/Lift").eval_parm("translate") == [1, 5, 3]
 assert xms.node("Cube1").eval_parm("size") == 2.5
 assert xms.node("Merge1").inputs()[1] == xms.node("Cube1")
@@ -2824,7 +2823,7 @@ root = xms.node("/")
 cam = root.create_node("Camera")
 cam.parm("focal_length").set(35)
 assert cam.eval_parm("focal_length") == 35
-assert cam.parm("focal_length").label == "Focal Length"
+assert cam.parm("focal_length").label() == "Focal Length"
 for bad in [lambda: cam.parm("focal"), lambda: cam.parm("focal_length").set("long")]:
     try:
         bad()
@@ -2938,9 +2937,9 @@ meshes = scene.traverse(type="Mesh")
 assert len(meshes) == 1, scene.traverse()
 mesh = meshes[0]
 # The groups above it are there, parents first
-assert scene.traverse()[0].path == "/" + mesh.path.split("/")[1], scene.traverse()
+assert scene.traverse()[0].path() == "/" + mesh.path().split("/")[1], scene.traverse()
 up = mesh.parent()
-assert up is None or mesh.path in [c.path for c in up.children()], (mesh.path, up)
+assert up is None or mesh.path() in [c.path() for c in up.children()], (mesh.path(), up)
 P = mesh.attribute("P")
 assert P.dtype == np.float32 and P.shape[1] == 3 and P.shape[0] == mesh.point_count(), P.shape
 assert np.allclose(P.mean(axis=0), (1, 2, 3), atol=1e-4), P.mean(axis=0)
@@ -2948,7 +2947,7 @@ lo, hi = mesh.bound()
 assert np.allclose((np.array(lo) + np.array(hi)) / 2, (1, 2, 3), atol=1e-4), (lo, hi)
 assert "P" in mesh.attribute_names()
 assert mesh.world_transform().shape == (4, 4)
-assert mesh.purpose in ("default", "render") and mesh.visible
+assert mesh.purpose() in ("default", "render") and mesh.visible()
 scene.write_usd(TMP + "/cube.usda")
 assert "def Mesh" in open(TMP + "/cube.usda").read() or "Mesh" in open(TMP + "/cube.usda").read()
 try:
@@ -2964,7 +2963,7 @@ assert img.size() == (8, 4), img.size()
 px = img.pixels("R", "G", "B")
 assert px.shape == (4, 8, 3) and px.dtype == np.float32, px.shape
 assert np.allclose(px[2, 3], (0.25, 0.5, 0.75)), px[2, 3]
-assert img.colour_space == "ACEScg"
+assert img.colour_space() == "ACEScg"
 try:
     cube.image()
     raise SystemExit("a scene read as an image")
@@ -3047,12 +3046,12 @@ assert "Tangent" in names and "GeometryTangent" in names, names
 assert ice.create_node("GeometryTangent").type() == "GeometryTangent"
 rand = ice.create_node("RandomValue")
 # Named as the window names it: the menu's label, numbered
-assert rand.name == "Random_Value1" and rand.type() == "RandomValue", (rand.name, rand.type())
+assert rand.name() == "Random_Value1" and rand.type() == "RandomValue", (rand.name(), rand.type())
 rand.set_parms({"seed": 7})
 assert rand.eval_parm("seed") == 7
 # An input's value, by its port's name
 mult = ice.create_node("Multiply", "twice")
-assert mult.name == "twice"
+assert mult.name() == "twice"
 port = mult.parms()[0]
 mult.parm(port).set(2)
 assert mult.parm(port).eval() == 2, mult.parm(port).eval()
@@ -3077,7 +3076,7 @@ try:
 except xms.OperationFailed:
     pass
 mult.destroy()
-assert "twice" not in [n.name for n in ice.nodes()]
+assert "twice" not in [n.name() for n in ice.nodes()]
 assert len(eng.scene()) >= 1
 "#);
     }
@@ -3136,7 +3135,7 @@ w.set_input(0, cube)
 out = os.path.join(TMP, "cube.usda")
 w.parm("path").set(out)
 job = w.execute(frames=[1])
-assert job.done and job.exit_code == 0
+assert job.done() and job.exit_code() == 0
 assert os.path.exists(out)
 assert "Cube" in open(out).read() or "cube" in open(out).read()
 "#);

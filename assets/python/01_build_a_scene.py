@@ -28,5 +28,5 @@ for k, node in enumerate([ground, cube, sphere, cam, sun]):
     scene.set_input(k, node)  # a Merge grows an input as each is wired
 scene.set_view_flag()
 
-print("Made:", ", ".join(n.name for n in xms.nodes()))
+print("Made:", ", ".join(n.name() for n in xms.nodes()))
 print("Shotcam's parameters:", cam.parms())

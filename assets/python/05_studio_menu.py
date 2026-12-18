@@ -10,7 +10,7 @@ def bypass_selected():
     """Bypass the selected operators, or stop bypassing them."""
     for node in xms.selected_nodes():
         node.set_bypass(not node.is_bypassed())
-        print(node.name, "bypassed" if node.is_bypassed() else "not bypassed")
+        print(node.name(), "bypassed" if node.is_bypassed() else "not bypassed")
 
 
 def list_lights():
@@ -19,7 +19,7 @@ def list_lights():
     if not lights:
         print("No lights in this graph")
     for light in lights:
-        print(f"{light.name:12} {light.type():14} intensity {light.parm('intensity').eval():g}")
+        print(f"{light.name():12} {light.type():14} intensity {light.parm('intensity').eval():g}")
 
 
 menu = xms.menu("Examples")
@@ -31,7 +31,7 @@ menu.add("List Lights", list_lights)
 def lens_of_the_show(node):
     """Every new camera starts at the show's lens."""
     node.parm("focal_length").set(40)
-    print(f"{node.name}: focal length set to 40")
+    print(f"{node.name()}: focal length set to 40")
 
 
 print("Added the Examples menu after Help (Bypass Selected is Alt+F9),")

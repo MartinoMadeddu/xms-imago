@@ -8,6 +8,16 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Changed
+- Python: everything in `xms` is called, as in Houdini's `hou`. What were
+  read as attributes are methods now: `node.name()`, `node.path()`,
+  `parm.name()`, `parm.label()`, `prim.path()`, `prim.name()`,
+  `prim.purpose()`, `prim.visible()`, `scene.frame()`, `img.frame()`,
+  `img.colour_space()`, `job.done()`, `job.exit_code()`, `job.log()`, and
+  the ICE nodes' and parameters' `name()`. Rename with
+  `node.set_name("KeyLight")`, not `node.name = "KeyLight"`. Scripts that
+  read these as attributes need the brackets added.
+
 ## [0.6.9] - 2026-12-18
 
 Gather Assets, fast image sequence playback, motion blur on curves in Rray,

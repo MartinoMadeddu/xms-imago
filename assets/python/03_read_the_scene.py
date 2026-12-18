@@ -11,9 +11,9 @@ if viewed is None:
     print("Nothing is viewed: run 01 Build a scene first, or set a view flag")
 else:
     scene = viewed.scene()  # cooked at the playhead, kept as it was
-    print(f"{viewed.name} at frame {scene.frame:g}: {len(scene)} primitives")
+    print(f"{viewed.name()} at frame {scene.frame():g}: {len(scene)} primitives")
     for prim in scene.traverse():
-        line = f"  {prim.path}  ({prim.type()})"
+        line = f"  {prim.path()}  ({prim.type()})"
         if prim.type() in ("Mesh", "BasisCurves", "Points"):
             P = prim.attribute("P")  # N×3 float32, where it is drawn
             lo, hi = prim.bound()

@@ -339,16 +339,29 @@ cube.parm("size").set(2)
 cube.set_view_flag()
 ```
 
-#### node.name
+#### node.name()
 
 The operator's name, unique in the scene graph (`Merge1`); empty for the
-scene graph.
+scene graph. `set_name` renames it.
 
-Rename it by setting it: `node.name = "KeyLight"`. A name taken by
-another
-operator is numbered (`KeyLight1`).
+**Returns**
 
-#### node.path
+- `str`: The name.
+
+#### node.set_name(name)
+
+Rename it. A name another operator has is numbered: `KeyLight`
+becomes `KeyLight1`.
+
+**Args**
+
+- `name`: The new name, one word.
+
+**Raises**
+
+- `OperationFailed`: The name is empty.
+
+#### node.path()
 
 The operator's path: `/Merge1`, or `/` for the scene graph.
 
@@ -577,7 +590,7 @@ without moving the playhead; the `Scene` keeps it as it was then.
 ```python
 scene = xms.node("Merge1").scene(frame=1001)
 for prim in scene.traverse(type="Mesh"):
-    print(prim.path, prim.bound())
+    print(prim.path(), prim.bound())
 ```
 
 **Args**
@@ -642,7 +655,7 @@ window, a long write then does not freeze it).
 
 ```python
 job = xms.node("WriteUSD1").execute(frames=range(1001, 1101))
-print(job.exit_code, job.log)
+print(job.exit_code(), job.log())
 ```
 
 **Args**
@@ -674,11 +687,11 @@ t.set_keyframe(1001)
 print(t.eval(frame=1050))
 ```
 
-#### parm.name
+#### parm.name()
 
 Its name, as `Node.parm` takes it (`focal_length`, `translate_x`).
 
-#### parm.label
+#### parm.label()
 
 Its label in Parameters (`Focal Length`).
 
@@ -833,20 +846,8 @@ A write or render run by `Node.execute`.
 job = node.execute(wait=False)
 ...
 job.wait()
-print(job.exit_code, job.log)
+print(job.exit_code(), job.log())
 ```
-
-#### job.log
-
-What it has said so far: one line per frame written, and any error.
-
-#### job.done
-
-Whether it has ended.
-
-#### job.exit_code
-
-How it ended: 0 when it went well, 1 when not; None while it runs.
 
 #### job.wait()
 
@@ -855,6 +856,18 @@ Wait for it to end.
 **Raises**
 
 - `OperationFailed`: It failed: its log is in the message.
+
+#### job.done()
+
+Whether it has ended.
+
+#### job.exit_code()
+
+How it ended: 0 when it went well, 1 when not; None while it runs.
+
+#### job.log()
+
+What it has said so far: one line per frame written, and any error.
 
 ## Scene
 
@@ -870,7 +883,7 @@ print(len(scene), scene.paths())
 rock = scene.prim("/root/island/rockA")
 ```
 
-#### scene.frame
+#### scene.frame()
 
 The frame it was cooked at.
 
@@ -959,21 +972,13 @@ pts = rock.attribute("P")            # NumPy, N×3 float32
 lo, hi = rock.bound()
 ```
 
-#### prim.name
-
-The last part of its path: `rockA`.
-
-#### prim.path
+#### prim.path()
 
 Its path: `/root/island/rockA`.
 
-#### prim.purpose
+#### prim.name()
 
-Its USD purpose: `default`, `render`, `proxy` or `guide`.
-
-#### prim.visible
-
-Whether it is drawn: its `visibility` is not `invisible`.
+The last part of its path: `rockA`.
 
 #### prim.type()
 
@@ -1077,6 +1082,14 @@ points).
 
 - `OperationFailed`: It is a group.
 
+#### prim.purpose()
+
+Its USD purpose: `default`, `render`, `proxy` or `guide`.
+
+#### prim.visible()
+
+Whether it is drawn: its `visibility` is not `invisible`.
+
 ## Image
 
 The image an image operator output at one frame, from `Node.image`.
@@ -1087,12 +1100,7 @@ w, h = img.size()
 rgba = img.pixels("R", "G", "B", "A")    # NumPy, h × w × 4 float32
 ```
 
-#### img.colour_space
-
-The colour space its pixels are in: `ACEScg`, Imago's working space,
-unless it was loaded in another and not converted.
-
-#### img.frame
+#### img.frame()
 
 The frame it was cooked at.
 
@@ -1111,6 +1119,11 @@ Its channels' names.
 **Returns**
 
 - `list[str]`: `R`, `G`, `B`, `A`, then any others (`diffuse.R`, `Z`).
+
+#### img.colour_space()
+
+The colour space its pixels are in: `ACEScg`, Imago's working space,
+unless it was loaded in another and not converted.
 
 #### img.pixels(*channels)
 
@@ -1220,7 +1233,7 @@ mult = ice.create_node("Multiply")
 mult.set_input(0, rand)
 ```
 
-#### ice_node.name
+#### ice_node.name()
 
 Its name, unique in its graph (`Random_Value1`).
 
@@ -1364,7 +1377,7 @@ Delete it and its wires. The root cannot be deleted.
 
 A parameter of an ICE node, from `IceNode.parm`.
 
-#### ice_parm.name
+#### ice_parm.name()
 
 Its name, as `IceNode.parm` takes it.
 

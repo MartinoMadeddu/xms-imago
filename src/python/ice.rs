@@ -435,7 +435,6 @@ pub struct IceNode {
 #[pymethods]
 impl IceNode {
     /// Its name, unique in its graph (`Random_Value1`).
-    #[getter]
     fn name(&self) -> PyResult<String> {
         with_graph(self.graph, |g| Ok(node_of(g, self.id)?.name.clone()))
     }
@@ -685,7 +684,6 @@ pub struct IceParm {
 #[pymethods]
 impl IceParm {
     /// Its name, as `IceNode.parm` takes it.
-    #[getter]
     fn name(&self) -> String {
         self.name.clone()
     }
