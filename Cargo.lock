@@ -2952,7 +2952,7 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 [[package]]
 name = "rray-color"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#2710870cb341f597d6314f8ecf478bec45aaf083"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
 dependencies = [
  "ocio",
 ]
@@ -2960,7 +2960,7 @@ dependencies = [
 [[package]]
 name = "rray-mtlx"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#2710870cb341f597d6314f8ecf478bec45aaf083"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2970,7 +2970,7 @@ dependencies = [
 [[package]]
 name = "rray-render"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#2710870cb341f597d6314f8ecf478bec45aaf083"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
 dependencies = [
  "bvh",
  "exr",
@@ -2988,17 +2988,17 @@ dependencies = [
 [[package]]
 name = "rray-scene"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#2710870cb341f597d6314f8ecf478bec45aaf083"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
 
 [[package]]
 name = "rray-shade"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#2710870cb341f597d6314f8ecf478bec45aaf083"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
 
 [[package]]
 name = "rray-usd"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#2710870cb341f597d6314f8ecf478bec45aaf083"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
 dependencies = [
  "OpenVDB-rs",
  "nalgebra",

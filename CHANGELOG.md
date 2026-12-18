@@ -8,6 +8,10 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Rray blurs deforming curves: hair and fur moving during the shutter blur,
+  as meshes do (Rray at its `main`, after 0.4.1).
+
 ## [0.6.8] - 2026-12-18
 
 Node graphs: delete keeps a chain joined, wires drawn backwards, cut with

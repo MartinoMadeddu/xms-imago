@@ -1183,3 +1183,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 18/12/2026: Node Graph: the wire being drawn from a side output ends going across (or as the input under the pointer takes it), and one drawn backwards into a side input leaves the pointer going across. (Claude)
 - 18/12/2026: Release 0.6.8: node graph work (delete keeps a chain joined, wires drawn backwards, X cuts wires, left-to-right and side wires bend well). (Claude)
 - 18/12/2026: README Structure: Compounds and Images lines. (Claude)
+- 18/12/2026: Rray pinned to main after 0.4.1 (ca936f8): motion blur on deforming curves; Imago already writes curves' points at shutter open and close. (Claude)
