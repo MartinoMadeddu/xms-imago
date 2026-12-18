@@ -2411,7 +2411,7 @@ checksum = "d05e27ee213611ffe7d6348b942e8f942b37114c00cc03cec254295a4a17852e"
 [[package]]
 name = "openusd"
 version = "0.8.0"
-source = "git+https://github.com/MartinoMadeddu/openusd?branch=xms#3639dffeab6f71d7c4402612946da38145fad0ef"
+source = "git+https://github.com/MartinoMadeddu/openusd?branch=xms#845df90edb930fbd023747b54d27ef44ca067236"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",

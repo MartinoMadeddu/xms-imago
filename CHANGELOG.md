@@ -27,6 +27,12 @@ version's heading when you tag it.
   hand. See the **Gather Assets: a shot** example and
   [docs/gather.md](docs/gather.md).
 
+### Fixed
+- Animated binary USD (`.usdc`) loads far faster: openusd decoded every time
+  sample of an attribute each time any one of them was read, so reading a
+  cache of n frames cost about n times n decodes. Each attribute's samples
+  are now decoded once (openusd at its `xms` branch, 845df90).
+
 ## [0.6.8] - 2026-12-18
 
 Node graphs: delete keeps a chain joined, wires drawn backwards, cut with
