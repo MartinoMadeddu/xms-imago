@@ -624,7 +624,19 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
             let fp = to_screen(output_socket_pos(fn_, fo));
             let ptr = ui.input(|i| i.pointer.hover_pos());
             if let Some(ptr) = ptr {
-                draw_wire_to(&painter, fp, ptr, (side_output(fn_), 0.0), false, false);
+                // From a side output the free end comes in from the left, as
+                // it will into a side input: not down into the pointer as a
+                // wire into the top of an operator does.
+                // Over an input, the end goes in as that input takes it.
+                let side = side_output(fn_);
+                let over = graph.nodes.iter().find_map(|n| {
+                    (0..n.inputs.len()).find_map(|k| {
+                        let at = to_screen(input_socket_pos(n, k));
+                        ((at - ptr).length() < SOCKET_HIT * 0.5 && n.id != fid).then(|| input_dir(n, k))
+                    })
+                });
+                let end = over.unwrap_or(if side { -1.0 } else { 0.0 });
+                draw_wire_to(&painter, fp, ptr, (side, end), false, false);
             }
         }
     }
@@ -632,11 +644,14 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
     if let Some(ptr) = ui.input(|i| i.pointer.hover_pos()) {
         for (to, input) in &graph.carrying {
             if let Some(tn) = graph.nodes.iter().find(|n| n.id == *to) {
+                // Into a side input, the free end leaves the pointer going
+                // across, as from a side output.
+                let dir = input_dir(tn, *input);
                 draw_wire_to(
                     &painter,
                     ptr,
                     to_screen(input_socket_pos(tn, *input)),
-                    (false, input_dir(tn, *input)),
+                    (dir != 0.0, dir),
                     false,
                     true,
                 );

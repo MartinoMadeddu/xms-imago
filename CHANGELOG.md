@@ -13,6 +13,9 @@ version's heading when you tag it.
   smoothly: nodes stacked above each other get an S, not a kinked diagonal,
   and a wire going back left loops out and round into its input instead of
   hooking through the nodes.
+- A wire being drawn from a side output (or backwards into a side input)
+  bends as it will once connected, across into the pointer, not down into
+  it as into the top of an operator; over an input, as that input takes it.
 - Deleting a node keeps the chain it was in joined: what fed it feeds what
   it fed (several deleted in a row join the ends of the run). In the Node
   Graph, ICE and MaterialX graphs.
