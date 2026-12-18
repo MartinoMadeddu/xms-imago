@@ -51,6 +51,7 @@ inputs bring in other prims to read, search or instance (see
 | Add a node | **Tab** or right-click, then type, or pick from a category |
 | Wire | Drag from an output to an input, or from an empty input to an output |
 | Remove a wire | Click it, then **Delete**; or drag it off its input |
+| Cut wires | Hold **X** and drag a line across them |
 | Delete a node | **Delete**: the nodes before and after it stay wired to each other |
 | Select several | Drag a box |
 | Go into a compound | Select it and press **↓** or **Enter** |

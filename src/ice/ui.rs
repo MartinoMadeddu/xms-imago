@@ -1706,6 +1706,7 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
             (n.id, egui::Rect::from_min_size(to_screen(n.position), size))
         });
     graph.drop_on_wire = None;
+    let mut drawn: Vec<(ConnectionId, egui::Pos2, egui::Pos2)> = Vec::new();
     for conn in &graph.connections.clone() {
         if let (Some(fn_), Some(tn)) = (
             graph.nodes.iter().find(|n| n.id == conn.from_node),
@@ -1713,6 +1714,7 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
         ) {
             let fp = to_screen(output_socket_pos(fn_, conn.from_output, &collapsed));
             let tp = to_screen(input_socket_pos(tn, conn.to_input, &collapsed));
+            drawn.push((conn.id, fp, tp));
             if let Some(ptr) = response.hover_pos() {
                 if is_near_bezier_h(ptr, fp, tp, 10.0) {
                     hovered = Some(conn.id);
@@ -1735,6 +1737,15 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
             }
             let lit = hovered == Some(conn.id) || graph.drop_on_wire == Some(conn.id);
             draw_wire_h(&painter, fp, tp, colour, lit, z);
+        }
+    }
+    // X held, a line dragged across wires: they come off when it ends.
+    let (cutting, cut) = crate::graph_ports::Cut::track(ui, &response, &painter);
+    if let Some(line) = cut {
+        for (cid, fp, tp) in drawn {
+            if crate::graph_ports::lines_cross(&line, &crate::graph_ports::wire_h(fp, tp, z)) {
+                graph.remove_connection(cid);
+            }
         }
     }
     // Click a wire: select it (Delete takes it off). Right-click: take it off.
@@ -1841,7 +1852,7 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
     }
 
     // Box select: drag on the empty canvas
-    let busy = panning || graph.connecting_from.is_some() || graph.dragging_node.is_some();
+    let busy = panning || graph.connecting_from.is_some() || graph.dragging_node.is_some() || cutting;
     if response.drag_started_by(egui::PointerButton::Primary) && !busy {
         graph.marquee = response.interact_pointer_pos().map(to_canvas);
     }
@@ -2695,11 +2706,8 @@ fn draw_subnet_node(
 /// The band under a selected wire: the same curve as `draw_wire_h`, wide, in
 /// the selection colour.
 pub(crate) fn draw_selected_wire_h(painter: &egui::Painter, from: egui::Pos2, to: egui::Pos2, z: f32) {
-    let off = (to.x - from.x).abs().max(60.0 * z) * 0.5;
-    let (c1, c2) = (egui::pos2(from.x + off, from.y), egui::pos2(to.x - off, to.y));
-    let pts: Vec<egui::Pos2> = (0..=24).map(|i| bezier(from, c1, c2, to, i as f32 / 24.0)).collect();
     painter.add(egui::Shape::line(
-        pts,
+        crate::graph_ports::wire_h(from, to, z),
         egui::Stroke::new(6.0 * z.clamp(0.7, 1.5), crate::theme::graph_selection()),
     ));
 }
@@ -2737,12 +2745,8 @@ pub fn draw_wire_h(
     hovered: bool,
     z: f32,
 ) {
-    let off = (to.x - from.x).abs().max(60.0 * z) * 0.5;
-    let c1 = egui::pos2(from.x + off, from.y);
-    let c2 = egui::pos2(to.x - off, to.y);
-    let pts: Vec<egui::Pos2> = (0..=24).map(|i| bezier(from, c1, c2, to, i as f32 / 24.0)).collect();
     painter.add(egui::Shape::line(
-        pts,
+        crate::graph_ports::wire_h(from, to, z),
         egui::Stroke::new(
             (if hovered { WIRE_W + 1.4 } else { WIRE_W }) * z.clamp(0.7, 1.5),
             if hovered { egui::Color32::WHITE } else { colour },
@@ -2753,26 +2757,11 @@ pub fn draw_wire_h(
 /// Whether the wire from `from` to `to` (as `draw_wire_h` draws it, at view
 /// scale 1) passes through `r`.
 pub(crate) fn crosses_rect_h(r: egui::Rect, from: egui::Pos2, to: egui::Pos2) -> bool {
-    let off = (to.x - from.x).abs().max(60.0) * 0.5;
-    let c1 = egui::pos2(from.x + off, from.y);
-    let c2 = egui::pos2(to.x - off, to.y);
-    (0..=40).any(|i| r.contains(bezier(from, c1, c2, to, i as f32 / 40.0)))
+    crate::graph_ports::wire_h(from, to, 1.0)
+        .into_iter()
+        .any(|q| r.contains(q))
 }
 
 pub(crate) fn is_near_bezier_h(p: egui::Pos2, from: egui::Pos2, to: egui::Pos2, thresh: f32) -> bool {
-    let off = (to.x - from.x).abs().max(60.0) * 0.5;
-    let c1 = egui::pos2(from.x + off, from.y);
-    let c2 = egui::pos2(to.x - off, to.y);
-    (0..=20).any(|i| {
-        let q = bezier(from, c1, c2, to, i as f32 / 20.0);
-        ((q.x - p.x).powi(2) + (q.y - p.y).powi(2)).sqrt() < thresh
-    })
-}
-
-fn bezier(p0: egui::Pos2, p1: egui::Pos2, p2: egui::Pos2, p3: egui::Pos2, t: f32) -> egui::Pos2 {
-    let mt = 1.0 - t;
-    egui::pos2(
-        mt * mt * mt * p0.x + 3.0 * mt * mt * t * p1.x + 3.0 * mt * t * t * p2.x + t * t * t * p3.x,
-        mt * mt * mt * p0.y + 3.0 * mt * mt * t * p1.y + 3.0 * mt * t * t * p2.y + t * t * t * p3.y,
-    )
+    crate::graph_ports::near_line(p, &crate::graph_ports::wire_h(from, to, 1.0), thresh)
 }

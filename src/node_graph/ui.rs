@@ -566,6 +566,30 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
             draw_wire_to(&painter, fp, tp, side, lit, is_sel);
         }
     }
+    // X held, a line dragged across wires: they come off when it ends.
+    let (cutting, cut) = crate::graph_ports::Cut::track(ui, &response, &painter);
+    if let Some(line) = cut {
+        let off: Vec<ConnectionId> = graph
+            .connections
+            .iter()
+            .filter(|conn| {
+                let (Some(fn_), Some(tn)) = (
+                    graph.nodes.iter().find(|n| n.id == conn.from_node),
+                    graph.nodes.iter().find(|n| n.id == conn.to_node),
+                ) else {
+                    return false;
+                };
+                let fp = to_screen(output_socket_pos(fn_, conn.from_output));
+                let tp = to_screen(input_socket_pos(tn, conn.to_input));
+                let side = (side_output(fn_), input_dir(tn, conn.to_input));
+                crate::graph_ports::lines_cross(&line, &wire_points(fp, tp, side))
+            })
+            .map(|c| c.id)
+            .collect();
+        for cid in off {
+            graph.remove_connection(cid);
+        }
+    }
     // Let go of: added where the pointer is, into the wire under it if it
     // can go there, and selected.
     if let Some(dropped) = response.dnd_release_payload::<crate::tools::DraggedOperator>() {
@@ -680,7 +704,7 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
     // shows that node's information.
     let is_panning =
         ui.input(|i| i.modifiers.shift) || (ui.input(|i| i.pointer.middle_down()) && graph.info_node.is_none());
-    let is_wiring = graph.connecting_from.is_some();
+    let is_wiring = graph.connecting_from.is_some() || cutting;
     let is_dragging = graph.dragging_node.is_some();
 
     if response.drag_started() && !is_panning && !is_wiring && !is_dragging && graph.tab_menu_screen_pos.is_none() {
@@ -2376,7 +2400,9 @@ pub fn draw_wire(painter: &egui::Painter, from: egui::Pos2, to: egui::Pos2, hove
 /// on the side, the way into the input: `input_dir`).
 fn handles(from: egui::Pos2, to: egui::Pos2, side: (bool, f32)) -> (egui::Pos2, egui::Pos2) {
     let off = (to.y - from.y).abs().max(60.0) * 0.5;
-    let across = (to.x - from.x).abs().max(60.0) * 0.5;
+    // Side ports reach across as left-to-right wires do (`graph_ports::wire_h`):
+    // further when far apart up or down, not a kinked diagonal.
+    let across = crate::graph_ports::across(from, to);
     let c1 = if side.0 {
         egui::pos2(from.x + across, from.y)
     } else {
@@ -2409,6 +2435,12 @@ pub fn draw_wire_to(
         (2.0, xsi::WIRE())
     };
     painter.add(egui::Shape::line(pts, egui::Stroke::new(width, color)));
+}
+
+/// The wire from `from` to `to` as points, as `draw_wire_to` draws it.
+fn wire_points(from: egui::Pos2, to: egui::Pos2, side: (bool, f32)) -> Vec<egui::Pos2> {
+    let (c1, c2) = handles(from, to, side);
+    (0..=24).map(|i| bezier(from, c1, c2, to, i as f32 / 24.0)).collect()
 }
 
 /// Whether the wire from `from` to `to` passes through `r`.

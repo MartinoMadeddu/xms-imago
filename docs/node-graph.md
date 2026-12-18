@@ -43,6 +43,7 @@ through it unchanged.
 | Move a wire to another input | Drag it from the input it is in |
 | Move every wire of an output | **Ctrl**+drag the output |
 | Remove a wire | Right-click it, or click it and press **Delete** |
+| Cut wires | Hold **X** and drag a line across them: every wire it crosses comes off |
 | Insert an operator into a wire | **Shift**+drag the operator onto the wire, and let go when the wire lights up |
 | Take an operator out of its wires | **Shift**+drag it away; the operators above and below it stay wired |
 

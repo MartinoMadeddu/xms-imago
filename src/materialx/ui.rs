@@ -393,6 +393,7 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
         });
     let mut drop_on: Option<(u32, String)> = None;
     let mut hovered_wire: Option<(u32, String)> = None;
+    let mut drawn: Vec<(u32, String, egui::Pos2, egui::Pos2)> = Vec::new();
     for n in &graph.nodes {
         for (input, b) in &n.inputs {
             let xms_matx::Binding::Connect { node: src, output } = b else {
@@ -405,6 +406,7 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
                 continue;
             };
             let (fp, tp) = (to_screen(fp), to_screen(tp));
+            drawn.push((n.id, input.clone(), fp, tp));
             if response.hover_pos().is_some_and(|p| is_near_bezier_h(p, fp, tp, 10.0)) {
                 hovered_wire = Some((n.id, input.clone()));
             }
@@ -498,7 +500,16 @@ pub fn draw(ui: &mut egui::Ui, op: NodeId, graph: &mut Graph) -> bool {
         view.pan += response.drag_delta();
     }
     // Box select: drag on the empty canvas.
-    let busy = panning || view.wiring.is_some() || view.dragging.is_some();
+    // X held, a line dragged across wires: they come off when it ends.
+    let (cutting, cut) = crate::graph_ports::Cut::track(ui, &response, &painter);
+    if let Some(line) = cut {
+        for (to, input, fp, tp) in drawn {
+            if crate::graph_ports::lines_cross(&line, &crate::graph_ports::wire_h(fp, tp, z)) {
+                graph.disconnect(to, &input);
+            }
+        }
+    }
+    let busy = panning || view.wiring.is_some() || view.dragging.is_some() || cutting;
     if response.drag_started_by(egui::PointerButton::Primary) && !busy {
         view.marquee = response.interact_pointer_pos().map(to_canvas);
     }

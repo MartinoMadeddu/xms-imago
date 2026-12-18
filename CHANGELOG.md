@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Changed
+- Left-to-right wires (ICE, MaterialX, the Node Graph's side ports) bend
+  smoothly: nodes stacked above each other get an S, not a kinked diagonal,
+  and a wire going back left loops out and round into its input instead of
+  hooking through the nodes.
 - Deleting a node keeps the chain it was in joined: what fed it feeds what
   it fed (several deleted in a row join the ends of the run). In the Node
   Graph, ICE and MaterialX graphs.
@@ -16,6 +20,8 @@ version's heading when you tag it.
 ### Added
 - Wires can be drawn backwards: drag from an empty input to an output. In
   the Node Graph, ICE and MaterialX graphs.
+- Hold **X** and drag a line across wires to cut them: every wire it
+  crosses comes off. In the Node Graph, ICE and MaterialX graphs.
 
 ## [0.6.7] - 2026-12-17
 
