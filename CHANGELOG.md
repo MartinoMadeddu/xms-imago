@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-18
+
+Gather Assets, fast image sequence playback, motion blur on curves in Rray,
+and animated binary USD loading far faster.
+
 ### Added
 - Image sequences play fast: while the timeline plays a viewed Load Image,
   its frames are read ahead on threads of their own (the beauty only, ready
