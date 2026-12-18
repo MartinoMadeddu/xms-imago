@@ -71,6 +71,7 @@ pub mod xform;
 pub use xms_geo as geo;
 /// Normals and Tangents made from the geometry.
 pub mod frames;
+pub mod gather;
 /// `Geo` to and from `MeshData`.
 pub mod geo_mesh;
 /// Rigging: guides, a deform skeleton built from them, skin weights in steps.

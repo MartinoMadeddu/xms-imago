@@ -251,6 +251,29 @@ pub enum NodeType {
         #[serde(default, skip_serializing_if = "crate::usd_scene::Payloads::is_default")]
         payloads: crate::usd_scene::Payloads,
     },
+    /// What belongs to a shot, gathered: the files a source lists (a folder
+    /// pattern, or a manifest), grouped into items, each loaded as Load USD
+    /// loads a file (referenced at its location by default) and merged with
+    /// what comes in. Cooked from a snapshot kept with the graph, one per
+    /// query: Refresh asks the source again. See `core::gather`.
+    GatherAssets {
+        #[serde(default)]
+        source: crate::core::gather::Source,
+        /// The fields that make an item one thing, comma-separated.
+        #[serde(default = "gather_group_by")]
+        group_by: String,
+        /// Where each item goes, its `{fields}` filled in.
+        #[serde(default = "gather_location")]
+        location: String,
+        #[serde(default = "gather_mode")]
+        mode: crate::usd_scene::LoadMode,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        overrides: Vec<crate::core::gather::Override>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        added: Vec<crate::core::gather::Added>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        snapshots: Vec<crate::core::gather::Snapshot>,
+    },
     /// Write what the network changed in its stages as a USD override layer,
     /// over `frames`: what changes from frame to frame as time samples.
     WriteUsd {
@@ -1124,6 +1147,15 @@ pub fn material_library() -> String {
 pub fn reference_location() -> String {
     "/root".into()
 }
+fn gather_group_by() -> String {
+    "asset".into()
+}
+fn gather_location() -> String {
+    "/shot/{type}/{asset}".into()
+}
+fn gather_mode() -> crate::usd_scene::LoadMode {
+    crate::usd_scene::LoadMode::Reference
+}
 fn one_input() -> u32 {
     1
 }
@@ -1268,6 +1300,19 @@ impl NodeType {
         }
     }
 
+    /// Gather Assets on a source, nothing gathered yet.
+    pub fn gather_assets(source: crate::core::gather::Source) -> Self {
+        NodeType::GatherAssets {
+            source,
+            group_by: gather_group_by(),
+            location: gather_location(),
+            mode: gather_mode(),
+            overrides: vec![],
+            added: vec![],
+            snapshots: vec![],
+        }
+    }
+
     /// Load USD on a file, sublayered.
     pub fn load_usd(path: String) -> Self {
         NodeType::LoadUsd {
@@ -1407,6 +1452,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Camera { .. } => crate::icons::VIDEO_CAMERA,
         NodeType::Light { .. } => crate::icons::LIGHTBULB,
         NodeType::LoadUsd { .. } => crate::icons::STACK,
+        NodeType::GatherAssets { .. } => crate::icons::FOLDERS,
         NodeType::LoadImage { .. } => crate::icons::IMAGE,
         NodeType::LoadVdb { .. } => crate::icons::CLOUD,
         NodeType::ImageMerge { .. } => crate::icons::INTERSECT_SQUARE,
@@ -1520,6 +1566,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Camera { .. } => "Camera",
         NodeType::Light { light, .. } => light.label(),
         NodeType::LoadUsd { .. } => "Load USD",
+        NodeType::GatherAssets { .. } => "Gather Assets",
         NodeType::LoadImage { .. } => "Load Image",
         NodeType::LoadVdb { .. } => "Load VDB",
         NodeType::ImageMerge { .. } => "Image Merge",

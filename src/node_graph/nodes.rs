@@ -174,6 +174,55 @@ pub fn evaluate_node_type(
             }
         }
 
+        // What the snapshot of the query as it is now lists, each loaded as
+        // Load USD loads a file, merged over what comes in.
+        NodeType::GatherAssets {
+            source,
+            location,
+            mode,
+            overrides,
+            added,
+            snapshots,
+            ..
+        } => {
+            let items = crate::core::gather::snapshot(snapshots, source).map_or(&[][..], |s| &s.items[..]);
+            let mut all: Vec<EvalResult> = inputs.first().cloned().into_iter().collect();
+            for r in crate::core::gather::resolve(items, overrides, location, added) {
+                if r.status == crate::core::gather::Status::Missing {
+                    crate::errors::report("Gather Assets", &format!("{}: {} not found", r.key, r.file));
+                }
+                if !r.status.loads() {
+                    continue;
+                }
+                match load_stage(
+                    &r.file,
+                    false,
+                    &Default::default(),
+                    &[],
+                    &Default::default(),
+                    *mode,
+                    &r.location,
+                    "",
+                ) {
+                    Some(prims) => all.push(EvalResult::Named(prims)),
+                    None => crate::errors::report("Gather Assets", &format!("{}: could not read {}", r.key, r.file)),
+                }
+            }
+            match all.len() {
+                0 => Some(EvalResult::Named(vec![])),
+                1 => all.pop(),
+                n => evaluate_node_type(
+                    &NodeType::Merge {
+                        mode: MergeMode::Primitives,
+                        inputs: n as u32,
+                    },
+                    &all,
+                    eval_subnet,
+                    0,
+                ),
+            }
+        }
+
         NodeType::PickPrims { pattern } => inputs.first().map(|r| match r {
             EvalResult::Named(prims) => {
                 let p = crate::core::pattern::NamePattern::new(pattern);

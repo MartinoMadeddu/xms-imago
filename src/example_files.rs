@@ -33,6 +33,9 @@ pub const STUDIO_FBX: &str = "fbx/studio.fbx";
 /// A 342-joint character with its skinned mesh and bind pose: frames 1200 to
 /// 9199 of the Body Collide take, as FBX.
 pub const CHARACTER_FBX: &str = "ragdoll/split/into_the_car_.fbx";
+/// A shot's folder for Gather Assets: `sh010/cache/{type}/{asset}/v{version}/`,
+/// caches of a hero and a boat in two versions, a rock and a camera.
+pub const SHOT_DIR: &str = "shot";
 /// Solved results that ship with the examples.
 pub const RAGDOLL_SOLVED: &str = "ragdoll/solved";
 /// A CC0 mocap clip on the Mixamo skeleton (J. Beardmore's FreeMotionPack1).

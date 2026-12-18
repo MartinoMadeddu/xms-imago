@@ -1087,6 +1087,9 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             });
             location_group(ui, location, crate::core::volume::DEFAULT_LOCATION);
         }
+        NodeType::GatherAssets { source, group_by, location, mode, overrides, added, snapshots } => {
+            gather_rows(ui, io, sel_id, source, group_by, location, mode, overrides, added, snapshots);
+        }
         NodeType::LoadUsd { path, mode, location, prim, convert, mask, payloads } => {
             group(ui, "File", Some("A USD file (.usda, .usdc, .usdz), read as primitives. Variables are put in: $GDIR/usd/set.usda"), |f| {
                 path_row(f, path, "/path/to/file.usdz", io, sel_id, BrowseMode::File, "Open USD", &["usda", "usdc", "usdz", "usd", "abc"]);
@@ -5313,6 +5316,253 @@ fn space_line(c: &AnimData) -> String {
 /// The Primitive Location of a shape: where in the scene its primitive is.
 /// Parents on the path are plain Xforms. What is typed is cleaned into a USD
 /// path, and the panel says so when that changes it.
+/// A refresh waiting to be applied: the items it found, and what they change.
+#[derive(Clone)]
+struct Pending {
+    query: String,
+    items: Vec<crate::core::gather::Item>,
+    changes: crate::core::gather::Changes,
+}
+
+/// Gather Assets' panel: the source, the rules, Refresh, the items.
+#[allow(clippy::too_many_arguments)]
+fn gather_rows(
+    ui: &mut egui::Ui,
+    io: &mut PanelIo,
+    node: NodeId,
+    source: &mut crate::core::gather::Source,
+    group_by: &mut String,
+    location: &mut String,
+    mode: &mut crate::usd_scene::LoadMode,
+    overrides: &mut Vec<crate::core::gather::Override>,
+    added: &mut Vec<crate::core::gather::Added>,
+    snapshots: &mut Vec<crate::core::gather::Snapshot>,
+) {
+    use crate::core::gather::{self as g, Source};
+    let pending_id = egui::Id::new(("gather_pending", node.0));
+    group(ui, "Source", Some("Where the list of what belongs to the shot comes from. A folder pattern: the files matching a path whose {fields} are read from the names (a field twice is one value; {version} is digits; * is anything). A manifest: a JSON or CSV file of items, each with its path and fields. $ variables, and {names} published above, are put in first"), |f| {
+        let mut folder = matches!(source, Source::Folder { .. });
+        if f.choice("From", None, &mut folder, &[(true, "Folder pattern"), (false, "Manifest")]) {
+            *source = if folder { Source::default() } else { Source::Manifest { path: String::new() } };
+        }
+        match source {
+            Source::Folder { pattern } => {
+                f.text_vars("Pattern", Some("$JOB/shots/$SHOT/cache/{type}/{asset}/v{version}/{asset}.usd"), pattern, "$JOB/shots/$SHOT/cache/{type}/{asset}/v{version}/{asset}.usd", false);
+            }
+            Source::Manifest { path } => {
+                path_row(f, path, "/path/to/shot.json", io, node, BrowseMode::File, "Open Manifest", &["json", "csv"]);
+            }
+        }
+    });
+    group(ui, "Rules", Some("How what is found becomes the scene"), |f| {
+        f.text(
+            "Group By",
+            Some("The fields that make one item, comma-separated: its versions are the files that share them"),
+            group_by,
+            "asset",
+        );
+        f.text("Location", Some("Where each item goes, its {fields} filled in (and {name}, {version}, {path}): a prim path. Sublayered, items are at their own paths"), location, "/shot/{type}/{asset}");
+        f.choice(
+            "Mode",
+            Some("Reference: each file's default prim at its location; Write USD writes a reference. Payload: as Reference, written as a payload. Sublayer: each whole file at its own paths"),
+            mode,
+            &[
+                (crate::usd_scene::LoadMode::Reference, "Reference"),
+                (crate::usd_scene::LoadMode::Payload, "Payload"),
+                (crate::usd_scene::LoadMode::Sublayer, "Sublayer"),
+            ],
+        );
+    });
+
+    let query = g::query(source);
+    let mut pending: Option<Pending> = ui
+        .data(|d| d.get_temp(pending_id))
+        .filter(|p: &Pending| p.query == query);
+    group(ui, "Gathered", Some("What the source listed when it was last asked, kept with the graph: the scene does not change when files appear, only when you refresh and apply. A snapshot is kept for each query, so another $SHOT has its own"), |f| {
+        let now = g::snapshot(snapshots, source);
+        match now {
+            None => f.status(Status::Info, "Not gathered for this query: Refresh to ask the source"),
+            Some(s) => f.value("Items", format!("{}", s.items.len())),
+        }
+        let refresh = f.buttons("", None, |ui| {
+            ui.button(format!("{} Refresh", icons::ARROWS_CLOCKWISE))
+                .on_hover_text("Ask the source again, and show what changed")
+                .clicked()
+        });
+        if refresh {
+            match g::gather(source, group_by) {
+                Ok(items) => match now {
+                    // The first time: kept at once.
+                    None => {
+                        g::keep(snapshots, query.clone(), items);
+                        pending = None;
+                    }
+                    Some(s) => {
+                        let changes = g::changes(&s.items, &items);
+                        pending = Some(Pending { query: query.clone(), items, changes });
+                    }
+                },
+                Err(e) => {
+                    crate::errors::report("Gather Assets", &e);
+                    f.status(Status::Bad, e);
+                }
+            }
+        }
+        if let Some(p) = &pending {
+            if p.changes.is_empty() {
+                f.status(Status::Ok, "Up to date");
+            } else {
+                f.status(Status::Info, p.changes.summary());
+                let (apply, discard) = f.buttons("", None, |ui| (ui.button("Apply").clicked(), ui.button("Discard").clicked()));
+                if apply {
+                    g::keep(snapshots, query.clone(), p.items.clone());
+                    pending = None;
+                } else if discard {
+                    pending = None;
+                }
+            }
+        }
+    });
+    ui.data_mut(|d| match &pending {
+        Some(p) => {
+            d.insert_temp(pending_id, p.clone());
+        }
+        None => d.remove::<Pending>(pending_id),
+    });
+
+    let items = g::snapshot(snapshots, source)
+        .map(|s| s.items.clone())
+        .unwrap_or_default();
+    let resolved = g::resolve(&items, overrides, location, added);
+    if !resolved.is_empty() {
+        group(ui, "Items", Some("Each item: on or off, its version (the latest found, or one kept), where it goes. Newer: a newer version than the one kept was found. Missing: its file is gone, and it is left out"), |f| {
+            f.wide(|ui| {
+                egui::Grid::new(("gather_items", node.0)).num_columns(4).striped(true).show(ui, |ui| {
+                    for r in &resolved {
+                        if r.added {
+                            continue;
+                        }
+                        let item = items.iter().find(|i| i.key == r.key);
+                        let mut on = r.status != g::Status::Off;
+                        if ui.checkbox(&mut on, &r.key).on_hover_text(&r.file).changed() {
+                            edit_override(overrides, &r.key, |o| o.off = !on);
+                        }
+                        // Latest, or a version kept.
+                        let pin = overrides.iter().find(|o| o.key == r.key).and_then(|o| o.pin);
+                        let shown = match (pin, r.version) {
+                            (_, None) => "—".to_string(),
+                            (None, Some(v)) => format!("Latest (v{v:03})"),
+                            (Some(p), _) => format!("v{p:03}"),
+                        };
+                        if r.version.is_some() {
+                            egui::ComboBox::from_id_salt(("gather_version", node.0, &r.key)).selected_text(shown).show_ui(ui, |ui| {
+                                if ui.selectable_label(pin.is_none(), "Latest").clicked() {
+                                    edit_override(overrides, &r.key, |o| o.pin = None);
+                                }
+                                for (v, _) in item.map(|i| i.versions.as_slice()).unwrap_or(&[]).iter().rev() {
+                                    if ui.selectable_label(pin == Some(*v), format!("v{v:03}")).clicked() {
+                                        edit_override(overrides, &r.key, |o| o.pin = Some(*v));
+                                    }
+                                }
+                            });
+                        } else {
+                            ui.label(shown);
+                        }
+                        let mut at = r.location.clone();
+                        let changed = crate::properties::form::typed(ui, &mut at, |ui, t| ui.field(egui::TextEdit::singleline(t).desired_width(160.0)));
+                        if changed.changed() {
+                            let own = at.trim().to_string();
+                            let filled = g::fill(location, &r.fields);
+                            edit_override(overrides, &r.key, |o| o.location = (!own.is_empty() && own != filled).then_some(own));
+                        }
+                        ui.label(status_text(r));
+                        ui.end_row();
+                    }
+                });
+            });
+        });
+    }
+    group(
+        ui,
+        "Added by hand",
+        Some("Files that are not in the source, each at its own location: a camera from elsewhere, a fix"),
+        |f| {
+            let mut remove = None;
+            for (k, a) in added.iter_mut().enumerate() {
+                f.text_vars("File", None, &mut a.file, "/path/to/extra.usd", false);
+                f.text("Location", None, &mut a.location, "/shot/extra");
+                let gone = !std::path::Path::new(&crate::core::vars::expand(a.file.trim(), &[])).is_file();
+                if gone && !a.file.trim().is_empty() {
+                    f.status(Status::Bad, "File not found: left out");
+                }
+                if f.buttons("", None, |ui| ui.button("Remove").clicked()) {
+                    remove = Some(k);
+                }
+            }
+            if let Some(k) = remove {
+                added.remove(k);
+            }
+            if f.buttons("", None, |ui| ui.button("+ Add Item").clicked()) {
+                added.push(g::Added {
+                    file: String::new(),
+                    location: "/shot/extra".into(),
+                });
+            }
+        },
+    );
+    // The frames of what is loaded, together.
+    let mut time: Option<(f64, f64, f64)> = None;
+    for r in resolved.iter().filter(|r| r.status.loads()) {
+        if let Some((a, b, rate)) = crate::usd_scene::load_cached(&r.file, false).ok().and_then(|s| s.time) {
+            time = Some(match time {
+                None => (a, b, rate),
+                Some((x, y, q)) => (x.min(a), y.max(b), q),
+            });
+        }
+    }
+    if let Some((start, end, rate)) = time {
+        group(ui, "Time", None, |f| {
+            f.value("Frames", format!("{start} to {end} at {rate} per second"));
+            let range = crate::node_graph::SceneRange::from_stage(start, end, rate);
+            if f.buttons("", None, |ui| {
+                ui.button("Use as Scene Range")
+                    .on_hover_text("Make the scene's frames those of what is gathered")
+                    .clicked()
+            }) {
+                io.action = Some(PanelAction::SceneRange(range));
+            }
+        });
+    }
+}
+
+/// `key`'s override changed by `edit`; one that changes nothing removed.
+fn edit_override(
+    overrides: &mut Vec<crate::core::gather::Override>,
+    key: &str,
+    edit: impl FnOnce(&mut crate::core::gather::Override),
+) {
+    if !overrides.iter().any(|o| o.key == key) {
+        overrides.push(crate::core::gather::Override {
+            key: key.into(),
+            ..Default::default()
+        });
+    }
+    if let Some(o) = overrides.iter_mut().find(|o| o.key == key) {
+        edit(o);
+    }
+    overrides.retain(|o| o.off || o.pin.is_some() || o.location.is_some());
+}
+
+fn status_text(r: &crate::core::gather::Resolved) -> String {
+    use crate::core::gather::Status as S;
+    match r.status {
+        S::Found => "Found".into(),
+        S::Newer => format!("Newer: v{:03}", r.newest.unwrap_or(0)),
+        S::Missing => "Missing".into(),
+        S::Off => "Off".into(),
+    }
+}
+
 fn location_group(ui: &mut egui::Ui, location: &mut String, fallback: &str) {
     group(
         ui,

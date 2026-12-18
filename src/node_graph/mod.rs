@@ -787,7 +787,7 @@ impl NodeGraphState {
                 (vec![], vec![o("Scene")])
             }
             // In line when wired: over the Load USDs above it, one layer stack.
-            NodeType::LoadUsd { .. } => (vec![i("Scene")], vec![o("Scene")]),
+            NodeType::LoadUsd { .. } | NodeType::GatherAssets { .. } => (vec![i("Scene")], vec![o("Scene")]),
             NodeType::LoadFbxMesh { .. } => (vec![], vec![o("Mesh")]),
             NodeType::LoadImage { .. } | NodeType::Constant { .. } => (vec![], vec![o("Image")]),
             // B, then the images laid over it: A, A2, A3…, one kept free.
@@ -2128,6 +2128,26 @@ impl NodeGraphState {
                 (file_stamp(&path), &path, crate::usd_scene::generation()).hash(&mut h);
                 // A stage that changes over time: at each frame.
                 if crate::usd_scene::animated(&path, *convert) {
+                    self.frame().to_bits().hash(&mut h);
+                }
+            }
+            // The files it loads, as Load USD's: at each frame when one moves.
+            NodeType::GatherAssets {
+                source,
+                location,
+                overrides,
+                added,
+                snapshots,
+                ..
+            } => {
+                let items = crate::core::gather::snapshot(snapshots, source).map_or(&[][..], |s| &s.items[..]);
+                crate::usd_scene::generation().hash(&mut h);
+                let mut moves = false;
+                for r in crate::core::gather::resolve(items, overrides, location, added) {
+                    (file_stamp(&r.file), &r.file).hash(&mut h);
+                    moves |= r.status.loads() && crate::usd_scene::animated(&r.file, false);
+                }
+                if moves {
                     self.frame().to_bits().hash(&mut h);
                 }
             }

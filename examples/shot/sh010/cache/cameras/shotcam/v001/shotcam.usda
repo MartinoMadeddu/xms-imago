@@ -1,0 +1,26 @@
+#usda 1.0
+(
+    defaultPrim = "shotcam"
+    startTimeCode = 1
+    endTimeCode = 48
+    timeCodesPerSecond = 24
+    framesPerSecond = 24
+    upAxis = "Y"
+    metersPerUnit = 1
+    doc = "Gather Assets example: the shot camera, v001"
+)
+
+def Xform "shotcam"
+{
+    double3 xformOp:translate.timeSamples = { 1: (-2.000, 1.6, 8), 5: (-1.745, 1.6, 8), 9: (-1.489, 1.6, 8), 13: (-1.234, 1.6, 8), 17: (-0.979, 1.6, 8), 21: (-0.723, 1.6, 8), 25: (-0.468, 1.6, 8), 29: (-0.213, 1.6, 8), 33: (0.043, 1.6, 8), 37: (0.298, 1.6, 8), 41: (0.553, 1.6, 8), 45: (0.809, 1.6, 8), 48: (1.000, 1.6, 8) }
+    float3 xformOp:rotateXYZ = (-6, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+
+    def Camera "cam"
+    {
+        float focalLength = 35
+        float horizontalAperture = 36
+        float verticalAperture = 20.25
+        float2 clippingRange = (0.1, 1000)
+    }
+}

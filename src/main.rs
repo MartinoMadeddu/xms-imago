@@ -243,7 +243,11 @@ pub(crate) fn draw_ui(
                         NodeType::LoadImage { path, .. } | NodeType::LoadVdb { path, .. } => {
                             *path = crate::core::image_file::as_sequence(&text)
                         }
-                        NodeType::LoadUsd { path, .. }
+                        NodeType::GatherAssets {
+                            source: crate::core::gather::Source::Manifest { path },
+                            ..
+                        }
+                        | NodeType::LoadUsd { path, .. }
                         | NodeType::WriteImage { path, .. }
                         | NodeType::WriteUsd { path, .. }
                         | NodeType::LoadFbx { path, .. }

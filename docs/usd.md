@@ -22,6 +22,7 @@ in its own space and each prim keeps what the file says about it.
 
 | Page | Covers |
 |---|---|
+| [Gather Assets](gather.md) | A shot's caches, camera and assets from a folder pattern or a manifest, each referenced at its location, versions kept or latest |
 | [Shapes and instancing](shapes-and-instancing.md) | Cube, Sphere, Grid, Merge, the Transform group, point instancers and native instances |
 | [Editing primitives](primitives.md) | Set Attribute, Edit Primitive, the Interactive Edit Session, Reparent, Rename, Duplicate, attributes |
 | [Collections and variants](collections-and-variants.md) | Named sets of prims, choosing and making variant sets |
@@ -42,6 +43,9 @@ Its **Mode** says how the file comes into the scene:
 | **Sublayer** | The whole stage, at the file's own paths | The file in the layer's `subLayers` |
 | **Reference** | The file's default prim (or the one named in **Prim**), with everything below it, at the **Primitive Location** (`/root` by default) | A prim at that location with `prepend references` to the file |
 | **Payload** | As Reference | `prepend payload`, so other programs can load it on demand |
+
+To bring in many files at once, such as every cache of a shot, use
+[Gather Assets](gather.md).
 
 The prims above a Primitive Location are made as Xforms. Bindings and
 prototypes inside a referenced prim follow it to its new paths.

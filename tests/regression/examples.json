@@ -1339,5 +1339,18 @@
     "materials": 1,
     "cameras": 0,
     "cook_ms": 1423
+  },
+  "Gather Assets: a shot": {
+    "nodes": 3,
+    "viewed": "GatherShot",
+    "output": 0,
+    "kind": "prims",
+    "prims": 5,
+    "copies": 5,
+    "points": 121,
+    "triangles": 200,
+    "materials": 0,
+    "cameras": 1,
+    "cook_ms": 2
   }
 }

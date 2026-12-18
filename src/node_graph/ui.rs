@@ -1909,6 +1909,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         ]),
         (crate::icons::FOLDER_OPEN, "File", vec![
             (NodeType::load_usd(String::new()), "A USD file, as primitives: sublayered, or its default prim referenced or payloaded at a Primitive Location"),
+            (NodeType::gather_assets(Default::default()), "What belongs to a shot, gathered from a folder pattern or a manifest: caches, cameras, assets, each referenced at its location, latest version or one kept. Refresh shows what changed"),
             (NodeType::write_usd("$GDIR/$OPNAME.usda"), "What the scene graph changed in its USD stages, as an override layer"),
             (NodeType::LayerBreak, "A Write USD below it writes only what the operators after it change: the opinions and files above it are left out, as Solaris' Layer Break"),
             (NodeType::LoadImage { path: String::new(), colour: String::new() }, "An image, or a sequence (plate.####.exr): viewed, the Image Viewer shows it. Every layer of an EXR"),

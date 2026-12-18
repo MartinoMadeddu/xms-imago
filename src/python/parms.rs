@@ -234,6 +234,11 @@ pub fn table(t: &NodeType) -> Vec<Parm> {
             p("prim", "Prim", "prim"),
             p("convert", "Convert", "convert"),
         ],
+        NodeType::GatherAssets { .. } => vec![
+            p("group_by", "Group By", "group_by"),
+            p("location", "Location", "location"),
+            p("mode", "Mode", "mode"),
+        ],
         NodeType::WriteUsd { .. } => vec![
             p("path", "File", "path"),
             p("frames", "Frames", "frames"),

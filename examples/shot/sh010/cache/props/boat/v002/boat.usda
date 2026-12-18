@@ -1,0 +1,26 @@
+#usda 1.0
+(
+    defaultPrim = "boat"
+    startTimeCode = 1
+    endTimeCode = 48
+    timeCodesPerSecond = 24
+    framesPerSecond = 24
+    upAxis = "Y"
+    metersPerUnit = 1
+    doc = "Gather Assets example: the boat, cache v002"
+)
+
+def Xform "boat"
+{
+    double3 xformOp:translate.timeSamples = { 1: (0, 0.037, -3), 5: (0, 0.142, -3), 9: (0, 0.117, -3), 13: (0, -0.016, -3), 17: (0, -0.134, -3), 21: (0, -0.129, -3), 25: (0, -0.005, -3), 29: (0, 0.123, -3), 33: (0, 0.138, -3), 37: (0, 0.026, -3), 41: (0, -0.110, -3), 45: (0, -0.145, -3), 48: (0, -0.080, -3) }
+    float3 xformOp:rotateXYZ.timeSamples = { 1: (1.192, 0, 3.876), 5: (5.049, 0, 1.261), 9: (5.843, 0, -2.513), 13: (3.093, 0, -3.977), 17: (-1.533, 0, -1.784), 21: (-5.229, 0, 2.048), 25: (-5.754, 0, 3.998), 29: (-2.788, 0, 2.272), 33: (1.869, 0, -1.543), 37: (5.392, 0, -3.939), 41: (5.644, 0, -2.714), 45: (2.473, 0, 1.007), 48: (-1.046, 0, 3.375) }
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+
+    def Cube "hull"
+    {
+        double size = 1.2
+        double3 xformOp:scale = (2.5, 0.5, 1)
+        uniform token[] xformOpOrder = ["xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.2, 0.6, 0.7)]
+    }
+}

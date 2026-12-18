@@ -138,6 +138,8 @@ pub const EXAMPLES: &[Example] = &[
         hint: "The model cut down to its wheels and callipers with a path pattern" },
     Example { shown: true, group: "USD", name: "USD: set attribute", build: usd_set_attribute,
         hint: "Values set on prims: the wheels made invisible, the model's root made a component asset. Add a Write USD node to see them written" },
+    Example { shown: true, group: "USD", name: "Gather Assets: a shot", build: gather_shot,
+        hint: "A shot's caches and camera gathered from its folder, each referenced at /shot/{type}/{asset}, latest version unless kept. Select Gather Assets for the items" },
     Example { shown: false, group: "USD stages", name: "Cameras", build: cameras,
         hint: "Three shapes and two cameras, one perspective, one orthographic from above. Choose one in the Viewer's camera menu to look through it" },
     Example { shown: false, group: "USD stages", name: "USD: material binding", build: usd_material_binding,
@@ -1127,6 +1129,54 @@ fn usd_prune(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
     g.add_connection(load, 0, prune, 0);
     finish(g, prune, prune);
     format!("USD prune: only the primitives its Prims Location tab lists are kept. Switch Matches to \"Remove\" for the car without its wheels.{}", missing_examples())
+}
+
+fn gather_shot(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
+    use crate::core::gather::{self, Override, Source};
+    crate::graph_io::clear(g);
+    let ground = g.add_node("Ground".into(), NodeType::grid(10, 10, 12.0), p(40.0, -80.0));
+    let shot = g.add_node(
+        "Shot".into(),
+        NodeType::SetVariable {
+            vars: vec![crate::core::vars::Variable::new("shot", "sh010")],
+        },
+        p(40.0, 20.0),
+    );
+    // The shot's folder, its {shot} from the Set Variable above.
+    let pattern = |shot: &str| {
+        format!(
+            "{}/{shot}/cache/{{type}}/{{asset}}/v{{version}}/{{asset}}.usda",
+            example_files::path(example_files::SHOT_DIR)
+        )
+    };
+    let mut node = NodeType::gather_assets(Source::Folder {
+        pattern: pattern("{shot}"),
+    });
+    // Gathered once, as Refresh and Apply would: the boat kept at v001.
+    let here = Source::Folder {
+        pattern: pattern("sh010"),
+    };
+    if let NodeType::GatherAssets {
+        snapshots, overrides, ..
+    } = &mut node
+    {
+        if let Ok(items) = gather::gather(&here, "asset") {
+            gather::keep(snapshots, gather::query(&here), items);
+        }
+        overrides.push(Override {
+            key: "boat".into(),
+            pin: Some(1),
+            ..Default::default()
+        });
+    }
+    let gathered = g.add_node("GatherShot".into(), node, p(40.0, 120.0));
+    g.add_connection(ground, 0, shot, 0);
+    g.add_connection(shot, 0, gathered, 0);
+    finish(g, gathered, gathered);
+    format!(
+        "Gather Assets reads sh010's cache folder, over a ground: the hero and the boat in two versions, a rock, the camera. The boat is kept at v001, so it shows Newer. Set the Shot variable to sh020: not gathered for it, until Refresh.{}",
+        missing_examples()
+    )
 }
 
 fn usd_set_attribute(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
@@ -5150,6 +5200,81 @@ mod tests {
                 m.vertices.len() + m.points.len() + m.curve_points.len()
             }
         }
+    }
+
+    /// The shot example cooks each item at its location, the boat at the
+    /// version kept; another shot has no snapshot, so nothing comes in.
+    #[test]
+    fn gather_assets_references_the_shot() {
+        let mut g = NodeGraphState::default();
+        let mut store = IceGraphStore::default();
+        gather_shot(&mut g, &mut store);
+        let eval = |_: IceGraphId, m: &crate::core::geo::Geo, _: &[crate::ice::Reference]| m.clone();
+        let v = g.view_flag.unwrap();
+        let Some(crate::types::EvalResult::Named(prims)) =
+            g.eval_node_out(v, 0, &mut std::collections::HashMap::new(), &eval)
+        else {
+            panic!("no primitives")
+        };
+        let paths: Vec<&str> = prims.iter().map(|p| p.path.as_str()).collect();
+        for at in [
+            "/shot/chars/hero",
+            "/shot/props/boat",
+            "/shot/props/rock",
+            "/shot/cameras/shotcam/cam",
+        ] {
+            assert!(paths.contains(&at), "{at} not in {paths:?}");
+        }
+        // Written as references to each file, at the version kept.
+        let out = std::env::temp_dir().join(format!("xms-gather-write-{}/shot.usda", std::process::id()));
+        crate::usd_write::write_override(&prims, &out, &Default::default()).unwrap();
+        let text = std::fs::read_to_string(&out).unwrap();
+        for file in [
+            "hero/v002/hero.usda",
+            "boat/v001/boat.usda",
+            "rock/v001/rock.usda",
+            "shotcam/v001/shotcam.usda",
+        ] {
+            assert!(text.contains(file), "{file} referenced in {text}");
+        }
+        assert!(text.contains("references") && !text.contains("hero/v001"), "{text}");
+        let _ = std::fs::remove_dir_all(out.parent().unwrap());
+        let NodeType::GatherAssets {
+            source,
+            overrides,
+            location,
+            added,
+            snapshots,
+            ..
+        } = &g.nodes.iter().find(|n| n.id == v).unwrap().node_type
+        else {
+            unreachable!()
+        };
+        let _o = g.reading(g.nodes.iter().find(|n| n.id == v).unwrap());
+        let items = &crate::core::gather::snapshot(snapshots, source)
+            .expect("gathered for sh010")
+            .items;
+        let r = crate::core::gather::resolve(items, overrides, location, added);
+        let boat = r.iter().find(|r| r.key == "boat").unwrap();
+        assert!(boat.file.ends_with("v001/boat.usda") && boat.status == crate::core::gather::Status::Newer);
+        assert!(r
+            .iter()
+            .find(|r| r.key == "hero")
+            .unwrap()
+            .file
+            .ends_with("v002/hero.usda"));
+        drop(_o);
+        // Another shot: not gathered for it.
+        let shot = g.nodes.iter().find(|n| n.name == "Shot").unwrap().id;
+        if let Some(NodeType::SetVariable { vars }) =
+            g.nodes.iter_mut().find(|n| n.id == shot).map(|n| &mut n.node_type)
+        {
+            vars[0].value = "sh020".into();
+        }
+        let out = g.eval_node_out(v, 0, &mut std::collections::HashMap::new(), &eval);
+        assert!(
+            matches!(out, Some(crate::types::EvalResult::Named(p)) if p.iter().all(|p| !p.path.starts_with("/shot")))
+        );
     }
 
     #[test]

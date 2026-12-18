@@ -18,6 +18,14 @@ version's heading when you tag it.
   viewing anything else lets the frames go, and 3D work is untouched.
 - Rray blurs deforming curves: hair and fur moving during the shutter blur,
   as meshes do (Rray at its `main`, after 0.4.1).
+- **Gather Assets** (Add menu, File): a shot's caches, camera and assets
+  from a folder pattern (`.../{type}/{asset}/v{version}/{asset}.usd`) or a
+  JSON or CSV manifest, each referenced at `/shot/{type}/{asset}` at its
+  latest version or one kept. A snapshot is saved in the graph for each
+  query, so `$SHOT` picks its own; Refresh shows what changed and Apply
+  takes it. Items can be turned off, kept at a version, moved, or added by
+  hand. See the **Gather Assets: a shot** example and
+  [docs/gather.md](docs/gather.md).
 
 ## [0.6.8] - 2026-12-18
 

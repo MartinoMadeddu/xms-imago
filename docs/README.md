@@ -40,6 +40,8 @@ sits under it.
 
 - [USD in Imago](usd.md): loading stages, modes, payloads, big stages,
   Alembic, volumes
+  - [Gather Assets](gather.md): a shot's caches, camera and assets from a
+    folder pattern or a manifest, versions, Refresh and Apply
   - [Shapes and instancing](shapes-and-instancing.md): Cube, Sphere, Grid,
     the Transform group, Merge, instancers
   - [Editing primitives](primitives.md): Set Attribute, Edit Primitive, the

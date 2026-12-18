@@ -22,7 +22,7 @@
 //!   frame is skipped and the last one stays up. It draws the frames kept
 //!   (`kept_frames`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
