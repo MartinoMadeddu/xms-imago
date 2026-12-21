@@ -72,7 +72,7 @@ Each script installs whatever is missing, builds Imago and starts it.
 | `--no-run` | Builds without starting Imago |
 | `--no-build` | Only installs what is missing |
 | `--debug` | A debug build instead of a release build |
-| `--app` | macOS: also makes `target/release/Imago.app` and starts Imago through it, so macOS lists it as an app (its name and icon in the Dock; screen recording and Claude's computer use can pick it). Errors still print in the terminal |
+| `--app` | macOS: also makes `target/release/xms-imago.app` and starts Imago through it, so macOS lists it as an app (its name and icon in the Dock; screen recording and Claude's computer use can pick it). Errors still print in the terminal |
 
 | Platform | What the script installs when missing |
 |---|---|

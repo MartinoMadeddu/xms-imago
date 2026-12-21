@@ -1189,3 +1189,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 18/12/2026: Release 0.6.9. (Claude)
 - 18/12/2026: Python: the #[getter]s of Node, Parm, Job, Scene, Prim, Image, IceNode and IceParm made methods, Node's name setter made set_name(); tests, assets/python scripts, docstring examples, the guide and the reference updated; reference.py no longer sorts properties first. (Claude)
 - 21/12/2026: build-macos.sh --app: an Imago.app wrapper (Info.plist, icon from assets/icon.png with sips and iconutil, a program that execs the built binary where it is), started with open -W --stdout/--stderr to the terminal. Not run on a Mac here. (Claude)
+- 21/12/2026: build-macos.sh --app makes xms-imago.app (its program xms-imago), not Imago.app. (Claude)

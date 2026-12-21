@@ -6,7 +6,7 @@
 #   --debug     debug build (target/debug) instead of release (target/release)
 #   --no-run    build, but do not start Imago
 #   --no-build  only install what is missing (site/build.sh uses it)
-#   --app       also make target/<profile>/Imago.app, and start Imago through it: macOS then knows it as
+#   --app       also make target/<profile>/xms-imago.app, and start Imago through it: macOS then knows it as
 #               an app (its name and icon in the Dock, and listed for other programs, such as screen
 #               recording and Claude's computer use). Its errors still print in this terminal.
 # --deps and --run, from before everything was installed and Imago started by itself, are still taken.
@@ -82,14 +82,14 @@ cargo build "${FLAGS[@]}"
 BIN=target/$PROFILE/xms-imago
 echo "Built $BIN"
 
-# Imago.app: a bundle whose program starts the one just built, where it is,
+# xms-imago.app: a bundle whose program starts the one just built, where it is,
 # so it finds its Python, assets and examples as it does run directly.
 if [ "$APP" = 1 ]; then
-  APPDIR="target/$PROFILE/Imago.app"
+  APPDIR="target/$PROFILE/xms-imago.app"
   rm -rf "$APPDIR"
   mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
-  printf '#!/bin/sh\nexec "%s" "$@"\n' "$PWD/$BIN" > "$APPDIR/Contents/MacOS/Imago"
-  chmod +x "$APPDIR/Contents/MacOS/Imago"
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$PWD/$BIN" > "$APPDIR/Contents/MacOS/xms-imago"
+  chmod +x "$APPDIR/Contents/MacOS/xms-imago"
   VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
   cat > "$APPDIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -99,8 +99,8 @@ if [ "$APP" = 1 ]; then
   <key>CFBundleName</key><string>Imago</string>
   <key>CFBundleDisplayName</key><string>XMS | Imago</string>
   <key>CFBundleIdentifier</key><string>com.xms.imago</string>
-  <key>CFBundleExecutable</key><string>Imago</string>
-  <key>CFBundleIconFile</key><string>Imago</string>
+  <key>CFBundleExecutable</key><string>xms-imago</string>
+  <key>CFBundleIconFile</key><string>xms-imago</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -109,13 +109,13 @@ if [ "$APP" = 1 ]; then
 </plist>
 PLIST
   # The icon, at the sizes macOS asks for, from assets/icon.png.
-  SET="target/$PROFILE/Imago.iconset"
+  SET="target/$PROFILE/xms-imago.iconset"
   rm -rf "$SET" && mkdir -p "$SET"
   for n in 16 32 64 128 256; do
     sips -z $n $n assets/icon.png --out "$SET/icon_${n}x${n}.png" >/dev/null
   done
   for n in 16 32 128; do cp "$SET/icon_$((n * 2))x$((n * 2)).png" "$SET/icon_${n}x${n}@2x.png"; done
-  iconutil -c icns "$SET" -o "$APPDIR/Contents/Resources/Imago.icns" || echo "No icon: iconutil failed"
+  iconutil -c icns "$SET" -o "$APPDIR/Contents/Resources/xms-imago.icns" || echo "No icon: iconutil failed"
   rm -rf "$SET"
   echo "Made $APPDIR"
 fi
