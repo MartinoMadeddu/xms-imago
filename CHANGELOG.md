@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- macOS: `./build-macos.sh --app` also makes `target/release/Imago.app` and
+  starts Imago through it, so macOS knows it as an app: its name and icon in
+  the Dock, and listed for screen recording and Claude's computer use. Its
+  errors still print in the terminal.
+
 ### Changed
 - Python: everything in `xms` is called, as in Houdini's `hou`. What were
   read as attributes are methods now: `node.name()`, `node.path()`,

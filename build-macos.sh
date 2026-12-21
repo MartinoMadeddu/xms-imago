@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Builds and starts Imago on macOS: ./build-macos.sh [--debug] [--no-run] [--no-build]
+# Builds and starts Imago on macOS: ./build-macos.sh [--debug] [--no-run] [--no-build] [--app]
 # Whatever the build needs and is missing is installed first, every time, nothing to ask for: Xcode's command
 # line tools, Rust with rustup (brought up to date when older than Imago needs), and ffmpeg with Homebrew
 # (Homebrew installed when it is not there).
 #   --debug     debug build (target/debug) instead of release (target/release)
 #   --no-run    build, but do not start Imago
 #   --no-build  only install what is missing (site/build.sh uses it)
+#   --app       also make target/<profile>/Imago.app, and start Imago through it: macOS then knows it as
+#               an app (its name and icon in the Dock, and listed for other programs, such as screen
+#               recording and Claude's computer use). Its errors still print in this terminal.
 # --deps and --run, from before everything was installed and Imago started by itself, are still taken.
 # Imago is Rust: cargo fetches and builds everything else, and ci/python.sh the Python 3.13 it is built
 # with (once, into target/python). Export Movie needs ffmpeg on the PATH.
@@ -14,7 +17,7 @@ cd "$(dirname "$0")"
 
 [ "$(uname -s)" = Darwin ] || { echo "This is the macOS build; on Linux use ./build.sh"; exit 1; }
 
-RUN=1 BUILD=1 PROFILE=release
+RUN=1 BUILD=1 APP=0 PROFILE=release
 for a in "$@"; do
   case "$a" in
     --deps) ;;
@@ -22,6 +25,7 @@ for a in "$@"; do
     --run) ;;
     --no-run) RUN=0 ;;
     --no-build) BUILD=0 ;;
+    --app) APP=1 ;;
     \#*) break ;; # the rest of a line pasted with its comment: zsh passes "# ..." on as arguments
     *) echo "unknown option $a"; exit 1 ;;
   esac
@@ -78,6 +82,48 @@ cargo build "${FLAGS[@]}"
 BIN=target/$PROFILE/xms-imago
 echo "Built $BIN"
 
+# Imago.app: a bundle whose program starts the one just built, where it is,
+# so it finds its Python, assets and examples as it does run directly.
+if [ "$APP" = 1 ]; then
+  APPDIR="target/$PROFILE/Imago.app"
+  rm -rf "$APPDIR"
+  mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$PWD/$BIN" > "$APPDIR/Contents/MacOS/Imago"
+  chmod +x "$APPDIR/Contents/MacOS/Imago"
+  VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+  cat > "$APPDIR/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Imago</string>
+  <key>CFBundleDisplayName</key><string>XMS | Imago</string>
+  <key>CFBundleIdentifier</key><string>com.xms.imago</string>
+  <key>CFBundleExecutable</key><string>Imago</string>
+  <key>CFBundleIconFile</key><string>Imago</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+  # The icon, at the sizes macOS asks for, from assets/icon.png.
+  SET="target/$PROFILE/Imago.iconset"
+  rm -rf "$SET" && mkdir -p "$SET"
+  for n in 16 32 64 128 256; do
+    sips -z $n $n assets/icon.png --out "$SET/icon_${n}x${n}.png" >/dev/null
+  done
+  for n in 16 32 128; do cp "$SET/icon_$((n * 2))x$((n * 2)).png" "$SET/icon_${n}x${n}@2x.png"; done
+  iconutil -c icns "$SET" -o "$APPDIR/Contents/Resources/Imago.icns" || echo "No icon: iconutil failed"
+  rm -rf "$SET"
+  echo "Made $APPDIR"
+fi
+
 if [ "$RUN" = 1 ]; then
+  # Started as an app, its output and errors to this terminal.
+  if [ "$APP" = 1 ] && TTY=$(tty); then
+    exec open -W -n --stdout "$TTY" --stderr "$TTY" "$APPDIR"
+  fi
   exec "$BIN"
 fi
