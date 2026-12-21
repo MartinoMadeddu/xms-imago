@@ -118,7 +118,7 @@ included.
 **On** chooses the selected prims (the default) or all. The list is saved
 with the graph; **Show attributes** is off when Imago starts.
 
-![Point numbers and a Heat ramp shown on the mountain](img/viewer-attributes.png)
+![The mountain's density shown with the Heat ramp, and the Attributes menu](img/viewer-attributes.png)
 
 ## Painting
 

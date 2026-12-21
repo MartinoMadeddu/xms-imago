@@ -7,7 +7,7 @@ it was made with. Wire a mesh into it and work in the Viewer.
 While an Edit Poly is selected, the Viewer shows it with a wireframe and its
 selection, whichever operator has the View flag.
 
-![Edit Poly on a stone: polygons selected and extruded, the operation list in Parameters](img/edit-poly-overview.png)
+![Edit Poly on the sea mine: the cage it edits, and its operation list in Parameters](img/edit-poly-overview.png)
 
 ## Quick start
 

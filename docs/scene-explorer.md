@@ -43,7 +43,7 @@ nothing goes missing. Prims with no purpose are always drawn.
 
 ## Primitive Inspector
 
-![The Primitive Inspector's Properties tab on a mesh, with inherited primvars](img/scene-explorer-inspector.png)
+![The Primitive Inspector's Properties tab on the ground mesh: each property, its value and where it comes from](img/scene-explorer-inspector.png)
 
 | Tab | Shows |
 |---|---|

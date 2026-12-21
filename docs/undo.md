@@ -3,7 +3,7 @@
 Every change to the scene can be undone, and the **History** pane lists each
 one as a step you can go back to.
 
-![The History pane: a moved operator, a Bevel changed, a bypass, and two undone steps kept as a branch](img/undo-history.png)
+![The History pane: a bypass, a backdrop added and named, a move, and two undone steps kept as a branch](img/undo-history.png)
 
 | To | Do this |
 |---|---|

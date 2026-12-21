@@ -91,7 +91,7 @@ light alone.
 The **Light Linker** (Add menu, **Lights**) says which prims each light lights
 and shadows, as a table with one row per link.
 
-![The Light Linker pane: the key light not lighting the stones](img/lights-light-linker.png)
+![The Light Linker pane: the rect light not lighting the stones](img/lights-light-linker.png)
 
 | Column | Is |
 |---|---|

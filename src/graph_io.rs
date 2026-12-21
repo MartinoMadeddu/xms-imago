@@ -1141,7 +1141,7 @@ pub fn remembered() -> Option<Fragment> {
     Fragment::from_text(&std::fs::read_to_string(file).ok()?)
 }
 
-/// Remove every operator, and the attributes the Viewer lists.
+/// Remove every operator and backdrop, and the attributes the Viewer lists.
 pub(crate) fn clear(graph: &mut NodeGraphState) {
     crate::viewer::attributes::set_list(vec![]);
     graph.connections.clear();
@@ -1154,6 +1154,9 @@ pub(crate) fn clear(graph: &mut NodeGraphState) {
     graph.scene = Default::default();
     graph.variables = Default::default();
     graph.script.clear();
+    // Backdrops belong to the graph they were drawn in.
+    graph.backdrops.clear();
+    graph.selected_backdrop = None;
     graph.dragging_node = None;
     graph.connecting_from = None;
     // What frozen operators held goes with them.
@@ -1254,6 +1257,20 @@ mod tests {
         assert_eq!(back.script, "print('hi')\n");
         clear(&mut back);
         assert!(back.script.is_empty());
+    }
+
+    /// A new graph, or an example opened as new, keeps no backdrop of the
+    /// graph before.
+    #[test]
+    fn a_new_graph_has_no_backdrops() {
+        let mut g = NodeGraphState::default();
+        g.backdrops.push(
+            serde_json::from_str(r#"{"title": "Forest", "min": [0, 0], "size": [200, 100], "colour": [80, 140, 100]}"#)
+                .unwrap(),
+        );
+        g.selected_backdrop = Some(0);
+        clear(&mut g);
+        assert!(g.backdrops.is_empty() && g.selected_backdrop.is_none());
     }
 
     #[test]

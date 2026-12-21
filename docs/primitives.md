@@ -38,7 +38,7 @@ Set Attribute sets one value per row on the prims its Prims Location names.
 Here a path names that prim alone, of any type, so `kind` on `/forest` is one
 value on `/forest`, not one on each mesh below it.
 
-![Set Attribute's rows setting a primvar and a purpose on the forest](img/primitives-set-attribute.png)
+![Set Attribute's rows setting a primvar and a purpose on the pines](img/primitives-set-attribute.png)
 
 | Context | Written as | Use it for |
 |---|---|---|
@@ -78,7 +78,7 @@ quickest way to add one: select prims in the Scene Explorer and press
 **Enter** (or right-click, **Edit Selected**). It's added after the viewed
 operator, with its form in Parameters.
 
-![Edit Primitive on a pine: the changed Translate marked with a pencil](img/primitives-edit-primitive.png)
+![Edit Primitive on the front camera: the changed Focal length marked with a pencil](img/primitives-edit-primitive.png)
 
 Its **Type** follows the first prim named, and its form shows that prim's
 values:

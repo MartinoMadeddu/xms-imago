@@ -5,7 +5,7 @@ a sphere's radius, a camera's focal length. The operator then cooks at each
 frame with the value its curve gives there, so moving the playhead moves the
 scene.
 
-![The bouncing ball example: the Curve Editor, the Keys group and the keys on the timeline](img/keys-overview.png)
+![The bouncing ball example: the ball in the Viewer, its curves in the Curve Editor and its keys on the timeline](img/keys-overview.png)
 
 ## Setting keys
 

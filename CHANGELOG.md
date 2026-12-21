@@ -8,6 +8,18 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- A new graph, or an example opened as new, no longer keeps the backdrops of
+  the graph before (they stayed drawn, and could not be selected until
+  clicked on their title).
+
+### Documentation
+- 41 screenshots taken from the running program in place of their grey
+  placeholders: the mountain example's Viewer, Node Graph, ICE graph,
+  backdrops, lights, Light Linker, cameras, collections, Set Attribute and
+  compounds; Edit Poly, UV, Wrap, Edit Primitive, Interactive Edit Session,
+  keys and Local Animation; Settings, themes and the window labelled.
+
 ### Added
 - macOS: `./build-macos.sh --app` also makes `target/release/xms-imago.app` and
   starts Imago through it, so macOS knows it as an app: its name and icon in

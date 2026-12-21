@@ -9,7 +9,7 @@ pane shows them. UVs are stored per polygon corner.
 | **UV Transform** | Moves, turns and scales the whole layout |
 | **UV Edit** | Moves, turns, scales or flips single islands |
 
-![The pine unwrapped: UV Unwrap's Parameters and the UV Editor](img/uv-overview.png)
+![The sea mine unwrapped: UV Unwrap's Parameters and the UV Editor](img/uv-overview.png)
 
 ## UV Unwrap
 
@@ -46,7 +46,7 @@ With a UV Edit selected, click an island in the UV Editor to select it and drag
 to move it. Each edit is kept in the operator's list, where you can type its
 translate, rotate and scale, or flip it in U or V.
 
-![An island of the pine moved with UV Edit](img/uv-edit.png)
+![Two islands moved in the UV Editor so none overlap, the last one still selected](img/uv-edit.png)
 
 ## UV Editor
 
