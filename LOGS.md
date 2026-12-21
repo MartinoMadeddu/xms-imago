@@ -1192,3 +1192,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 21/12/2026: build-macos.sh --app makes xms-imago.app (its program xms-imago), not Imago.app. (Claude)
 - 21/12/2026: 41 docs screenshots taken in Imago on macOS (Light theme, cropped to their panes, the window and the operator buttons labelled), placeholders replaced, a few captions matched to what is shown; graph_io::clear clears backdrops and the selected one, with a test. (Claude)
 - 21/12/2026: ice::ui::spread moves overlapping nodes down (node_size from layout), run on the ICE graphs an example builds; test every_example_ice_graph_has_no_overlapping_nodes; form rows cut a long label with an ellipsis and name it in the tooltip; Settings label renamed, docs updated. (Claude)
+- 21/12/2026: Release 0.6.10. (Claude)

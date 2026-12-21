@@ -8,6 +8,11 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.10] - 2026-12-21
+
+41 docs screenshots from the running program; the Python API all calls, as
+in hou; a macOS app bundle; the examples' ICE graphs tidy.
+
 ### Fixed
 - The examples' ICE graphs no longer draw nodes over each other (the forest,
   the meadow, the point and hair deformers, the cage deform, the twist):
