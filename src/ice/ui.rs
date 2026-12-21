@@ -384,6 +384,35 @@ fn short(v: f32) -> String {
     }
 }
 
+/// A node's size as drawn open, in graph units (its position is its top left).
+pub(crate) fn node_size(node: &IceGraphNode) -> egui::Vec2 {
+    layout(node, false).size
+}
+
+/// Move nodes down, out of any node above that they overlap, so none is
+/// drawn over another: each keeps its column. For graphs built in code, whose
+/// positions don't know how tall each node is drawn.
+pub(crate) fn spread(graph: &mut IceGraph) {
+    const GAP: f32 = 16.0;
+    let rect = |n: &IceGraphNode| egui::Rect::from_min_size(n.position, node_size(n)).shrink(2.0);
+    for _ in 0..graph.nodes.len() * graph.nodes.len() {
+        let mut order: Vec<usize> = (0..graph.nodes.len()).collect();
+        order.sort_by(|&a, &b| {
+            let (pa, pb) = (graph.nodes[a].position, graph.nodes[b].position);
+            pa.y.total_cmp(&pb.y).then(pa.x.total_cmp(&pb.x))
+        });
+        let hit = order.iter().enumerate().find_map(|(k, &upper)| {
+            order[k + 1..]
+                .iter()
+                .find(|&&lower| rect(&graph.nodes[upper]).intersects(rect(&graph.nodes[lower])))
+                .map(|&lower| (upper, lower))
+        });
+        let Some((upper, lower)) = hit else { return };
+        let bottom = graph.nodes[upper].position.y + node_size(&graph.nodes[upper]).y;
+        graph.nodes[lower].position.y = bottom + GAP;
+    }
+}
+
 /// Rows: the outputs, then the inputs. Collapsed, a node is its title row
 /// alone, every port on its edge at mid-height.
 fn layout(node: &IceGraphNode, collapsed: bool) -> Layout {

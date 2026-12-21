@@ -9,6 +9,13 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Fixed
+- The examples' ICE graphs no longer draw nodes over each other (the forest,
+  the meadow, the point and hair deformers, the cage deform, the twist):
+  nodes built in code are moved down out of any node above them, and a test
+  checks every example.
+- A label too long for its column is cut at its end with "…", its whole
+  name in the tooltip, not clipped at its start; Settings > Renderers'
+  "Load Shader Definitions from SDK" is now "Load from SDK", in Shaders.
 - A new graph, or an example opened as new, no longer keeps the backdrops of
   the graph before (they stayed drawn, and could not be selected until
   clicked on their title).

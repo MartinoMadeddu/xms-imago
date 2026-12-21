@@ -533,7 +533,7 @@ fn renderers(ui: &mut egui::Ui, scene: &mut crate::node_graph::SceneRange) {
             let hint = format!("Saved with the graph. {}=1 in the environment turns it on for every graph, as a wrapper launching Imago would", crate::materialx::RENDERER_SHADERS);
             f.enabled(!env, |f| {
                 let mut on = scene.renderer_shaders || env;
-                if f.toggle("Load Shader Definitions from SDK", Some(hint.as_str()), &mut on).changed() {
+                if f.toggle("Load from SDK", Some(hint.as_str()), &mut on).changed() {
                     scene.renderer_shaders = on;
                 }
             });

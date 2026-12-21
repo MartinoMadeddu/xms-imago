@@ -88,7 +88,7 @@ menu (**Arnold > Volume**). Only that renderer renders them.
 - **Shipped:** Arnold's `ai_standard_volume`: density, scattering,
   transparency and emission, each read from a grid by name. Wire it into a
   `volumematerial` and bind it to a [Load VDB](usd.md#volumes).
-- **From the SDK:** with **Load Shader Definitions from SDK** on (File >
+- **From the SDK:** with **Shaders > Load from SDK** on (File >
   Settings > Renderers > Shaders, saved with the graph), every shader of
   Arnold's own MaterialX definitions is offered: about 140, named with the
   `ai_` prefix (`ai_standard_surface`). `XMS_RENDERER_SHADERS=1` turns it on

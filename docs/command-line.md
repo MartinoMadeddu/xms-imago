@@ -52,7 +52,7 @@ rendering](render-farm.md#on-a-farm).
 | `OCIO` | The OpenColorIO config the Viewer and the Image Viewer use (a file, or an `ocio://` built-in); unset, or one that does not load, Imago's own. See [Colour](colour.md) |
 | `XMS_COMPOUNDS` | More compound libraries, a list of folders as `PATH` is written. See [Compounds](compounds.md) |
 | `XMS_RENDERERS` | Your renderer definitions' folder, in place of `renderers` in Imago's settings folder. See [Renderer definitions](renderers.md#renderer-definitions) |
-| `XMS_RENDERER_SHADERS` | `1`: the renderers' own shaders in MaterialX graphs for every graph, as Load Shader Definitions from SDK does for one. See [MaterialX](materialx.md) |
+| `XMS_RENDERER_SHADERS` | `1`: the renderers' own shaders in MaterialX graphs for every graph, as Shaders > Load from SDK (File > Settings > Renderers) does for one. See [MaterialX](materialx.md) |
 | `XMS_EXAMPLES` | The examples folder, looked in before the one beside the program |
 | `XMS_PYTHONPATH` | Folders of Python modules and startup scripts (`init.py`), separated as `PATH` is. See [Python](python.md) |
 | `XMS_CACHE_DIR` | Where Body Collide keeps its solves, in place of the system's cache folder. See [Body Collide](body-collide.md#long-takes) |

@@ -216,20 +216,41 @@ impl<'a> Rows<'a> {
                 let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
                 // Off its default: a dot after the label (beside it, so
                 // the label stays the row's name)
-                let shown = if changed {
-                    format!("{label} •")
-                } else {
-                    label.to_string()
+                let dot = if changed { " •" } else { "" };
+                let font = egui::FontId::proportional(12.5);
+                // Too long for the column: cut at its end with "…" (the
+                // whole label is its tooltip), not at its start by the clip.
+                let room = label_w - 10.0;
+                let fits = |t: &str| {
+                    painter
+                        .layout_no_wrap(t.to_string(), font.clone(), ink::LABEL())
+                        .size()
+                        .x
+                        <= room
                 };
+                let mut shown = format!("{label}{dot}");
+                let cut = !fits(&shown);
+                if cut {
+                    let chars: Vec<char> = label.chars().collect();
+                    let n = (1..chars.len())
+                        .rev()
+                        .find(|&n| fits(&format!("{}…{dot}", chars[..n].iter().collect::<String>().trim_end())))
+                        .unwrap_or(1);
+                    shown = format!("{}…{dot}", chars[..n].iter().collect::<String>().trim_end());
+                }
                 painter.text(
                     rect.right_center() - egui::vec2(8.0, 0.0),
                     egui::Align2::RIGHT_CENTER,
                     shown,
-                    egui::FontId::proportional(12.5),
+                    font,
                     ink::LABEL(),
                 );
                 if let Some(hint) = hint {
-                    resp.on_hover_text(hint);
+                    resp.on_hover_text(if cut {
+                        format!("{label}: {hint}")
+                    } else {
+                        hint.to_string()
+                    });
                 } else if label.len() > 16 {
                     resp.on_hover_text(label);
                 }

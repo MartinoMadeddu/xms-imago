@@ -221,7 +221,14 @@ pub const EXAMPLES: &[Example] = &[
 impl Example {
     /// Build the example, lay its graph out and bring it into view.
     pub fn load(&self, graph: &mut NodeGraphState, subnets: &mut IceGraphStore) -> String {
+        let before: std::collections::HashSet<crate::types::IceGraphId> = subnets.subnets.keys().copied().collect();
         let message = (self.build)(graph, subnets);
+        // ICE graphs built here: none of their nodes drawn over another.
+        for (id, sub) in subnets.subnets.iter_mut() {
+            if !before.contains(id) {
+                crate::ice::ui::spread(sub);
+            }
+        }
         let (selected, many) = (graph.selected_node, graph.selected_nodes.clone());
         graph.auto_layout();
         graph.selected_node = selected;
@@ -5111,6 +5118,29 @@ mod tests {
             let bytes = std::fs::read(example_files::path(example_files::SKY_HDR)).unwrap();
             assert!(bytes.starts_with(b"#?RADIANCE"));
         }
+    }
+
+    /// No ICE node drawn over another, in any example's ICE graphs.
+    #[test]
+    fn every_example_ice_graph_has_no_overlapping_nodes() {
+        let mut bad = vec![];
+        for t in EXAMPLES {
+            let mut g = NodeGraphState::default();
+            let mut store = IceGraphStore::default();
+            t.load(&mut g, &mut store);
+            for sub in store.subnets.values() {
+                let rect =
+                    |n: &crate::ice::IceGraphNode| egui::Rect::from_min_size(n.position, crate::ice::ui::node_size(n));
+                for (i, a) in sub.nodes.iter().enumerate() {
+                    for b in &sub.nodes[..i] {
+                        if rect(a).shrink(2.0).intersects(rect(b).shrink(2.0)) {
+                            bad.push(format!("{} / {}: {} over {}", t.name, sub.name, a.name, b.name));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 
     #[test]
