@@ -5,14 +5,17 @@
 //!
 //! A place on a surface is a face and its parametric coordinates (`Loc`), as
 //! Houdini's `xyzdist` and `primuv` have them. A curve is a face whose corners
-//! are its points, in order; it is searched along its control points joined by
-//! straight lines, as a linear curve is drawn.
+//! are its points, in order; it is searched along the curve as it is drawn
+//! (its basis and wrap, `xms_geo::curve`), its u is by length along it as
+//! `intrinsic:curveu`, and its values there are its control points' weighed by
+//! its basis.
 
 use std::sync::{Arc, OnceLock};
 
 use glam::{Mat3, Mat4, Vec3};
 use rayon::prelude::*;
 
+use xms_geo::curve::Drawn;
 use xms_geo::{Geo, Topology};
 
 use super::spatial::{closest_on_triangle, Aabb, Bvh, KdPointTree};
@@ -85,6 +88,9 @@ pub(crate) struct Mesh {
     pub face_off: Vec<u32>,
     /// Curves: a corner is a point (`corner_points` is every point in order).
     curve_points: Vec<u32>,
+    /// Curves: each curve as drawn, where it is (not in the graph's space, so
+    /// its u is `curveu`'s); made the first time a curve is searched or read.
+    drawn: OnceLock<Vec<Drawn>>,
     pub to_graph: Mat4,
     /// For normals: the inverse transpose of `to_graph`'s 3×3.
     pub normals: Mat3,
@@ -111,6 +117,7 @@ impl Mesh {
             geo,
             face_off,
             curve_points,
+            drawn: OnceLock::new(),
             to_graph,
             normals,
             moved: to_graph != Mat4::IDENTITY,
@@ -143,6 +150,26 @@ impl Mesh {
         matches!(self.geo.topology, Topology::Curves { .. })
     }
 
+    /// Curve `f` as drawn (`None` for a mesh).
+    fn drawn(&self, f: u32) -> Option<&Drawn> {
+        let Topology::Curves { basis, wrap, .. } = &self.geo.topology else {
+            return None;
+        };
+        self.drawn
+            .get_or_init(|| {
+                let pts = self.geo.points();
+                (0..self.faces() as u32)
+                    .into_par_iter()
+                    .map(|f| {
+                        let r = self.corners(f);
+                        let cv = pts.get(r.start as usize..r.end as usize).unwrap_or(&[]);
+                        Drawn::new(cv, *basis, *wrap)
+                    })
+                    .collect()
+            })
+            .get(f as usize)
+    }
+
     /// Where corner `c` is, in the graph's space.
     fn corner_at(&self, c: u32) -> Vec3 {
         let p = self
@@ -162,14 +189,10 @@ impl Mesh {
         let (first, n) = (r.start, r.end - r.start);
         let (u, v) = (uv[0].clamp(0.0, 1.0), uv[1].clamp(0.0, 1.0));
         if self.is_curves() {
-            if n < 2 {
-                out.extend((n == 1).then_some((first, 1.0)));
-                return;
+            if let Some(d) = self.drawn(f) {
+                d.weights(u, out);
+                out.iter_mut().for_each(|(c, _)| *c += first);
             }
-            let s = u * (n - 1) as f32;
-            let j = (s.floor() as u32).min(n - 2);
-            let t = s - j as f32;
-            out.extend([(first + j, 1.0 - t), (first + j + 1, t)]);
             return;
         }
         match n {
@@ -210,9 +233,11 @@ impl Mesh {
         let r = self.corners(f);
         let (first, n) = (r.start, r.end - r.start);
         let at = |k: u32| self.corner_at(first + k);
-        if self.is_curves() {
-            for j in 0..n.saturating_sub(1) {
-                out.push((Part::Segment(j), [at(j), at(j + 1), at(j + 1)]));
+        if let Some(d) = self.drawn(f) {
+            let at = |p: [f32; 3]| self.to_graph.transform_point3(Vec3::from_array(p));
+            for (j, w) in d.line.windows(2).enumerate() {
+                let (a, b) = (at(w[0]), at(w[1]));
+                out.push((Part::Segment(j as u32), [a, b, b]));
             }
             return;
         }
@@ -248,14 +273,15 @@ impl Mesh {
                 let t = if edge > 0.0 { w[2] / edge } else { 0.0 };
                 [(e as f32 + t) / n, w[0]]
             }
-            Part::Segment(j) => [(j as f32 + w[1]) / (n - 1.0).max(1.0), 0.0],
+            Part::Segment(j) => [self.drawn(f).map_or(0.0, |d| d.u_at(j as f32 + w[1])), 0.0],
         }
     }
 }
 
 /// What of its face a triangle searched is: the face itself, half of a quad, a
-/// fan triangle of a larger polygon from the edge from corner `e`, or a curve's
-/// segment from point `j` (its last corner its second again).
+/// fan triangle of a larger polygon from the edge from corner `e`, or the
+/// segment from point `j` of a curve's drawn line (its last corner its second
+/// again).
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Part {
     Tri,
@@ -667,7 +693,7 @@ mod tests {
         }
         let mid = s.closest(Vec3::new(6.5, 0.8, 0.0), 0.0).0;
         assert!(mid.uv[1] > 0.999, "the middle: {:?}", mid.uv);
-        // A curve of four points: u by segment.
+        // A curve of four points: u by length along it.
         g = Geo::from_points(vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 1.0, 0.0]]);
         g.topology = Topology::curves(vec![4], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
         let s = Surface::own(&g);
@@ -675,5 +701,40 @@ mod tests {
         assert!((l.uv[0] - 1.5 / 3.0).abs() < 1e-6 && l.uv[1] == 0.0, "{:?}", l.uv);
         assert_eq!(s.sample(0, l.uv), l);
         assert!(!s.sample(1, l.uv).found() && !s.sample(-1, l.uv).found());
+    }
+
+    /// A B-spline is searched along the curve that is drawn, not its control
+    /// points: a place on it is found where it is, its values read back there,
+    /// and its u is `curveu`'s at the point whose knot it is.
+    #[test]
+    fn a_cubic_curve_is_searched_as_drawn() {
+        let cv = vec![
+            [0.0, 0.0, 0.0],
+            [1.0, 3.0, 0.0],
+            [2.0, 0.0, 0.0],
+            [3.0, 3.0, 0.0],
+            [4.0, 0.0, 0.0],
+        ];
+        let mut g = Geo::from_points(cv.clone());
+        let (basis, wrap) = (xms_geo::CurveBasis::Bspline, xms_geo::CurveWrap::Nonperiodic);
+        g.topology = Topology::curves(vec![5], basis, wrap);
+        let line = xms_geo::curve::polyline(&cv, basis, wrap, xms_geo::curve::STEPS);
+        let s = Surface::own(&g);
+        let mut w = vec![];
+        for k in [1, 5, 8, 11] {
+            let on = Vec3::from_array(line[k]);
+            let (l, _) = s.closest(on + Vec3::Z, 0.0);
+            s.weights(&l, &mut w);
+            let at: Vec3 = w.iter().map(|&(c, x)| s.meshes[0].corner_at(c) * x).sum();
+            assert!((at - on).length() < 1e-3, "step {k}: {at}, not {on}");
+        }
+        // The middle point's knot is the middle of this even curve.
+        let (_, u) = xms_geo::curve::length_and_u(&cv, basis, wrap);
+        let (l, _) = s.closest(Vec3::from_array(line[xms_geo::curve::STEPS]), 0.0);
+        assert!(
+            (l.uv[0] - u[2]).abs() < 1e-4 && (u[2] - 0.5).abs() < 1e-4,
+            "{:?} {u:?}",
+            l.uv
+        );
     }
 }

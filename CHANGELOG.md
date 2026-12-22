@@ -13,6 +13,9 @@ version's heading when you tag it.
   as the Viewer draws it (Bézier, B-spline, Catmull-Rom), not its control
   points joined by straight lines. On a closed curve the way back to the
   first point counts, so its last point is short of 1.
+- Closest Point on Surface searches curves along the curve as drawn, its U
+  by length as `intrinsic:curveu`; values read at a place on a curve are
+  weighed by the curve's basis, so `P` read there is the place found.
 - USD is read and written by openusd 0.9, upstream's latest (about 390 changes
   since 0.8, among them time samples read one at a time and interpolated as C++
   USD does, and large usdc arrays read in place). Imago's fork (branch `xms`) is

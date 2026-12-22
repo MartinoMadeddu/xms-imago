@@ -42,6 +42,12 @@ Reference).
 The meshes are taken into the graph's space, so what's read there lines up
 with what the Viewer shows.
 
+Curves are searched along the curve the Viewer draws (Bézier, B-spline and
+Catmull-Rom as well as linear), not along their control points. On a curve,
+U of Param UV is how far along it the place is, by length, as
+`intrinsic:curveu`, and V is 0. A value read there is the control points'
+values weighed by the curve's basis, so `P` read there is the place found.
+
 ![The shrink-wrap example: a cube wrapped onto a squashed sphere](img/ice-places-shrink-wrap.png)
 
 To shrink-wrap, read `P` at the place found and set it: see **File > Examples >

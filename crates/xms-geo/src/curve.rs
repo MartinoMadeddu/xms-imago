@@ -168,41 +168,180 @@ fn control_steps(n: usize, basis: CurveBasis, wrap: CurveWrap, steps: usize, dra
         .collect()
 }
 
+/// A curve as it is drawn, measured: its polyline (`polyline` with `STEPS`),
+/// the length along it at each of its points, and how to go between a place
+/// on it, its `u` (by length, as `curveu`: 0 to 1, a closed curve starting at
+/// its first control point), and the weights of its control points there.
+#[derive(Clone, Debug)]
+pub struct Drawn {
+    pub line: Vec<V3>,
+    along: Vec<f32>,
+    /// The length at the first control point (0 unless the curve is closed).
+    start: f32,
+    pub length: f32,
+    n: usize,
+    basis: CurveBasis,
+    wrap: CurveWrap,
+}
+
+impl Drawn {
+    pub fn new(cv: &[V3], basis: CurveBasis, wrap: CurveWrap) -> Drawn {
+        let line = polyline(cv, basis, wrap, STEPS);
+        let mut along = Vec::with_capacity(line.len());
+        let mut length = 0.0f32;
+        for (k, &p) in line.iter().enumerate() {
+            if k > 0 {
+                length += distance(line[k - 1], p);
+            }
+            along.push(length);
+        }
+        let mut d = Drawn {
+            line,
+            along,
+            start: 0.0,
+            length,
+            n: cv.len(),
+            basis,
+            wrap,
+        };
+        if wrap == CurveWrap::Periodic && !cv.is_empty() {
+            d.start = d.length_at(d.control_steps()[0]);
+        }
+        d
+    }
+
+    /// The length along the line at step `s` (fractional between two).
+    fn length_at(&self, s: f32) -> f32 {
+        let Some(last) = self.along.len().checked_sub(1) else {
+            return 0.0;
+        };
+        let s = s.clamp(0.0, last as f32);
+        let i = (s.floor() as usize).min(last);
+        let j = (i + 1).min(last);
+        self.along[i] + (self.along[j] - self.along[i]) * (s - i as f32)
+    }
+
+    fn control_steps(&self) -> Vec<f32> {
+        control_steps(self.n, self.basis, self.wrap, STEPS, self.line.len())
+    }
+
+    /// The `u` at step `s` of the line.
+    pub fn u_at(&self, s: f32) -> f32 {
+        if self.length <= 0.0 {
+            return 0.0;
+        }
+        let l = self.length_at(s);
+        if self.wrap == CurveWrap::Periodic {
+            (l - self.start).rem_euclid(self.length) / self.length
+        } else {
+            l / self.length
+        }
+    }
+
+    /// The step of the line at `u`.
+    pub fn step_at(&self, u: f32) -> f32 {
+        let Some(last) = self.along.len().checked_sub(1) else {
+            return 0.0;
+        };
+        let u = u.clamp(0.0, 1.0);
+        let mut l = u * self.length;
+        if self.wrap == CurveWrap::Periodic {
+            l = (l + self.start).rem_euclid(self.length.max(f32::MIN_POSITIVE));
+            if u >= 1.0 {
+                l = self.start;
+            }
+        }
+        let i = self.along.partition_point(|&a| a <= l).clamp(1, last.max(1)) - 1;
+        let j = (i + 1).min(last);
+        let span = self.along[j] - self.along[i];
+        let t = if span > 0.0 { (l - self.along[i]) / span } else { 0.0 };
+        (i as f32 + t.clamp(0.0, 1.0)).min(last as f32)
+    }
+
+    /// The control points (by their number on the curve) and their weights
+    /// at `u`, into `out`: where they put the drawn curve, by its basis.
+    /// Weights sum to 1; a cubic basis may give some below 0.
+    pub fn weights(&self, u: f32, out: &mut Vec<(u32, f32)>) {
+        out.clear();
+        let n = self.n;
+        if n == 0 {
+            return;
+        }
+        if n == 1 {
+            out.push((0, 1.0));
+            return;
+        }
+        let s = self.step_at(u);
+        let periodic = self.wrap == CurveWrap::Periodic;
+        let wrap = |k: usize| (k % n) as u32;
+        let linear = |out: &mut Vec<(u32, f32)>, s: f32| {
+            let last = self.line.len().saturating_sub(1).max(1);
+            let i = (s.floor() as usize).min(last - 1);
+            let t = s - i as f32;
+            out.extend([(wrap(i), 1.0 - t), (wrap(i + 1), t)]);
+        };
+        if self.basis == CurveBasis::Linear || too_short(n, self.basis, self.wrap) {
+            return linear(out, s);
+        }
+        let steps = STEPS as f32;
+        let windows = match self.basis {
+            CurveBasis::Bezier => (n + periodic as usize - 1) / 3,
+            _ => self.line.len().saturating_sub(1) / STEPS,
+        }
+        .max(1);
+        let w = ((s / steps).floor() as usize).min(windows - 1);
+        let t = (s / steps - w as f32).clamp(0.0, 1.0);
+        let (t2, t3, v) = (t * t, t * t * t, 1.0 - t);
+        match self.basis {
+            CurveBasis::Bezier => {
+                let k = [v * v * v, 3.0 * v * v * t, 3.0 * v * t2, t3];
+                out.extend((0..4).map(|i| (wrap(3 * w + i), k[i])));
+            }
+            _ => {
+                let k = if self.basis == CurveBasis::Bspline {
+                    [
+                        v * v * v / 6.0,
+                        (3.0 * t3 - 6.0 * t2 + 4.0) / 6.0,
+                        (-3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0) / 6.0,
+                        t3 / 6.0,
+                    ]
+                } else {
+                    [
+                        (-t + 2.0 * t2 - t3) / 2.0,
+                        (2.0 - 5.0 * t2 + 3.0 * t3) / 2.0,
+                        (t + 4.0 * t2 - 3.0 * t3) / 2.0,
+                        (-t2 + t3) / 2.0,
+                    ]
+                };
+                for (i, &k) in k.iter().enumerate() {
+                    let p = w + i;
+                    if self.wrap == CurveWrap::Pinned {
+                        // A phantom end point is twice the end, less its
+                        // neighbour.
+                        match p {
+                            0 => out.extend([(0, 2.0 * k), (1, -k)]),
+                            p if p == n + 1 => out.extend([(wrap(n - 1), 2.0 * k), (wrap(n - 2), -k)]),
+                            p => out.push((wrap(p - 1), k)),
+                        }
+                    } else {
+                        out.push((wrap(p), k));
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// A curve's length along its polyline, and each control point's `curveu`:
 /// how far along that length it sits, 0 to 1. On a closed curve, the first
 /// point is at 0 and the way back to it counts in the length.
 pub fn length_and_u(cv: &[V3], basis: CurveBasis, wrap: CurveWrap) -> (f32, Vec<f32>) {
-    let line = polyline(cv, basis, wrap, STEPS);
-    let mut along = Vec::with_capacity(line.len());
-    let mut total = 0.0f32;
-    for (k, &p) in line.iter().enumerate() {
-        if k > 0 {
-            total += distance(line[k - 1], p);
-        }
-        along.push(total);
-    }
-    let at = |s: f32| {
-        let i = (s.floor() as usize).min(along.len().saturating_sub(1));
-        let j = (i + 1).min(along.len() - 1);
-        along[i] + (along[j] - along[i]) * (s - i as f32)
-    };
-    if along.is_empty() {
+    let d = Drawn::new(cv, basis, wrap);
+    if d.line.is_empty() {
         return (0.0, vec![0.0; cv.len()]);
     }
-    let lengths: Vec<f32> = control_steps(cv.len(), basis, wrap, STEPS, line.len())
-        .into_iter()
-        .map(at)
-        .collect();
-    let periodic = wrap == CurveWrap::Periodic;
-    let u = lengths
-        .iter()
-        .map(|&l| match total > 0.0 {
-            true if periodic => (l - lengths[0]).rem_euclid(total) / total,
-            true => l / total,
-            false => 0.0,
-        })
-        .collect();
-    (total, u)
+    let u = d.control_steps().into_iter().map(|s| d.u_at(s)).collect();
+    (d.length, u)
 }
 
 #[cfg(test)]
@@ -266,5 +405,52 @@ mod tests {
         let (_, u) = length_and_u(&square, CurveBasis::Bspline, CurveWrap::Periodic);
         assert_eq!(u[0], 0.0);
         assert!(u.windows(2).all(|w| w[0] < w[1]), "{u:?}");
+    }
+
+    /// Weights at a place's u put it back where it was on the drawn curve,
+    /// for every basis and wrap; and a step's u comes back to the step.
+    #[test]
+    fn weights_put_a_place_back_on_the_drawn_curve() {
+        let cv = [
+            [0.0, 0.0, 0.0],
+            [1.0, 2.0, 0.0],
+            [2.0, -1.0, 0.0],
+            [3.0, 1.0, 1.0],
+            [4.0, 0.0, 0.0],
+            [5.0, 2.0, 0.0],
+            [6.0, 0.0, 0.0],
+        ];
+        let mut w = vec![];
+        for basis in [
+            CurveBasis::Linear,
+            CurveBasis::Bezier,
+            CurveBasis::Bspline,
+            CurveBasis::CatmullRom,
+        ] {
+            for wrap in [CurveWrap::Nonperiodic, CurveWrap::Pinned, CurveWrap::Periodic] {
+                let d = Drawn::new(&cv, basis, wrap);
+                let last = (d.line.len() - 1) as f32;
+                for s in [0.0, 1.5, 4.0, 5.0, 7.25, 9.0, last - 0.5, last - 1.0]
+                    .into_iter()
+                    .filter(|&s| s < last)
+                {
+                    let u = d.u_at(s);
+                    let back = d.step_at(u);
+                    assert!((back - s).abs() < 1e-3, "{basis:?} {wrap:?}: step {s} came back {back}");
+                    d.weights(u, &mut w);
+                    let at = w.iter().fold([0.0; 3], |a, &(k, x)| add(a, mul(cv[k as usize], x)));
+                    assert!((w.iter().map(|x| x.1).sum::<f32>() - 1.0).abs() < 1e-5);
+                    if s.fract() != 0.0 {
+                        continue; // between steps, the curve bulges off the line
+                    }
+                    let want = d.line[s as usize];
+                    assert!(
+                        distance(at, want) < 0.05,
+                        "{basis:?} {wrap:?} at step {s}: {at:?}, not {want:?}"
+                    );
+                    assert!((w.iter().map(|x| x.1).sum::<f32>() - 1.0).abs() < 1e-5);
+                }
+            }
+        }
     }
 }
