@@ -3,8 +3,8 @@ name = "xms-imago"
 # Every crate takes the workspace's version, below: one number for Imago.
 version.workspace = true
 edition = "2021"
-# egui 0.36 and egui_dock 0.21 need Rust 1.95.
-rust-version = "1.95"
+# openusd 0.9 needs Rust 1.96 (egui 0.36 and egui_dock 0.21, 1.95).
+rust-version = "1.96"
 
 [workspace]
 members = [".", "crates/ragdoll", "crates/xms-scene", "crates/xms-usd", "crates/xms-matx", "crates/xms-geo", "crates/xms-ice", "crates/xms-image", "crates/xms-alembic", "crates/xms-colour", "crates/xms-docs", "crates/xms-render", "crates/xms-rray"]

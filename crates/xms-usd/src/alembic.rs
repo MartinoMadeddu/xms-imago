@@ -72,7 +72,12 @@ impl FileFormat for Alembic {
         Ok(Box::new(layer(&archive).map_err(fail)?))
     }
 
-    fn write(&self, _data: &dyn sdf::AbstractData, _sink: &mut dyn sdf::WriteSeek) -> Result<(), FormatError> {
+    fn write(
+        &self,
+        _data: &dyn sdf::AbstractData,
+        _sink: &mut dyn sdf::WriteSeek,
+        _args: &sdf::FileFormatArgs,
+    ) -> Result<(), FormatError> {
         Err(FormatError::Encode {
             reason: "Alembic files are read, not written".into(),
         })
@@ -427,10 +432,13 @@ impl<'a> Convert<'a> {
         let extent = self.opt(&e.bounds, |v| {
             let b = v.to_f64();
             (b.len() >= 6).then(|| {
-                Value::Vec3fVec(vec![
-                    [b[0] as f32, b[1] as f32, b[2] as f32].into(),
-                    [b[3] as f32, b[4] as f32, b[5] as f32].into(),
-                ])
+                Value::Vec3fVec(
+                    vec![
+                        [b[0] as f32, b[1] as f32, b[2] as f32].into(),
+                        [b[3] as f32, b[4] as f32, b[5] as f32].into(),
+                    ]
+                    .into(),
+                )
             })
         })?;
         props.put("extent", "float3[]", extent);
@@ -503,7 +511,7 @@ impl<'a> Convert<'a> {
                 let v = self.opt(&p.velocities, |v| points(&v, "vector"))?;
                 props.put("velocities", "vector3f[]", v);
                 self.widths(props, &p.widths)?;
-                let ids = self.opt(&p.ids, |v| Some(Value::Int64Vec(v.to_i64())))?;
+                let ids = self.opt(&p.ids, |v| Some(Value::Int64Vec(v.to_i64().into())))?;
                 props.put("ids", "int64[]", ids);
                 self.shape_extra(props, &p.extra)?;
                 "Points".to_string()
@@ -618,14 +626,14 @@ impl<'a> Convert<'a> {
             ("cornerSharpnesses", &s.corner_sharpnesses),
             ("creaseSharpnesses", &s.crease_sharpnesses),
         ] {
-            let v = self.opt(p, |v| Some(Value::FloatVec(v.to_f32())))?;
+            let v = self.opt(p, |v| Some(Value::FloatVec(v.to_f32().into())))?;
             props.put(name, "float[]", v);
         }
         Ok(())
     }
 
     fn widths(&mut self, props: &mut Props, w: &Option<abc::GeomParam>) -> R<()> {
-        if let Some(v) = self.expanded(w, |v| Some(Value::FloatVec(v.to_f32())))? {
+        if let Some(v) = self.expanded(w, |v| Some(Value::FloatVec(v.to_f32().into())))? {
             props.set(
                 "widths",
                 Attr {
@@ -643,7 +651,7 @@ impl<'a> Convert<'a> {
             (abc::CurveType::VariableOrder, _) => {
                 let o = self.opt(&c.orders, ints)?;
                 props.put("order", "int[]", o);
-                let k = self.opt(&c.knots, |v| Some(Value::DoubleVec(v.to_f64())))?;
+                let k = self.opt(&c.knots, |v| Some(Value::DoubleVec(v.to_f64().into())))?;
                 props.put("knots", "double[]", k);
                 "NurbsCurves"
             }
@@ -803,7 +811,7 @@ impl<'a> Convert<'a> {
             s.add("instanceable", Value::Bool(true));
         }
         if !order.is_empty() {
-            s.add("propertyChildren", Value::TokenVec(order));
+            s.add("propertyChildren", Value::TokenVec(order.into()));
         }
         if !names.is_empty() {
             s.add("primChildren", Value::token_vec(names));
@@ -888,7 +896,7 @@ fn interpolation(s: abc::Scope) -> Option<&'static str> {
 }
 
 fn ints(v: abc::Values) -> Option<Value> {
-    Some(Value::IntVec(v.to_i32()))
+    Some(Value::IntVec(v.to_i32().into()))
 }
 
 /// Three-float elements, as points, normals or vectors.
@@ -936,9 +944,9 @@ fn ident(name: &str) -> String {
 /// `matrix`, or `texCoord`), all of them or the first element.
 fn convert(v: &abc::Values, extent: usize, role: &str, array: bool) -> Option<(String, Value)> {
     use abc::Values as V;
-    fn pick<T>(array: bool, x: Vec<T>, all: fn(Vec<T>) -> Value, one: fn(T) -> Value) -> Option<Value> {
+    fn pick<T>(array: bool, x: Vec<T>, all: fn(openusd::vt::Array<T>) -> Value, one: fn(T) -> Value) -> Option<Value> {
         if array {
-            Some(all(x))
+            Some(all(x.into()))
         } else {
             x.into_iter().next().map(one)
         }
@@ -946,7 +954,7 @@ fn convert(v: &abc::Values, extent: usize, role: &str, array: bool) -> Option<(S
     fn elems<T: Copy + Default, const N: usize, G: From<[T; N]>>(
         array: bool,
         x: &[T],
-        all: fn(Vec<G>) -> Value,
+        all: fn(openusd::vt::Array<G>) -> Value,
         one: fn(G) -> Value,
     ) -> Option<Value> {
         pick(
@@ -1064,6 +1072,18 @@ mod tests {
         usd::Stage::open(data(name).to_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"))
     }
 
+    /// The field `f` of the spec at `p` in `layer`, as written: its
+    /// pseudo-root's at `/`, an attribute's for a property path.
+    fn spec_field(layer: &sdf::LayerHandle, p: &str, f: &str) -> Option<Value> {
+        if p == "/" {
+            layer.pseudo_root().unwrap().unwrap().field(f).unwrap()
+        } else if p.contains('.') {
+            layer.attribute(p).unwrap().unwrap().field(f).unwrap()
+        } else {
+            layer.prim(p).unwrap().unwrap().field(f).unwrap()
+        }
+    }
+
     fn get(stage: &usd::Stage, attr: &str) -> Value {
         let (prim, name) = attr.split_once('.').unwrap();
         let prim = stage.prim(prim).unwrap();
@@ -1095,7 +1115,7 @@ mod tests {
             !stage.prim("/Cube/CubeShape").unwrap().is_valid().unwrap(),
             "merged with its transform"
         );
-        assert_eq!(get(&stage, "/Cube.faceVertexCounts"), Value::IntVec(vec![4; 6]));
+        assert_eq!(get(&stage, "/Cube.faceVertexCounts"), Value::IntVec(vec![4; 6].into()));
         let Value::Vec3fVec(p) = get(&stage, "/Cube.points") else {
             panic!("points")
         };
@@ -1137,17 +1157,9 @@ mod tests {
             Value::IntVec(_)
         ));
         let root = stage.root_layer();
-        let ty = root
-            .data()
-            .try_field(&sdf::path("/hasColorSet.primvars:colorSet").unwrap(), "typeName")
-            .unwrap()
-            .map(|v| v.into_owned());
+        let ty = spec_field(&root, "/hasColorSet.primvars:colorSet", "typeName");
         assert_eq!(ty, Some(Value::Token("color3f[]".into())));
-        let interpolation = root
-            .data()
-            .try_field(&sdf::path("/hasColorSet.primvars:colorSet").unwrap(), "interpolation")
-            .unwrap()
-            .map(|v| v.into_owned());
+        let interpolation = spec_field(&root, "/hasColorSet.primvars:colorSet", "interpolation");
         assert_eq!(interpolation, Some(Value::Token("faceVarying".into())));
     }
 
@@ -1157,12 +1169,7 @@ mod tests {
     fn moving_points_are_time_samples_at_the_file_frame_rate() {
         let stage = open("testusdtimecode.abc");
         let root = stage.root_layer();
-        let meta = |f: &str| {
-            root.data()
-                .try_field(&sdf::Path::abs_root(), f)
-                .unwrap()
-                .map(|v| v.into_owned())
-        };
+        let meta = |f: &str| spec_field(&root, "/", f);
         assert_eq!(meta("timeCodesPerSecond"), Some(Value::Double(30.0)));
         assert_eq!(meta("startTimeCode"), Some(Value::Double(1.0)));
         assert_eq!(meta("endTimeCode"), Some(Value::Double(30.0)));
@@ -1184,12 +1191,7 @@ mod tests {
     fn instances_reference_their_source() {
         let stage = open("nestedInstancing.abc");
         let root = stage.root_layer();
-        let spec = |p: &str, f: &str| {
-            root.data()
-                .try_field(&sdf::path(p).unwrap(), f)
-                .unwrap()
-                .map(|v| v.into_owned())
-        };
+        let spec = |p: &str, f: &str| spec_field(&root, p, f);
         for proto in ["/a", "/instance0"] {
             assert_eq!(
                 spec(proto, "specifier"),

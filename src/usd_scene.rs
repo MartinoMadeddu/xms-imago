@@ -621,7 +621,7 @@ fn floats(v: &Value) -> Option<Vec<f64>> {
         Value::Vec3fVec(a) => f(a),
         Value::Vec4fVec(a) => f(a),
         Value::QuatfVec(a) => f(a),
-        Value::DoubleVec(a) => a.clone(),
+        Value::DoubleVec(a) => a.to_vec(),
         Value::Vec2d(x) => d(one(x)),
         Value::Vec3d(x) => d(one(x)),
         Value::Vec4d(x) => d(one(x)),
@@ -669,7 +669,7 @@ fn token(v: &Value) -> Option<String> {
 fn tokens(v: &Value) -> Option<Vec<String>> {
     match v {
         Value::TokenVec(a) => Some(a.iter().map(|t| t.as_str().to_string()).collect()),
-        Value::StringVec(a) => Some(a.clone()),
+        Value::StringVec(a) => Some(a.to_vec()),
         _ => None,
     }
 }
@@ -1259,7 +1259,7 @@ fn open(path: &Path) -> Result<Layer, String> {
         .is_ok()
         && &head == b"PXR-USDC";
     if binary {
-        xms_usd::openusd::usdc::read_file(path)
+        xms_usd::openusd::sdf::usdc::read_file(path)
             .map(Layer::Binary)
             .map_err(|e| e.to_string())
     } else {

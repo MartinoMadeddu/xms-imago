@@ -2410,8 +2410,8 @@ checksum = "d05e27ee213611ffe7d6348b942e8f942b37114c00cc03cec254295a4a17852e"
 
 [[package]]
 name = "openusd"
-version = "0.8.0"
-source = "git+https://github.com/MartinoMadeddu/openusd?branch=xms#845df90edb930fbd023747b54d27ef44ca067236"
+version = "0.9.0"
+source = "git+https://github.com/MartinoMadeddu/openusd?branch=xms#328e49164a7ce3ddcf6d506e97bfe12a344ffad6"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
@@ -2420,11 +2420,12 @@ dependencies = [
  "logos",
  "lz4_flex",
  "num-traits",
+ "percent-encoding",
  "regex-lite",
  "rustc-hash 2.1.1",
  "strum",
  "thiserror 2.0.21",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "zip",
  "zmij",
 ]
@@ -2952,7 +2953,7 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 [[package]]
 name = "rray-color"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ada78258c17478e59d48758f6a45685e4f257251"
 dependencies = [
  "ocio",
 ]
@@ -2960,7 +2961,7 @@ dependencies = [
 [[package]]
 name = "rray-mtlx"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ada78258c17478e59d48758f6a45685e4f257251"
 dependencies = [
  "roxmltree",
  "rray-color",
@@ -2970,7 +2971,7 @@ dependencies = [
 [[package]]
 name = "rray-render"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ada78258c17478e59d48758f6a45685e4f257251"
 dependencies = [
  "bvh",
  "exr",
@@ -2988,17 +2989,17 @@ dependencies = [
 [[package]]
 name = "rray-scene"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ada78258c17478e59d48758f6a45685e4f257251"
 
 [[package]]
 name = "rray-shade"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ada78258c17478e59d48758f6a45685e4f257251"
 
 [[package]]
 name = "rray-usd"
 version = "0.4.1"
-source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ca936f81e9de481a0180f6df3821ed493db87cf4"
+source = "git+https://github.com/MartinoMadeddu/rust-rray?branch=main#ada78258c17478e59d48758f6a45685e4f257251"
 dependencies = [
  "OpenVDB-rs",
  "nalgebra",
@@ -4367,6 +4368,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
 
 [[package]]
+name = "windows-link"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
+
+[[package]]
 name = "windows-numerics"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4446,6 +4453,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "windows-sys"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c"
+dependencies = [
+ "windows-link 0.101.0",
 ]
 
 [[package]]

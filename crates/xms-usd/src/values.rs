@@ -80,7 +80,7 @@ pub(crate) fn vec2_array(v: Value) -> Option<Vec<[f32; 2]>> {
 pub(crate) fn int_array(v: Value) -> Option<Vec<i64>> {
     match v {
         Value::IntVec(a) => Some(a.into_iter().map(i64::from).collect()),
-        Value::Int64Vec(a) => Some(a),
+        Value::Int64Vec(a) => Some(a.into_vec()),
         Value::UintVec(a) => Some(a.into_iter().map(i64::from).collect()),
         Value::Uint64Vec(a) => Some(a.into_iter().map(|x| x as i64).collect()),
         _ => None,
@@ -89,10 +89,10 @@ pub(crate) fn int_array(v: Value) -> Option<Vec<i64>> {
 
 pub(crate) fn float_array(v: Value) -> Option<Vec<f32>> {
     match v {
-        Value::FloatVec(a) => Some(a),
+        Value::FloatVec(a) => Some(a.into_vec()),
         Value::DoubleVec(a) => Some(a.into_iter().map(|x| x as f32).collect()),
         other => match other.coerce_to_kind(ValueKind::FloatVec) {
-            Ok(Value::FloatVec(a)) => Some(a),
+            Ok(Value::FloatVec(a)) => Some(a.into_vec()),
             _ => None,
         },
     }

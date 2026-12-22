@@ -188,8 +188,8 @@ fn stacked(builder: openusd::usd::StageBuilder, path: &str, under: &[String]) ->
         "endTimeCode",
     ] {
         let found = layers.iter().skip(1).rev().find_map(|id| {
-            let layer = stage.layer(id)?;
-            let root = layer.pseudo_root()?;
+            let layer = stage.layer(id).ok()??;
+            let root = layer.pseudo_root().ok()??;
             root.field(field).ok().flatten()
         });
         if let Some(v) = found {
@@ -561,7 +561,7 @@ fn primvar_values(v: Value) -> Option<rs::PrimvarValues> {
     use rayon::prelude::*;
     let big = |n: usize| n >= crate::values::PAR_CONVERT;
     match v {
-        Value::FloatVec(a) => return Some(rs::PrimvarValues::Float(a)),
+        Value::FloatVec(a) => return Some(rs::PrimvarValues::Float(a.into_vec())),
         Value::DoubleVec(a) if big(a.len()) => {
             return Some(rs::PrimvarValues::Float(a.par_iter().map(|&x| x as f32).collect()))
         }
@@ -620,10 +620,10 @@ fn shader_value(v: Value) -> Option<rs::ShaderValue> {
             )
         }
         // Arrays, whole.
-        Value::IntVec(a) => rs::ShaderValue::Ints(a),
+        Value::IntVec(a) => rs::ShaderValue::Ints(a.into_vec()),
         Value::Int64Vec(a) => rs::ShaderValue::Ints(a.into_iter().map(|x| x as i32).collect()),
         Value::BoolVec(a) => rs::ShaderValue::Ints(a.into_iter().map(i32::from).collect()),
-        Value::StringVec(a) => rs::ShaderValue::Strings(a),
+        Value::StringVec(a) => rs::ShaderValue::Strings(a.into_vec()),
         Value::TokenVec(a) => rs::ShaderValue::Strings(a.iter().map(|t| t.as_str().to_string()).collect()),
         Value::Vec4fVec(a) => rs::ShaderValue::Floats {
             width: 4,
@@ -860,7 +860,7 @@ impl<'s> Translator<'s> {
     fn op_order(&self, prim: &Prim) -> Vec<String> {
         match self.value(prim, "xformOpOrder") {
             Some(Value::TokenVec(v)) => v.iter().map(|t| t.as_str().to_string()).collect(),
-            Some(Value::StringVec(v)) => v,
+            Some(Value::StringVec(v)) => v.into_vec(),
             _ => Vec::new(),
         }
     }

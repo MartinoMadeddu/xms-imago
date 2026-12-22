@@ -175,7 +175,7 @@ Visual Studio's C++ Build Tools, Rust with rustup (brought up to date when
 older than Imago needs), ffmpeg. `--no-run` builds without starting it,
 `--debug` makes a debug build, and `--no-build` only installs.
 
-By hand, with [Rust](https://rustup.rs) 1.95 or newer (`rustup update` brings
+By hand, with [Rust](https://rustup.rs) 1.96 or newer (`rustup update` brings
 it), `cargo run --release`; on Ubuntu or Debian, first:
 
 ```

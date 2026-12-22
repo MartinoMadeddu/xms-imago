@@ -714,7 +714,7 @@ fn triangulate(counts: &[usize], indices: &[usize]) -> Vec<usize> {
 // USDC BINARY LOADER
 
 fn load_usdc_meshes(path: &Path) -> UsdResult<Vec<(String, MeshData)>> {
-    use xms_usd::openusd::usdc::read_file;
+    use xms_usd::openusd::sdf::usdc::read_file;
     use xms_usd::openusd::{sdf, vt::Value};
 
     let mut data = read_file(path).map_err(|e| UsdError::Parse(e.to_string()))?;

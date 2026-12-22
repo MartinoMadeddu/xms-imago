@@ -283,7 +283,7 @@ fn typed(kind: &str, any: &Any) -> Value {
         (Some('2'), false) => Value::Vec2d(fill::<2>(&n).into()),
         (Some('3'), false) => Value::Vec3d(fill::<3>(&n).into()),
         (Some('4'), false) => Value::Vec4d(fill::<4>(&n).into()),
-        (_, true) => Value::DoubleVec(n),
+        (_, true) => Value::DoubleVec(n.into()),
         _ => Value::Double(n.first().copied().unwrap_or(0.0)),
     }
 }
@@ -348,12 +348,12 @@ impl Parser {
         let fields = self.layer.specs.entry(path.to_string()).or_default();
         match fields
             .entry(field.to_string())
-            .or_insert_with(|| Value::TokenVec(vec![]))
+            .or_insert_with(|| Value::TokenVec(Vec::new().into()))
         {
             Value::TokenVec(v) => {
                 let item = item.into();
                 if !v.contains(&item) {
-                    v.push(item)
+                    v.make_mut().push(item)
                 }
             }
             _ => {}

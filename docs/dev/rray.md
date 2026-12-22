@@ -76,7 +76,9 @@ What was missing for Imago, and where it stands:
   Dwivedi-guided walks for skin.
 - **Displacement:** done (Rray 0.3.15 to 0.3.17), see below.
 - **openusd:** one fork, one version. Rray and Imago both build on Imago's
-  `openusd` 0.8 (branch `xms`); the fallback root-layer reader
+  `openusd` 0.9 (branch `xms`: upstream's main and one commit, a
+  process-wide `sdf::LayerRegistry::register_format`, so Alembic opens in
+  every stage, Rray's included); the fallback root-layer reader
   (`usd_scene.rs`, `usda_text.rs`, `usd_loader.rs`) moved over from 0.1.4
   on 3 December 2026, through `xms_usd::openusd`.
 

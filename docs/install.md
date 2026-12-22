@@ -79,7 +79,7 @@ Each script installs whatever is missing, builds Imago and starts it.
 | Linux (apt, dnf or pacman, with sudo) | A C compiler, pkg-config, curl, the ALSA, udev, X11 and xkbcommon-x11 development files, ffmpeg |
 | macOS | Xcode's command line tools, Homebrew, ffmpeg |
 | Windows (winget) | Visual Studio 2022 Build Tools with the C++ workload, ffmpeg |
-| All | Rust (1.95 or newer), and the Python 3.13 Imago builds with, into `target/python` |
+| All | Rust (1.96 or newer), and the Python 3.13 Imago builds with, into `target/python` |
 
 To build by hand with Rust installed, run `cargo run --release`. On Ubuntu or
 Debian, install the development files first:
