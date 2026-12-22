@@ -161,10 +161,11 @@ One file per Paint Attribute operator, holding all its channels:
 ## In USD
 
 - **Point mode:** a `vertex` primvar, as any attribute Imago writes.
-- **Mesh Colors:** `xms:paint:<attr>`, an asset path to the `.mcol`
-  (resolved by the USD asset resolver, so relative paths work), its name and
-  channel type; and the values at the points as an ordinary primvar, so
-  another program has an approximation rather than nothing.
+- **Mesh Colors:** the values at the points as an ordinary primvar, so
+  another program has an approximation rather than nothing; and on the mesh
+  itself, per channel, its polygons' levels and every sample
+  (`xms:meshColors:<name>:levels`, `xms:meshColors:<name>`), plain
+  attributes renderers leave alone, for Imago to read back.
 - The graph file and the layers stay light: neither holds the painted
   values.
 
@@ -251,7 +252,13 @@ ICE** (File > Examples > Paint) is this:
       the skin), Scatter on Surface's Weight (candidates by each polygon's
       area and highest sample, each kept as its value is to that highest),
       Add Points.
-   7. USD: `xms:paint:<attr>` to the `.mcol`, and the point primvar.
+   7. USD, written: on each mesh, per channel, its polygons' levels
+      (`uniform uchar[] xms:meshColors:<name>:levels`) and every sample
+      (`float[] xms:meshColors:<name>`), beside the point primvar renderers
+      read. In the layer itself rather than a path to the `.mcol`: those are
+      named by their content and the older ones deleted when the graph is
+      saved, so a layer written earlier would lose its file. Left: Load USD
+      reading them back.
 6. **The other channels** (colour, direction), raising the level where the
    brush paints finer, **Mesh Color Textures** if needed, **baking** for the
    renderers, Rray reading `.mcol` itself.

@@ -121,6 +121,11 @@ are deleted after a save.
 If the mesh's topology changes, the painted values are carried over to the
 new mesh by closest point.
 
+Write USD writes a channel as a primvar at the points, which every program
+reads. In Mesh Colors mode it also writes, on the mesh, each polygon's level
+and every sample (`xms:meshColors:<name>`), so the layer holds the full
+detail itself.
+
 ## Limits
 
 - In Points mode detail follows the mesh's density; Mesh Colors paint finer

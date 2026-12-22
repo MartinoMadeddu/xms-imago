@@ -1948,7 +1948,28 @@ fn geometry(spec: &mut Spec, geo: &Geo, over: bool) {
             attribute(spec, ctx, name, &attr);
         }
     }
+    mesh_colors(spec, geo);
     extent(spec, geo);
+}
+
+/// A polygon mesh's Mesh Colors (`xms_geo::mesh_colors`), as Imago reads them
+/// back: per channel, each polygon's level (`xms:meshColors:<name>:levels`)
+/// and every sample's value (`xms:meshColors:<name>`), in the layout's order
+/// (the points', then the edges', then the polygons'). Plain attributes, not
+/// primvars: renderers read the channel's values at the points, its primvar.
+fn mesh_colors(spec: &mut Spec, geo: &Geo) {
+    for name in geo.mesh_color_names() {
+        let Some(c) = geo.mesh_colors(name) else { continue };
+        let name = prop_name(name);
+        spec.lines.push(format!(
+            "uniform uchar[] xms:meshColors:{name}:levels = {}",
+            list(c.layout.levels().iter(), |l| l.to_string())
+        ));
+        spec.lines.push(format!(
+            "float[] xms:meshColors:{name} = {}",
+            list(c.values.iter(), |x| num(*x))
+        ));
+    }
 }
 
 /// An attribute as USD's readers take it: curves' widths one per curve
@@ -4049,5 +4070,38 @@ def Scope "mtl" {{
             &Attr::new(Column::Vec3(Arc::new(vec![[1.0, 0.0, 0.0]])), Role::Color),
         );
         assert_eq!(spec.lines[2], "color3f[] primvars:displayColor = None");
+    }
+
+    /// A mesh's Mesh Colors are written on it: each channel's levels and
+    /// samples, beside its primvar at the points.
+    #[test]
+    fn mesh_colors_are_written_on_the_mesh() {
+        use xms_geo::mesh_colors::{Layout, MeshColors};
+        let mut g = Geo::from_polygons(
+            vec![[0.0; 3], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]],
+            vec![4],
+            vec![0, 3, 2, 1],
+        );
+        let layout = Arc::new(Layout::new(&g.topology, 4, vec![1]).unwrap());
+        let values: Vec<f32> = (0..layout.len()).map(|i| i as f32 * 0.5).collect();
+        g.set_mesh_colors(
+            "density",
+            MeshColors {
+                layout,
+                values: Arc::new(values),
+            },
+        );
+        let mut spec = Spec::default();
+        geometry(&mut spec, &g, false);
+        let text = spec.lines.join("\n");
+        assert!(
+            text.contains("uniform uchar[] xms:meshColors:density:levels = [1]"),
+            "{text}"
+        );
+        assert!(
+            text.contains("float[] xms:meshColors:density = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]"),
+            "{text}"
+        );
+        assert!(text.contains("primvars:density"), "the points' values too");
     }
 }
