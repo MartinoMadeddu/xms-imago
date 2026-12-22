@@ -560,10 +560,12 @@ impl Surface {
         }
     }
 
-    /// `count` places on its first mesh's polygons, spread evenly by area
-    /// (scaled by `weight`: a number per face, or per corner's point), the same
-    /// for the same seed: each a triangle of a face picked by area (the
-    /// triangles it is searched on), then a place in it. `unit(i, k)`: a
+    /// `count` places on its first mesh's polygons, spread evenly by area, or
+    /// on its curves, evenly by length along them as drawn (scaled by
+    /// `weight`: a number per face, or per corner's point), the same for the
+    /// same seed: each a triangle of a face picked by area (the triangles it is
+    /// searched on), or a segment of a curve's line by length, then a place in
+    /// it. `unit(i, k)`: a
     /// number in [0, 1) for place `i`, draw `k`.
     pub fn scatter(
         &self,
@@ -571,9 +573,10 @@ impl Surface {
         weight: impl Fn(u32, &[u32]) -> f32,
         unit: impl Fn(usize, u32) -> f32 + Sync,
     ) -> Vec<Loc> {
-        let Some(m) = self.meshes.first().filter(|m| !m.is_curves()) else {
+        let Some(m) = self.meshes.first() else {
             return vec![];
         };
+        let curves = m.is_curves();
         let cp = m.corner_points();
         let mut tris: Vec<(u32, Part, [Vec3; 3])> = vec![];
         let mut sums: Vec<f64> = vec![];
@@ -584,8 +587,12 @@ impl Surface {
             points.extend(m.corners(f).map(|c| cp.get(c as usize).copied().unwrap_or(0)));
             let scale = weight(f, &points).max(0.0);
             for &(part, p) in &parts {
-                let area = (p[1] - p[0]).cross(p[2] - p[0]).length() * 0.5;
-                total += (area * scale) as f64;
+                let size = if curves {
+                    (p[1] - p[0]).length()
+                } else {
+                    (p[1] - p[0]).cross(p[2] - p[0]).length() * 0.5
+                };
+                total += (size * scale) as f64;
                 tris.push((f, part, p));
                 sums.push(total);
             }
@@ -602,7 +609,8 @@ impl Surface {
                     .min(tris.len() - 1);
                 let (face, part, p) = tris[t];
                 // Uniform in the triangle: a point in the unit square, folded.
-                let (mut a, mut b) = (unit(i, 1), unit(i, 2));
+                // Along a curve's segment: its first number alone.
+                let (mut a, mut b) = (unit(i, 1), if curves { 0.0 } else { unit(i, 2) });
                 if a + b > 1.0 {
                     (a, b) = (1.0 - a, 1.0 - b);
                 }
@@ -736,5 +744,42 @@ mod tests {
             "{:?} {u:?}",
             l.uv
         );
+    }
+
+    /// Scattered on curves: every place on the curve as drawn, and as many per
+    /// length on a short curve as on one three times as long.
+    #[test]
+    fn curves_are_scattered_along_their_length_as_drawn() {
+        let mut cv: Vec<[f32; 3]> = (0..6).map(|k| [k as f32, (k % 2) as f32, 0.0]).collect();
+        cv.extend((0..4).map(|k| [k as f32, 0.0, 5.0]));
+        let mut g = Geo::from_points(cv);
+        let (basis, wrap) = (xms_geo::CurveBasis::CatmullRom, xms_geo::CurveWrap::Pinned);
+        g.topology = Topology::curves(vec![6, 4], basis, wrap);
+        let s = Surface::own(&g);
+        let lengths: Vec<f32> = (0..2).map(|f| s.meshes[0].drawn(f).unwrap().length).collect();
+        // A small hash of (place, draw), in [0, 1).
+        let unit = |i: usize, k: u32| {
+            let mut h =
+                (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (k as u64 + 1).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+            h ^= h >> 31;
+            h = h.wrapping_mul(0x94D0_49BB_1331_11EB);
+            ((h >> 40) as f32) / (1u64 << 24) as f32
+        };
+        let places = s.scatter(4000, |_, _| 1.0, unit);
+        assert_eq!(places.len(), 4000);
+        let mut w = vec![];
+        let mut on = [0usize; 2];
+        for l in &places {
+            on[l.face as usize] += 1;
+            s.weights(l, &mut w);
+            let at: Vec3 = w.iter().map(|&(c, x)| s.meshes[0].corner_at(c) * x).sum();
+            let (q, _) = s.closest(at, 0.0);
+            assert!(
+                (q.uv[0] - l.uv[0]).abs() < 5e-3 && q.face == l.face,
+                "{l:?} found again as {q:?}"
+            );
+        }
+        let (want, got) = (lengths[0] / lengths[1], on[0] as f32 / on[1] as f32);
+        assert!((got / want - 1.0).abs() < 0.1, "{on:?} for lengths {lengths:?}");
     }
 }

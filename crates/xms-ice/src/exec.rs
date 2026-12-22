@@ -2646,7 +2646,8 @@ fn number_at(s: &Source, e: usize) -> f32 {
     }
 }
 
-/// `count` places on the mesh's polygons, spread evenly by area (scaled by
+/// `count` places on the mesh's polygons, spread evenly by area, or along its
+/// curves by length (scaled by
 /// `weight`, per face or per point), the same for the same seed (see
 /// `Surface::scatter`).
 fn scatter(own: &Surface, seed: u32, count: usize, weight: Option<&Source>) -> Vec<Loc> {

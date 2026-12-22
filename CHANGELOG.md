@@ -8,6 +8,10 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- Scatter on Surface scatters on curves too, evenly by length along each
+  curve as drawn; its Normals there are the curves' `N`, else their tangent.
+
 ### Changed
 - A cubic curve's `intrinsic:curveu` and `intrinsic:length` follow the curve
   as the Viewer draws it (Bézier, B-spline, Catmull-Rom), not its control

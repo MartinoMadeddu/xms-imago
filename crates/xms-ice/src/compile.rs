@@ -747,12 +747,14 @@ impl Lower<'_> {
             return error(node, format!("No output {output}"));
         }
         let read = if output == SCATTER_NORMALS {
-            // The mesh's normals where it has some, else each face's own.
+            // The mesh's normals where it has some, else each face's own;
+            // curves with none, their tangent.
             let found = [
                 (Context::Point, "N"),
                 (Context::Corner, "N"),
                 (Context::Face, "N"),
                 (Context::Face, "intrinsic:N"),
+                (Context::Point, "intrinsic:tangent"),
             ]
             .into_iter()
             .find_map(|(c, name)| {
@@ -1367,8 +1369,14 @@ impl Lower<'_> {
                 "Scatter on Surface gives one array for the whole primitive: set the Execution Ports to Object",
             );
         }
-        if !matches!(self.geo.topology, xms_geo::Topology::Mesh { .. }) {
-            return error(node, "Scatter on Surface scatters on polygons; this primitive has none");
+        if !matches!(
+            self.geo.topology,
+            xms_geo::Topology::Mesh { .. } | xms_geo::Topology::Curves { .. }
+        ) {
+            return error(
+                node,
+                "Scatter on Surface scatters on polygons or curves; this primitive has neither",
+            );
         }
         let count = self.input(node, 0, Some(Ty::Int))?;
         if count.ty != Ty::Int || !count.uniform || count.array {

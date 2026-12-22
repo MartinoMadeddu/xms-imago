@@ -38,14 +38,15 @@ the prims there, or drop them from the Scene Explorer.
 ## Scatter on Surface
 
 Scatter on Surface puts **Count** places on the primitive's polygons, spread
-evenly by area. The same **Seed** gives the same places.
+evenly by area, or along its curves, spread evenly by length along each curve
+as the Viewer draws it. The same **Seed** gives the same places.
 
 | Input or output | Is |
 |---|---|
 | **Count** | How many places |
 | **Weight** | An attribute name: a number per face or point scaling how many land where. 0: none, 2: twice as many |
 | **Positions** | Where each place is: the Instancer's Positions |
-| **Normals** | The surface's normal there |
+| **Normals** | The surface's normal there. On curves with no `N`: the tangent along the curve |
 | **Face Index**, **Param UV** | Each place on the surface, to read any attribute there with Get Data (see [Places](ice-places.md#places-on-a-surface)) |
 
 ## Randomness
