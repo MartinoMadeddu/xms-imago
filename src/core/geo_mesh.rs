@@ -68,7 +68,8 @@ impl GeoMesh for Geo {
                 }
                 if let Some(values) = float_rows(attr, self.count(ctx)) {
                     out.push(PrimVar {
-                        name: name.to_string(),
+                        // Normals by the name the tabs and ICE give them.
+                        name: if name == NORMALS { "N" } else { name }.to_string(),
                         interp: interp_of(ctx),
                         values,
                     });
@@ -302,9 +303,11 @@ impl GeoMesh for Geo {
         for pv in &m.primvars {
             let ctx = context_of(&pv.interp);
             if let Some(column) = column_from_rows(&pv.values) {
-                // Points' and curves' normals stay normals.
-                let role = if pv.name == NORMALS { Role::Normal } else { Role::None };
-                g.set(ctx, &pv.name, Attr::new(column, role));
+                // Points' and curves' normals (N in the view) stay normals.
+                match pv.name.as_str() {
+                    "N" | NORMALS => g.set(ctx, NORMALS, Attr::new(column, Role::Normal)),
+                    name => g.set(ctx, name, Attr::new(column, Role::None)),
+                }
             }
         }
         g
@@ -629,8 +632,10 @@ mod tests {
         let m = g.to_mesh();
         let names: Vec<&str> = m.primvars.iter().map(|p| p.name.as_str()).collect();
         assert!(names.contains(&"N") && names.contains(&"id"), "{names:?}");
+        assert!(!names.contains(&NORMALS), "named N, as the tabs name it: {names:?}");
         let back = Geo::from_mesh(&m);
         assert_eq!(back.attr(Context::Point, NORMALS).unwrap().role, Role::Normal);
+        assert!(back.attr(Context::Point, "N").is_none(), "stored as normals again");
         // A polygon mesh's stay the view's own.
         let quad = Geo::from_polygons(vec![[0.0; 3], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0]], vec![3], vec![0, 1, 2]);
         let mut quad = quad;
