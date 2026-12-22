@@ -8,6 +8,8 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-22
+
 ### Added
 - Paint Attribute's Resolution: Mode (Points, Mesh Colors), Density and
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as

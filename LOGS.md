@@ -1214,3 +1214,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 22/12/2026: example Paint: a stone path in Mesh Colors (paint_stone_path: 12x12 grid 30 across, Mesh Colors density 8 max level 5, samples painted from their world positions, Path ICE graph scattering stones and flowers by density and biome). (Claude)
 - 22/12/2026: curves' drawn lines made one after another, not in parallel inside their OnceLock (a rayon task waiting in it could run another asking for the same lock on the same thread); regress::all prints each example's name to stderr (--nocapture shows where a run is). (Claude)
 - 22/12/2026: Python test a_graph_is_built_saved_and_opened_again compares real paths (macOS's temp folder /var is a link to /private/var, and xms.open canonicalises). (Claude)
+- 22/12/2026: Release 0.6.11. (Claude)
