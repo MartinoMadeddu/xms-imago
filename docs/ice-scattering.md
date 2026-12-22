@@ -58,6 +58,13 @@ to USD as `Points`, placed as the primitive the graph runs on. The primitive
 the graph runs on stays as it was. Like the Instancer, it runs in an Object
 graph.
 
+When **Positions** come straight from a Scatter on Surface, the points carry
+the primitive's attributes, read where each point landed: numbers and vectors
+(`N`, colours, rest positions) blended there, ints and bools (IDs) from the
+nearest point, a face's from its face, roles kept (`N` stays a normal).
+Scattered on curves, each point also gets `curveu`: how far along its curve it
+landed. Text attributes and lists are not carried.
+
 | Input or setting | Is |
 |---|---|
 | **Positions** | Where each point is: an array of 3D vectors |

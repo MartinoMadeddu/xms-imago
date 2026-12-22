@@ -1802,6 +1802,9 @@ pub struct AddedPoints {
     pub path: String,
     pub positions: Vec<[f32; 3]>,
     pub widths: Vec<f32>,
+    /// The scattered primitive's attributes at each point, by name, with
+    /// their roles (one value per point).
+    pub attributes: Vec<(String, Column, Role)>,
 }
 
 /// What a plan gives: the geometry, the instances its Instancers made and the
@@ -1830,10 +1833,17 @@ fn added_points(p: &PointsPlan, regs: &[Reg]) -> AddedPoints {
     } else {
         vec![]
     };
+    let attributes = p
+        .carried
+        .iter()
+        .filter(|(_, _, r)| regs[*r].len() == positions.len())
+        .map(|(name, role, r)| (name.clone(), column_of(regs[*r].clone()), *role))
+        .collect();
     AddedPoints {
         path: p.path.clone(),
         positions,
         widths,
+        attributes,
     }
 }
 

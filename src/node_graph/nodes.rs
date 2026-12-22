@@ -2187,12 +2187,16 @@ fn made_path(on: &Prim, given: &str, taken: &mut std::collections::HashSet<Strin
 }
 
 /// The points an Add Points node added on `on`: a points prim at its path
-/// (`made_path`), placed as `on` is (the positions are in its space), with
-/// `widths` when it gave some. Write USD writes it as `Points`.
+/// (`made_path`), placed as `on` is (the positions are in its space), with the
+/// attributes it carried from the scattered primitive, and `widths` when it
+/// gave some (over carried ones). Write USD writes it as `Points`.
 fn added_points(on: &Prim, added: &xms_ice::AddedPoints, taken: &mut std::collections::HashSet<String>) -> Prim {
     use crate::core::geo::{Attr, Column, Context, Geo, Role, WIDTHS};
     let path = made_path(on, &added.path, taken);
     let mut geo = Geo::from_points(added.positions.clone());
+    for (name, column, role) in &added.attributes {
+        geo.set(Context::Point, name, Attr::new(column.clone(), *role));
+    }
     if !added.widths.is_empty() {
         geo.set(
             Context::Point,

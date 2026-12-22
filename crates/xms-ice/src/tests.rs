@@ -2993,3 +2993,120 @@ fn add_points_adds_the_scattered_points() {
     );
     assert!(compile(&g, &geo).is_err());
 }
+
+/// Points added from Scatter on Surface's positions carry the primitive's
+/// attributes read where each lands: a point's number blended (here its x, so
+/// the point's own x), a face's its face's, an int its nearest, roles kept.
+#[test]
+fn added_points_carry_the_surface_attributes() {
+    let mut geo = small_and_big();
+    let xs: Vec<f32> = geo.points().iter().map(|p| p[0]).collect();
+    geo.set(Context::Point, "x", Attr::new(Column::Float(Arc::new(xs)), Role::None));
+    geo.set(
+        Context::Point,
+        "N",
+        Attr::new(Column::Vec3(Arc::new(vec![[0.0, 1.0, 0.0]; 6])), Role::Normal),
+    );
+    geo.set(
+        Context::Point,
+        "piece",
+        Attr::new(Column::Int(Arc::new(vec![3, 3, 3, 3, 8, 8])), Role::None),
+    );
+    let mut g = Graph::default();
+    let at = g.add(
+        Op::Scatter {
+            seed: 1,
+            weight: String::new(),
+        },
+        vec![Input::Value(Value::Int(200))],
+    );
+    let add = g.add(
+        Op::AddPoints {
+            path: "scattered".into(),
+        },
+        vec![
+            Input::Wire {
+                node: at,
+                output: SCATTER_POSITIONS,
+            },
+            Input::Value(Value::Float(0.0)),
+        ],
+    );
+    g.add(
+        Op::Root {
+            context: Context::Object,
+        },
+        vec![wire(add)],
+    );
+    let ran = run(&compile(&g, &geo).unwrap(), &geo, &no_params(), &[]);
+    let p = &ran.points[0];
+    let get = |name: &str| {
+        p.attributes
+            .iter()
+            .find(|a| a.0 == name)
+            .unwrap_or_else(|| panic!("no {name}"))
+    };
+    let x = get("x").1.floats().unwrap();
+    let id = get("id").1.floats().unwrap();
+    for (k, pos) in p.positions.iter().enumerate() {
+        assert!((x[k] - pos[0]).abs() < 1e-5, "x blended where it landed");
+        assert_eq!(id[k], if pos[0] < 1.0 { 0.0 } else { 1.0 }, "its face's id");
+    }
+    let Column::Int(piece) = &get("piece").1 else { panic!() };
+    // A point on the big face nearer its far side takes 8, on the small one 3.
+    for (k, pos) in p.positions.iter().enumerate() {
+        if pos[0] < 1.0 {
+            assert_eq!(piece[k], 3);
+        } else if pos[0] > 3.0 {
+            assert_eq!(piece[k], 8);
+        }
+    }
+    let n = get("N");
+    assert_eq!(n.2, Role::Normal, "N stays a normal");
+    assert!(p.attributes.iter().all(|a| a.0 != "P"), "P is the positions");
+}
+
+/// Points scattered on curves carry how far along its curve each landed, as
+/// curveu: along a straight curve from x 0 to 4, x / 4.
+#[test]
+fn points_added_on_curves_carry_curveu() {
+    let mut geo = Geo::from_points((0..5).map(|k| [k as f32, 0.0, 0.0]).collect());
+    geo.topology = xms_geo::Topology::curves(vec![5], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+    let mut g = Graph::default();
+    let at = g.add(
+        Op::Scatter {
+            seed: 2,
+            weight: String::new(),
+        },
+        vec![Input::Value(Value::Int(50))],
+    );
+    let add = g.add(
+        Op::AddPoints { path: "beads".into() },
+        vec![
+            Input::Wire {
+                node: at,
+                output: SCATTER_POSITIONS,
+            },
+            Input::Value(Value::Float(0.0)),
+        ],
+    );
+    g.add(
+        Op::Root {
+            context: Context::Object,
+        },
+        vec![wire(add)],
+    );
+    let ran = run(&compile(&g, &geo).unwrap(), &geo, &no_params(), &[]);
+    let p = &ran.points[0];
+    let u = p
+        .attributes
+        .iter()
+        .find(|a| a.0 == "curveu")
+        .unwrap()
+        .1
+        .floats()
+        .unwrap();
+    for (k, pos) in p.positions.iter().enumerate() {
+        assert!((u[k] - pos[0] / 4.0).abs() < 1e-4, "{} at x {}", u[k], pos[0]);
+    }
+}

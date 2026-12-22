@@ -55,6 +55,9 @@ pub(crate) struct PointsPlan {
     pub path: String,
     pub positions: usize,
     pub widths: usize,
+    /// The primitive's attributes read at the places (when the positions are
+    /// a Scatter on Surface's): each one's name, role and uniform register.
+    pub carried: Vec<(String, xms_geo::Role, usize)>,
 }
 
 /// An Instancer as the plan runs it: the uniform registers holding its inputs.
@@ -2336,10 +2339,69 @@ impl Lower<'_> {
         if widths.ty != Ty::Float || !widths.uniform {
             return error(node, "Add Points' widths are numbers, one for all or an array");
         }
+        // Positions straight from a Scatter on Surface: the primitive's own
+        // attributes come along, read at its places (blended, or an int's or
+        // a bool's nearest), the first of a name met by point, corner, face,
+        // then object.
+        let mut carried = vec![];
+        let scatter = match self.graph.nodes[node].inputs.first() {
+            Some(Input::Wire { node: s, .. }) if matches!(self.graph.nodes[*s].op, Op::Scatter { .. }) => Some(*s),
+            _ => None,
+        };
+        if let Some(s) = scatter {
+            let samples = self.value(s)?;
+            let geo = self.geo;
+            let mut names: Vec<(Context, String, xms_geo::Role, Ty)> = vec![];
+            for ctx in [Context::Point, Context::Corner, Context::Face, Context::Object] {
+                for (name, attr) in geo.attrs(ctx) {
+                    let ty = column_ty(&attr.column);
+                    let carries = matches!(
+                        ty,
+                        Some(Ty::Float | Ty::Vec2 | Ty::Vec3 | Ty::Vec4 | Ty::Quat | Ty::Int | Ty::Bool | Ty::Mat4)
+                    );
+                    if name == xms_geo::POINTS || attr.is_list() || !carries || names.iter().any(|n| n.1 == name) {
+                        continue;
+                    }
+                    names.push((ctx, name.to_string(), attr.role, ty.unwrap()));
+                }
+            }
+            let curves = matches!(geo.topology, xms_geo::Topology::Curves { .. });
+            let mut reads: Vec<(String, xms_geo::Role, Ty, usize)> = names
+                .into_iter()
+                .map(|(ctx, name, role, ty)| {
+                    let read = self.location_read(ctx, &name, false);
+                    (name, role, ty, read)
+                })
+                .collect();
+            for (name, role, ty, read) in std::mem::take(&mut reads) {
+                let v = self.emit(true, ty, |dst| Ins::AtLocation {
+                    dst,
+                    read,
+                    loc: samples.reg,
+                });
+                carried.push((name, role, v.reg));
+            }
+            // Scattered on curves: how far along its curve each landed, as
+            // curveu (unless the curves store one): a place's U there is its
+            // curveu.
+            if curves && !carried.iter().any(|c| c.0 == "curveu") {
+                let (_, uv) = self.prim_uv(samples);
+                let p = &mut self.plan.uniform;
+                let (u, v) = (p.regs.len(), p.regs.len() + 1);
+                p.regs.extend([Ty::Float, Ty::Float]);
+                p.code.push(Ins::Decompose {
+                    op: Decompose::Vec2,
+                    dsts: [u, v, 0, 0],
+                    src: uv.reg,
+                });
+                carried.push(("curveu".into(), xms_geo::Role::None, u));
+            }
+        }
         self.plan.points.push(PointsPlan {
             path: path.to_string(),
             positions: positions.reg,
             widths: widths.reg,
+            carried,
         });
         Ok(())
     }
