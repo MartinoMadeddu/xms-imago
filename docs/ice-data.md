@@ -55,7 +55,7 @@ them like attributes, by names starting with `intrinsic:`. They're read only.
 | Context | Name | Type | Is |
 |---|---|---|---|
 | Point | `intrinsic:ptIndex` | Integer | The point's number |
-| Point | `intrinsic:curveu` | Float | How far along its curve, by length, 0 to 1 |
+| Point | `intrinsic:curveu` | Float | How far along its curve as drawn, by length, 0 to 1 |
 | Point | `intrinsic:faceIndices` | List of Integer | The faces it's on |
 | Point | `intrinsic:tangent` | 3D Vector | Its tangent: along U of the UVs on a mesh, along the curve on curves |
 | Face | `intrinsic:faceIndex` | Integer | The face's number |

@@ -6,7 +6,7 @@
 //! | Where  | Name                         | Type  | On             | What |
 //! |--------|------------------------------|-------|----------------|------|
 //! | Point  | `intrinsic:ptIndex`          | Int   | all            | the point's own number |
-//! | Point  | `intrinsic:curveu`           | Float | curves         | how far along its curve, by length: 0 to 1 |
+//! | Point  | `intrinsic:curveu`           | Float | curves         | how far along its curve as drawn: 0 to 1 |
 //! | Point  | `intrinsic:faceIndices`      | Int list | mesh, curves | the faces the point is on |
 //! | Point  | `intrinsic:tangent`          | Vec3  | mesh, curves   | along U of the texture coordinates (else the edges); along the curve |
 //! | Face   | `intrinsic:faceIndex`        | Int   | mesh, curves   | the face's own number |
@@ -14,7 +14,7 @@
 //! | Face   | `intrinsic:firstCorner`      | Int   | mesh, curves   | its first corner: the others follow it |
 //! | Face   | `intrinsic:N`                | Vec3  | mesh           | the polygon's normal |
 //! | Face   | `intrinsic:area`             | Float | mesh           | the polygon's area |
-//! | Face   | `intrinsic:length`           | Float | curves         | the curve's length along its control points |
+//! | Face   | `intrinsic:length`           | Float | curves         | the curve's length, as drawn |
 //! | Face   | `intrinsic:ptIndices`        | Int list | mesh, curves | its points, corner by corner |
 //! | Corner | `intrinsic:ptIndex`          | Int   | mesh, curves   | the point the corner is at |
 //! | Corner | `intrinsic:faceIndex`        | Int   | mesh, curves   | the face it is a corner of |
@@ -135,7 +135,7 @@ use Scope::{Edge, In, Place};
 /// Every intrinsic, by where it is.
 pub const ALL: &[Intrinsic] = &[
     numbering(of(In(Point), "intrinsic:ptIndex", Kind::Int, On::All, "The point's own number."), Point),
-    of(In(Point), "intrinsic:curveu", Kind::Float, On::Curves, "How far along its curve the point is, by length: 0 at its first point, 1 at its last."),
+    of(In(Point), "intrinsic:curveu", Kind::Float, On::Curves, "How far along its curve the point is, by length along the curve as drawn: 0 at its first point, 1 at its last (on a closed curve, the way back to the first point counts)."),
     gathering(of(In(Point), "intrinsic:faceIndices", Kind::Int, On::MeshAndCurves, "The faces the point is on, as a list."), Face, "intrinsic:faceIndex"),
     of(In(Point), TANGENT, Kind::Vec3, On::MeshAndCurves, "The point's tangent: on a mesh along U of its texture coordinates (st, else any), along its edges with none, square to its normals; on a curve along it."),
     numbering(of(In(Face), "intrinsic:faceIndex", Kind::Int, On::MeshAndCurves, "The face's own number (a polygon's or a curve's)."), Face),
@@ -143,7 +143,7 @@ pub const ALL: &[Intrinsic] = &[
     numbering(of(In(Face), "intrinsic:firstCorner", Kind::Int, On::MeshAndCurves, "The face's first corner: its others follow it."), Corner),
     of(In(Face), "intrinsic:N", Kind::Vec3, On::Mesh, "The polygon's normal."),
     of(In(Face), "intrinsic:area", Kind::Float, On::Mesh, "The polygon's area."),
-    of(In(Face), "intrinsic:length", Kind::Float, On::Curves, "The curve's length along its control points (closed when it is periodic)."),
+    of(In(Face), "intrinsic:length", Kind::Float, On::Curves, "The curve's length as drawn, by its basis (closed when it is periodic)."),
     gathering(of(In(Face), "intrinsic:ptIndices", Kind::Int, On::MeshAndCurves, "The face's points, corner by corner, as a list."), Point, "intrinsic:ptIndex"),
     numbering(of(In(Corner), "intrinsic:ptIndex", Kind::Int, On::MeshAndCurves, "The point the corner is at."), Point),
     numbering(of(In(Corner), "intrinsic:faceIndex", Kind::Int, On::MeshAndCurves, "The face the corner is a corner of."), Face),
@@ -230,6 +230,22 @@ fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
+/// Each curve's length and its points' `curveu`, along the curve as it is
+/// drawn (its basis and wrap), curve by curve.
+fn each_curve(geo: &Geo, mut f: impl FnMut(f32, Vec<f32>)) {
+    let Topology::Curves { counts, basis, wrap } = &geo.topology else {
+        return;
+    };
+    let pts = geo.points();
+    let mut first = 0usize;
+    for &n in counts.iter() {
+        let curve = pts.get(first..first + n as usize).unwrap_or(&[]);
+        first += n as usize;
+        let (length, u) = super::curve::length_and_u(curve, *basis, *wrap);
+        f(length, u);
+    }
+}
+
 /// The column of the intrinsic named `name` in `ctx`, a value per element of
 /// `geo`, placed at `world` (column-major, as `intrinsic:transform` gives it;
 /// none: where it is). `None` when `geo` has none of that name there, for a
@@ -239,13 +255,6 @@ pub fn column(geo: &Geo, ctx: Context, name: &str, world: Option<[f64; 16]>) -> 
     let (counts, corner_point) = faces(geo);
     let pts = geo.points();
     let int = |v: Vec<i32>| Some(Column::Int(Arc::new(v)));
-    let closed = matches!(
-        geo.topology,
-        Topology::Curves {
-            wrap: CurveWrap::Periodic,
-            ..
-        }
-    );
     match (ctx, name) {
         (Point, "intrinsic:ptIndex") => int((0..pts.len() as i32).collect()),
         (Point | Corner, TANGENT) => geo
@@ -253,22 +262,7 @@ pub fn column(geo: &Geo, ctx: Context, name: &str, world: Option<[f64; 16]>) -> 
             .map(|(t, ..)| t.column),
         (Point, "intrinsic:curveu") => {
             let mut u = Vec::with_capacity(pts.len());
-            let mut first = 0usize;
-            for &n in counts {
-                let curve = pts.get(first..first + n as usize).unwrap_or(&[]);
-                let start = u.len();
-                let mut along = 0.0f32;
-                for (k, &p) in curve.iter().enumerate() {
-                    if k > 0 {
-                        along += distance(curve[k - 1], p);
-                    }
-                    u.push(along);
-                }
-                if along > 0.0 {
-                    u[start..].iter_mut().for_each(|x| *x /= along);
-                }
-                first += n as usize;
-            }
+            each_curve(geo, |_, along| u.extend(along));
             u.resize(pts.len(), 0.0);
             Some(Column::Float(Arc::new(u)))
         }
@@ -324,19 +318,8 @@ pub fn column(geo: &Geo, ctx: Context, name: &str, world: Option<[f64; 16]>) -> 
             })
         }
         (Face, "intrinsic:length") => {
-            let mut first = 0usize;
-            let lengths = counts
-                .iter()
-                .map(|&n| {
-                    let curve = pts.get(first..first + n as usize).unwrap_or(&[]);
-                    first += n as usize;
-                    let open: f32 = curve.windows(2).map(|w| distance(w[0], w[1])).sum();
-                    match curve {
-                        [a, .., b] if closed && curve.len() > 2 => open + distance(*b, *a),
-                        _ => open,
-                    }
-                })
-                .collect();
+            let mut lengths = Vec::with_capacity(counts.len());
+            each_curve(geo, |length, _| lengths.push(length));
             Some(Column::Float(Arc::new(lengths)))
         }
         (Corner, "intrinsic:ptIndex") => int(corner_point.iter().map(|&p| p as i32).collect()),

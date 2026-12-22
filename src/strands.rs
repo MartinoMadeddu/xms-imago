@@ -10,101 +10,21 @@ use glam::Vec3;
 
 use crate::types::{CurveBasis, CurveWrap, MeshData};
 
-/// Steps per cubic segment when drawing.
-const STEPS: usize = 6;
+/// Steps per cubic segment when drawing (as curves are measured).
+const STEPS: usize = xms_geo::curve::STEPS;
 
 /// Above this many control points, curves are drawn by their control polylines:
 /// a groom of millions of curves stays light, and its shape still reads.
 const DENSE: usize = 2_000_000;
 
-/// One curve as a polyline through `steps` points per segment.
+/// One curve as a polyline through `steps` points per segment
+/// (`xms_geo::curve::polyline`).
 pub fn polyline(cv: &[Vec3], basis: CurveBasis, wrap: CurveWrap, steps: usize) -> Vec<Vec3> {
-    if cv.len() < 2 {
-        return cv.to_vec();
-    }
-    let periodic = wrap == CurveWrap::Periodic;
-    match basis {
-        CurveBasis::Linear => {
-            let mut out = cv.to_vec();
-            if periodic {
-                out.push(cv[0]);
-            }
-            out
-        }
-        CurveBasis::Bezier => {
-            // Segments of four control points, each starting where the last ended.
-            let mut pts = cv.to_vec();
-            if periodic {
-                pts.push(cv[0]);
-            }
-            if pts.len() < 4 {
-                return pts;
-            }
-            let mut out = vec![pts[0]];
-            let mut i = 0;
-            while i + 3 < pts.len() {
-                let [a, b, c, d] = [pts[i], pts[i + 1], pts[i + 2], pts[i + 3]];
-                for k in 1..=steps {
-                    let t = k as f32 / steps as f32;
-                    let u = 1.0 - t;
-                    out.push(a * (u * u * u) + b * (3.0 * u * u * t) + c * (3.0 * u * t * t) + d * (t * t * t));
-                }
-                i += 3;
-            }
-            out
-        }
-        CurveBasis::Bspline | CurveBasis::CatmullRom => {
-            // Windows of four control points, one step apart. Periodic curves
-            // repeat their first three; pinned ones get a phantom point at
-            // each end, as USD defines them.
-            let mut pts: Vec<Vec3> = Vec::with_capacity(cv.len() + 3);
-            if wrap == CurveWrap::Pinned {
-                pts.push(cv[0] * 2.0 - cv[1]);
-            }
-            pts.extend_from_slice(cv);
-            if wrap == CurveWrap::Pinned {
-                pts.push(cv[cv.len() - 1] * 2.0 - cv[cv.len() - 2]);
-            }
-            if periodic {
-                pts.extend_from_slice(&cv[..3.min(cv.len())]);
-            }
-            if pts.len() < 4 {
-                return cv.to_vec();
-            }
-            let mut out = vec![];
-            for w in pts.windows(4) {
-                let first = if out.is_empty() { 0 } else { 1 };
-                for k in first..=steps {
-                    let t = k as f32 / steps as f32;
-                    out.push(if basis == CurveBasis::Bspline {
-                        bspline(w, t)
-                    } else {
-                        catmull_rom(w, t)
-                    });
-                }
-            }
-            out
-        }
-    }
-}
-
-fn bspline(p: &[Vec3], t: f32) -> Vec3 {
-    let (t2, t3) = (t * t, t * t * t);
-    let u = 1.0 - t;
-    (p[0] * (u * u * u)
-        + p[1] * (3.0 * t3 - 6.0 * t2 + 4.0)
-        + p[2] * (-3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0)
-        + p[3] * t3)
-        / 6.0
-}
-
-fn catmull_rom(p: &[Vec3], t: f32) -> Vec3 {
-    let (t2, t3) = (t * t, t * t * t);
-    (p[1] * 2.0
-        + (p[2] - p[0]) * t
-        + (p[0] * 2.0 - p[1] * 5.0 + p[2] * 4.0 - p[3]) * t2
-        + (p[1] * 3.0 - p[0] - p[2] * 3.0 + p[3]) * t3)
-        * 0.5
+    let cv: Vec<[f32; 3]> = cv.iter().map(|v| v.to_array()).collect();
+    xms_geo::curve::polyline(&cv, basis, wrap, steps)
+        .into_iter()
+        .map(Vec3::from)
+        .collect()
 }
 
 /// Each curve's control points, by curve.
@@ -198,36 +118,6 @@ pub fn lines(md: &MeshData) -> (Vec<[f32; 3]>, Vec<u32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_bezier_segment_ends_on_its_end_points() {
-        let cv = [
-            Vec3::ZERO,
-            Vec3::new(1.0, 1.0, 0.0),
-            Vec3::new(2.0, 1.0, 0.0),
-            Vec3::new(3.0, 0.0, 0.0),
-        ];
-        let line = polyline(&cv, CurveBasis::Bezier, CurveWrap::Nonperiodic, 4);
-        assert_eq!(line.len(), 5);
-        assert_eq!(line[0], cv[0]);
-        assert!((line[4] - cv[3]).length() < 1e-6);
-    }
-
-    #[test]
-    fn a_catmull_rom_curve_passes_through_its_inner_points() {
-        let cv = [Vec3::ZERO, Vec3::X, Vec3::new(2.0, 1.0, 0.0), Vec3::new(3.0, 1.0, 0.0)];
-        let line = polyline(&cv, CurveBasis::CatmullRom, CurveWrap::Nonperiodic, 4);
-        assert!((line[0] - cv[1]).length() < 1e-6 && (line[4] - cv[2]).length() < 1e-6);
-    }
-
-    #[test]
-    fn a_pinned_bspline_reaches_its_ends() {
-        let cv = [Vec3::ZERO, Vec3::X, Vec3::new(2.0, 1.0, 0.0), Vec3::new(3.0, 0.0, 0.0)];
-        let line = polyline(&cv, CurveBasis::Bspline, CurveWrap::Pinned, 4);
-        // The phantom points pull the curve's ends to within a sixth of the
-        // first and last spans, as uniform B-splines do.
-        assert!((line[0] - cv[0]).length() < 0.2 && (line[line.len() - 1] - cv[3]).length() < 0.2);
-    }
 
     #[test]
     fn curves_and_points_become_segments() {

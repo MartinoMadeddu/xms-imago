@@ -9,12 +9,16 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Changed
-- USD is read and written by openusd 0.9, upstream's latest (about 390
-  changes since 0.8, among them time samples read one at a time and
-  interpolated as C++ USD does, and large usdc arrays read in place). Imago's fork (branch `xms`) is now upstream with
-  one change, formats a program registers once read by every stage; the
-  fork's own fix for slow animated usdc is no longer needed, as upstream
-  reads a cache of n frames in n reads. Building from source needs Rust
+- A cubic curve's `intrinsic:curveu` and `intrinsic:length` follow the curve
+  as the Viewer draws it (Bézier, B-spline, Catmull-Rom), not its control
+  points joined by straight lines. On a closed curve the way back to the
+  first point counts, so its last point is short of 1.
+- USD is read and written by openusd 0.9, upstream's latest (about 390 changes
+  since 0.8, among them time samples read one at a time and interpolated as C++
+  USD does, and large usdc arrays read in place). Imago's fork (branch `xms`) is
+  now upstream with one change, formats a program registers once read by every
+  stage; the fork's own fix for slow animated usdc is no longer needed, as
+  upstream reads a cache of n frames in n reads. Building from source needs Rust
   1.96.
 
 ## [0.6.10] - 2026-12-21
