@@ -2811,7 +2811,8 @@ assert [n.name() for n in xms.nodes()] == ["Cube1", "Lift", "Merge1"]
 assert xms.node("/Lift").eval_parm("translate") == [1, 5, 3]
 assert xms.node("Cube1").eval_parm("size") == 2.5
 assert xms.node("Merge1").inputs()[1] == xms.node("Cube1")
-assert xms.path() == path
+# The same file (macOS's temporary folder is a link: /var is /private/var).
+assert os.path.realpath(xms.path()) == os.path.realpath(path), (xms.path(), path)
 "#);
     }
 
