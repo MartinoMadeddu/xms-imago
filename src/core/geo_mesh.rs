@@ -19,8 +19,9 @@ pub trait GeoMesh {
     /// primitives. The geometry keeps them; `primvars_view` makes them when
     /// asked (the Primitive Inspector, on a geometry tab).
     fn to_mesh_lean(&self) -> MeshData;
-    /// Every attribute but the points, normals, widths and UVs (which the view
-    /// holds itself) with one to four float components, as `PrimVar`s.
+    /// Every attribute but the points, and a polygon mesh's normals and UVs and
+    /// free points' widths (which the view holds itself), with one to four
+    /// float components, as `PrimVar`s.
     fn primvars_view(&self) -> Vec<PrimVar>;
     /// This geometry with the changes a `MeshData` operation made to its view
     /// (`before` what it was given, `after` what it returned), only what
@@ -50,11 +51,15 @@ impl GeoMesh for Geo {
         // corner); curves' and points' are primvars like any other, so the
         // Primitive Inspector lists them where they are.
         let own_uvs = matches!(self.topology, Topology::Mesh { .. });
+        // So are a polygon mesh's normals (`MeshData::normals`); points' and
+        // curves' are a primvar like any other.
+        let own_normals = own_uvs;
         let mut out = vec![];
         for ctx in Context::ALL {
             for (name, attr) in self.attrs(ctx) {
                 // A list per element (ICE's stored lists) is not one row each.
-                if matches!(name, POINTS | NORMALS)
+                if name == POINTS
+                    || (name == NORMALS && own_normals)
                     || (name == WIDTHS && own_widths)
                     || (own_uvs && UV_NAMES.contains(&name))
                     || attr.is_list()
@@ -297,7 +302,9 @@ impl GeoMesh for Geo {
         for pv in &m.primvars {
             let ctx = context_of(&pv.interp);
             if let Some(column) = column_from_rows(&pv.values) {
-                g.set(ctx, &pv.name, Attr::new(column, Role::None));
+                // Points' and curves' normals stay normals.
+                let role = if pv.name == NORMALS { Role::Normal } else { Role::None };
+                g.set(ctx, &pv.name, Attr::new(column, role));
             }
         }
         g
@@ -601,5 +608,38 @@ mod tests {
             back.attr(Context::Face, "heat").unwrap().column.floats(),
             Some(&[0.25, 0.75][..])
         );
+    }
+
+    /// Free points' and curves' N, which the view does not hold as its
+    /// normals, are primvars, so the Primitive Inspector lists them, and come
+    /// back as normals.
+    #[test]
+    fn points_and_curves_keep_their_normals_in_the_view() {
+        let mut g = Geo::from_points(vec![[0.0; 3], [1.0, 0.0, 0.0]]);
+        g.set(
+            Context::Point,
+            NORMALS,
+            Attr::new(Column::Vec3(Arc::new(vec![[0.0, 1.0, 0.0]; 2])), Role::Normal),
+        );
+        g.set(
+            Context::Point,
+            "id",
+            Attr::new(Column::Int(Arc::new(vec![4, 5])), Role::None),
+        );
+        let m = g.to_mesh();
+        let names: Vec<&str> = m.primvars.iter().map(|p| p.name.as_str()).collect();
+        assert!(names.contains(&"N") && names.contains(&"id"), "{names:?}");
+        let back = Geo::from_mesh(&m);
+        assert_eq!(back.attr(Context::Point, NORMALS).unwrap().role, Role::Normal);
+        // A polygon mesh's stay the view's own.
+        let quad = Geo::from_polygons(vec![[0.0; 3], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0]], vec![3], vec![0, 1, 2]);
+        let mut quad = quad;
+        quad.set(
+            Context::Point,
+            NORMALS,
+            Attr::new(Column::Vec3(Arc::new(vec![[0.0, 1.0, 0.0]; 3])), Role::Normal),
+        );
+        let m = quad.to_mesh();
+        assert!(!m.normals.is_empty() && m.primvars.iter().all(|p| p.name != "N"));
     }
 }

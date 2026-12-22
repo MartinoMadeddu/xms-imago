@@ -804,8 +804,9 @@ fn part_table(
                     fill(n, 0, mesh.normals.iter().map(|v| v.to_vec()).collect()),
                 ));
             }
+            // N in a primvar where the view holds no normals (points, curves).
             for pv in vars(PrimVarInterp::Vertex) {
-                if pv.name != "N" {
+                if pv.name != "N" || mesh.normals.is_empty() {
                     cols.push((pv.name.clone(), fill(n, 0, pv.values.clone())));
                 }
             }

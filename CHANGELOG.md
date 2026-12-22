@@ -33,6 +33,11 @@ version's heading when you tag it.
   upstream reads a cache of n frames in n reads. Building from source needs Rust
   1.96.
 
+### Fixed
+- The Primitive Inspector shows points' and curves' `N` (it was counted on
+  the Point tab but not drawn), and `N` on them stays a normal through the
+  mesh tools.
+
 ## [0.6.10] - 2026-12-21
 
 41 docs screenshots from the running program; the Python API all calls, as
