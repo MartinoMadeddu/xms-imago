@@ -28,6 +28,9 @@ pub struct PaintShow {
     /// levels given.
     pub prims: HashMap<String, (Arc<Vec<f32>>, Option<Arc<Vec<u8>>>)>,
     pub kind: ChannelKind,
+    /// The channel's name: where the values kept are not of the prim's
+    /// points (it came in remodelled), what the operator put out is shown.
+    pub channel: String,
     /// Changes whenever what is shown does.
     pub key: u64,
 }
@@ -123,6 +126,7 @@ pub fn show(graph: &crate::node_graph::NodeGraphState, stroke: Option<&Stroke>) 
     }
     Some(PaintShow {
         prims,
+        channel: channel.name.clone(),
         kind: channel.kind,
         key: h.finish(),
     })

@@ -298,7 +298,9 @@ impl<'a> Rows<'a> {
         add(self.ui)
     }
 
-    /// A number on a slider, with its unit.
+    /// A number on a slider, with its unit. The slider spans `range`; a
+    /// number typed may go past its end (a value already past it is kept),
+    /// never below its start.
     pub fn slider(
         &mut self,
         label: &str,
@@ -315,11 +317,20 @@ impl<'a> Rows<'a> {
         });
         self.row(label, hint, |ui| {
             slider_look(ui);
-            slider(ui, v, |v| egui::Slider::new(v, range).suffix(unit).max_decimals(3))
+            let low = *range.start();
+            let r = slider(ui, v, |v| {
+                egui::Slider::new(v, range)
+                    .suffix(unit)
+                    .max_decimals(3)
+                    .clamping(egui::SliderClamping::Never)
+            });
+            *v = v.max(low);
+            r
         })
     }
 
-    /// A whole number on a slider.
+    /// A whole number on a slider: typed, it may go past the slider's end,
+    /// never below its start.
     pub fn slider_u32(
         &mut self,
         label: &str,
@@ -336,7 +347,14 @@ impl<'a> Rows<'a> {
         });
         self.row(label, hint, |ui| {
             slider_look(ui);
-            slider(ui, v, |v| egui::Slider::new(v, range).suffix(unit))
+            let low = *range.start();
+            let r = slider(ui, v, |v| {
+                egui::Slider::new(v, range)
+                    .suffix(unit)
+                    .clamping(egui::SliderClamping::Never)
+            });
+            *v = (*v).max(low);
+            r
         })
     }
 

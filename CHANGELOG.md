@@ -54,6 +54,12 @@ version's heading when you tag it.
   1.96.
 
 ### Fixed
+- Sliders in the Parameters (the Grid's Rows, Columns and Size, and every
+  other row of a number on a slider) take a typed number past the slider's
+  end, and keep one already past it: an example's grid was resized as soon
+  as it was clicked. Never below the slider's start.
+- While Paint Attribute is selected, the Viewer shows the paint on a prim
+  that came in remodelled (what the operator puts out), not nothing.
 - The Primitive Inspector shows points' and curves' `N` (it was counted on
   the Point tab but not drawn), and `N` on them stays a normal through the
   mesh tools.
