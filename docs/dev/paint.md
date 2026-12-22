@@ -5,10 +5,12 @@ by hand. For using the Paint Attribute operator as it is today, see
 [Paint](../paint.md).
 
 **Partly built.** The Paint Attribute operator in point mode, its brush and its file
-are in Imago (0.5.3); Mesh Colors and the rest below are planned. Written 10
-November 2026 from Martino's brief; updated 27 November 2026: environment
-work first (density and IDs for scatters), one brush shared with
-[Groom](groom.md), and the environment workflow below.
+are in Imago (0.5.3); Mesh Colors are being built (their data and reading,
+step 1 below, are in). Written 10 November 2026 from Martino's brief;
+updated 27 November 2026: environment work first (density and IDs for
+scatters), one brush shared with [Groom](groom.md), and the environment
+workflow below; updated 22 December 2026: Mesh Colors in detail, their data
+on the geometry, resolution by density.
 
 Mesh Colors are Cem Yuksel's work, with John Keyser and Donald H. House: see
 [Credits](#credits) for the papers.
@@ -40,16 +42,34 @@ attribute is today.
 
 ## Mesh Colors data
 
-- **Resolution per face:** `R = 2^r − 1`. Where neighbouring faces differ,
-  the extra edge samples of the finer face are interpolated. The resolution
-  is chosen from the face's area in world space and a target density (a
-  large ground polygon gets more samples), then stored, never chosen again.
-- **Sample positions:** on a triangle, sample `(i, j)` is at barycentric
-  `(i/R, j/R, 1 − i/R − j/R)`; on a quad, a bilinear grid. A face of five
-  corners or more is a ring of triangles around a sample at its middle, as
-  its places are a fan around the average of its corners.
-- **In memory:** one flat buffer of values, offsets per face and the
-  resolutions (as USD's `faceVertexCounts`), no `Vec` per element.
+In `xms_geo::mesh_colors`.
+
+- **Levels:** a face at level `r` has `R = 2^r` segments along each edge.
+  Level 0 is its corners alone, point mode.
+- **Resolution by density:** each face's level comes from its mean edge
+  length in the world and a **Density** (samples per unit length), rounded
+  up to a power of 2, up to a **Max Level** (7: 128 segments). Changing
+  either resamples what was painted; nothing is repainted. Later, a brush
+  smaller than the samples under it raises those faces' level as it paints.
+- **Shared samples, no seams:** a corner's sample is the point's, shared by
+  every face around it. An edge's samples are stored at the coarsest level
+  of its faces; a finer face blends between them where it has more, so both
+  read the same along the edge. The rest are the face's own.
+- **The grids follow Imago's places** (a face and its Param UV): a triangle
+  in barycentrics, `(i, j)` at `u = i/R, v = j/R`; a quad as an `R × R`
+  bilinear grid; a face of five corners or more as one grid per edge, from
+  the edge to the face's middle (one sample), `u` going round the face.
+- **In memory:** a `Layout` (the levels, each edge's and face's offsets),
+  shared by every channel at the same levels, and one flat buffer of values
+  per channel: the points', then the edges', then the faces'.
+- **On the geometry:** channels live on the `Geo`, by name, beside its
+  attributes, so they go down the operators with it. Each also sets its
+  values at the points as the point attribute of the same name, so whatever
+  does not read Mesh Colors (the Viewer's colours, USD, older ICE reads)
+  sees what it sees today. A channel whose topology no longer matches (an
+  operator changed the faces) is no longer read.
+- **Size:** 100,000 quads at level 4 are about 25 million samples, about
+  100 MB per float channel: what Max Level is for.
 - **Channels:**
   - float: density, weights, length;
   - colour;
@@ -58,6 +78,10 @@ attribute is today.
     and never smoothed;
   - direction (combing, flow): in the surface's local frame, so it follows
     a deformation. The frames are shared with the curve deformer.
+- **For the groom:** curves grow from places on the skin, read the way
+  Scatter's places are, so density, length, clumping and later direction
+  painted in Mesh Colors reach the groom through the same read, and follow
+  the skin when it deforms (the values are on the faces, not at positions).
 
 ## Reading it (ICE)
 
@@ -200,10 +224,24 @@ ICE** (File > Examples > Paint) is this:
 3. **Layering** over an upstream attribute, with the blend modes, and the
    Surface Masks compounds.
 4. **Placing by hand:** placing, moving and deleting instances by brush.
-5. **Mesh Colors:** the data, reading at places in ICE, the brush on them,
-   the split faces in the Viewer.
-6. **The other channels** (colour, direction), **Mesh Color Textures** if
-   needed, **baking** for the renderers.
+5. **Mesh Colors**, in small steps:
+   1. **Done:** the data on the geometry, filled from point values, read at
+      places (blended, or nearest for IDs), resampled to other levels.
+   2. Mode (Points, Mesh Colors), Density and Max Level on Paint Attribute;
+      the levels chosen per face; the point attribute still made.
+   3. The brush on samples: the faces under it from the triangle BVH, only
+      their samples touched (add, subtract, set, smooth across faces through
+      the shared samples, random, flood, erase), undo.
+   4. The Viewer: painted faces drawn as their grids, only the stroked
+      faces' colours updated while painting.
+   5. `.mcol` version 2: the levels, edge and face values; version 1 still
+      read; a remodelled mesh resampled through the points at rest.
+   6. ICE reading the full detail at places: Get Data, Scatter on Surface's
+      Weight (a place kept by the value where it lands), Add Points.
+   7. USD: `xms:paint:<attr>` to the `.mcol`, and the point primvar.
+6. **The other channels** (colour, direction), raising the level where the
+   brush paints finer, **Mesh Color Textures** if needed, **baking** for the
+   renderers, Rray reading `.mcol` itself.
 
 ## Left for later, or to find out
 

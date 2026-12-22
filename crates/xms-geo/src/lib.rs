@@ -36,6 +36,7 @@ use std::sync::Arc;
 pub mod curve;
 pub mod frames;
 pub mod intrinsics;
+pub mod mesh_colors;
 
 // Names
 
@@ -445,9 +446,46 @@ impl Topology {
 pub struct Geo {
     pub topology: Topology,
     attrs: [BTreeMap<Arc<str>, Attr>; 4],
+    /// Channels of Mesh Colors (`mesh_colors`), by name: values finer than
+    /// the points, on a polygon mesh's faces. Each also has its values at the
+    /// points as a point attribute of the same name, for what does not read
+    /// Mesh Colors.
+    mesh_colors: BTreeMap<Arc<str>, mesh_colors::MeshColors>,
 }
 
 impl Geo {
+    /// Channel `name` of Mesh Colors, when it fits the topology (an operator
+    /// that changed the faces leaves it unread).
+    pub fn mesh_colors(&self, name: &str) -> Option<&mesh_colors::MeshColors> {
+        self.mesh_colors
+            .get(name)
+            .filter(|m| m.layout.fits(&self.topology, self.point_count()))
+    }
+
+    /// The names of its channels of Mesh Colors that fit its topology.
+    pub fn mesh_color_names(&self) -> impl Iterator<Item = &str> {
+        self.mesh_colors
+            .iter()
+            .filter(|(_, m)| m.layout.fits(&self.topology, self.point_count()))
+            .map(|(n, _)| &**n)
+    }
+
+    /// Sets channel `name` of Mesh Colors, and its values at the points as the
+    /// point attribute `name` (a float).
+    pub fn set_mesh_colors(&mut self, name: &str, colors: mesh_colors::MeshColors) {
+        let points = colors.point_values().to_vec();
+        self.set(
+            Context::Point,
+            name,
+            Attr::new(Column::Float(Arc::new(points)), Role::None),
+        );
+        self.mesh_colors.insert(name.into(), colors);
+    }
+
+    pub fn remove_mesh_colors(&mut self, name: &str) {
+        self.mesh_colors.remove(name);
+    }
+
     /// Points only.
     pub fn from_points(points: Vec<[f32; 3]>) -> Self {
         let mut g = Geo::default();

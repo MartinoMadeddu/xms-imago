@@ -9,6 +9,11 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Mesh Colors' data (`xms_geo::mesh_colors`), the first step of painting
+  finer than the points: a grid of samples per face at its own level, shared
+  along edges with no seams, read at places (blended, or nearest for IDs),
+  kept on the geometry so it goes down the operators. Not painted yet; see
+  `docs/dev/paint.md`.
 - Add Points, an ICE node: adds points to the stage, a Points primitive at
   its Primitive Location with a point at each position given (Scatter on
   Surface's), with widths; written to USD as `Points`. Points from a
