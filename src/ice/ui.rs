@@ -228,6 +228,14 @@ fn value_text(node: &IceGraphNode) -> Option<String> {
                 m => format!("{name}, seed {seed}, {}", m.label().to_lowercase()),
             })
         }
+        IceGraphNodeType::AddPoints { path } => Some(
+            path.trim()
+                .trim_end_matches('/')
+                .rsplit('/')
+                .next()
+                .unwrap_or_default()
+                .to_string(),
+        ),
         IceGraphNodeType::Compose { op } => Some(op.output().name().to_string()),
         IceGraphNodeType::Ramp { ramp } => Some(match ramp {
             xms_ice::ramp::RampOp::Float(r) => format!("{} keys, {}", r.keys.len(), r.interp.label().to_lowercase()),
@@ -567,6 +575,7 @@ fn tint(t: &IceGraphNodeType) -> egui::Color32 {
         // The Geometry category: what makes or queries geometry.
         IceGraphNodeType::Scatter { .. }
         | IceGraphNodeType::Instancer { .. }
+        | IceGraphNodeType::AddPoints { .. }
         | IceGraphNodeType::ClosestPoint
         | IceGraphNodeType::GetBounds
         | IceGraphNodeType::NearPoints => pal::ORANGE(),
@@ -950,6 +959,9 @@ pub fn draw_subnet_node_properties(
                      draw_mode, &[(crate::types::DrawMode::Default, "Geometry"), (crate::types::DrawMode::Bounds, "Bounding Box"), (crate::types::DrawMode::Origin, "Origin")]);
             f.text("Primitive Location", Some("Where the point instancer is made: a path (/root/instancer), or a name alone, beside the primitive the graph runs on (scatter on /set/ground is /set/scatter). Its prototypes go under it, in Prototypes"), path, "/root/instancer");
             f.row("Seed", Some("Which prototype each instance takes when Proto Indices is -1: another seed, other picks; the same seed, the same every time"), |ui| crate::properties::form::number(ui, None, seed, |d| d.speed(1)));
+        }),
+        IceGraphNodeType::AddPoints { path } => group(ui, "Add Points", None, |f| {
+            f.text("Primitive Location", Some("Where the points are added: a path (/root/points), or a name alone, beside the primitive the graph runs on (scattered on /set/ground is /set/scattered). Written to USD as a Points prim"), path, "/root/points");
         }),
         IceGraphNodeType::Ramp { ramp } => {
             if ramp_rows(ui, ramp_id, ramp) {
@@ -2022,6 +2034,7 @@ pub(crate) fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
         ("Geometry", IceGraphNodeType::NearPoints, "The points nearest each Origin (P, per point), of reference prims (Geometry: Get Reference) or, unwired, the graph's own: up to a Count (0: every one within the Radius), within a Radius (0: anywhere), nearest first (Houdini's nearpoints). A list per point of their numbers (ptIndex) and how far each is: Select in Array, Array Size, Sum and Average make one value; searching its own points, a point finds itself first. For neighbours: smoothing, relaxing, clumping, falloffs"),
         ("Random", IceGraphNodeType::RandomOrientation { seed: 0 }, "Random rotations up along the normals given and turned at random: one per point or face (an orient attribute), or an array of them from Scatter's normals (an Instancer's orientations). Wire a Seed to say what each is drawn for"),
         ("Data Access", IceGraphNodeType::GetReference { input: 1, paths: vec![] }, "Prims on one of the operator's reference inputs, by path (an array): all, or those its rows name, picked from the scene wired there"),
+        ("Geometry", IceGraphNodeType::AddPoints { path: "/root/points".into() }, "Points added to the stage: a Points primitive at the Primitive Location you choose, a point at each of the Positions (Scatter on Surface's), with Widths (one for all or an array; 0: the Viewer's own size); an Execute"),
         ("Geometry", IceGraphNodeType::Instancer { path: "/root/instancer".into(), seed: 0, draw_mode: crate::types::DrawMode::Default }, "A point instancer, as USD's: prototypes (paths) at positions, with proto indices, orientations and scales, at the Primitive Location you choose; an Execute"),
     ];
     out.push(("Math", IceGraphNodeType::Ramp { ramp: xms_ice::ramp::RampOp::float() }, "A float through a ramp: In, 0 to 1 along it, mapped by its keys (a width along a curve, a falloff, a remap). Edit the keys in its parameters"));

@@ -34,6 +34,9 @@ thread_local! {
     /// a graph and then turns its instances into prims, takes them from here
     /// (`take_instances`).
     static INSTANCES: std::cell::RefCell<Vec<(xms_ice::Instances, crate::types::DrawMode)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// What the Add Points nodes of the last graph run on this thread added,
+    /// taken by the ICE operator as the instances are (`take_points`).
+    static POINTS: std::cell::RefCell<Vec<xms_ice::AddedPoints>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The values the ICE operator sets on its graph's Parameter nodes, by
     /// name (`set_params`), taken by `evaluate` as `SPACE` is.
     static PARAMS: std::cell::RefCell<std::collections::BTreeMap<String, serde_json::Value>> = std::cell::RefCell::new(std::collections::BTreeMap::new());
@@ -60,6 +63,12 @@ pub fn set_params(params: std::collections::BTreeMap<String, serde_json::Value>)
 /// Each with the draw mode its Instancer gives its prototypes.
 pub fn take_instances() -> Vec<(xms_ice::Instances, crate::types::DrawMode)> {
     INSTANCES.with(|i| std::mem::take(&mut *i.borrow_mut()))
+}
+
+/// The points the last graph run on this thread added, taken: empty until
+/// another runs.
+pub fn take_points() -> Vec<xms_ice::AddedPoints> {
+    POINTS.with(|p| std::mem::take(&mut *p.borrow_mut()))
 }
 
 /// The next graph run on this thread runs on a primitive at `world`.
@@ -956,6 +965,16 @@ impl IceGraph {
                 ],
                 vec![output("Execute", "Execute")],
             ),
+            IceGraphNodeType::AddPoints { .. } => (
+                vec![
+                    IceGraphInputSocket {
+                        value: None,
+                        ..input("Positions", 0.0)
+                    },
+                    input("Widths", 0.0),
+                ],
+                vec![output("Execute", "Execute")],
+            ),
             IceGraphNodeType::Compound { .. } => compound::sockets(t),
             IceGraphNodeType::Snippet { text, .. } => snippet_sockets(text),
             IceGraphNodeType::CompoundInput { .. } | IceGraphNodeType::Parameter { .. } => {
@@ -1330,6 +1349,7 @@ impl IceGraph {
                         path: path.clone(),
                         seed: *seed,
                     },
+                    IceGraphNodeType::AddPoints { path } => Op::AddPoints { path: path.clone() },
                     IceGraphNodeType::Parameter { name, default } => Op::Parameter {
                         name: name.clone(),
                         default: *default,
@@ -1938,6 +1958,7 @@ impl IceGraph {
                 })
                 .collect();
             INSTANCES.with(|i| *i.borrow_mut() = made);
+            POINTS.with(|p| *p.borrow_mut() = ran.points);
             ran.geo
         });
         match result {

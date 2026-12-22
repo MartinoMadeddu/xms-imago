@@ -36,6 +36,8 @@ pub struct Plan {
     pub(crate) writes: Vec<Write>,
     /// Instancers, made from uniform registers once the plan has run.
     pub(crate) instancers: Vec<InstancerPlan>,
+    /// Add Points nodes, made the same way.
+    pub(crate) points: Vec<PointsPlan>,
     /// Surfaces Closest Point on Surface and Near Points search: the
     /// uniform register of each one's paths (Get Reference's), made into a BVH
     /// (or a k-d tree of its points) when first run.
@@ -44,6 +46,15 @@ pub struct Plan {
     /// Reference gives them: only that input's prims are searched, though
     /// another has prims at the same paths. `None`: every input's.
     pub(crate) surface_inputs: Vec<Option<usize>>,
+}
+
+/// An Add Points node as the plan runs it: its path, and the uniform registers
+/// of its positions and widths.
+#[derive(Clone, Debug)]
+pub(crate) struct PointsPlan {
+    pub path: String,
+    pub positions: usize,
+    pub widths: usize,
 }
 
 /// An Instancer as the plan runs it: the uniform registers holding its inputs.
@@ -925,6 +936,7 @@ impl Lower<'_> {
             Op::GetArrayDataAtIndex { name, context } => self.array_at_index(node, name, *context)?,
             Op::GetArrayDataAt { name, context } => self.array_at(node, name, *context)?,
             Op::Instancer { .. } => return error(node, "The Instancer gives an Execute: wire it into the root"),
+            Op::AddPoints { .. } => return error(node, "Add Points gives an Execute: wire it into the root"),
             Op::GetReference { input, paths } => {
                 if *input == 0 {
                     return error(node, "Reference inputs are numbered from 1");
@@ -2289,10 +2301,57 @@ impl Lower<'_> {
         Ok(())
     }
 
+    /// An Add Points node, run from the root: its positions and widths worked
+    /// out in the uniform program, the points made from them once it has run.
+    fn add_points(&mut self, node: usize, path: &str) -> Result<(), CompileError> {
+        if self.plan.context != Context::Object {
+            return error(
+                node,
+                "Add Points adds one points primitive for the whole primitive: set the Execution Ports to Object",
+            );
+        }
+        let path = path.trim();
+        if path.is_empty() || path.ends_with('/') || path.contains("//") {
+            return error(
+                node,
+                "Add Points needs a Primitive Location: where the points are added (a name alone: beside the primitive)",
+            );
+        }
+        let positions = self.input(node, 0, None)?;
+        if positions.ty != Ty::Vec3 || !positions.array {
+            return error(
+                node,
+                "Add Points' positions are an array of 3D vectors (Scatter on Surface's Positions)",
+            );
+        }
+        let widths = self.input(node, 1, Some(Ty::Float))?;
+        let widths = if widths.ty == Ty::Int {
+            let (src, array) = (widths.reg, widths.array);
+            let mut v = self.emit(true, Ty::Float, |dst| Ins::ToFloat { dst, src });
+            v.array = array;
+            v
+        } else {
+            widths
+        };
+        if widths.ty != Ty::Float || !widths.uniform {
+            return error(node, "Add Points' widths are numbers, one for all or an array");
+        }
+        self.plan.points.push(PointsPlan {
+            path: path.to_string(),
+            positions: positions.reg,
+            widths: widths.reg,
+        });
+        Ok(())
+    }
+
     /// A Set Data node, run from the root.
     fn set_data(&mut self, node: usize) -> Result<(), CompileError> {
         if !self.set.insert(node) {
             return Ok(());
+        }
+        if let Op::AddPoints { path } = &self.graph.nodes[node].op {
+            let path = path.clone();
+            return self.add_points(node, &path);
         }
         if let Op::Instancer { path, seed } = &self.graph.nodes[node].op {
             let (path, seed) = (path.clone(), *seed);
@@ -2444,6 +2503,7 @@ pub fn compile_with(graph: &Graph, geo: &Geo, refs: &[Reference]) -> Result<Plan
             batch: Program::default(),
             writes: vec![],
             instancers: vec![],
+            points: vec![],
             surfaces: vec![],
             surface_inputs: vec![],
         },
@@ -2519,7 +2579,7 @@ fn type_of(
     // Met again while looking: a cycle, no type.
     memo[node] = Some(None);
     let t = match &n.op {
-        Op::Root { .. } | Op::SetData { .. } | Op::Instancer { .. } => None,
+        Op::Root { .. } | Op::SetData { .. } | Op::Instancer { .. } | Op::AddPoints { .. } => None,
         Op::Constant(v) => Some(v.ty()),
         Op::Parameter { default, .. } => Some(default.ty()),
         Op::GetData {

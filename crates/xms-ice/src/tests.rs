@@ -2923,3 +2923,73 @@ fn a_ramp_maps_values_through_its_keys() {
     let r = g.add(Op::Ramp(RampOp::float()), vec![Input::Value(Value::Float(0.25))]);
     assert_eq!(run_point(&mut g, r).floats().unwrap(), &[0.25, 0.25, 0.25]);
 }
+
+/// Add Points adds a points primitive from Scatter on Surface's positions,
+/// with one width for all (none at 0), and leaves the primitive as it was.
+#[test]
+fn add_points_adds_the_scattered_points() {
+    let geo = small_and_big();
+    let added = |width: f32| {
+        let mut g = Graph::default();
+        let at = g.add(
+            Op::Scatter {
+                seed: 3,
+                weight: String::new(),
+            },
+            vec![Input::Value(Value::Int(300))],
+        );
+        let add = g.add(
+            Op::AddPoints {
+                path: "scattered".into(),
+            },
+            vec![
+                Input::Wire {
+                    node: at,
+                    output: SCATTER_POSITIONS,
+                },
+                Input::Value(Value::Float(width)),
+            ],
+        );
+        g.add(
+            Op::Root {
+                context: Context::Object,
+            },
+            vec![wire(add)],
+        );
+        run(&compile(&g, &geo).unwrap(), &geo, &no_params(), &[])
+    };
+    let ran = added(0.05);
+    let p = &ran.points[0];
+    assert_eq!((p.path.as_str(), p.positions.len()), ("scattered", 300));
+    assert_eq!(p.widths, vec![0.05; 300]);
+    assert_eq!(ran.geo.points(), geo.points(), "the primitive is as it was");
+    assert!(added(0.0).points[0].widths.is_empty(), "0: the Viewer's own size");
+    // Not in an Object graph: refused.
+    let mut g = Graph::default();
+    let at = g.add(
+        Op::Scatter {
+            seed: 3,
+            weight: String::new(),
+        },
+        vec![Input::Value(Value::Int(3))],
+    );
+    let add = g.add(
+        Op::AddPoints {
+            path: "scattered".into(),
+        },
+        vec![
+            Input::Wire {
+                node: at,
+                output: SCATTER_POSITIONS,
+            },
+            Input::Value(Value::Float(0.0)),
+        ],
+    );
+    g.add(
+        Op::Root {
+            context: Context::Point,
+        },
+        vec![wire(add)],
+    );
+    assert!(compile(&g, &geo).is_err());
+}

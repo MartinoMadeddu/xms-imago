@@ -146,6 +146,7 @@ pub fn ice_table(t: &crate::types::IceGraphNodeType) -> Vec<Parm> {
             p("seed", "Seed", "seed"),
             p("draw_mode", "Draw Mode", "draw_mode"),
         ],
+        I::AddPoints { .. } => vec![p("path", "Primitive Location", "path")],
         I::Snippet { .. } => vec![p("text", "Snippet", "text"), p("run_over", "Run Over", "run_over")],
         I::Parameter { .. } => vec![p("name", "Name", "name"), p("default", "Default", "default")],
         I::CompoundInput { .. } => vec![p("name", "Name", "name"), p("value", "Value", "value")],

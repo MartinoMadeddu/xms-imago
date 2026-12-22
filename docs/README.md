@@ -68,7 +68,7 @@ sits under it.
   - [Reading and writing data](ice-data.md): Get Data, Set Data, contexts,
     intrinsics, lists
   - [Scattering and instancing](ice-scattering.md): reference inputs,
-    Scatter on Surface, the Instancer
+    Scatter on Surface, Add Points, the Instancer
   - [Places and neighbours](ice-places.md): Closest Point on Surface, Near
     Points, binding deformers
   - [ISL](isl.md): the ICE Scripting Language

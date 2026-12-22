@@ -453,6 +453,7 @@ pub fn evaluate_node_type(
                             .clone()
                             .unwrap_or_else(|| Arc::new(crate::core::geo::Geo::from_mesh(&p.mesh)));
                         crate::ice::take_instances();
+                        crate::ice::take_points();
                         // Reference meshes are taken into its space.
                         let world = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
                         crate::ice::set_space(world);
@@ -465,6 +466,10 @@ pub fn evaluate_node_type(
                         // What its Instancers made: point instancers, after the others.
                         for (i, draw) in crate::ice::take_instances() {
                             made.extend(instanced(p, &i, draw, &inputs[1..], &mut taken));
+                        }
+                        // What its Add Points nodes added: points prims.
+                        for a in crate::ice::take_points() {
+                            made.push(added_points(p, &a, &mut taken));
                         }
                         // The attributes stay in the geometry (see `to_mesh_lean`).
                         out.push(Prim {
@@ -2162,6 +2167,46 @@ fn reference_meshes(prims: &[Prim]) -> Vec<xms_ice::RefMesh> {
         .collect()
 }
 
+/// Where a prim an ICE graph makes on `on` goes: `given` as it is when it
+/// starts with /, else beside `on` (not below it: USD has no prims under a
+/// mesh); numbered when it is `taken`, then taken.
+fn made_path(on: &Prim, given: &str, taken: &mut std::collections::HashSet<String>) -> String {
+    let wanted = if given.starts_with('/') {
+        given.trim_end_matches('/').to_string()
+    } else {
+        let parent = on.path.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
+        format!("{parent}/{}", given.trim_matches('/'))
+    };
+    let mut path = wanted.clone();
+    let mut k = 1;
+    while !taken.insert(path.clone()) {
+        path = format!("{wanted}_{k}");
+        k += 1;
+    }
+    path
+}
+
+/// The points an Add Points node added on `on`: a points prim at its path
+/// (`made_path`), placed as `on` is (the positions are in its space), with
+/// `widths` when it gave some. Write USD writes it as `Points`.
+fn added_points(on: &Prim, added: &xms_ice::AddedPoints, taken: &mut std::collections::HashSet<String>) -> Prim {
+    use crate::core::geo::{Attr, Column, Context, Geo, Role, WIDTHS};
+    let path = made_path(on, &added.path, taken);
+    let mut geo = Geo::from_points(added.positions.clone());
+    if !added.widths.is_empty() {
+        geo.set(
+            Context::Point,
+            WIDTHS,
+            Attr::new(Column::Float(Arc::new(added.widths.clone())), Role::None),
+        );
+    }
+    Prim {
+        place: on.place.clone(),
+        geo: Some(Arc::new(geo.clone())),
+        ..Prim::new(path, geo.to_mesh())
+    }
+}
+
 fn instanced(
     on: &Prim,
     made: &xms_ice::Instances,
@@ -2172,18 +2217,7 @@ fn instanced(
     use crate::core::geo::{Attr, Column, Context, Geo, Role};
     use crate::types::InstancedBy;
     use glam::Mat4;
-    let wanted = if made.path.starts_with('/') {
-        made.path.trim_end_matches('/').to_string()
-    } else {
-        let parent = on.path.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
-        format!("{parent}/{}", made.path.trim_matches('/'))
-    };
-    let mut path = wanted.clone();
-    let mut k = 1;
-    while !taken.insert(path.clone()) {
-        path = format!("{wanted}_{k}");
-        k += 1;
-    }
+    let path = made_path(on, &made.path, taken);
 
     let n = made.positions.len();
     let mut geo = Geo::from_points(made.positions.clone());

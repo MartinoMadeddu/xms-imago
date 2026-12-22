@@ -14,7 +14,7 @@ use rayon::prelude::*;
 
 use xms_geo::{Attr, Column, Context, Geo, Role, Topology};
 
-use super::compile::{Ins, InstancerPlan, Key, Plan, Program, Read, Write, NO_COUNT};
+use super::compile::{Ins, InstancerPlan, Key, Plan, PointsPlan, Program, Read, Write, NO_COUNT};
 use super::graph::{ArrayOp, Compose, Decompose, Math, Resample};
 use super::surface::{Mesh, Reference, Surface};
 use super::types::{Loc, Ty, Value};
@@ -1794,10 +1794,47 @@ pub struct Instances {
     pub scales: Vec<[f32; 3]>,
 }
 
-/// What a plan gives: the geometry, and the instances its Instancers made.
+/// What an Add Points node added: a `Points` prim at `path` (as the node was
+/// given it; relative: beside the primitive), a point at each position, in the
+/// space of the geometry the graph ran on. `widths`: one per point, or none.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AddedPoints {
+    pub path: String,
+    pub positions: Vec<[f32; 3]>,
+    pub widths: Vec<f32>,
+}
+
+/// What a plan gives: the geometry, the instances its Instancers made and the
+/// points its Add Points nodes added.
 pub struct Ran {
     pub geo: Geo,
     pub instances: Vec<Instances>,
+    pub points: Vec<AddedPoints>,
+}
+
+/// An Add Points node's points, from its inputs in the uniform registers: one
+/// width for all, or each point its own; widths all 0 or less: none.
+fn added_points(p: &PointsPlan, regs: &[Reg]) -> AddedPoints {
+    let positions: Vec<[f32; 3]> = match &regs[p.positions] {
+        Reg::Vec3(v) => v.iter().map(|v| v.to_array()).collect(),
+        _ => vec![],
+    };
+    let given: &[f32] = match &regs[p.widths] {
+        Reg::Float(v) => v,
+        _ => &[],
+    };
+    let widths = if given.iter().any(|&w| w > 0.0) {
+        (0..positions.len())
+            .map(|i| given.get(i).or(given.first()).copied().unwrap_or(0.0).max(0.0))
+            .collect()
+    } else {
+        vec![]
+    };
+    AddedPoints {
+        path: p.path.clone(),
+        positions,
+        widths,
+    }
 }
 
 /// An Instancer's instances, from its inputs in the uniform registers: an array
@@ -2336,6 +2373,7 @@ pub fn run_in(plan: &Plan, geo: &Geo, space: Mat4, params: &HashMap<String, Valu
     let mut uniforms = registers(&plan.uniform);
     exec(&plan.uniform, &mut uniforms, &env, 0, 1, &mut [], true);
     let made: Vec<Instances> = plan.instancers.iter().map(|p| instances(p, &uniforms)).collect();
+    let points: Vec<AddedPoints> = plan.points.iter().map(|p| added_points(p, &uniforms)).collect();
     env.uniforms = uniforms;
 
     let n = geo.count(plan.context);
@@ -2343,6 +2381,7 @@ pub fn run_in(plan: &Plan, geo: &Geo, space: Mat4, params: &HashMap<String, Valu
         return Ran {
             geo: geo.clone(),
             instances: made,
+            points,
         };
     }
 
@@ -2466,6 +2505,7 @@ pub fn run_in(plan: &Plan, geo: &Geo, space: Mat4, params: &HashMap<String, Valu
     Ran {
         geo: out,
         instances: made,
+        points,
     }
 }
 

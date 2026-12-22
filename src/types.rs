@@ -1852,6 +1852,12 @@ pub enum IceGraphNodeType {
         #[serde(default)]
         draw_mode: DrawMode,
     },
+    /// Add points to the stage, an Execute: a `Points` prim at the positions
+    /// given (see `xms_ice::Op::AddPoints`). `path`: the prim's; relative,
+    /// beside the primitive the graph runs on.
+    AddPoints {
+        path: String,
+    },
     /// An ICE snippet: code in ISL, the ICE Scripting Language
     /// (`xms_ice::lang`, `docs/isl.md`), lowered into the engine's own nodes when the
     /// graph compiles. Its ports come from its signature: an input per
@@ -1987,6 +1993,7 @@ pub fn subnet_node_label(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::Snippet { .. } => "Snippet",
         IceGraphNodeType::GetReference { .. } => "Get Reference",
         IceGraphNodeType::Instancer { .. } => "Instancer",
+        IceGraphNodeType::AddPoints { .. } => "Add Points",
         IceGraphNodeType::Compose {
             op: xms_ice::Compose::Matrix,
         } => "Compose Matrix",
@@ -2030,6 +2037,7 @@ pub fn subnet_node_icon(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::Concat => crate::icons::LIST_PLUS,
         IceGraphNodeType::GetReference { .. } => crate::icons::LINK_SIMPLE,
         IceGraphNodeType::Instancer { .. } => crate::icons::COPY,
+        IceGraphNodeType::AddPoints { .. } => crate::icons::DOTS_NINE,
         IceGraphNodeType::Array { .. } => crate::icons::LIST_NUMBERS,
         IceGraphNodeType::Compose { .. } => crate::icons::ARROWS_IN_LINE_HORIZONTAL,
         IceGraphNodeType::Ramp { .. } => crate::icons::GRADIENT,

@@ -49,6 +49,21 @@ as the Viewer draws it. The same **Seed** gives the same places.
 | **Normals** | The surface's normal there. On curves with no `N`: the tangent along the curve |
 | **Face Index**, **Param UV** | Each place on the surface, to read any attribute there with Get Data (see [Places](ice-places.md#places-on-a-surface)) |
 
+## Add Points
+
+Add Points adds the places to the stage as points: wire Scatter's
+**Positions** into it, and it into the root. A Points primitive is made at its
+**Primitive Location**, shown in the Viewer and the Scene Explorer and written
+to USD as `Points`, placed as the primitive the graph runs on. The primitive
+the graph runs on stays as it was. Like the Instancer, it runs in an Object
+graph.
+
+| Input or setting | Is |
+|---|---|
+| **Positions** | Where each point is: an array of 3D vectors |
+| **Widths** | Each point's width: one for all, or an array. 0: none written, the Viewer's own size |
+| **Primitive Location** | Where the points are added: a path (`/root/points`), or a name alone, beside the primitive (`scattered` on `/set/ground` is `/set/scattered`). A path already there is numbered |
+
 ## Randomness
 
 | Node | Gives |

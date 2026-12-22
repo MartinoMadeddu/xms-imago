@@ -222,6 +222,14 @@ pub enum Op {
         path: String,
         seed: u32,
     },
+    /// Add points to the stage: an Execute, run from the root, in an Object
+    /// graph. A `Points` prim at `path` (relative: beside the primitive the
+    /// graph runs on), a point at each of input 0's positions (an array of 3D
+    /// vectors, Scatter on Surface's), with input 1's widths (a number for all,
+    /// or an array; 0, none: the Viewer's own size).
+    AddPoints {
+        path: String,
+    },
 }
 
 /// What Compose makes, and from what (see `Op::Compose`).
@@ -638,6 +646,7 @@ impl Op {
             Op::RandomOrientation { .. } => Some(4),
             Op::GetReference { .. } => Some(0),
             Op::Instancer { .. } => Some(5),
+            Op::AddPoints { .. } => Some(2),
             Op::Ramp(_) => Some(1),
         }
     }

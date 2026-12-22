@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Add Points, an ICE node: adds points to the stage, a Points primitive at
+  its Primitive Location with a point at each position given (Scatter on
+  Surface's), with widths; written to USD as `Points`.
 - Scatter on Surface scatters on curves too, evenly by length along each
   curve as drawn; its Normals there are the curves' `N`, else their tangent.
 
