@@ -238,9 +238,9 @@ ICE** (File > Examples > Paint) is this:
       through the faces' BVH rather than a k-d tree of every sample, for
       very big meshes.
    4. **Done:** the Viewer: painted faces drawn as their grids, coloured
-      from the samples, while a stroke is painted too. Left: keeping the
-      grids while the mesh and levels stay the same, and making only the
-      stroked faces' colours again.
+      from the samples, while a stroke is painted too. Left: making only the
+      stroked faces' colours again and sending only them to the GPU (the
+      grids themselves are kept).
    5. **Done:** `.mcol` version 3: the levels, samples and the polygons
       painted (versions 1 and 2 still read). A remodelled mesh reads each of
       its samples at the closest place on the mesh painted (points at rest

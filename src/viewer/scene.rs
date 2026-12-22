@@ -1410,27 +1410,79 @@ fn sample_grids(
     kind: crate::core::paint::ChannelKind,
 ) -> (crate::core::geo::Geo, Vec<[f32; 4]>) {
     let id = kind == crate::core::paint::ChannelKind::Id;
-    let (mut pts, mut colours, mut counts, mut idx) = (vec![], vec![], vec![], vec![]);
-    let (mut places, mut tris) = (vec![], vec![]);
-    for f in 0..colors.layout.faces() {
-        colors.layout.grid(f, &mut places, &mut tris);
-        let first = pts.len() as u32;
-        for &uv in &places {
-            pts.push(colors.layout.position(geo.points(), f, uv));
+    let grid = grids(geo, &colors.layout);
+    let colours: Vec<[f32; 4]> = grid
+        .places
+        .iter()
+        .map(|&(f, uv)| {
             let v = if id {
-                colors.nearest_at(f, uv)
+                colors.nearest_at(f as usize, uv)
             } else {
-                colors.value_at(f, uv)
+                colors.value_at(f as usize, uv)
             };
-            colours.push(super::paint::colour(v, kind));
+            super::paint::colour(v, kind)
+        })
+        .collect();
+    let corners = grid.corners.iter().map(|&i| colours[i as usize]).collect();
+    (grid.geo.clone(), corners)
+}
+
+/// A mesh's polygons as small triangles through their grids (`sample_grids`):
+/// the triangles, and the place on the mesh of each of their points.
+struct Grids {
+    geo: crate::core::geo::Geo,
+    places: Vec<(u32, [f32; 2])>,
+    corners: Vec<u32>,
+}
+
+/// The grids of `geo`'s polygons in `layout`: made once, kept while the mesh,
+/// where its points are and the levels are the same, so a stroke only works
+/// out the colours again.
+// TODO(perf): only the stroked polygons' colours, sent to the GPU alone.
+fn grids(geo: &crate::core::geo::Geo, layout: &xms_geo::mesh_colors::Layout) -> Arc<Grids> {
+    use std::hash::{Hash, Hasher};
+    type Kept = Vec<(u64, Arc<Grids>)>;
+    static KEPT: std::sync::Mutex<Kept> = std::sync::Mutex::new(Vec::new());
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (
+        crate::core::paint::topology_hash(geo),
+        crate::core::paint::points_hash(geo),
+        layout.levels(),
+    )
+        .hash(&mut h);
+    let k = h.finish();
+    if let Some(g) = KEPT
+        .lock()
+        .ok()
+        .and_then(|kept| kept.iter().find(|e| e.0 == k).map(|e| e.1.clone()))
+    {
+        return g;
+    }
+    let (mut pts, mut places, mut counts, mut idx) = (vec![], vec![], vec![], vec![]);
+    let (mut uvs, mut tris) = (vec![], vec![]);
+    for f in 0..layout.faces() {
+        layout.grid(f, &mut uvs, &mut tris);
+        let first = pts.len() as u32;
+        for &uv in &uvs {
+            pts.push(layout.position(geo.points(), f, uv));
+            places.push((f as u32, uv));
         }
         for t in &tris {
             counts.push(3);
             idx.extend(t.iter().map(|k| first + k));
         }
     }
-    let corners = idx.iter().map(|&i| colours[i as usize]).collect();
-    (crate::core::geo::Geo::from_polygons(pts, counts, idx), corners)
+    let g = Arc::new(Grids {
+        corners: idx.clone(),
+        geo: crate::core::geo::Geo::from_polygons(pts, counts, idx),
+        places,
+    });
+    if let Ok(mut kept) = KEPT.lock() {
+        kept.push((k, g.clone()));
+        let over = kept.len().saturating_sub(4);
+        kept.drain(..over);
+    }
+    g
 }
 
 /// Ghosted operators: what each puts out drawn as a grey wireframe beside the

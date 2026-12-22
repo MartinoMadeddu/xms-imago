@@ -361,7 +361,13 @@ pub fn samples_for(
                     layout: Arc::new(old),
                     values: v.clone(),
                 };
-                return old.resampled(layout, channel.kind == ChannelKind::Id);
+                let key = (
+                    Arc::as_ptr(v) as usize,
+                    topology_hash(geo),
+                    layout.levels().to_vec(),
+                    (channel.kind == ChannelKind::Id) as u64,
+                );
+                return memo(key, v, || old.resampled(layout, channel.kind == ChannelKind::Id));
             }
         }
     }
@@ -388,6 +394,63 @@ pub fn samples_for(
 /// Colors.
 // TODO(perf): kept while the meshes and levels are the same.
 fn transfer(painted: &PrimPaint, geo: &Geo, layout: &Arc<Layout>, channel: &Channel) -> Option<MeshColors> {
+    let values = painted.samples.get(&channel.name)?.clone();
+    painted.polygons.as_ref()?;
+    // The same paint read on the same mesh, where it is: kept.
+    let key = (
+        Arc::as_ptr(&values) as usize,
+        topology_hash(geo),
+        layout.levels().to_vec(),
+        points_hash(geo) ^ (channel.kind == ChannelKind::Id) as u64,
+    );
+    let mut made = None;
+    let out = memo(key, &values, || {
+        made = transfer_now(painted, geo, layout, channel);
+        made.clone().unwrap_or_else(|| MeshColors {
+            layout: layout.clone(),
+            values: Arc::new(vec![]),
+        })
+    });
+    (out.values.len() == layout.len()).then_some(out)
+}
+
+/// A hash of where a geometry's points are.
+pub fn points_hash(geo: &Geo) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let pts = geo.points();
+    // The bits of each coordinate, as bytes: fast for millions.
+    let bytes: &[u8] = unsafe { std::slice::from_raw_parts(pts.as_ptr() as *const u8, std::mem::size_of_val(pts)) };
+    bytes.hash(&mut h);
+    h.finish()
+}
+
+/// Mesh Colors made from painted values (`from`, kept alive with them so
+/// its address names it only while they are) for a mesh and levels: made
+/// once, kept while the last few are asked for again.
+fn memo(key: (usize, u64, Vec<u8>, u64), from: &Arc<Vec<f32>>, make: impl FnOnce() -> MeshColors) -> MeshColors {
+    type Kept = Vec<(u64, Arc<Vec<f32>>, MeshColors)>;
+    static KEPT: std::sync::Mutex<Kept> = std::sync::Mutex::new(Vec::new());
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    key.hash(&mut h);
+    let k = h.finish();
+    if let Some((_, _, m)) = KEPT
+        .lock()
+        .ok()
+        .and_then(|kept| kept.iter().find(|e| e.0 == k).cloned())
+    {
+        return m;
+    }
+    let m = make();
+    if let Ok(mut kept) = KEPT.lock() {
+        kept.retain(|e| e.0 != k);
+        kept.push((k, from.clone(), m.clone()));
+        let over = kept.len().saturating_sub(16);
+        kept.drain(..over);
+    }
+    m
+}
+
+fn transfer_now(painted: &PrimPaint, geo: &Geo, layout: &Arc<Layout>, channel: &Channel) -> Option<MeshColors> {
     let (counts, indices) = painted.polygons.clone()?;
     let levels = painted.levels.clone()?;
     let values = painted.samples.get(&channel.name)?.clone();
@@ -433,7 +496,29 @@ fn transfer(painted: &PrimPaint, geo: &Geo, layout: &Arc<Layout>, channel: &Chan
 /// The layout of a prim's polygons at the levels `res` gives them in the world
 /// (`None`: not a polygon mesh).
 pub fn layout_of(geo: &Geo, world: Mat4, res: &Resolution) -> Option<Arc<Layout>> {
-    Layout::new(&geo.topology, geo.point_count(), levels(geo, world, res)).map(Arc::new)
+    let levels = levels(geo, world, res);
+    // Kept while the topology and levels are the same.
+    type Kept = Vec<(u64, Arc<Layout>)>;
+    static KEPT: std::sync::Mutex<Kept> = std::sync::Mutex::new(Vec::new());
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (topology_hash(geo), &levels).hash(&mut h);
+    let k = h.finish();
+    if let Some(l) = KEPT
+        .lock()
+        .ok()
+        .and_then(|kept| kept.iter().find(|e| e.0 == k).map(|e| e.1.clone()))
+        .filter(|l| l.fits(&geo.topology, geo.point_count()))
+    {
+        return Some(l);
+    }
+    let l = Arc::new(Layout::new(&geo.topology, geo.point_count(), levels)?);
+    if let Ok(mut kept) = KEPT.lock() {
+        kept.retain(|e| e.0 != k);
+        kept.push((k, l.clone()));
+        let over = kept.len().saturating_sub(8);
+        kept.drain(..over);
+    }
+    Some(l)
 }
 
 /// A hash of a geometry's topology: its polygons' (or curves') counts and

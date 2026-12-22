@@ -13,6 +13,10 @@ version's heading when you tag it.
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
   Mesh Colors at levels from its polygons' sizes; filled from the points
   until the brush paints samples.
+- Mesh Colors are faster to cook and draw: the paint read on a remodelled
+  mesh or at other levels, the layouts, and the Viewer's grids are kept
+  while nothing they come from changes, so a stroke only works out the
+  colours again.
 - Mesh Colors follow a remodelled mesh: each sample reads the paint at the
   closest place on the mesh painted, so changing a Grid's rows and columns
   keeps the strokes. The polygons painted are saved with them (`.mcol`
