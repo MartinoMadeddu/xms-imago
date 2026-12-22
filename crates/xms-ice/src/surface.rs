@@ -89,7 +89,8 @@ pub(crate) struct Mesh {
     /// Curves: a corner is a point (`corner_points` is every point in order).
     curve_points: Vec<u32>,
     /// Curves: each curve as drawn, where it is (not in the graph's space, so
-    /// its u is `curveu`'s); made the first time a curve is searched or read.
+    /// its u is `curveu`'s); made the first time a curve is searched or read,
+    /// not in parallel (`drawn`).
     drawn: OnceLock<Vec<Drawn>>,
     pub to_graph: Mat4,
     /// For normals: the inverse transpose of `to_graph`'s 3×3.
@@ -150,7 +151,11 @@ impl Mesh {
         matches!(self.geo.topology, Topology::Curves { .. })
     }
 
-    /// Curve `f` as drawn (`None` for a mesh).
+    /// Curve `f` as drawn (`None` for a mesh). Made the first time one is
+    /// asked for, one curve after another, never in parallel: it may first be
+    /// asked for from a rayon task, and a task waiting on rayon inside the lock
+    /// could run another that asks for the same lock on the same thread and
+    /// never returns (see `index`).
     fn drawn(&self, f: u32) -> Option<&Drawn> {
         let Topology::Curves { basis, wrap, .. } = &self.geo.topology else {
             return None;
@@ -159,7 +164,6 @@ impl Mesh {
             .get_or_init(|| {
                 let pts = self.geo.points();
                 (0..self.faces() as u32)
-                    .into_par_iter()
                     .map(|f| {
                         let r = self.corners(f);
                         let cv = pts.get(r.start as usize..r.end as usize).unwrap_or(&[]);

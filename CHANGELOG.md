@@ -70,6 +70,8 @@ version's heading when you tag it.
   1.96.
 
 ### Fixed
+- A search on curves (Closest Point on Surface, Get Data at a place) could
+  hang the first time a curve was read from several threads at once.
 - Sliders in the Parameters (the Grid's Rows, Columns and Size, and every
   other row of a number on a slider) take a typed number past the slider's
   end, and keep one already past it: an example's grid was resized as soon

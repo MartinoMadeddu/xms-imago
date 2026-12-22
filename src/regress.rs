@@ -244,7 +244,11 @@ pub fn differences(was: &Snapshot, now: &Snapshot) -> Vec<String> {
 pub fn all() -> BTreeMap<String, Snapshot> {
     crate::examples::EXAMPLES
         .iter()
-        .map(|t| (t.name.to_string(), snapshot(t)))
+        .map(|t| {
+            // Seen with --nocapture: the example a slow or stuck run is on.
+            eprintln!("regression: {}", t.name);
+            (t.name.to_string(), snapshot(t))
+        })
         .collect()
 }
 
