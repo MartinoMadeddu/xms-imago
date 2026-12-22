@@ -1073,6 +1073,104 @@
   },
   {
     "category": "File",
+    "name": "Gather Assets",
+    "description": "What belongs to a shot, gathered from a folder pattern or a manifest: caches, cameras, assets, each referenced at its location, latest version or one kept. Refresh shows what changed",
+    "inputs": [
+      "Scene"
+    ],
+    "outputs": [
+      "Scene"
+    ],
+    "tabs": [
+      {
+        "above": [],
+        "tabs": [
+          [
+            "Parameters",
+            ""
+          ],
+          [
+            "Graph Variables",
+            "The {name} variables that come down the wires to this operator, read in its fields"
+          ]
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Gather Assets",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The operator's name in the graph: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
+        "kind": "Text",
+        "value": "Gather_Assets",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Source",
+        "group_hint": "Where the list of what belongs to the shot comes from. A folder pattern: the files matching a path whose {fields} are read from the names (a field twice is one value; {version} is digits; * is anything). A manifest: a JSON or CSV file of items, each with its path and fields. $ variables, and {names} published above, are put in first",
+        "label": "From",
+        "hint": "",
+        "kind": "One of: Folder pattern, Manifest",
+        "value": "Folder pattern",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Source",
+        "group_hint": "Where the list of what belongs to the shot comes from. A folder pattern: the files matching a path whose {fields} are read from the names (a field twice is one value; {version} is digits; * is anything). A manifest: a JSON or CSV file of items, each with its path and fields. $ variables, and {names} published above, are put in first",
+        "label": "Pattern",
+        "hint": "$JOB/shots/$SHOT/cache/{type}/{asset}/v{version}/{asset}.usd",
+        "kind": "Text, with variables",
+        "value": "$JOB/shots/$SHOT/cache/{type}/{asset}/v{version}/{asset}.usd",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Rules",
+        "group_hint": "How what is found becomes the scene",
+        "label": "Group By",
+        "hint": "The fields that make one item, comma-separated: its versions are the files that share them",
+        "kind": "Text",
+        "value": "asset",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Rules",
+        "group_hint": "How what is found becomes the scene",
+        "label": "Location",
+        "hint": "Where each item goes, its {fields} filled in (and {name}, {version}, {path}): a prim path. Sublayered, items are at their own paths",
+        "kind": "Text",
+        "value": "/shot/{type}/{asset}",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Rules",
+        "group_hint": "How what is found becomes the scene",
+        "label": "Mode",
+        "hint": "Reference: each file's default prim at its location; Write USD writes a reference. Payload: as Reference, written as a payload. Sublayer: each whole file at its own paths",
+        "kind": "One of: Reference, Payload, Sublayer",
+        "value": "Reference",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "File",
     "name": "Write USD",
     "description": "What the scene graph changed in its USD stages, as an override layer",
     "inputs": [
@@ -4665,7 +4763,7 @@
   {
     "category": "Materials",
     "name": "MaterialX",
-    "description": "A material made from a graph of MaterialX nodes: standard_surface, open_pbr_surface, textures, maths. Double-click it to open its graph. Named by the node",
+    "description": "A material made from a graph of MaterialX nodes: open_pbr_surface (it starts with one), standard_surface, textures, maths. Double-click it to open its graph. Named by the node",
     "inputs": [],
     "outputs": [
       "Material"
@@ -5117,10 +5215,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -5407,10 +5517,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -5685,10 +5807,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -5963,10 +6097,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -6229,10 +6375,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -6519,10 +6677,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -6773,10 +6943,22 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Renderers",
+        "group_hint": "Each renderer's own settings for this light. Choose one to see them; tick a setting to write it, unticked the renderer's default applies",
+        "label": "Renderer",
+        "hint": "",
+        "kind": "",
+        "value": "",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Defaults",
         "group_hint": "",
         "label": "Reset",
-        "hint": "Every value back to the schema's",
+        "hint": "Every value back to the schema's, and every renderer's setting unticked",
         "kind": "Buttons",
         "value": "",
         "when": []
@@ -6888,6 +7070,18 @@
         "tabs": [
           "Parameters"
         ],
+        "group": "Resolution",
+        "group_hint": "How finely the values are kept: a value per point, or Mesh Colors, a grid of samples on each polygon, finer than its points, with no UVs",
+        "label": "Mode",
+        "hint": "Points: a value per point. Mesh Colors: a grid of samples on each polygon, its size from the polygon's and the Density; still a value per point on curves and points",
+        "kind": "One of: Points, Mesh Colors",
+        "value": "Points",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
         "group": "Brush",
         "group_hint": "Paint in the Viewer with the left button over a prim, with this operator selected. The brush is the Viewer's, not saved with the graph",
         "label": "Radius",
@@ -6955,6 +7149,34 @@
         "kind": "Shown, not edited",
         "value": "",
         "when": []
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Resolution",
+        "group_hint": "How finely the values are kept: a value per point, or Mesh Colors, a grid of samples on each polygon, finer than its points, with no UVs",
+        "label": "Density",
+        "hint": "Samples per unit length, in the world: a polygon gets enough that its samples are this close or closer. Changing it resamples what is painted",
+        "kind": "Number",
+        "value": "10",
+        "when": [
+          "Mode: Mesh Colors"
+        ]
+      },
+      {
+        "tabs": [
+          "Parameters"
+        ],
+        "group": "Resolution",
+        "group_hint": "How finely the values are kept: a value per point, or Mesh Colors, a grid of samples on each polygon, finer than its points, with no UVs",
+        "label": "Max Level",
+        "hint": "The finest a polygon is kept: 2 to the level segments along each edge. Keeps big polygons from using too much memory",
+        "kind": "One of: 0: corners only, 1: 2 segments, 2: 4 segments, 3: 8 segments, 4: 16 segments, 5: 32 segments, 6: 64 segments, 7: 128 segments, 8: 256 segments",
+        "value": "5: 32 segments",
+        "when": [
+          "Mode: Mesh Colors"
+        ]
       }
     ]
   },
@@ -7085,7 +7307,7 @@
         "group": "Render",
         "group_hint": "",
         "label": "Motion Blur",
-        "hint": "Off: nothing blurs, a file's animation included: disableMotionBlur, and Arnold's ignore_motion_blur. The camera's shutter stays as it is",
+        "hint": "Off: nothing blurs in any renderer, a file's animation included (disableMotionBlur, and Arnold's and Rray's own switches). The camera's shutter stays as it is",
         "kind": "On or off",
         "value": "On",
         "when": []
@@ -7097,7 +7319,7 @@
         "group": "Render",
         "group_hint": "",
         "label": "Depth of Field",
-        "hint": "Off: everything in focus: disableDepthOfField, and Arnold's ignore_dof",
+        "hint": "Off: everything in focus in any renderer (disableDepthOfField, and Arnold's and Rray's own switches). The camera's f-stop stays as it is",
         "kind": "On or off",
         "value": "On",
         "when": []
@@ -7443,6 +7665,19 @@
           "Parameters",
           "Settings"
         ],
+        "group": "Ray Bounces",
+        "group_hint": "",
+        "label": "Volume Bounces",
+        "hint": "How many more times light may scatter in volumes after the first, counted apart from Bounces (Arnold's Volume ray depth). 0: volumes lit directly only; thick smoke and clouds look darker than they are without more (4 to 16).\n\nrray:volumeDepth",
+        "kind": "Number",
+        "value": "0",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
         "group": "Global Override",
         "group_hint": "",
         "label": "Subdivision Pixels",
@@ -7495,6 +7730,32 @@
           "Parameters",
           "Settings"
         ],
+        "group": "Global Override",
+        "group_hint": "",
+        "label": "Motion Blur",
+        "hint": "Ticked: for the whole render, over the default (on); tick it to turn it off, for Rray alone. Render Commons' Motion Blur turns it on and off for every renderer, and off there is off here too.\n\nrray:motionBlur\nDefault: false",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
+        "group": "Global Override",
+        "group_hint": "",
+        "label": "Depth of Field",
+        "hint": "Ticked: for the whole render, over the default (on); tick it to turn it off, for Rray alone. Render Commons' Depth of Field turns it on and off for every renderer, and off there is off here too.\n\nrray:depthOfField\nDefault: false",
+        "kind": "On or off",
+        "value": "Off",
+        "when": []
+      },
+      {
+        "tabs": [
+          "Parameters",
+          "Settings"
+        ],
         "group": "Subdivision",
         "group_hint": "",
         "label": "Dicing Camera",
@@ -7525,32 +7786,6 @@
         "group_hint": "",
         "label": "Default Light",
         "hint": "A sun and sky light a scene with no lights. Any light turns them off. Off: never, black without lights.\n\nrray:defaultLight",
-        "kind": "On or off",
-        "value": "On",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Camera",
-        "group_hint": "",
-        "label": "Motion Blur",
-        "hint": "What moves while the camera's shutter is open blurs. Off: an instant, whatever the shutter.\n\nrray:motionBlur",
-        "kind": "On or off",
-        "value": "On",
-        "when": []
-      },
-      {
-        "tabs": [
-          "Parameters",
-          "Settings"
-        ],
-        "group": "Camera",
-        "group_hint": "",
-        "label": "Depth of Field",
-        "hint": "From the camera's f-stop and focus distance. Off: every camera sharp.\n\nrray:depthOfField",
         "kind": "On or off",
         "value": "On",
         "when": []
@@ -7680,7 +7915,7 @@
         "group": "Renderer",
         "group_hint": "",
         "label": "Definition",
-        "hint": "Built in, then the project's ($JOB/renderers), then yours (your renderers folder), each over the one of its name; read at launch, on Reload and when $JOB changes",
+        "hint": "Built in (Imago 0.6.10). Built in, then the project's ($JOB/renderers), then yours (your renderers folder), each over the one of its name; read at launch, on Reload and when $JOB changes",
         "kind": "Buttons",
         "value": "",
         "when": []

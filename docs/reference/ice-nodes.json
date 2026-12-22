@@ -573,7 +573,7 @@
   {
     "category": "Geometry",
     "name": "Scatter on Surface",
-    "description": "Places on the surface, spread evenly by area (or by a weight attribute), in an Object graph: their positions, the normals there, and each place as its Face Index and Param UV (Houdini's parametric coordinates), each an array",
+    "description": "Places on the surface, spread evenly by area, or along curves by length (or by a weight attribute), in an Object graph: their positions, the normals there, and each place as its Face Index and Param UV (Houdini's parametric coordinates), each an array",
     "inputs": [
       [
         "Count",
@@ -1088,6 +1088,71 @@
         "hint": "Which of the operator's reference inputs: 1 is the first after the scene",
         "kind": "Number",
         "value": "1",
+        "when": []
+      }
+    ]
+  },
+  {
+    "category": "Geometry",
+    "name": "Add Points",
+    "description": "Points added to the stage: a Points primitive at the Primitive Location you choose, a point at each of the Positions (Scatter on Surface's), with Widths (one for all or an array; 0: the Viewer's own size); an Execute",
+    "inputs": [
+      [
+        "Positions",
+        "Any",
+        ""
+      ],
+      [
+        "Widths",
+        "Any",
+        "0"
+      ]
+    ],
+    "outputs": [
+      [
+        "Execute",
+        "Execute"
+      ]
+    ],
+    "parameters": [
+      {
+        "tabs": [],
+        "group": "  Add Points",
+        "group_hint": "",
+        "label": "Name",
+        "hint": "The node's name: one word (a space becomes an underscore), unique in the graph: one another has gets a number",
+        "kind": "Text",
+        "value": "Add_Points1",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Add Points",
+        "group_hint": "",
+        "label": "Primitive Location",
+        "hint": "Where the points are added: a path (/root/points), or a name alone, beside the primitive the graph runs on (scattered on /set/ground is /set/scattered). Written to USD as a Points prim",
+        "kind": "Text",
+        "value": "/root/points",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Widths type",
+        "hint": "",
+        "kind": "One of: Scalar, Integer, 2D Vector, 3D Vector, 4D Vector, Rotation, Matrix, Boolean",
+        "value": "Scalar",
+        "when": []
+      },
+      {
+        "tabs": [],
+        "group": "Inputs",
+        "group_hint": "Used while nothing is wired in",
+        "label": "Widths",
+        "hint": "",
+        "kind": "Number",
+        "value": "0",
         "when": []
       }
     ]
