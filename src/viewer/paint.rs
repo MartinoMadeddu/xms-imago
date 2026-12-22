@@ -465,11 +465,9 @@ impl Viewer {
             .iter()
             .find(|x| x.id == id)
             .and_then(|x| match &x.node_type {
-                NodeType::PaintAttribute { data, .. } => data
-                    .prims
-                    .get(&t.path)
-                    .filter(|p| p.topology == paint::topology_hash(&t.geo) && p.rest.len() == n)
-                    .and_then(|p| p.values.get(&channel.name).cloned()),
+                NodeType::PaintAttribute { data, .. } => {
+                    data.prims.get(&t.path).and_then(|p| p.values_on(&t.geo, &channel.name))
+                }
                 _ => None,
             });
         kept.filter(|v| v.len() == n)

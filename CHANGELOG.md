@@ -58,6 +58,9 @@ version's heading when you tag it.
   other row of a number on a slider) take a typed number past the slider's
   end, and keep one already past it: an example's grid was resized as soon
   as it was clicked. Never below the slider's start.
+- Paint Attribute in Points mode: painting a prim that came in remodelled
+  no longer wipes what was painted before (a stroke started from the
+  channel's default rather than the values carried to its points).
 - While Paint Attribute is selected, the Viewer shows the paint on a prim
   that came in remodelled (what the operator puts out), not nothing.
 - The Primitive Inspector shows points' and curves' `N` (it was counted on

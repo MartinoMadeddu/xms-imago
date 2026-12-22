@@ -293,6 +293,20 @@ impl PaintData {
     }
 }
 
+impl PrimPaint {
+    /// Channel `name`'s values at `geo`'s points: as painted, or carried to
+    /// its points when it came in with others (each the nearest point's at
+    /// rest), as Paint Attribute puts them out.
+    pub fn values_on(&self, geo: &Geo, name: &str) -> Option<Arc<Vec<f32>>> {
+        let n = geo.point_count();
+        if self.topology == topology_hash(geo) && self.rest.len() == n {
+            return self.values.get(name).cloned();
+        }
+        let carried = carry(self, geo.points(), topology_hash(geo));
+        carried.values.get(name).cloned()
+    }
+}
+
 impl PaintData {
     /// Keeps `values`, a value per sample of `layout`, as channel `channel` on
     /// `path` painted as Mesh Colors; its points' values (the first samples)
@@ -1366,5 +1380,20 @@ mod tests {
         // Kept as painted, and through the file.
         assert_eq!(d.prims["/ground"].polygons.as_ref().unwrap().0.len(), 4);
         assert_eq!(from_bytes(&to_bytes(&d)).unwrap()["/ground"], d.prims["/ground"]);
+    }
+
+    /// A stroke on a remodelled prim starts from what was painted, carried to
+    /// its points, not from nothing.
+    #[test]
+    fn painting_a_remodelled_prim_keeps_what_was_painted() {
+        let g = grid(3);
+        let f = Channel::float("density");
+        let mut d = PaintData::new("p");
+        d.values_mut("/ground", &g, &f)[0] = 1.0;
+        // Five by five points over other ground, its first at the same place.
+        let finer = grid(5);
+        let carried = d.prims["/ground"].values_on(&finer, "density").unwrap();
+        assert_eq!(carried.len(), 25);
+        assert_eq!(carried[0], 1.0, "the old stroke is there to paint over");
     }
 }
