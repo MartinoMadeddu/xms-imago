@@ -13,6 +13,9 @@ version's heading when you tag it.
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
   Mesh Colors at levels from its polygons' sizes; filled from the points
   until the brush paints samples.
+- The Viewer draws Mesh Colors painted with Paint Attribute as each
+  polygon's grid of samples, while painting too (a Mesh Colors stroke drew
+  the surface grey until it was let go).
 - Paint Attribute in Mesh Colors mode paints the samples themselves: a
   stroke finer than the points. The samples are kept per channel and saved
   (`.mcol` version 2; version 1 files still open), and resampled when

@@ -24,7 +24,9 @@ use super::{edit, Viewer, ViewerInput};
 /// prim it painted (a stroke's values while one is painted).
 #[derive(Clone, Default)]
 pub struct PaintShow {
-    pub prims: HashMap<String, Arc<Vec<f32>>>,
+    /// Each prim's values: per point, or per sample of Mesh Colors at the
+    /// levels given.
+    pub prims: HashMap<String, (Arc<Vec<f32>>, Option<Arc<Vec<u8>>>)>,
     pub kind: ChannelKind,
     /// Changes whenever what is shown does.
     pub key: u64,
@@ -61,6 +63,8 @@ pub struct Stroke {
     /// An ID channel's companion weight, painted along: its channel, its
     /// values.
     pub weight: Option<(Channel, Arc<Vec<f32>>)>,
+    /// Painting Mesh Colors: the levels of the samples `values` are.
+    pub levels: Option<Arc<Vec<u8>>>,
     /// Where the last dab was.
     pub last: Vec3,
     /// Changes with each dab, for the Viewer to draw again.
@@ -97,17 +101,25 @@ pub fn show(graph: &crate::node_graph::NodeGraphState, stroke: Option<&Stroke>) 
     let NodeType::PaintAttribute { data, .. } = &n.node_type else {
         return None;
     };
-    let mut prims: HashMap<String, Arc<Vec<f32>>> = data
+    // Painted as Mesh Colors and still in that mode: the samples.
+    let mesh = matches!(&n.node_type, NodeType::PaintAttribute { resolution, .. } if resolution.mode == paint::Mode::MeshColors);
+    let mut prims: HashMap<String, (Arc<Vec<f32>>, Option<Arc<Vec<u8>>>)> = data
         .prims
         .iter()
-        .filter_map(|(path, p)| Some((path.clone(), p.values.get(&channel.name)?.clone())))
+        .filter_map(|(path, p)| {
+            let samples = p.samples.get(&channel.name).filter(|_| mesh);
+            Some(match (samples, &p.levels) {
+                (Some(v), Some(l)) => (path.clone(), (v.clone(), Some(l.clone()))),
+                _ => (path.clone(), (p.values.get(&channel.name)?.clone(), None)),
+            })
+        })
         .collect();
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (id.0, active, data.hash, &channel.name, channel.kind == ChannelKind::Id).hash(&mut h);
     if let Some(s) = stroke.filter(|s| s.node == id && s.channel.name == channel.name) {
         s.generation.hash(&mut h);
         s.target.hash(&mut h);
-        prims.insert(s.path.clone(), s.values.clone());
+        prims.insert(s.path.clone(), (s.values.clone(), s.levels.clone()));
     }
     Some(PaintShow {
         prims,
@@ -334,7 +346,9 @@ impl Viewer {
                     let v = self.values_of(input, id, i, &w);
                     (w, v)
                 });
+                let levels = self.layout(i).map(|l| Arc::new(l.levels().to_vec()));
                 self.paint.stroke = Some(Stroke {
+                    levels,
                     weight,
                     node: id,
                     target: i,

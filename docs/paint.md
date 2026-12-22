@@ -45,8 +45,8 @@ Paint Attribute starts in Points; switch to Mesh Colors where you need the
 detail. The brush then paints the samples, so a stroke can be finer than the
 points. Changing Density or Max Level resamples what is painted. What was
 painted per point is where Mesh Colors start. The point attributes are made
-in both modes (in Mesh Colors, the samples on the points). For now the Viewer
-shows the values at the points while painting; drawing the samples is next.
+in both modes (in Mesh Colors, the samples on the points). The Viewer draws
+each painted polygon as its grid of samples, while painting too.
 
 ## Brush tools
 

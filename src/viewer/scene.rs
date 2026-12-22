@@ -1323,20 +1323,28 @@ fn painted(
         if *mode != crate::types::DrawMode::Default {
             continue;
         }
-        let Some(values) = show.prims.get(&p.path) else {
+        let Some((values, levels)) = show.prims.get(&p.path) else {
             continue;
         };
         let geo = crate::core::paint::geo_of(p);
         let crate::core::geo::Topology::Mesh { indices, .. } = &geo.topology else {
             continue;
         };
-        if values.len() != geo.point_count() {
-            continue;
-        }
-        let corners: Vec<[f32; 4]> = indices
-            .iter()
-            .map(|&i| super::paint::colour(values[i as usize], show.kind))
-            .collect();
+        // Mesh Colors: each polygon drawn as its grid of samples.
+        let (geo, corners) = match levels {
+            Some(levels) => match sample_grids(&geo, values, levels, show.kind) {
+                Some(drawn) => drawn,
+                None => continue,
+            },
+            None if values.len() == geo.point_count() => {
+                let corners: Vec<[f32; 4]> = indices
+                    .iter()
+                    .map(|&i| super::paint::colour(values[i as usize], show.kind))
+                    .collect();
+                (geo.clone(), corners)
+            }
+            None => continue,
+        };
         let identity = [Mat4::IDENTITY];
         let places: &[Mat4] = if p.place.is_placed() {
             p.place.matrices()
@@ -1357,6 +1365,51 @@ fn painted(
         done.insert(p.path.clone());
     }
     done
+}
+
+/// A polygon mesh painted as Mesh Colors (`values` a value per sample at
+/// `levels`) as small triangles through each polygon's grid, and the colour
+/// of each of their corners: a float blended where the grid is, an ID its
+/// nearest sample's. `None` when the values are not of this mesh.
+// TODO(perf): kept while the mesh and levels are, only the colours made again
+// while a stroke is painted.
+fn sample_grids(
+    geo: &crate::core::geo::Geo,
+    values: &Arc<Vec<f32>>,
+    levels: &Arc<Vec<u8>>,
+    kind: crate::core::paint::ChannelKind,
+) -> Option<(crate::core::geo::Geo, Vec<[f32; 4]>)> {
+    use xms_geo::mesh_colors::{Layout, MeshColors};
+    let layout = Layout::new(&geo.topology, geo.point_count(), levels.to_vec())?;
+    if layout.len() != values.len() {
+        return None;
+    }
+    let colors = MeshColors {
+        layout: Arc::new(layout),
+        values: values.clone(),
+    };
+    let id = kind == crate::core::paint::ChannelKind::Id;
+    let (mut pts, mut colours, mut counts, mut idx) = (vec![], vec![], vec![], vec![]);
+    let (mut places, mut tris) = (vec![], vec![]);
+    for f in 0..colors.layout.faces() {
+        colors.layout.grid(f, &mut places, &mut tris);
+        let first = pts.len() as u32;
+        for &uv in &places {
+            pts.push(colors.layout.position(geo.points(), f, uv));
+            let v = if id {
+                colors.nearest_at(f, uv)
+            } else {
+                colors.value_at(f, uv)
+            };
+            colours.push(super::paint::colour(v, kind));
+        }
+        for t in &tris {
+            counts.push(3);
+            idx.extend(t.iter().map(|k| first + k));
+        }
+    }
+    let corners = idx.iter().map(|&i| colours[i as usize]).collect();
+    Some((crate::core::geo::Geo::from_polygons(pts, counts, idx), corners))
 }
 
 /// Ghosted operators: what each puts out drawn as a grey wireframe beside the

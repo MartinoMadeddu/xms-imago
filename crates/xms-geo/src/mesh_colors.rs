@@ -318,6 +318,77 @@ impl Layout {
         p
     }
 
+    /// Face `f` as small triangles through its grid, to draw it: the places
+    /// of their corners into `places`, the triangles (into `places`, wound as
+    /// the face is) into `tris`. Every point of the grid, also where an edge
+    /// coarser than the face blends.
+    pub fn grid(&self, f: usize, places: &mut Vec<[f32; 2]>, tris: &mut Vec<[u32; 3]>) {
+        places.clear();
+        tris.clear();
+        let n = self.counts[f];
+        let big = 1u32 << self.levels[f];
+        let s = big as f32;
+        match n {
+            0..=2 => {}
+            3 => {
+                // Where each row starts: row j holds big + 1 - j places.
+                let mut index = vec![];
+                for j in 0..=big {
+                    index.push(places.len() as u32);
+                    for i in 0..=big - j {
+                        places.push([i as f32 / s, j as f32 / s]);
+                    }
+                }
+                let p = |i: u32, j: u32| index[j as usize] + i;
+                for j in 0..big {
+                    for i in 0..big - j {
+                        tris.push([p(i, j), p(i + 1, j), p(i, j + 1)]);
+                        if i + j + 1 < big {
+                            tris.push([p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]);
+                        }
+                    }
+                }
+            }
+            4 => {
+                for j in 0..=big {
+                    for i in 0..=big {
+                        places.push([i as f32 / s, j as f32 / s]);
+                    }
+                }
+                let p = |i: u32, j: u32| j * (big + 1) + i;
+                for j in 0..big {
+                    for i in 0..big {
+                        tris.push([p(i, j), p(i, j + 1), p(i + 1, j + 1)]);
+                        tris.push([p(i, j), p(i + 1, j + 1), p(i + 1, j)]);
+                    }
+                }
+            }
+            _ => {
+                // The middle, then each edge's rows up to it.
+                places.push([0.0, 1.0]);
+                for e in 0..n {
+                    let first = places.len() as u32;
+                    for j in 0..big {
+                        for i in 0..=big {
+                            places.push([(e as f32 + i as f32 / s) / n as f32, j as f32 / s]);
+                        }
+                    }
+                    let p = |i: u32, j: u32| first + j * (big + 1) + i;
+                    for j in 0..big {
+                        for i in 0..big {
+                            if j + 1 == big {
+                                tris.push([p(i, j), p(i + 1, j), 0]);
+                            } else {
+                                tris.push([p(i, j), p(i + 1, j), p(i + 1, j + 1)]);
+                                tris.push([p(i, j), p(i + 1, j + 1), p(i, j + 1)]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// How many faces.
     pub fn faces(&self) -> usize {
         self.counts.len()
@@ -699,5 +770,52 @@ mod tests {
         );
         g.topology = Topology::mesh(vec![4, 4], vec![0, 1, 2, 3, 4, 5, 6, 7]);
         assert!(g.mesh_colors("density").is_none() && g.mesh_color_names().count() == 0);
+    }
+
+    /// A face's grid covers it, wound as it is: on a flat convex mesh, its
+    /// small triangles add up to its area, each facing the same way.
+    #[test]
+    fn a_grid_covers_its_face() {
+        let (t, n) = three();
+        // Flat in XZ, convex: the triangle, the quad and the pentagon.
+        let pts = [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.5, 0.0, 1.0],
+            [2.0, 0.0, 0.0],
+            [2.0, 0.0, 1.0],
+            [3.0, 0.0, -0.5],
+            [3.5, 0.0, 0.5],
+            [3.0, 0.0, 1.5],
+        ];
+        let area = |a: [f32; 3], b: [f32; 3], c: [f32; 3]| {
+            // Signed, about Y.
+            0.5 * ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]))
+        };
+        for levels in [vec![0, 0, 0], vec![1, 2, 3], vec![3, 1, 2]] {
+            let layout = Layout::new(&t, n, levels.clone()).unwrap();
+            let (mut places, mut tris) = (vec![], vec![]);
+            for f in 0..3 {
+                let corners: Vec<[f32; 3]> = (0..layout.counts[f])
+                    .map(|k| pts[layout.corner(f, k) as usize])
+                    .collect();
+                // The face's own area, as a fan from its first corner.
+                let whole: f32 = (1..corners.len() - 1)
+                    .map(|k| area(corners[0], corners[k], corners[k + 1]))
+                    .sum();
+                layout.grid(f, &mut places, &mut tris);
+                let at: Vec<[f32; 3]> = places.iter().map(|uv| layout.position(&pts, f, *uv)).collect();
+                let mut sum = 0.0;
+                for tri in &tris {
+                    let a = area(at[tri[0] as usize], at[tri[1] as usize], at[tri[2] as usize]);
+                    assert!(a * whole >= -1e-6, "levels {levels:?} face {f}: a triangle turned over");
+                    sum += a;
+                }
+                assert!(
+                    (sum - whole).abs() < 1e-4,
+                    "levels {levels:?} face {f}: {sum} of {whole}"
+                );
+            }
+        }
     }
 }

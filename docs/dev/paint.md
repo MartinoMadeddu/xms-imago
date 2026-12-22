@@ -237,8 +237,10 @@ ICE** (File > Examples > Paint) is this:
       saved in `.mcol` version 2. Left: finding the samples under the brush
       through the faces' BVH rather than a k-d tree of every sample, for
       very big meshes.
-   4. The Viewer: painted faces drawn as their grids, only the stroked
-      faces' colours updated while painting.
+   4. **Done:** the Viewer: painted faces drawn as their grids, coloured
+      from the samples, while a stroke is painted too. Left: keeping the
+      grids while the mesh and levels stay the same, and making only the
+      stroked faces' colours again.
    5. `.mcol` version 2 (written since step 3: the levels and samples;
       version 1 still read). Left: a remodelled mesh's samples resampled
       through the points at rest (today only its points' values are).
