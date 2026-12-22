@@ -13,6 +13,10 @@ version's heading when you tag it.
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
   Mesh Colors at levels from its polygons' sizes; filled from the points
   until the brush paints samples.
+- Mesh Colors follow a remodelled mesh: each sample reads the paint at the
+  closest place on the mesh painted, so changing a Grid's rows and columns
+  keeps the strokes. The polygons painted are saved with them (`.mcol`
+  version 3; earlier versions still open). `xms_ice::closest_places`.
 - The Viewer draws Mesh Colors painted with Paint Attribute as each
   polygon's grid of samples, while painting too (a Mesh Colors stroke drew
   the surface grey until it was let go).

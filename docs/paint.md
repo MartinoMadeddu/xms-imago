@@ -44,7 +44,10 @@ also place instances.
 Paint Attribute starts in Points; switch to Mesh Colors where you need the
 detail. The brush then paints the samples, so a stroke can be finer than the
 points. Changing Density or Max Level resamples what is painted. What was
-painted per point is where Mesh Colors start. The point attributes are made
+painted per point is where Mesh Colors start. When the mesh comes in
+remodelled (another Grid size, a few polygons changed), each sample reads the
+paint where it is on the mesh that was painted, so nothing is lost; what was
+painted stays as it was until you paint on the new mesh. The point attributes are made
 in both modes (in Mesh Colors, the samples on the points). The Viewer draws
 each painted polygon as its grid of samples, while painting too.
 
@@ -114,8 +117,7 @@ new mesh by closest point.
 ## Limits
 
 - In Points mode detail follows the mesh's density; Mesh Colors paint finer
-  (see Resolution). Remodelling a painted mesh keeps its points' values but
-  not yet its samples. See [Paint: the plan](dev/paint.md).
+  (see Resolution). See [Paint: the plan](dev/paint.md).
 - No colour or direction channels yet.
 - Not yet: layering over an attribute made upstream, placing instances by
   hand, tablet pressure.

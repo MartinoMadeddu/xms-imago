@@ -639,6 +639,19 @@ fn closest_on_segment(p: Vec3, a: Vec3, b: Vec3) -> [f32; 3] {
     [1.0 - t, t, 0.0]
 }
 
+/// The closest place on `geo`'s polygons (or curves) to each of `at`: its
+/// face and Param UV, `None` where there is none. Searched in parallel.
+pub fn closest_places(geo: &Geo, at: &[[f32; 3]]) -> Vec<Option<(u32, [f32; 2])>> {
+    let s = Surface::own(geo);
+    s.searchable();
+    at.par_iter()
+        .map(|p| {
+            let (l, _) = s.closest(Vec3::from_array(*p), 0.0);
+            l.found().then_some((l.face, l.uv))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

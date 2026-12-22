@@ -241,9 +241,11 @@ ICE** (File > Examples > Paint) is this:
       from the samples, while a stroke is painted too. Left: keeping the
       grids while the mesh and levels stay the same, and making only the
       stroked faces' colours again.
-   5. `.mcol` version 2 (written since step 3: the levels and samples;
-      version 1 still read). Left: a remodelled mesh's samples resampled
-      through the points at rest (today only its points' values are).
+   5. **Done:** `.mcol` version 3: the levels, samples and the polygons
+      painted (versions 1 and 2 still read). A remodelled mesh reads each of
+      its samples at the closest place on the mesh painted (points at rest
+      and polygons); what was painted is kept until a stroke on the new
+      mesh.
    6. ICE reading the full detail at places: Get Data, Scatter on Surface's
       Weight (a place kept by the value where it lands), Add Points.
    7. USD: `xms:paint:<attr>` to the `.mcol`, and the point primvar.
