@@ -44,7 +44,7 @@ as the Viewer draws it. The same **Seed** gives the same places.
 | Input or output | Is |
 |---|---|
 | **Count** | How many places |
-| **Weight** | An attribute name: a number per face or point scaling how many land where. 0: none, 2: twice as many |
+| **Weight** | An attribute name: a number per face or point scaling how many land where. 0: none, 2: twice as many. Painted as Mesh Colors, by the value where each place lands |
 | **Positions** | Where each place is: the Instancer's Positions |
 | **Normals** | The surface's normal there. On curves with no `N`: the tangent along the curve |
 | **Face Index**, **Param UV** | Each place on the surface, to read any attribute there with Get Data (see [Places](ice-places.md#places-on-a-surface)) |

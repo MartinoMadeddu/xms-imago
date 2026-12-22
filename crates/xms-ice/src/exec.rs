@@ -149,6 +149,9 @@ fn fill(reg: &mut Reg, value: Value, len: usize) {
 /// elements reach it.
 struct Source<'a> {
     column: Option<&'a Column>,
+    /// The attribute's Mesh Colors, a point attribute painted finer than the
+    /// points: read at places from its samples.
+    colors: Option<&'a xms_geo::mesh_colors::MeshColors>,
     indices: Option<&'a [u32]>,
     map: Arc<Map>,
     resample: Resample,
@@ -889,6 +892,8 @@ struct Env<'a> {
 
 /// A column of a surface's mesh, as samples on it read it.
 struct MeshCol {
+    /// The attribute's Mesh Colors, read at places from its samples.
+    colors: Option<xms_geo::mesh_colors::MeshColors>,
     column: Column,
     indices: Option<Arc<Vec<u32>>>,
     role: Role,
@@ -937,6 +942,9 @@ impl<'a> Env<'a> {
                     let column = crate::compile::column_in(&m.geo, r.context, &r.name);
                     if let Some(a) = m.geo.attr(r.context, column) {
                         return Some(MeshCol {
+                            colors: (r.context == Context::Point)
+                                .then(|| m.geo.mesh_colors(column).cloned())
+                                .flatten(),
                             column: a.column.clone(),
                             indices: a.indices.clone(),
                             role: a.role,
@@ -951,6 +959,7 @@ impl<'a> Env<'a> {
                         Role::None
                     };
                     xms_geo::intrinsics::column(&m.geo, r.context, &r.name, None).map(|column| MeshCol {
+                        colors: None,
                         column,
                         indices: None,
                         role,
@@ -987,6 +996,7 @@ fn load_from(
     };
     let own = &env.sources[read];
     let src = Source {
+        colors: None,
         column: Some(&col.column),
         indices: col.indices.as_deref().map(|v| v.as_slice()),
         map: own.map.clone(),
@@ -1088,6 +1098,14 @@ fn at_sample(surface: &Surface, cols: &[Option<MeshCol>], ctx: Context, ty: Ty, 
     let (Some(m), Some(Some(col))) = (surface.meshes.get(l.mesh as usize), cols.get(l.mesh as usize)) else {
         return zero(ty);
     };
+    // Painted finer than the points: the samples where the place is.
+    if let (Some(c), Ty::Float | Ty::Int) = (&col.colors, ty) {
+        let f = l.face as usize;
+        return match ty {
+            Ty::Int => Value::Int(c.nearest_at(f, l.uv).round() as i32),
+            _ => Value::Float(c.value_at(f, l.uv)),
+        };
+    }
     let mut el = Vec::with_capacity(4);
     sample_elements(surface, ctx, l, &mut el);
     let Some(&first) = el.first() else {
@@ -2346,6 +2364,9 @@ pub fn run_in(plan: &Plan, geo: &Geo, space: Mat4, params: &HashMap<String, Valu
                     .clone()
             };
             Source {
+                colors: (r.context == Context::Point && !r.derived && made.is_none())
+                    .then(|| geo.mesh_colors(&r.name))
+                    .flatten(),
                 column: made.as_ref().or(attr.map(|a| &a.column)),
                 indices: attr.and_then(|a| a.indices.as_deref().map(|v| v.as_slice())),
                 map,
@@ -2579,6 +2600,7 @@ fn carry(geo: &Geo, column: &Column, from: Context, w: &Write) -> Column {
         mapping(geo, w.context, from)
     };
     let source = Source {
+        colors: None,
         column: Some(column),
         indices: None,
         map: Arc::new(map),
@@ -2701,6 +2723,9 @@ fn number_at(s: &Source, e: usize) -> f32 {
 /// `weight`, per face or per point), the same for the same seed (see
 /// `Surface::scatter`).
 fn scatter(own: &Surface, seed: u32, count: usize, weight: Option<&Source>) -> Vec<Loc> {
+    if let Some(c) = weight.and_then(|w| w.colors) {
+        return scatter_painted(own, seed, count, c);
+    }
     let weight = |face: u32, points: &[u32]| match weight {
         None => 1.0,
         Some(w) if w.context == Context::Face => number_at(w, face as usize),
@@ -2709,11 +2734,69 @@ fn scatter(own: &Surface, seed: u32, count: usize, weight: Option<&Source>) -> V
     own.scatter(count, weight, |i, k| unit(seed, i, k))
 }
 
+/// `count` places weighted by Mesh Colors, by the value where each lands:
+/// candidates spread by each polygon's area times its highest sample, each
+/// kept as often as its value is to that highest, until there are enough
+/// (the same for the same seed).
+fn scatter_painted(own: &Surface, seed: u32, count: usize, c: &xms_geo::mesh_colors::MeshColors) -> Vec<Loc> {
+    let faces = c.layout.faces();
+    let mut highest = vec![0.0f32; faces];
+    let mut samples = vec![];
+    for (f, h) in highest.iter_mut().enumerate() {
+        c.layout.samples(f, &mut samples);
+        *h = samples
+            .iter()
+            .map(|&(s, _)| c.values.get(s).copied().unwrap_or(0.0))
+            .fold(0.0, f32::max);
+    }
+    let by_highest = |face: u32, _: &[u32]| highest.get(face as usize).copied().unwrap_or(0.0);
+    // Candidates numbered from 0: more of them make the first ones again, so
+    // the places kept stay the same as more are asked for.
+    let mut n = count.max(1) * 2;
+    loop {
+        let candidates = own.scatter(n, by_highest, |i, k| unit(seed, i, k));
+        let mut w = Vec::with_capacity(8);
+        let kept: Vec<Loc> = candidates
+            .into_iter()
+            .enumerate()
+            .filter(|(i, l)| {
+                let top = highest.get(l.face as usize).copied().unwrap_or(0.0);
+                top > 0.0 && unit(seed, *i, 9) * top < c.value_with(l.face as usize, l.uv, &mut w)
+            })
+            .map(|(_, l)| l)
+            .take(count)
+            .collect();
+        if kept.len() >= count || n >= count.max(1) * 256 {
+            return kept;
+        }
+        n *= 4;
+    }
+}
+
 /// An attribute at surface samples: a point's or a corner's weighted across the
 /// sample's triangle, a face's that face's, the object's its one value. Numbers
 /// and vectors are blended; a rotation blended and made unit again; ints and
 /// bools take the nearest corner's.
 fn at_location(own: &Surface, s: &Source, at: &[Loc], out: &mut Reg) {
+    // Painted finer than the points: the samples where each place is (an
+    // int's nearest).
+    if let Some(c) = s.colors {
+        let mut w = Vec::with_capacity(8);
+        match s.column {
+            Some(Column::Float(_)) => {
+                floats(out).extend(at.iter().map(|l| c.value_with(l.face as usize, l.uv, &mut w)));
+                return;
+            }
+            Some(Column::Int(_)) => {
+                ints(out).extend(
+                    at.iter()
+                        .map(|l| c.nearest_with(l.face as usize, l.uv, &mut w).round() as i32),
+                );
+                return;
+            }
+            _ => {}
+        }
+    }
     // The elements a sample reads, with their weights.
     let elements = |l: &Loc| -> Vec<(usize, f32)> {
         let mut e = Vec::with_capacity(4);

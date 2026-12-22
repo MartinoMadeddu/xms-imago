@@ -13,6 +13,10 @@ version's heading when you tag it.
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
   Mesh Colors at levels from its polygons' sizes; filled from the points
   until the brush paints samples.
+- ICE reads Mesh Colors at places, finer than the points: Get Data at a
+  place (on the primitive and on reference inputs), Scatter on Surface's
+  Weight (each place kept by the value where it lands) and what Add Points
+  carries.
 - Mesh Colors are faster to cook and draw: the paint read on a remodelled
   mesh or at other levels, the layouts, and the Viewer's grids are kept
   while nothing they come from changes, so a stroke only works out the

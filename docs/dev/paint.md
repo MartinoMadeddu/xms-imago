@@ -246,8 +246,11 @@ ICE** (File > Examples > Paint) is this:
       its samples at the closest place on the mesh painted (points at rest
       and polygons); what was painted is kept until a stroke on the new
       mesh.
-   6. ICE reading the full detail at places: Get Data, Scatter on Surface's
-      Weight (a place kept by the value where it lands), Add Points.
+   6. **Done:** ICE reading the full detail at places: Get Data (on the
+      graph's own primitive and on reference inputs: the groom's read of
+      the skin), Scatter on Surface's Weight (candidates by each polygon's
+      area and highest sample, each kept as its value is to that highest),
+      Add Points.
    7. USD: `xms:paint:<attr>` to the `.mcol`, and the point primvar.
 6. **The other channels** (colour, direction), raising the level where the
    brush paints finer, **Mesh Color Textures** if needed, **baking** for the

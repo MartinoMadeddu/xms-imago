@@ -3110,3 +3110,78 @@ fn points_added_on_curves_carry_curveu() {
         assert!((u[k] - pos[0] / 4.0).abs() < 1e-4, "{} at x {}", u[k], pos[0]);
     }
 }
+
+/// Painted as Mesh Colors only inside the small polygon (its points all 0):
+/// Scatter on Surface weighted by it puts its places there, by the value
+/// where each lands, and Add Points carries the value read from the samples.
+#[test]
+fn mesh_colors_are_read_at_places() {
+    use xms_geo::mesh_colors::{Layout, MeshColors};
+    let mut geo = small_and_big();
+    let layout = Arc::new(Layout::new(&geo.topology, geo.point_count(), vec![3, 3]).unwrap());
+    let mut values = vec![0.0f32; layout.len()];
+    let mut samples = vec![];
+    layout.samples(0, &mut samples);
+    for &(s, _) in &samples {
+        if s >= geo.point_count() {
+            values[s] = 1.0;
+        }
+    }
+    let colors = MeshColors {
+        layout,
+        values: Arc::new(values),
+    };
+    geo.set_mesh_colors("density", colors.clone());
+    assert!(
+        geo.attr(Context::Point, "density")
+            .unwrap()
+            .column
+            .floats()
+            .unwrap()
+            .iter()
+            .all(|&v| v == 0.0),
+        "nothing at the points"
+    );
+    let mut g = Graph::default();
+    let at = g.add(
+        Op::Scatter {
+            seed: 4,
+            weight: "density".into(),
+        },
+        vec![Input::Value(Value::Int(400))],
+    );
+    let add = g.add(
+        Op::AddPoints { path: "p".into() },
+        vec![
+            Input::Wire {
+                node: at,
+                output: SCATTER_POSITIONS,
+            },
+            Input::Value(Value::Float(0.0)),
+        ],
+    );
+    g.add(
+        Op::Root {
+            context: Context::Object,
+        },
+        vec![wire(add)],
+    );
+    let ran = run(&compile(&g, &geo).unwrap(), &geo, &no_params(), &[]);
+    let p = &ran.points[0];
+    assert_eq!(p.positions.len(), 400, "as many as asked for");
+    let small = p.positions.iter().filter(|q| q[0] <= 1.0).count();
+    assert!(small >= 360, "{small} of 400 on the painted polygon");
+    let carried = p
+        .attributes
+        .iter()
+        .find(|a| a.0 == "density")
+        .unwrap()
+        .1
+        .floats()
+        .unwrap()
+        .to_vec();
+    assert!(
+        carried.iter().all(|&v| v > 0.0),
+        "each read where it landed, from the samples"
+    );
+}

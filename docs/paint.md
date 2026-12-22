@@ -104,6 +104,13 @@ surface. The example **Paint: a meadow scattered in ICE**
 The ICE graph cooks again when a stroke ends, not during it, so painting
 stays fast.
 
+In Mesh Colors mode, what is read at a place on the surface comes from the
+samples there, finer than the points: Get Data at a place (a float blended,
+an ID from the nearest sample), Scatter on Surface's **Weight** (each place
+kept by the value where it lands, not the average over its polygon) and the
+attributes Add Points carries. Read at the points, a channel is its value
+at each point, as in Points mode.
+
 ## Where the paint is kept
 
 Paint is not stored in the graph file. Each Paint Attribute keeps its values
