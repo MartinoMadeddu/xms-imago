@@ -146,7 +146,47 @@ fn swatch(ui: &mut egui::Ui, id: i32) {
     );
 }
 
-pub fn rows(ui: &mut egui::Ui, channels: &mut Vec<Channel>, active: &mut usize, data: &mut PaintData) {
+pub fn rows(
+    ui: &mut egui::Ui,
+    channels: &mut Vec<Channel>,
+    active: &mut usize,
+    data: &mut PaintData,
+    res: &mut paint::Resolution,
+) {
+    group(
+        ui,
+        "Resolution",
+        Some("How finely the values are kept: a value per point, or Mesh Colors, a grid of samples on each polygon, finer than its points, with no UVs"),
+        |f| {
+            f.choice(
+                "Mode",
+                Some("Points: a value per point. Mesh Colors: a grid of samples on each polygon, its size from the polygon's and the Density; still a value per point on curves and points"),
+                &mut res.mode,
+                &[(paint::Mode::Points, "Points"), (paint::Mode::MeshColors, "Mesh Colors")],
+            );
+            if res.mode == paint::Mode::MeshColors {
+                f.row("Density", Some("Samples per unit length, in the world: a polygon gets enough that its samples are this close or closer. Changing it resamples what is painted"), |ui| {
+                    crate::properties::form::number(ui, None, &mut res.density, |d| d.speed(0.1).range(0.01..=10000.0))
+                });
+                f.choice(
+                    "Max Level",
+                    Some("The finest a polygon is kept: 2 to the level segments along each edge. Keeps big polygons from using too much memory"),
+                    &mut res.max_level,
+                    &[
+                        (0, "0: corners only"),
+                        (1, "1: 2 segments"),
+                        (2, "2: 4 segments"),
+                        (3, "3: 8 segments"),
+                        (4, "4: 16 segments"),
+                        (5, "5: 32 segments"),
+                        (6, "6: 64 segments"),
+                        (7, "7: 128 segments"),
+                        (8, "8: 256 segments"),
+                    ],
+                );
+            }
+        },
+    );
     // Channels: the active one is what the brush paints and the Viewer shows.
     group(
         ui,

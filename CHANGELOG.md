@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Paint Attribute's Resolution: Mode (Points, Mesh Colors), Density and
+  Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
+  Mesh Colors at levels from its polygons' sizes; filled from the points
+  until the brush paints samples.
 - Mesh Colors' data (`xms_geo::mesh_colors`), the first step of painting
   finer than the points: a grid of samples per face at its own level, shared
   along edges with no seams, read at places (blended, or nearest for IDs),

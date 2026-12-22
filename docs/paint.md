@@ -29,6 +29,22 @@ toggle (on by default) also paints a float channel, `<name>_weight`, raised
 where an ID is painted and lowered where it's erased, so painting IDs alone can
 also place instances.
 
+## Resolution
+
+**Mode** sets how finely the values are kept:
+
+- **Points:** a value per point. What Paint Attribute has always done.
+- **Mesh Colors:** a grid of samples on each polygon, finer than its points,
+  with no UVs (Cem Yuksel's Mesh Colors). Each polygon's grid is sized from
+  the polygon in the world: **Density** is samples per unit length, and
+  **Max Level** the finest a polygon gets (level 5: 32 segments along each
+  edge). Neighbouring polygons share their edges' samples, so there are no
+  seams. On curves and points it is still a value per point.
+
+For now the brush still paints the points, and Mesh Colors are filled from
+them; painting the samples themselves is next. The point attributes are made
+in both modes.
+
 ## Brush tools
 
 The tools are square buttons in the Parameters and down the Viewer's left

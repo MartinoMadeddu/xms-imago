@@ -4475,6 +4475,7 @@ snippet hills (
             channels,
             active: 0,
             data,
+            resolution: Default::default(),
         },
         p(40.0, 200.0),
     );

@@ -410,6 +410,9 @@ pub enum NodeType {
         #[serde(default)]
         active: usize,
         data: crate::core::paint::PaintData,
+        /// Per point, or Mesh Colors at a density.
+        #[serde(default)]
+        resolution: crate::core::paint::Resolution,
     },
     /// Light linking as a table: a row per link, its lights and prims (paths,
     /// patterns, `%collection`) with Light and Shadow on, off or as they come
@@ -1219,6 +1222,7 @@ impl NodeType {
             channels: vec![Channel::float("density")],
             active: 0,
             data: PaintData::new(&stem),
+            resolution: Default::default(),
         }
     }
 

@@ -353,9 +353,14 @@ pub fn evaluate_node_type(
             )
         }),
         NodeType::LightLinker { links } => inputs.first().map(|r| crate::core::light_link::link_lights(r, links)),
-        NodeType::PaintAttribute { channels, data, .. } => {
-            inputs.first().map(|r| crate::core::paint::apply(r, channels, data))
-        }
+        NodeType::PaintAttribute {
+            channels,
+            data,
+            resolution,
+            ..
+        } => inputs
+            .first()
+            .map(|r| crate::core::paint::apply(r, channels, data, resolution)),
         NodeType::DeleteAttribute { names, context } => inputs
             .first()
             .map(|r| crate::core::attribute_edit::delete(r, names, *context)),

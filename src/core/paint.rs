@@ -30,6 +30,70 @@ use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology};
 use crate::core::geo_mesh::GeoMesh;
 use crate::types::{EvalResult, Prim};
 
+/// How finely the values are kept.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Mode {
+    /// A value per point.
+    #[default]
+    Points,
+    /// Mesh Colors (`xms_geo::mesh_colors`): a grid of samples per polygon,
+    /// its level from the polygon's size and the density. On prims with no
+    /// polygons, a value per point.
+    MeshColors,
+}
+
+/// How finely Paint Attribute keeps its values.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Resolution {
+    #[serde(default)]
+    pub mode: Mode,
+    /// Mesh Colors: samples per unit length, in the world.
+    pub density: f32,
+    /// Mesh Colors: the finest level a polygon is given (`2^level` segments
+    /// along each edge).
+    pub max_level: u8,
+}
+
+impl Default for Resolution {
+    fn default() -> Self {
+        Resolution {
+            mode: Mode::Points,
+            density: 10.0,
+            max_level: 5,
+        }
+    }
+}
+
+/// The finest Max Level offered: 256 segments along each edge.
+pub const MAX_LEVEL: u8 = 8;
+
+/// Each polygon's level for `res`, from its corners in the world.
+pub fn levels(geo: &Geo, to_world: Mat4, res: &Resolution) -> Vec<u8> {
+    let Topology::Mesh { counts, indices, .. } = &geo.topology else {
+        return vec![];
+    };
+    let world: Vec<[f32; 3]> = geo
+        .points()
+        .iter()
+        .map(|p| to_world.transform_point3(Vec3::from(*p)).to_array())
+        .collect();
+    let mut first = 0usize;
+    let mut corners = vec![];
+    counts
+        .iter()
+        .map(|&n| {
+            corners.clear();
+            corners.extend(
+                indices[first..first + n as usize]
+                    .iter()
+                    .map(|&i| world.get(i as usize).copied().unwrap_or_default()),
+            );
+            first += n as usize;
+            xms_geo::mesh_colors::level_for(&corners, res.density, res.max_level.min(MAX_LEVEL))
+        })
+        .collect()
+}
+
 /// What a channel holds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ChannelKind {
@@ -271,10 +335,11 @@ pub fn geo_of(p: &Prim) -> Geo {
 }
 
 /// The scene with what was painted put on it: on each prim painted, a point
-/// attribute per channel (an ID channel as integers). Prims never painted pass
-/// through untouched; a channel never painted on a painted prim is its default
-/// everywhere.
-pub fn apply(input: &EvalResult, channels: &[Channel], data: &PaintData) -> EvalResult {
+/// attribute per channel (an ID channel as integers), and in Mesh Colors mode
+/// on a polygon mesh a channel of Mesh Colors each too, at the levels `res`
+/// gives its polygons. Prims never painted pass through untouched; a channel
+/// never painted on a painted prim is its default everywhere.
+pub fn apply(input: &EvalResult, channels: &[Channel], data: &PaintData, res: &Resolution) -> EvalResult {
     let EvalResult::Named(prims) = input else {
         return input.clone();
     };
@@ -313,6 +378,9 @@ pub fn apply(input: &EvalResult, channels: &[Channel], data: &PaintData) -> Eval
                 };
                 geo.set(Context::Point, &c.name, Attr::new(column, Role::None));
             }
+            if res.mode == Mode::MeshColors {
+                mesh_colors(&mut geo, p, channels, res);
+            }
             let mut q = p.clone();
             q.mesh = Arc::new(geo.to_mesh());
             q.geo = Some(Arc::new(geo));
@@ -320,6 +388,34 @@ pub fn apply(input: &EvalResult, channels: &[Channel], data: &PaintData) -> Eval
         })
         .collect();
     EvalResult::Named(out)
+}
+
+/// Each channel as Mesh Colors on a polygon mesh, from its values at the
+/// points: one layout, at the levels `res` gives its polygons in the world,
+/// shared by all. The point attributes stay as they are (an ID's integers).
+// TODO(perf): keep the layout while the topology and the levels stay the same.
+fn mesh_colors(geo: &mut Geo, p: &Prim, channels: &[Channel], res: &Resolution) {
+    use xms_geo::mesh_colors::{Layout, MeshColors};
+    let world = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
+    let levels = levels(geo, world, res);
+    let Some(layout) = Layout::new(&geo.topology, geo.point_count(), levels) else {
+        return;
+    };
+    let layout = Arc::new(layout);
+    for c in channels {
+        let Some(attr) = geo.attr(Context::Point, &c.name).cloned() else {
+            continue;
+        };
+        let points: Vec<f32> = match &attr.column {
+            Column::Float(v) => v.to_vec(),
+            Column::Int(v) => v.iter().map(|&x| x as f32).collect(),
+            _ => continue,
+        };
+        let colors = MeshColors::from_points(layout.clone(), &points);
+        // Its point attribute as it was: an ID stays integers.
+        geo.set_mesh_colors(&c.name, colors);
+        geo.set(Context::Point, &c.name, attr);
+    }
 }
 
 // The brush
@@ -886,7 +982,7 @@ mod tests {
         d.values_mut("/ground", &g, &chans[0])[4] = 0.5;
         d.values_mut("/ground", &g, &chans[1])[4] = 1.0;
         d.rehash();
-        let EvalResult::Named(out) = apply(&EvalResult::Named(prims), &chans, &d) else {
+        let EvalResult::Named(out) = apply(&EvalResult::Named(prims), &chans, &d, &Resolution::default()) else {
             panic!()
         };
         let geo = out[0].geo.as_ref().unwrap();
@@ -896,5 +992,42 @@ mod tests {
         );
         assert_eq!(geo.attr(Context::Point, "biome").unwrap().column.ints().unwrap()[4], 1);
         assert!(out[1].geo.is_none(), "not painted: untouched");
+    }
+
+    /// In Mesh Colors mode a painted polygon mesh gets each channel as Mesh
+    /// Colors too, at levels from the density (a unit polygon at 8 samples a
+    /// unit: level 3), reading as the points did; the point attributes stay.
+    #[test]
+    fn mesh_colors_mode_puts_mesh_colors_on_the_mesh() {
+        let g = grid(3);
+        let prims = vec![Prim {
+            geo: Some(Arc::new(g.clone())),
+            ..Prim::new("/ground".into(), g.to_mesh())
+        }];
+        let chans = vec![Channel::float("density"), Channel::id("biome", &["a"])];
+        let mut d = PaintData::new("p");
+        d.values_mut("/ground", &g, &chans[0])[4] = 1.0;
+        d.values_mut("/ground", &g, &chans[1])[4] = 1.0;
+        d.rehash();
+        let res = Resolution {
+            mode: Mode::MeshColors,
+            density: 8.0,
+            max_level: 5,
+        };
+        let EvalResult::Named(out) = apply(&EvalResult::Named(prims.clone()), &chans, &d, &res) else {
+            panic!()
+        };
+        let geo = out[0].geo.as_ref().unwrap();
+        let m = geo.mesh_colors("density").expect("Mesh Colors");
+        assert_eq!(m.layout.levels(), &[3, 3, 3, 3]);
+        // Face 0's corners 0 3 4 1: at its middle, a quarter of point 4's.
+        assert!((m.value_at(0, [0.5, 0.5]) - 0.25).abs() < 1e-5);
+        assert!(geo.mesh_colors("biome").is_some());
+        assert_eq!(geo.attr(Context::Point, "biome").unwrap().column.ints().unwrap()[4], 1);
+        // Points mode: none.
+        let EvalResult::Named(out) = apply(&EvalResult::Named(prims), &chans, &d, &Resolution::default()) else {
+            panic!()
+        };
+        assert!(out[0].geo.as_ref().unwrap().mesh_colors("density").is_none());
     }
 }

@@ -227,8 +227,9 @@ ICE** (File > Examples > Paint) is this:
 5. **Mesh Colors**, in small steps:
    1. **Done:** the data on the geometry, filled from point values, read at
       places (blended, or nearest for IDs), resampled to other levels.
-   2. Mode (Points, Mesh Colors), Density and Max Level on Paint Attribute;
-      the levels chosen per face; the point attribute still made.
+   2. **Done:** Mode (Points, Mesh Colors), Density and Max Level on Paint
+      Attribute; the levels chosen per face; the point attribute still made.
+      Points stays the default until the brush paints samples.
    3. The brush on samples: the faces under it from the triangle BVH, only
       their samples touched (add, subtract, set, smooth across faces through
       the shared samples, random, flood, erase), undo.
