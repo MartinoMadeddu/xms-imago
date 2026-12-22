@@ -450,6 +450,45 @@ fn memo(key: (usize, u64, Vec<u8>, u64), from: &Arc<Vec<f32>>, make: impl FnOnce
     m
 }
 
+/// The closest place on the mesh painted (`old`, `painted`'s) to each of
+/// `at` (the samples of `geo` in `layout`): searched once for every channel,
+/// kept while the meshes and levels are the same.
+fn places_on(
+    painted: &PrimPaint,
+    old: &Geo,
+    geo: &Geo,
+    layout: &Layout,
+    at: &[[f32; 3]],
+) -> Arc<Vec<Option<(u32, [f32; 2])>>> {
+    type Kept = Vec<(u64, Arc<Vec<[f32; 3]>>, Arc<Vec<Option<(u32, [f32; 2])>>>)>;
+    static KEPT: std::sync::Mutex<Kept> = std::sync::Mutex::new(Vec::new());
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (
+        Arc::as_ptr(&painted.rest) as usize,
+        topology_hash(old),
+        topology_hash(geo),
+        points_hash(geo),
+        layout.levels(),
+    )
+        .hash(&mut h);
+    let k = h.finish();
+    if let Some(found) = KEPT
+        .lock()
+        .ok()
+        .and_then(|kept| kept.iter().find(|e| e.0 == k).map(|e| e.2.clone()))
+    {
+        return found;
+    }
+    let found = Arc::new(xms_ice::closest_places(old, at));
+    if let Ok(mut kept) = KEPT.lock() {
+        // The points at rest kept alive, so their address names them.
+        kept.push((k, painted.rest.clone(), found.clone()));
+        let over = kept.len().saturating_sub(4);
+        kept.drain(..over);
+    }
+    found
+}
+
 fn transfer_now(painted: &PrimPaint, geo: &Geo, layout: &Arc<Layout>, channel: &Channel) -> Option<MeshColors> {
     let (counts, indices) = painted.polygons.clone()?;
     let levels = painted.levels.clone()?;
@@ -479,11 +518,13 @@ fn transfer_now(painted: &PrimPaint, geo: &Geo, layout: &Arc<Layout>, channel: &
         }
     }
     let id = channel.kind == ChannelKind::Id;
-    let out = xms_ice::closest_places(&old, &at)
-        .into_iter()
-        .map(|found| match found {
-            Some((f, uv)) if id => old_colors.nearest_at(f as usize, uv),
-            Some((f, uv)) => old_colors.value_at(f as usize, uv),
+    let found = places_on(painted, &old, geo, layout, &at);
+    let mut w = Vec::with_capacity(8);
+    let out = found
+        .iter()
+        .map(|found| match *found {
+            Some((f, uv)) if id => old_colors.nearest_with(f as usize, uv, &mut w),
+            Some((f, uv)) => old_colors.value_with(f as usize, uv, &mut w),
             None => channel.default,
         })
         .collect();

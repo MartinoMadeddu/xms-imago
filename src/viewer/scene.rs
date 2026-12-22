@@ -1340,24 +1340,24 @@ fn painted(
         // for other points (the prim came in remodelled): what the operator
         // put out, its Mesh Colors or its point attribute.
         let kept = match levels {
-            Some(levels) => mesh_colors_of(&geo, values, levels).map(|m| sample_grids(&geo, &m, show.kind)),
-            None if values.len() == geo.point_count() => Some((geo.clone(), per_point(values))),
+            Some(levels) => mesh_colors_of(&geo, values, levels).map(|m| sample_geometry(&geo, &m, show.kind)),
+            None if values.len() == geo.point_count() => Some(Geometry::coloured(&geo, &per_point(values))),
             None => None,
         };
-        let (geo, corners) = match kept {
+        let geometry = match kept {
             Some(drawn) => drawn,
             None => match geo.mesh_colors(&show.channel) {
-                Some(m) => sample_grids(&geo, m, show.kind),
+                Some(m) => sample_geometry(&geo, m, show.kind),
                 None => match geo
                     .attr(crate::core::geo::Context::Point, &show.channel)
                     .map(|a| &a.column)
                 {
                     Some(crate::core::geo::Column::Float(v)) if v.len() == geo.point_count() => {
-                        (geo.clone(), per_point(v))
+                        Geometry::coloured(&geo, &per_point(v))
                     }
                     Some(crate::core::geo::Column::Int(v)) if v.len() == geo.point_count() => {
                         let v: Vec<f32> = v.iter().map(|&x| x as f32).collect();
-                        (geo.clone(), per_point(&v))
+                        Geometry::coloured(&geo, &per_point(&v))
                     }
                     _ => continue,
                 },
@@ -1374,7 +1374,7 @@ fn painted(
             push_instance(&mut instances, m, [1.0; 4], true);
         }
         s.meshes.push(MeshDraw {
-            geometry: Arc::new(Geometry::coloured(&geo, &corners)),
+            geometry: Arc::new(geometry),
             instances,
             blend: false,
             edges: false,
@@ -1399,40 +1399,40 @@ fn mesh_colors_of(
     })
 }
 
-/// A polygon mesh's Mesh Colors as small triangles through each polygon's
-/// grid, and the colour of each of their corners: a float blended where the
-/// grid is, an ID its nearest sample's.
-// TODO(perf): kept while the mesh and levels are, only the colours made again
-// while a stroke is painted.
-fn sample_grids(
+/// A polygon mesh's Mesh Colors drawn: small triangles through each
+/// polygon's grid, a vertex per grid point with the mesh's smooth normal
+/// there, coloured from the samples (a float blended where the grid point is,
+/// an ID its nearest sample's).
+fn sample_geometry(
     geo: &crate::core::geo::Geo,
     colors: &xms_geo::mesh_colors::MeshColors,
     kind: crate::core::paint::ChannelKind,
-) -> (crate::core::geo::Geo, Vec<[f32; 4]>) {
+) -> Geometry {
     let id = kind == crate::core::paint::ChannelKind::Id;
     let grid = grids(geo, &colors.layout);
-    let colours: Vec<[f32; 4]> = grid
-        .places
-        .iter()
-        .map(|&(f, uv)| {
-            let v = if id {
-                colors.nearest_at(f as usize, uv)
-            } else {
-                colors.value_at(f as usize, uv)
-            };
-            super::paint::colour(v, kind)
-        })
-        .collect();
-    let corners = grid.corners.iter().map(|&i| colours[i as usize]).collect();
-    (grid.geo.clone(), corners)
+    let mut vertices = grid.vertices.clone();
+    let mut w = Vec::with_capacity(8);
+    for (k, &(f, uv)) in grid.places.iter().enumerate() {
+        let v = if id {
+            colors.nearest_with(f as usize, uv, &mut w)
+        } else {
+            colors.value_with(f as usize, uv, &mut w)
+        };
+        vertices[k * VERTEX_FLOATS + VERTEX_FLOATS - 1] = super::attributes::packed(super::paint::colour(v, kind));
+    }
+    Geometry {
+        vertices,
+        indices: grid.indices.clone(),
+    }
 }
 
-/// A mesh's polygons as small triangles through their grids (`sample_grids`):
-/// the triangles, and the place on the mesh of each of their points.
+/// A mesh's polygons as small triangles through their grids, ready to draw
+/// but for the colours (`sample_geometry`), and the place on the mesh of each
+/// vertex.
 struct Grids {
-    geo: crate::core::geo::Geo,
+    vertices: Vec<f32>,
+    indices: Vec<u32>,
     places: Vec<(u32, [f32; 2])>,
-    corners: Vec<u32>,
 }
 
 /// The grids of `geo`'s polygons in `layout`: made once, kept while the mesh,
@@ -1458,23 +1458,31 @@ fn grids(geo: &crate::core::geo::Geo, layout: &xms_geo::mesh_colors::Layout) -> 
     {
         return g;
     }
-    let (mut pts, mut places, mut counts, mut idx) = (vec![], vec![], vec![], vec![]);
+    // The mesh's normal at each point, blended across a polygon as its
+    // points are.
+    let normals: Vec<[f32; 3]> = crate::core::paint::point_normals(geo, geo.points())
+        .iter()
+        .map(|n| n.to_array())
+        .collect();
+    let (mut vertices, mut indices, mut places) = (vec![], vec![], vec![]);
     let (mut uvs, mut tris) = (vec![], vec![]);
     for f in 0..layout.faces() {
         layout.grid(f, &mut uvs, &mut tris);
-        let first = pts.len() as u32;
+        let first = places.len() as u32;
         for &uv in &uvs {
-            pts.push(layout.position(geo.points(), f, uv));
+            let n = Vec3::from(layout.position(&normals, f, uv)).normalize_or(Vec3::Y);
+            vertices.extend_from_slice(&layout.position(geo.points(), f, uv));
+            vertices.extend_from_slice(&n.to_array());
+            vertices.extend_from_slice(&[0.0, 0.0, 0.0]);
             places.push((f as u32, uv));
         }
         for t in &tris {
-            counts.push(3);
-            idx.extend(t.iter().map(|k| first + k));
+            indices.extend(t.iter().map(|k| first + k));
         }
     }
     let g = Arc::new(Grids {
-        corners: idx.clone(),
-        geo: crate::core::geo::Geo::from_polygons(pts, counts, idx),
+        vertices,
+        indices,
         places,
     });
     if let Ok(mut kept) = KEPT.lock() {

@@ -542,11 +542,25 @@ impl MeshColors {
 
     /// The value at a place on face `f`, blended across its cell.
     pub fn value_at(&self, f: usize, uv: [f32; 2]) -> f32 {
-        let mut w = Vec::with_capacity(4);
-        self.layout.cell(f, uv, &mut w);
+        self.value_with(f, uv, &mut Vec::with_capacity(8))
+    }
+
+    /// `value_at`, with `w` to work in: for many places, one buffer.
+    pub fn value_with(&self, f: usize, uv: [f32; 2], w: &mut Vec<(usize, f32)>) -> f32 {
+        self.layout.cell(f, uv, w);
         w.iter()
             .map(|&(s, x)| self.values.get(s).copied().unwrap_or(0.0) * x)
             .sum()
+    }
+
+    /// `nearest_at`, with `w` to work in.
+    pub fn nearest_with(&self, f: usize, uv: [f32; 2], w: &mut Vec<(usize, f32)>) -> f32 {
+        self.layout.cell(f, uv, w);
+        let best = w.iter().copied().fold(None, |b: Option<(usize, f32)>, x| match b {
+            Some(b) if b.1 >= x.1 => Some(b),
+            _ => Some(x),
+        });
+        best.and_then(|(s, _)| self.values.get(s).copied()).unwrap_or(0.0)
     }
 
     /// The value of the sample nearest a place on face `f`: an ID's, never

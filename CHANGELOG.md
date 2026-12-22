@@ -16,7 +16,9 @@ version's heading when you tag it.
 - Mesh Colors are faster to cook and draw: the paint read on a remodelled
   mesh or at other levels, the layouts, and the Viewer's grids are kept
   while nothing they come from changes, so a stroke only works out the
-  colours again.
+  colours again; the grids are drawn with a vertex per grid point (about a
+  third of the data sent before) and the mesh's smooth normals; a
+  remodelled mesh is searched once for all its channels.
 - Mesh Colors follow a remodelled mesh: each sample reads the paint at the
   closest place on the mesh painted, so changing a Grid's rows and columns
   keeps the strokes. The polygons painted are saved with them (`.mcol`
