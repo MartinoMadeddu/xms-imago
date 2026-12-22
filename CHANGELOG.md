@@ -13,6 +13,10 @@ version's heading when you tag it.
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
   Mesh Colors at levels from its polygons' sizes; filled from the points
   until the brush paints samples.
+- Paint Attribute in Mesh Colors mode paints the samples themselves: a
+  stroke finer than the points. The samples are kept per channel and saved
+  (`.mcol` version 2; version 1 files still open), and resampled when
+  Density or Max Level change.
 - Mesh Colors' data (`xms_geo::mesh_colors`), the first step of painting
   finer than the points: a grid of samples per face at its own level, shared
   along edges with no seams, read at places (blended, or nearest for IDs),

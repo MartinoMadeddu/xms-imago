@@ -38,6 +38,10 @@ pub struct Target {
     pub world: Mat4,
     /// Made when first painted or hovered.
     pub surface: Option<Arc<Surface>>,
+    /// Painting Mesh Colors: the layout at the resolution it was made for,
+    /// and its samples as the brush sees them (made when first needed).
+    pub layout: Option<(paint::Resolution, Arc<xms_geo::mesh_colors::Layout>)>,
+    pub samples: Option<Arc<Surface>>,
 }
 
 /// The prims coming into a Paint operator, kept while its input's cook is.
@@ -190,6 +194,8 @@ impl Viewer {
                     geo,
                     mesh: p.mesh.clone(),
                     surface: None,
+                    layout: None,
+                    samples: None,
                 }
             })
             .collect();
@@ -228,6 +234,16 @@ impl Viewer {
             return true;
         };
         self.paint_targets(input, id);
+        self.paint.res = input
+            .graph
+            .nodes
+            .iter()
+            .find(|n| n.id == id)
+            .and_then(|n| match &n.node_type {
+                NodeType::PaintAttribute { resolution, .. } => Some(*resolution),
+                _ => None,
+            })
+            .unwrap_or_default();
         let (pos, pressed, down, smaller, larger, b_held) = ctx.input(|i| {
             (
                 i.pointer.hover_pos(),
@@ -375,8 +391,31 @@ impl Viewer {
         edit::line(&mut overlay.top, at, at + n * b.radius * 0.5, c);
     }
 
-    /// The brush's view of target `i`, made once.
+    /// Painting Mesh Colors on target `i` (a polygon mesh, the operator in
+    /// that mode): its layout, made again when the resolution changes.
+    fn layout(&mut self, i: usize) -> Option<Arc<xms_geo::mesh_colors::Layout>> {
+        let res = self.paint.res;
+        if res.mode != paint::Mode::MeshColors {
+            return None;
+        }
+        let t = &mut self.paint.targets.list[i];
+        if t.layout.as_ref().is_none_or(|(r, _)| *r != res) {
+            t.samples = None;
+            t.layout = paint::layout_of(&t.geo, t.world, &res).map(|l| (res, l));
+        }
+        t.layout.as_ref().map(|(_, l)| l.clone())
+    }
+
+    /// The brush's view of target `i`, made once: its points, or its samples
+    /// when painting Mesh Colors.
     fn surface(&mut self, i: usize) -> Arc<Surface> {
+        if let Some(layout) = self.layout(i) {
+            let t = &mut self.paint.targets.list[i];
+            return t
+                .samples
+                .get_or_insert_with(|| Arc::new(Surface::samples(&t.geo, t.world, &layout)))
+                .clone();
+        }
         let t = &mut self.paint.targets.list[i];
         t.surface
             .get_or_insert_with(|| Arc::new(Surface::new(&t.geo, t.world)))
@@ -384,8 +423,22 @@ impl Viewer {
     }
 
     /// The values of `channel` on target `i`: the operator's, else the
-    /// channel's default at each point.
-    fn values_of(&self, input: &ViewerInput, id: NodeId, i: usize, channel: &Channel) -> Arc<Vec<f32>> {
+    /// channel's default at each point; a value per sample when painting
+    /// Mesh Colors.
+    fn values_of(&mut self, input: &ViewerInput, id: NodeId, i: usize, channel: &Channel) -> Arc<Vec<f32>> {
+        if let Some(layout) = self.layout(i) {
+            let t = &self.paint.targets.list[i];
+            let painted = input
+                .graph
+                .nodes
+                .iter()
+                .find(|x| x.id == id)
+                .and_then(|x| match &x.node_type {
+                    NodeType::PaintAttribute { data, .. } => data.prims.get(&t.path),
+                    _ => None,
+                });
+            return paint::samples_for(painted, &t.geo, layout, channel, None).values;
+        }
         let t = &self.paint.targets.list[i];
         let n = t.geo.point_count();
         let kept = input
@@ -444,9 +497,13 @@ impl Viewer {
             return;
         };
         let (path, geo) = (t.path.clone(), t.geo.clone());
+        let layout = self.layout(i).filter(|l| l.len() == values.len());
         if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
             if let NodeType::PaintAttribute { data, .. } = &mut n.node_type {
-                *data.values_mut(&path, &geo, channel) = (*values).clone();
+                match &layout {
+                    Some(l) => data.set_samples(&path, &geo, channel, l, values),
+                    None => *data.values_mut(&path, &geo, channel) = (*values).clone(),
+                }
                 data.rehash();
                 crate::history::note_edit(format!("{}: {} {} on {path}", n.name, verb, channel.name));
             }
@@ -464,6 +521,8 @@ pub struct State {
     /// Sizing the brush (B and a drag): where the drag began, the radius
     /// then, and the place on target `i` the ring stays at.
     pub sizing: Option<(f32, f32, Vec3, usize)>,
+    /// The selected Paint operator's resolution, this frame.
+    pub res: paint::Resolution,
 }
 
 /// The brush's tools as a column of square buttons at the Viewer's left,

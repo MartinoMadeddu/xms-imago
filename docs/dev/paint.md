@@ -32,8 +32,8 @@ crowds and deformers read the same painted map at their own positions
 - **Mesh Colors mode** (Yuksel, Keyser, House 2010): values per face in the
   face's own parameters, no UVs and no images. Samples sit on the corners,
   the edges and inside the faces; neighbouring faces share their corner and
-  edge samples, so the map has no seams. It is the default once it is built,
-  and point mode is the toggle.
+  edge samples, so the map has no seams. Paint Attribute always starts in
+  point mode; Mesh Colors is switched on where it is needed.
 
 Mesh Colors fit Imago's surface places (`Loc`, what Closest Point on Surface
 and Scatter on Surface give): both use barycentric coordinates on a triangle
@@ -229,14 +229,19 @@ ICE** (File > Examples > Paint) is this:
       places (blended, or nearest for IDs), resampled to other levels.
    2. **Done:** Mode (Points, Mesh Colors), Density and Max Level on Paint
       Attribute; the levels chosen per face; the point attribute still made.
-      Points stays the default until the brush paints samples.
-   3. The brush on samples: the faces under it from the triangle BVH, only
-      their samples touched (add, subtract, set, smooth across faces through
-      the shared samples, random, flood, erase), undo.
+      Points is always the default.
+   3. **Done:** the brush on samples: each sample where it is in the world,
+      searched as points are (add, subtract, set, smooth, random, flood,
+      erase, undo, as on points); the samples kept per channel with the
+      levels they were painted at, resampled when the density changes, and
+      saved in `.mcol` version 2. Left: finding the samples under the brush
+      through the faces' BVH rather than a k-d tree of every sample, for
+      very big meshes.
    4. The Viewer: painted faces drawn as their grids, only the stroked
       faces' colours updated while painting.
-   5. `.mcol` version 2: the levels, edge and face values; version 1 still
-      read; a remodelled mesh resampled through the points at rest.
+   5. `.mcol` version 2 (written since step 3: the levels and samples;
+      version 1 still read). Left: a remodelled mesh's samples resampled
+      through the points at rest (today only its points' values are).
    6. ICE reading the full detail at places: Get Data, Scatter on Surface's
       Weight (a place kept by the value where it lands), Add Points.
    7. USD: `xms:paint:<attr>` to the `.mcol`, and the point primvar.

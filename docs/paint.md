@@ -41,9 +41,12 @@ also place instances.
   edge). Neighbouring polygons share their edges' samples, so there are no
   seams. On curves and points it is still a value per point.
 
-For now the brush still paints the points, and Mesh Colors are filled from
-them; painting the samples themselves is next. The point attributes are made
-in both modes.
+Paint Attribute starts in Points; switch to Mesh Colors where you need the
+detail. The brush then paints the samples, so a stroke can be finer than the
+points. Changing Density or Max Level resamples what is painted. What was
+painted per point is where Mesh Colors start. The point attributes are made
+in both modes (in Mesh Colors, the samples on the points). For now the Viewer
+shows the values at the points while painting; drawing the samples is next.
 
 ## Brush tools
 
@@ -110,9 +113,9 @@ new mesh by closest point.
 
 ## Limits
 
-- Values are per point, so detail follows the mesh's density. Painting per
-  face at its own resolution (Mesh Colors) is planned: see
-  [Paint: the plan](dev/paint.md).
+- In Points mode detail follows the mesh's density; Mesh Colors paint finer
+  (see Resolution). Remodelling a painted mesh keeps its points' values but
+  not yet its samples. See [Paint: the plan](dev/paint.md).
 - No colour or direction channels yet.
 - Not yet: layering over an attribute made upstream, placing instances by
   hand, tablet pressure.

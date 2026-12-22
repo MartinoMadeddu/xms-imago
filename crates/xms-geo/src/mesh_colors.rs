@@ -304,6 +304,25 @@ impl Layout {
         }
     }
 
+    /// Where a place on face `f` is, from the mesh's points.
+    pub fn position(&self, points: &[[f32; 3]], f: usize, uv: [f32; 2]) -> [f32; 3] {
+        let mut w = Vec::with_capacity(8);
+        corner_weights(self.counts[f], uv, &mut w);
+        let mut p = [0.0f32; 3];
+        for (k, x) in w {
+            let q = points.get(self.corner(f, k) as usize).copied().unwrap_or_default();
+            for a in 0..3 {
+                p[a] += q[a] * x;
+            }
+        }
+        p
+    }
+
+    /// How many faces.
+    pub fn faces(&self) -> usize {
+        self.counts.len()
+    }
+
     /// The samples a place on face `f` reads, with their weights, into `out`:
     /// the cell of its grid holding it, blended.
     pub fn cell(&self, f: usize, uv: [f32; 2], out: &mut Vec<(usize, f32)>) {

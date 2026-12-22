@@ -25,6 +25,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use glam::{Mat4, Vec3};
+use xms_geo::mesh_colors::{Layout, MeshColors};
 
 use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology};
 use crate::core::geo_mesh::GeoMesh;
@@ -173,6 +174,10 @@ pub struct PrimPaint {
     pub topology: u64,
     /// Per channel (by name), a value per point.
     pub values: BTreeMap<String, Arc<Vec<f32>>>,
+    /// Painted as Mesh Colors: its polygons' levels then, and per channel a
+    /// value per sample (its first, the points', are `values` too).
+    pub levels: Option<Arc<Vec<u8>>>,
+    pub samples: BTreeMap<String, Arc<Vec<f32>>>,
 }
 
 /// The values a Paint operator keeps. Saved as `stem` and `hash` only; the
@@ -245,7 +250,8 @@ impl PaintData {
             path.hash(&mut h);
             p.topology.hash(&mut h);
             p.rest.len().hash(&mut h);
-            for (name, v) in &p.values {
+            p.levels.hash(&mut h);
+            for (name, v) in p.values.iter().chain(&p.samples) {
                 name.hash(&mut h);
                 // The bits of each value, as bytes: fast for millions.
                 let bytes: &[u8] =
@@ -266,6 +272,8 @@ impl PaintData {
             rest: Arc::new(points.to_vec()),
             topology,
             values: BTreeMap::new(),
+            levels: None,
+            samples: BTreeMap::new(),
         });
         if entry.topology != topology || entry.rest.len() != points.len() {
             let carried = carry(entry, points, topology);
@@ -278,6 +286,75 @@ impl PaintData {
             .or_insert_with(|| Arc::new(vec![channel.default; n]));
         Arc::make_mut(v)
     }
+}
+
+impl PaintData {
+    /// Keeps `values`, a value per sample of `layout`, as channel `channel` on
+    /// `path` painted as Mesh Colors; its points' values (the first samples)
+    /// as its values per point too.
+    pub fn set_samples(&mut self, path: &str, geo: &Geo, channel: &Channel, layout: &Layout, values: Arc<Vec<f32>>) {
+        let n = geo.point_count();
+        *self.values_mut(path, geo, channel) = values[..n.min(values.len())].to_vec();
+        let Some(p) = self.prims.get_mut(path) else { return };
+        let levels = layout.levels();
+        if p.levels.as_deref().map(|l| &l[..]) != Some(levels) {
+            // Other channels painted at other levels are left to be resampled
+            // when read.
+            p.levels = Some(Arc::new(levels.to_vec()));
+            let kept: Vec<String> = p.samples.keys().cloned().collect();
+            for name in kept {
+                if name != channel.name {
+                    p.samples.remove(&name);
+                }
+            }
+        }
+        p.samples.insert(channel.name.clone(), values);
+    }
+}
+
+/// Channel `channel` of `painted` (what was painted on a prim of `geo`'s
+/// topology, if anything) as Mesh Colors in `layout`: its samples as painted,
+/// resampled when painted at other levels, else made from its values per
+/// point (`points`, else its default).
+pub fn samples_for(
+    painted: Option<&PrimPaint>,
+    geo: &Geo,
+    layout: Arc<Layout>,
+    channel: &Channel,
+    points: Option<&[f32]>,
+) -> MeshColors {
+    let n = geo.point_count();
+    let same = painted.filter(|p| p.topology == topology_hash(geo) && p.rest.len() == n);
+    if let (Some(p), Some(levels)) = (same, same.and_then(|p| p.levels.clone())) {
+        if let Some(v) = p.samples.get(&channel.name) {
+            if &levels[..] == layout.levels() && v.len() == layout.len() {
+                return MeshColors {
+                    layout,
+                    values: v.clone(),
+                };
+            }
+            if let Some(old) = Layout::new(&geo.topology, n, levels.to_vec()).filter(|l| l.len() == v.len()) {
+                let old = MeshColors {
+                    layout: Arc::new(old),
+                    values: v.clone(),
+                };
+                return old.resampled(layout, channel.kind == ChannelKind::Id);
+            }
+        }
+    }
+    let kept = same.and_then(|p| p.values.get(&channel.name)).filter(|v| v.len() == n);
+    let points: Vec<f32> = match (points, kept) {
+        (Some(p), _) if p.len() == n => p.to_vec(),
+        (_, Some(v)) => v.to_vec(),
+        _ => vec![channel.default; n],
+    };
+    MeshColors::from_points(layout, &points)
+}
+
+/// The layout of a prim's polygons at the levels `res` gives them in the world
+/// (`None`: not a polygon mesh).
+pub fn layout_of(geo: &Geo, world: Mat4, res: &Resolution) -> Option<Arc<Layout>> {
+    Layout::new(&geo.topology, geo.point_count(), levels(geo, world, res)).map(Arc::new)
 }
 
 /// A hash of a geometry's topology: its polygons' (or curves') counts and
@@ -322,10 +399,14 @@ fn carry(old: &PrimPaint, points: &[[f32; 3]], topology: u64) -> PrimPaint {
             (name.clone(), Arc::new(moved))
         })
         .collect();
+    // TODO: Mesh Colors carried through the points at rest too (their
+    // samples are dropped; the points' values are carried).
     PrimPaint {
         rest: Arc::new(points.to_vec()),
         topology,
         values,
+        levels: None,
+        samples: BTreeMap::new(),
     }
 }
 
@@ -379,7 +460,7 @@ pub fn apply(input: &EvalResult, channels: &[Channel], data: &PaintData, res: &R
                 geo.set(Context::Point, &c.name, Attr::new(column, Role::None));
             }
             if res.mode == Mode::MeshColors {
-                mesh_colors(&mut geo, p, channels, res);
+                mesh_colors(&mut geo, p, painted, channels, res);
             }
             let mut q = p.clone();
             q.mesh = Arc::new(geo.to_mesh());
@@ -394,14 +475,11 @@ pub fn apply(input: &EvalResult, channels: &[Channel], data: &PaintData, res: &R
 /// points: one layout, at the levels `res` gives its polygons in the world,
 /// shared by all. The point attributes stay as they are (an ID's integers).
 // TODO(perf): keep the layout while the topology and the levels stay the same.
-fn mesh_colors(geo: &mut Geo, p: &Prim, channels: &[Channel], res: &Resolution) {
-    use xms_geo::mesh_colors::{Layout, MeshColors};
+fn mesh_colors(geo: &mut Geo, p: &Prim, painted: &PrimPaint, channels: &[Channel], res: &Resolution) {
     let world = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
-    let levels = levels(geo, world, res);
-    let Some(layout) = Layout::new(&geo.topology, geo.point_count(), levels) else {
+    let Some(layout) = layout_of(geo, world, res) else {
         return;
     };
-    let layout = Arc::new(layout);
     for c in channels {
         let Some(attr) = geo.attr(Context::Point, &c.name).cloned() else {
             continue;
@@ -411,7 +489,7 @@ fn mesh_colors(geo: &mut Geo, p: &Prim, channels: &[Channel], res: &Resolution) 
             Column::Int(v) => v.iter().map(|&x| x as f32).collect(),
             _ => continue,
         };
-        let colors = MeshColors::from_points(layout.clone(), &points);
+        let colors = samples_for(Some(painted), geo, layout.clone(), c, Some(&points));
         // Its point attribute as it was: an ID stays integers.
         geo.set_mesh_colors(&c.name, colors);
         geo.set(Context::Point, &c.name, attr);
@@ -533,6 +611,33 @@ impl Surface {
             .map(|p| to_world.transform_point3(Vec3::from(*p)).to_array())
             .collect();
         let normals = point_normals(geo, &world);
+        let tree = xms_ice::spatial::KdPointTree::build(&world);
+        Surface {
+            world,
+            normals,
+            tree,
+            to_world,
+            to_own: to_world.inverse(),
+        }
+    }
+}
+
+impl Surface {
+    /// The samples of `layout` as a brush sees them: each where it is on its
+    /// polygon in the world, with the normal blended from its corners'.
+    pub fn samples(geo: &Geo, to_world: Mat4, layout: &Layout) -> Surface {
+        let points = Surface::new(geo, to_world);
+        let normals_at: Vec<[f32; 3]> = points.normals.iter().map(|n| n.to_array()).collect();
+        let mut world = vec![[0.0f32; 3]; layout.len()];
+        let mut normals = vec![Vec3::Y; layout.len()];
+        let mut samples = vec![];
+        for f in 0..layout.faces() {
+            layout.samples(f, &mut samples);
+            for &(i, uv) in &samples {
+                world[i] = layout.position(&points.world, f, uv);
+                normals[i] = Vec3::from(layout.position(&normals_at, f, uv)).normalize_or(Vec3::Y);
+            }
+        }
         let tree = xms_ice::spatial::KdPointTree::build(&world);
         Surface {
             world,
@@ -692,6 +797,8 @@ pub fn flood(values: &mut [f32], s: &Surface, b: &Brush, channel: &Channel) {
 // Its file
 
 const MAGIC: &[u8; 8] = b"XMSMCOL1";
+/// With Mesh Colors: each prim's levels and samples after its channels.
+const MAGIC2: &[u8; 8] = b"XMSMCOL2";
 
 /// Its values as the bytes of a `.mcol` file: a header, then per prim its
 /// path, topology hash, points at rest and channels; compressed.
@@ -713,16 +820,23 @@ pub fn to_bytes(data: &PaintData) -> Vec<u8> {
                 raw.extend_from_slice(&x.to_le_bytes());
             }
         }
-        put_u64(&mut raw, p.values.len() as u64);
-        for (name, v) in &p.values {
-            put_str(&mut raw, name);
-            put_u64(&mut raw, v.len() as u64);
-            for x in v.iter() {
-                raw.extend_from_slice(&x.to_le_bytes());
+        for set in [&p.values, &p.samples] {
+            put_u64(&mut raw, set.len() as u64);
+            for (name, v) in set {
+                put_str(&mut raw, name);
+                put_u64(&mut raw, v.len() as u64);
+                for x in v.iter() {
+                    raw.extend_from_slice(&x.to_le_bytes());
+                }
+            }
+            if std::ptr::eq(set, &p.values) {
+                let levels = p.levels.as_deref().map(|l| &l[..]).unwrap_or(&[]);
+                put_u64(&mut raw, levels.len() as u64);
+                raw.extend_from_slice(levels);
             }
         }
     }
-    let mut out = MAGIC.to_vec();
+    let mut out = MAGIC2.to_vec();
     let mut z = flate2::write::DeflateEncoder::new(&mut out, flate2::Compression::fast());
     let _ = z.write_all(&raw);
     let _ = z.finish();
@@ -732,9 +846,10 @@ pub fn to_bytes(data: &PaintData) -> Vec<u8> {
 /// The prims of a `.mcol` file's bytes.
 pub fn from_bytes(bytes: &[u8]) -> Result<BTreeMap<String, PrimPaint>, String> {
     use std::io::Read;
-    if bytes.len() < 8 || &bytes[..8] != MAGIC {
+    if bytes.len() < 8 || (&bytes[..8] != MAGIC && &bytes[..8] != MAGIC2) {
         return Err("not a paint file of Imago's".into());
     }
+    let two = &bytes[..8] == MAGIC2;
     let mut raw = vec![];
     flate2::read::DeflateDecoder::new(&bytes[8..])
         .read_to_end(&mut raw)
@@ -763,18 +878,31 @@ pub fn from_bytes(bytes: &[u8]) -> Result<BTreeMap<String, PrimPaint>, String> {
         for _ in 0..points {
             rest.push([f(&mut at)?, f(&mut at)?, f(&mut at)?]);
         }
-        let channels = u64_(&mut at)?;
-        let mut values = BTreeMap::new();
-        for _ in 0..channels {
-            let n = u64_(&mut at)? as usize;
-            let name = String::from_utf8(raw.get(at..at + n).ok_or_else(bad)?.to_vec()).map_err(|e| e.to_string())?;
-            at += n;
-            let len = u64_(&mut at)? as usize;
-            let mut v = Vec::with_capacity(len);
-            for _ in 0..len {
-                v.push(f(&mut at)?);
+        let set = |at: &mut usize| -> Result<BTreeMap<String, Arc<Vec<f32>>>, String> {
+            let channels = u64_(at)?;
+            let mut values = BTreeMap::new();
+            for _ in 0..channels {
+                let n = u64_(at)? as usize;
+                let name =
+                    String::from_utf8(raw.get(*at..*at + n).ok_or_else(bad)?.to_vec()).map_err(|e| e.to_string())?;
+                *at += n;
+                let len = u64_(at)? as usize;
+                let mut v = Vec::with_capacity(len);
+                for _ in 0..len {
+                    v.push(f(at)?);
+                }
+                values.insert(name, Arc::new(v));
             }
-            values.insert(name, Arc::new(v));
+            Ok(values)
+        };
+        let values = set(&mut at)?;
+        let (mut levels, mut samples) = (None, BTreeMap::new());
+        if two {
+            let n = u64_(&mut at)? as usize;
+            let l = raw.get(at..at + n).ok_or_else(bad)?.to_vec();
+            at += n;
+            levels = (!l.is_empty()).then(|| Arc::new(l));
+            samples = set(&mut at)?;
         }
         prims.insert(
             path,
@@ -782,6 +910,8 @@ pub fn from_bytes(bytes: &[u8]) -> Result<BTreeMap<String, PrimPaint>, String> {
                 rest: Arc::new(rest),
                 topology,
                 values,
+                levels,
+                samples,
             },
         );
     }
@@ -1029,5 +1159,57 @@ mod tests {
             panic!()
         };
         assert!(out[0].geo.as_ref().unwrap().mesh_colors("density").is_none());
+    }
+
+    /// Samples painted as Mesh Colors are what comes out (their corners the
+    /// point attribute), are resampled when the density changes, are kept
+    /// by the file, and a dab paints between the points.
+    #[test]
+    fn painted_samples_come_out_and_are_kept() {
+        let g = grid(3);
+        let prims = vec![Prim {
+            geo: Some(Arc::new(g.clone())),
+            ..Prim::new("/ground".into(), g.to_mesh())
+        }];
+        let chans = vec![Channel::float("density")];
+        let res = Resolution {
+            mode: Mode::MeshColors,
+            density: 4.0,
+            max_level: 5,
+        };
+        let layout = layout_of(&g, Mat4::IDENTITY, &res).unwrap();
+        assert_eq!(layout.levels(), &[2, 2, 2, 2]);
+        // A dab at the middle of the first polygon, smaller than its points
+        // are apart: only samples inside it are painted.
+        let s = Surface::samples(&g, Mat4::IDENTITY, &layout);
+        let mut values = vec![0.0; layout.len()];
+        let b = Brush {
+            op: Op::Set,
+            value: 1.0,
+            radius: 0.3,
+            strength: 1.0,
+            ..Brush::default()
+        };
+        assert!(dab(&mut values, &s, Vec3::new(0.5, 0.0, 0.5), &b, &chans[0]) > 0);
+        assert!(values[..9].iter().all(|&v| v == 0.0), "no point painted");
+        let mut d = PaintData::new("p");
+        d.set_samples("/ground", &g, &chans[0], &layout, Arc::new(values));
+        d.rehash();
+        let EvalResult::Named(out) = apply(&EvalResult::Named(prims.clone()), &chans, &d, &res) else {
+            panic!()
+        };
+        let m = out[0].geo.as_ref().unwrap().mesh_colors("density").unwrap().clone();
+        assert!(m.value_at(0, [0.5, 0.5]) > 0.9, "painted between the points");
+        // Finer: resampled, still painted there.
+        let finer = Resolution { density: 8.0, ..res };
+        let EvalResult::Named(out) = apply(&EvalResult::Named(prims), &chans, &d, &finer) else {
+            panic!()
+        };
+        let m = out[0].geo.as_ref().unwrap().mesh_colors("density").unwrap().clone();
+        assert_eq!(m.layout.levels(), &[3, 3, 3, 3]);
+        assert!(m.value_at(0, [0.5, 0.5]) > 0.9);
+        // Through the file.
+        let back = from_bytes(&to_bytes(&d)).unwrap();
+        assert_eq!(back["/ground"], d.prims["/ground"]);
     }
 }
