@@ -111,6 +111,12 @@ kept by the value where it lands, not the average over its polygon) and the
 attributes Add Points carries. Read at the points, a channel is its value
 at each point, as in Points mode.
 
+The example **Paint: a stone path in Mesh Colors** shows it: a low-poly
+ground (12 by 12 polygons, each 2.5 across) with a path about a metre wide
+painted in Mesh Colors, narrower than one polygon, stones down its middle
+and flowers along its edges, scattered by the Path ICE graph. In Points mode
+the same path would be whole polygons.
+
 ## Where the paint is kept
 
 Paint is not stored in the graph file. Each Paint Attribute keeps its values

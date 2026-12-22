@@ -13,6 +13,9 @@ version's heading when you tag it.
   Max Level. In Mesh Colors mode a painted polygon mesh gets each channel as
   Mesh Colors at levels from its polygons' sizes; filled from the points
   until the brush paints samples.
+- Example **Paint: a stone path in Mesh Colors**: a path narrower than a
+  polygon painted on a low-poly ground, stones and flowers scattered along
+  it in ICE.
 - Write USD writes Mesh Colors on each mesh: per channel its polygons'
   levels and every sample (`xms:meshColors:<name>:levels`,
   `xms:meshColors:<name>`), beside the point primvar renderers read.

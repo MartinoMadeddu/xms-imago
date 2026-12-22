@@ -78,6 +78,8 @@ pub const EXAMPLES: &[Example] = &[
         hint: "A sphere roughened by OSL's Perlin noise, then relaxed towards its nearest points: two Snippet operators, code instead of nodes (noise(), near_points(), get_data())" },
     Example { shown: true, group: "Paint", name: "A meadow scattered in ICE", build: paint_meadow,
         hint: "Hills (a grid lifted by noise in an ISnippet), painted: density where the meadow is, biome IDs (grass, fern, rock). The Meadow ICE graph scatters on the painted density (Scatter on Surface's Weight) and picks each instance's prototype by the biome read there (Get Data at its Polygon and Param UV). Select Paint and paint in the Viewer" },
+    Example { shown: true, group: "Paint", name: "A stone path in Mesh Colors", build: paint_stone_path,
+        hint: "A low-poly ground (12 by 12 polygons) painted in Mesh Colors: a path narrower than one polygon winds across it, stones down its middle, flowers along its edges, scattered in ICE by the painted density and biome. The detail is the samples', not the points'. Select Paint and paint in the Viewer" },
     Example { shown: true, group: "Shading", name: "MaterialX: four materials", build: materialx_shaders,
         hint: "Four spheres with MaterialX materials: a gold standard_surface, a red open_pbr_surface, a standard_surface reading a texture through an image node, and blue open_pbr_surface glass. Textured shading shows each one's colour, highlight and transmission. Double-click a MaterialX node to open its graph. Write USD is viewed" },
     Example { shown: true, group: "Shading", name: "Material bindings", build: material_bindings,
@@ -4385,6 +4387,225 @@ snippet mountain (
     g.add_connection(library, 0, forest, 1);
     finish(g, forest, mountain);
     format!("Trees on a mountain. The Mountain ISnippet lifts the grid into a peak and sets two point attributes: pine (1 below the tree line, 0 above) and density. The Forest ICE graph (down arrow to go in) scatters 5,000 copies by the density, reads pine where each stands, and picks 0 or 1 by it (Greater, Select) as the Instancer's Proto Indices: the pine or the stone of the Library, the forest's own from the Point instancer stage. {BOXES}{}", missing_examples())
+}
+
+fn paint_stone_path(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String {
+    use crate::core::paint::{self, Channel, Mode, PaintData, Resolution};
+    use xms_ice::Value;
+    crate::graph_io::clear(g);
+    let ground = g.add_node(
+        "Ground".into(),
+        NodeType::CreateGrid {
+            rows: 12,
+            cols: 12,
+            size: 30.0,
+            location: "/terrain/ground".into(),
+            xform: Default::default(),
+        },
+        p(40.0, 20.0),
+    );
+
+    // Painted already, as Mesh Colors: a path about a metre wide winding
+    // across the ground (each polygon is 2.5 across), stones down its middle,
+    // flowers along its edges.
+    let eval = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
+        store
+            .get(sid)
+            .map(|s| s.evaluate(mesh, t))
+            .unwrap_or_else(|| mesh.clone())
+    };
+    let channels = vec![
+        Channel::float("density"),
+        Channel::id("biome", &["stone", "flower"]),
+        Channel::float("biome_weight"),
+    ];
+    let resolution = Resolution {
+        mode: Mode::MeshColors,
+        density: 8.0,
+        max_level: 5,
+    };
+    let mut data = PaintData::new("stone_path");
+    if let Some(crate::types::EvalResult::Named(prims)) = g.eval_node_out(ground, 0, &mut Default::default(), &eval) {
+        if let Some(p) = prims.first() {
+            let geo = paint::geo_of(p);
+            let world = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+            if let Some(layout) = paint::layout_of(&geo, world, &resolution) {
+                let at = paint::Surface::samples(&geo, world, &layout);
+                // How far each sample is from the path's middle.
+                let off: Vec<f32> = at
+                    .world
+                    .iter()
+                    .map(|q| (q[2] - 4.5 * (q[0] * 0.22).sin() - 1.5 * (q[0] * 0.07).cos()).abs())
+                    .collect();
+                let density: Vec<f32> = off
+                    .iter()
+                    .map(|&d| {
+                        if d < 0.45 {
+                            1.0
+                        } else {
+                            (0.6 * (1.0 - (d - 0.45) / 0.9)).max(0.0)
+                        }
+                    })
+                    .collect();
+                let biome: Vec<f32> = off.iter().map(|&d| if d < 0.5 { 1.0 } else { 2.0 }).collect();
+                let weight = density.clone();
+                for (c, v) in channels.iter().zip([density, biome, weight]) {
+                    data.set_samples(&p.path, &geo, c, &layout, std::sync::Arc::new(v));
+                }
+                data.rehash();
+            }
+        }
+    }
+    let paint = g.add_node(
+        "Paint_Attribute".into(),
+        NodeType::PaintAttribute {
+            channels,
+            active: 0,
+            data,
+            resolution,
+        },
+        p(40.0, 110.0),
+    );
+    g.add_connection(ground, 0, paint, 0);
+
+    // The prototypes: a flat stone, a flower.
+    let stone = g.add_node(
+        "Stone".into(),
+        NodeType::CreateSphere {
+            radius: 0.5,
+            segments: 8,
+            location: "/library/stone".into(),
+            xform: crate::types::Xform {
+                translate: [0.0, 0.03, 0.0],
+                scale: [0.35, 0.08, 0.28],
+                ..Default::default()
+            },
+        },
+        p(320.0, 20.0),
+    );
+    let flower = g.add_node(
+        "Flower".into(),
+        NodeType::CreateCube {
+            size: 1.0,
+            location: "/library/flower".into(),
+            xform: crate::types::Xform {
+                translate: [0.0, 0.15, 0.0],
+                scale: [0.05, 0.3, 0.05],
+                ..Default::default()
+            },
+        },
+        p(460.0, 20.0),
+    );
+    let library = g.add_node(
+        "Library".into(),
+        NodeType::Merge {
+            mode: MergeMode::Auto,
+            inputs: 2,
+        },
+        p(390.0, 110.0),
+    );
+    g.add_connection(stone, 0, library, 0);
+    g.add_connection(flower, 0, library, 1);
+
+    // The path in ICE: scattered by the painted density, read where each
+    // place lands (the samples there, finer than the polygons), each
+    // instance's prototype the biome read there (1, 2 to 0, 1).
+    let id = store.create_subnet("Path".into());
+    if let Some(sub) = store.get_mut(id) {
+        let root = sub.root().expect("every ICE graph has a root");
+        let add = |sub: &mut crate::ice::IceGraph, t: IceGraphNodeType, at: egui::Pos2| {
+            let name = crate::types::subnet_node_label(&t).to_string();
+            sub.add_node(name, t, at)
+        };
+        let set = |sub: &mut crate::ice::IceGraph, id: NodeId, input: usize, v: Value| {
+            if let Some(n) = sub.nodes.iter_mut().find(|n| n.id == id) {
+                n.inputs[input].value = Some(v);
+            }
+        };
+        let scatter = add(
+            &mut *sub,
+            IceGraphNodeType::Scatter {
+                seed: 7,
+                weight: "density".into(),
+            },
+            p(60.0, 120.0),
+        );
+        set(&mut *sub, scatter, 0, Value::Int(2500));
+        let biome = add(
+            &mut *sub,
+            IceGraphNodeType::GetData {
+                name: "biome".into(),
+                context: Some(crate::core::geo::Context::Point),
+                resample: Default::default(),
+            },
+            p(300.0, 300.0),
+        );
+        let index = add(
+            &mut *sub,
+            IceGraphNodeType::Math {
+                op: xms_ice::Math::Subtract,
+            },
+            p(500.0, 300.0),
+        );
+        set(&mut *sub, index, 1, Value::Int(1));
+        let library = add(
+            &mut *sub,
+            IceGraphNodeType::GetReference {
+                input: 1,
+                paths: vec!["/library/stone".into(), "/library/flower".into()],
+            },
+            p(60.0, 420.0),
+        );
+        let turn = add(
+            &mut *sub,
+            IceGraphNodeType::RandomOrientation { seed: 3 },
+            p(300.0, 120.0),
+        );
+        let size = add(&mut *sub, IceGraphNodeType::Random { seed: 5 }, p(300.0, 200.0));
+        set(&mut *sub, size, 0, Value::Float(0.6));
+        set(&mut *sub, size, 1, Value::Float(1.4));
+        let inst = add(
+            &mut *sub,
+            IceGraphNodeType::Instancer {
+                path: "/scatter/path".into(),
+                seed: 11,
+                draw_mode: crate::types::DrawMode::Default,
+            },
+            p(720.0, 220.0),
+        );
+        sub.add_connection(scatter, xms_ice::SCATTER_NORMALS, turn, 0);
+        sub.add_connection(scatter, xms_ice::SCATTER_POSITIONS, size, 2);
+        sub.add_connection(scatter, xms_ice::SCATTER_POLYGONS, biome, 0);
+        sub.add_connection(scatter, xms_ice::SCATTER_PARAM_UVS, biome, 1);
+        sub.add_connection(biome, 0, index, 0);
+        sub.add_connection(scatter, xms_ice::SCATTER_POSITIONS, inst, 0);
+        sub.add_connection(library, 0, inst, 1);
+        sub.add_connection(index, 0, inst, 2);
+        sub.add_connection(turn, 0, inst, 3);
+        sub.add_connection(size, 0, inst, 4);
+        sub.add_connection(inst, 0, root, 0);
+        if let Some(n) = sub.nodes.iter_mut().find(|n| n.id == root) {
+            n.node_type = IceGraphNodeType::Root {
+                context: crate::core::geo::Context::Object,
+            };
+            n.position = p(960.0, 220.0);
+        }
+    }
+    let path = g.add_node(
+        "Path".into(),
+        NodeType::Ice {
+            id,
+            name: "Path".into(),
+            references: 1,
+            params: Default::default(),
+            snippet: false,
+        },
+        p(220.0, 200.0),
+    );
+    g.add_connection(paint, 0, path, 0);
+    g.add_connection(library, 0, path, 1);
+    finish(g, path, paint);
+    "Paint: a stone path in Mesh Colors. A low-poly ground (12 by 12 polygons, each 2.5 across) painted by Paint in Mesh Colors mode (Density 8, Max Level 5): a path about a metre wide, narrower than a polygon, stones (biome 1) down its middle and flowers (biome 2) along its edges. The Path ICE graph (down arrow to go in) scatters 2,500 instances by the density, read where each lands, and picks stone or flower by the biome there. In Points mode the path would be whole polygons. Select Paint and paint with the left button.".into()
 }
 
 fn paint_meadow(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String {
