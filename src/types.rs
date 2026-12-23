@@ -424,7 +424,8 @@ pub enum NodeType {
     /// Curves brushed in the Viewer (comb, length, cut, smooth, lift,
     /// delete), kept as layers of offsets by each curve's root, so changes
     /// upstream show through. See `core::groom_session`.
-    GroomSession {
+    #[serde(alias = "GroomSession")]
+    InteractiveGroom {
         #[serde(flatten)]
         session: crate::core::groom_session::Session,
     },
@@ -1503,7 +1504,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::LightLinker { .. } => crate::icons::FLASHLIGHT,
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
         NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
-        NodeType::GroomSession { .. } => crate::icons::HAND_GRABBING,
+        NodeType::InteractiveGroom { .. } => crate::icons::HAND_GRABBING,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1620,7 +1621,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::LightLinker { .. } => "Light Linker",
         NodeType::PaintAttribute { .. } => "Paint Attribute",
         NodeType::GenerateCurves { .. } => "Generate Curves",
-        NodeType::GroomSession { .. } => "Groom Session",
+        NodeType::InteractiveGroom { .. } => "Interactive Groom",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

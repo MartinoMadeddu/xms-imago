@@ -28,17 +28,17 @@ directly as 400. A brush works on any curves.
 |---|---|---|
 | **Paint** | the maps on the skin: density, length, clump, masks ([Paint](paint.md)) | native operator, its own file |
 | **Generate Curves** | grows curves on the skin from the painted density: shaped by guide curves when some are wired in, else along the normals or a painted direction | native operator (it makes curves) |
-| **Interactive Groom Session** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
+| **Interactive Interactive Groom** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
 | **Groom Modify** | the procedural effects, in order, in one pass over the points | one operator holding an ICE graph of compounds |
 
 A head reads: Skin, Paint, Generate Curves (the guides, grown along the
-normals), Interactive Groom Session (style them), Generate Curves (the full
-groom, guided by them), Groom Modify, Interactive Groom Session (touch-up),
+normals), Interactive Interactive Groom (style them), Generate Curves (the full
+groom, guided by them), Groom Modify, Interactive Interactive Groom (touch-up),
 Material. One
 short column per region (scalp, brows, lashes, body), merged before the
 material.
 
-### Interactive Groom Session
+### Interactive Interactive Groom
 
 As the Interactive Edit Session, interactive while used and procedural after.
 
@@ -84,7 +84,7 @@ is wired in.
 - **Stable IDs (a hard rule):** each curve's ID comes from where its root sits
   on the skin, not its order. Changing the count keeps the IDs of the roots that
   stay; added roots get new ones; removed roots take their strokes with them.
-  Without this, a touch-up Interactive Groom Session after it would put every
+  Without this, a touch-up Interactive Interactive Groom after it would put every
   stroke on the wrong curve.
 
 ### Groom Modify
@@ -120,7 +120,7 @@ it needs.
 
 The groom goes to USD as BasisCurves with widths and the attributes the effects
 leave (for shading: root and tip colour, a random per curve), and to Arnold as
-curves. Interactive Groom Sessions' and Paint's files stay beside the graph;
+curves. Interactive Interactive Grooms' and Paint's files stay beside the graph;
 only what they made reaches USD.
 
 ## Before it starts
@@ -157,7 +157,7 @@ Each step is several small patches.
    taken in the skin's frame at its root and blended (nearest N, by the
    inverse of distance squared, within a radius), rebuilt in each new curve's
    root frame; Length a multiplier then. Left: a part mask.
-3. **Started:** **Interactive Groom Session:** the brush on curves (Comb,
+3. **Started:** **Interactive Interactive Groom:** the brush on curves (Comb,
    Length, Cut, Smooth, Lift, Delete; `core::groom_session`,
    `viewer/groom.rs`), layers of offsets by key with Freeze. Left: Plant,
    Explode, its file beside the graph (kept in the node for now), only the
@@ -173,7 +173,7 @@ The deformer on an animated skin is Martino's, alongside.
 
 - **Simulation.**
 - **Cards and feathers** from the same tools.
-- **An effects stack inside the Interactive Groom Session:** Groom Modify is
+- **An effects stack inside the Interactive Interactive Groom:** Groom Modify is
   where effects go.
 
 ## References

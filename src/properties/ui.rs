@@ -1441,10 +1441,10 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
             })
         }
-        NodeType::GroomSession { session: s } => {
+        NodeType::InteractiveGroom { session: s } => {
             use crate::core::groom_session::{Layer, Tool};
             let tools: Vec<(Tool, &str)> = Tool::ALL.iter().map(|t| (*t, t.name())).collect();
-            group(ui, "Brush", Some("Drag over the curves in the Viewer while this node is selected. Shift: the other way (shorter, down, out). Ctrl+drag: the brush's size"), |f| {
+            group(ui, "Brush", Some("Drag over the curves in the Viewer while this node is selected. As Paint's: B turns the brush on, Q, W, E or R off; B held and a drag left or right sizes it; [ and ] too"), |f| {
                 f.dropdown("Tool", Some("Comb pulls the points along the drag, more at the tips; Length makes curves longer (right) or shorter (left); Cut only shorter; Smooth evens out kinks; Lift turns curves up (drag up) or down along their root's normal; Delete takes curves out"), &mut s.brush.tool, &tools);
                 f.slider("Radius", Some("The brush's size on the screen, in pixels"), &mut s.brush.radius, 2.0..=400.0, "px");
                 f.slider("Strength", Some("How much each dab does"), &mut s.brush.strength, 0.0..=1.0, "");

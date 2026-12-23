@@ -21,15 +21,16 @@ version's heading when you tag it.
   each keeps its root. With curves on its second input, Guide Curves, each
   new curve takes the blended shape of the nearest guides (Guides, Radius),
   turned with the skin, Length a multiplier of theirs.
-- **Groom Session**, in the Groom category: curves styled by hand in the
+- **Interactive Groom**, in the Groom category: curves styled by hand in the
   Viewer while it is selected, with Comb, Length, Cut, Smooth, Lift and
-  Delete ([ and ] for the brush's size). Strokes are kept in layers (On,
+  Delete; B turns the brush on and Q off, B and a drag sizes it, as
+  Paint's. Older graphs' Groom Session nodes open as it. Strokes are kept in layers (On,
   Weight, Add Layer, Clear, Freeze) as offsets in each curve's root frame,
   by its root, so more curves or a changed skin upstream keep the styling.
   A stroke is one step of the history.
 - The example **Groom: Hair on the pig's head**: a painted scalp, the
-  guides of a Houdini groom styled in a Groom Session, about 20,000 curves
-  grown by Generate Curves shaped by them, and a Groom Session to touch the
+  guides of a Houdini groom styled in a Interactive Groom, about 20,000 curves
+  grown by Generate Curves shaped by them, and a Interactive Groom to touch the
   hair up.
 - `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
   point's frame along its curve, from its root's normal, without spinning.
@@ -1127,7 +1128,7 @@ Reformat) and unique operator and ICE node names.
 ### Changed
 
 - Edit Session is now Interactive Edit Session (old files still open), and
-  the planned Groom Session Interactive Groom Session: sessions of edits
+  the planned Interactive Groom Interactive Interactive Groom: sessions of edits
   made by hand are called interactive.
 
 ### Fixed

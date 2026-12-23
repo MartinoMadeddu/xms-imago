@@ -1,4 +1,4 @@
-//! The Interactive Groom Session (`docs/dev/groom.md`): curves brushed in the
+//! The Interactive Interactive Groom (`docs/dev/groom.md`): curves brushed in the
 //! Viewer, kept as layers of offsets, not as curves. Each layer holds, per
 //! curve, how each of its points moved, in the frame at the curve's root (its
 //! `rootTangent`, `rootNormal` and the third square to both, else one made

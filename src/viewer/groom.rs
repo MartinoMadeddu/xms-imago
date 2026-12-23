@@ -1,5 +1,5 @@
-//! The Groom Session's brush in the Viewer (`core::groom_session`): while a
-//! Groom Session node is selected, the left button drags its tool over the
+//! The Interactive Groom's brush in the Viewer (`core::groom_session`): while a
+//! Interactive Groom node is selected, the left button drags its tool over the
 //! curves coming in, as they are styled. Each frame of a stroke writes the
 //! node again (the Viewer shows it at once); the history keeps the stroke as
 //! one step. The brush is a circle on the screen, and reaches the curves
@@ -40,6 +40,11 @@ pub struct Stroke {
 /// The Viewer's grooming state.
 #[derive(Default)]
 pub struct State {
+    /// The Interactive Groom selected last.
+    node: Option<NodeId>,
+    /// Sizing the brush (B and a drag): where the drag began, the radius
+    /// then, and the ring's centre.
+    sizing: Option<(f32, f32, egui::Pos2)>,
     key: Option<u64>,
     targets: Vec<Target>,
     stroke: Option<Stroke>,
@@ -49,7 +54,7 @@ fn selected(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, Sessio
     let id = graph.selected_node?;
     let n = graph.nodes.iter().find(|n| n.id == id)?;
     match &n.node_type {
-        NodeType::GroomSession { session } if !n.bypassed => Some((id, session.clone())),
+        NodeType::InteractiveGroom { session } if !n.bypassed => Some((id, session.clone())),
         _ => None,
     }
 }
@@ -113,7 +118,7 @@ impl Viewer {
         self.groom.key = key;
     }
 
-    /// The brush: true while a Groom Session node is selected (the left
+    /// The brush: true while a Interactive Groom node is selected (the left
     /// button is the brush's then, not selection's).
     pub(super) fn groom(
         &mut self,
@@ -125,35 +130,69 @@ impl Viewer {
     ) -> bool {
         let Some((id, session)) = selected(input.graph) else {
             self.groom.stroke = None;
+            self.groom.node = None;
             return false;
         };
+        // Newly selected: the brush is on. B turns it on, Q, W, E or R off,
+        // as Paint's.
+        if self.groom.node != Some(id) {
+            self.groom.node = Some(id);
+            crate::core::paint::set_brush_on(true);
+        }
+        if !crate::core::paint::brush_on() {
+            if let Some(s) = self.groom.stroke.take() {
+                self.end_stroke(input, s);
+            }
+            self.groom.sizing = None;
+            return false;
+        }
         self.groom_targets(input, id);
-        let (pos, pressed, down, smaller, larger) = ctx.input(|i| {
+        let (pos, pressed, down, smaller, larger, b_held) = ctx.input(|i| {
             (
                 i.pointer.hover_pos(),
                 i.pointer.button_pressed(egui::PointerButton::Primary),
                 i.pointer.button_down(egui::PointerButton::Primary),
                 i.key_pressed(egui::Key::OpenBracket),
                 i.key_pressed(egui::Key::CloseBracket),
+                i.key_down(egui::Key::B),
             )
         });
         let b = session.brush;
-        // [ and ]: the brush smaller or larger.
-        if free && (smaller || larger) {
-            let r = (b.radius * if larger { 1.25 } else { 0.8 }).clamp(2.0, 400.0);
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::new("groom-brush"),
+        ));
+        let set_radius = |input: &mut ViewerInput, r: f32| {
             if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let NodeType::GroomSession { session } = &mut n.node_type {
+                if let NodeType::InteractiveGroom { session } = &mut n.node_type {
                     session.brush.radius = r;
                 }
             }
+        };
+        // B held and the left button dragged: the radius, by the drag across.
+        if let Some((x0, r0, at)) = self.groom.sizing {
+            if down {
+                let r = pos.map_or(b.radius, |p| (r0 * ((p.x - x0) * 0.01).exp()).clamp(2.0, 400.0));
+                set_radius(input, r);
+                painter.circle_stroke(at, r, egui::Stroke::new(1.0, egui::Color32::WHITE));
+                return true;
+            }
+            self.groom.sizing = None;
+            return true;
+        }
+        if pressed && free && b_held && self.groom.stroke.is_none() {
+            if let Some(p) = pos.filter(|p| rect.contains(*p)) {
+                self.groom.sizing = Some((p.x, b.radius, p));
+                return true;
+            }
+        }
+        // [ and ]: the brush smaller or larger.
+        if free && (smaller || larger) {
+            set_radius(input, (b.radius * if larger { 1.25 } else { 0.8 }).clamp(2.0, 400.0));
         }
         // The ring, where the pointer is.
         if let Some(p) = pos.filter(|p| rect.contains(*p)) {
-            ctx.layer_painter(egui::LayerId::new(
-                egui::Order::Foreground,
-                egui::Id::new("groom-brush"),
-            ))
-            .circle_stroke(p, b.radius, egui::Stroke::new(1.0, egui::Color32::WHITE));
+            painter.circle_stroke(p, b.radius, egui::Stroke::new(1.0, egui::Color32::WHITE));
         }
         let Some(p) = pos else {
             return true;
@@ -192,9 +231,7 @@ impl Viewer {
             return true;
         }
         if !down {
-            if let Some(n) = input.graph.nodes.iter().find(|n| n.id == id) {
-                crate::history::note_edit(format!("{}: {}", n.name, b.tool.name()));
-            }
+            self.end_stroke(input, s);
             return true;
         }
         let drag = at - s.last;
@@ -215,13 +252,22 @@ impl Viewer {
             gs::keep_stroke(&mut next, &moved, &s.deleted);
             next.brush = b;
             if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let NodeType::GroomSession { session } = &mut n.node_type {
+                if let NodeType::InteractiveGroom { session } = &mut n.node_type {
                     *session = next;
                 }
             }
         }
         self.groom.stroke = Some(s);
         true
+    }
+
+    /// A stroke ended: named in the history (it is one step there).
+    fn end_stroke(&mut self, input: &mut ViewerInput, s: Stroke) {
+        if let Some(n) = input.graph.nodes.iter().find(|n| n.id == s.node) {
+            if let NodeType::InteractiveGroom { session } = &n.node_type {
+                crate::history::note_edit(format!("{}: {}", n.name, session.brush.tool.name()));
+            }
+        }
     }
 
     /// One dab of the brush at `at` (pixels), dragged by `drag` since the

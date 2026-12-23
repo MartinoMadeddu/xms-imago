@@ -78,7 +78,7 @@ pub const EXAMPLES: &[Example] = &[
     Example { shown: true, group: "ICE", name: "Snippets: roughen and relax", build: snippet_roughen_relax,
         hint: "A sphere roughened by OSL's Perlin noise, then relaxed towards its nearest points: two Snippet operators, code instead of nodes (noise(), near_points(), get_data())" },
     Example { shown: true, group: "Groom", name: "Hair on the pig's head", build: groom_pig_head,
-        hint: "The groom toolset on the pig's head at rest: a scalp density painted on its crown, the 314 guide curves of a Houdini groom styled in a Groom Session, and Generate Curves growing hair from the density shaped by them, then a second Groom Session to touch the hair up. Select a Groom Session and brush in the Viewer" },
+        hint: "The groom toolset on the pig's head at rest: a scalp density painted on its crown, the 314 guide curves of a Houdini groom styled in a Interactive Groom, and Generate Curves growing hair from the density shaped by them, then a second Interactive Groom to touch the hair up. Select a Interactive Groom and brush in the Viewer" },
     Example { shown: true, group: "Paint", name: "A meadow scattered in ICE", build: paint_meadow,
         hint: "Hills (a grid lifted by noise in an ISnippet), painted: density where the meadow is, biome IDs (grass, fern, rock). The Meadow ICE graph scatters on the painted density (Scatter on Surface's Weight) and picks each instance's prototype by the biome read there (Get Data at its Polygon and Param UV). Select Paint and paint in the Viewer" },
     Example { shown: true, group: "Paint", name: "A stone path in Mesh Colors", build: paint_stone_path,
@@ -4612,8 +4612,8 @@ fn paint_stone_path(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String
 }
 
 /// The groom toolset on the pig's head: a scalp density painted on its
-/// crown; the Houdini groom's guides, styled in a Groom Session; Generate
-/// Curves growing hair from the density, shaped by them; a Groom Session to
+/// crown; the Houdini groom's guides, styled in a Interactive Groom; Generate
+/// Curves growing hair from the density, shaped by them; a Interactive Groom to
 /// touch it up.
 fn groom_pig_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String {
     use crate::core::paint::{Channel, PaintData};
@@ -4654,7 +4654,7 @@ fn groom_pig_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String 
 
     let style = g.add_node(
         "Style_Guides".into(),
-        NodeType::GroomSession {
+        NodeType::InteractiveGroom {
             session: Default::default(),
         },
         p(320.0, 120.0),
@@ -4682,14 +4682,14 @@ fn groom_pig_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String 
 
     let touch = g.add_node(
         "Touch_Up".into(),
-        NodeType::GroomSession {
+        NodeType::InteractiveGroom {
             session: Default::default(),
         },
         p(180.0, 320.0),
     );
     g.add_connection(hair, 0, touch, 0);
     finish(g, touch, style);
-    "Groom: hair on the pig's head, with the groom toolset. Head loads the pig's head at rest (/rest) and Scalp has its density painted already on the crown: select Scalp to paint more or less. Guides loads the 314 guide curves of a Houdini groom (/guides); Style_Guides, a Groom Session, is selected: drag over them in the Viewer to comb, lengthen, cut, smooth, lift or delete (the tool in its Parameters, [ and ] for the brush's size). Hair, Generate Curves, grows about 20,000 curves on the head where the density allows, each taking the blended shape of its 3 nearest guides, turned with the skin; Length is a multiplier of theirs. Touch_Up, a second Groom Session, brushes the hair itself: its strokes stay on their curves when the guides or the count change.".into()
+    "Groom: hair on the pig's head, with the groom toolset. Head loads the pig's head at rest (/rest) and Scalp has its density painted already on the crown: select Scalp to paint more or less. Guides loads the 314 guide curves of a Houdini groom (/guides); Style_Guides, a Interactive Groom, is selected: drag over them in the Viewer to comb, lengthen, cut, smooth, lift or delete (the tool in its Parameters; B turns the brush on, Q off, B and a drag across sizes it). Hair, Generate Curves, grows about 20,000 curves on the head where the density allows, each taking the blended shape of its 3 nearest guides, turned with the skin; Length is a multiplier of theirs. Touch_Up, a second Interactive Groom, brushes the hair itself: its strokes stay on their curves when the guides or the count change.".into()
 }
 
 /// The scalp's density on the pig's head, per point: where the skin faces

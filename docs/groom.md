@@ -2,14 +2,14 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Generate Curves and Groom Session.
+operators: Generate Curves and Interactive Groom.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
 Guides loads the 314 guide curves of a Houdini groom, and Style_Guides, a
-Groom Session, styles them. Hair, a Generate Curves, grows about 20,000
+Interactive Groom, styles them. Hair, a Generate Curves, grows about 20,000
 curves where the density allows, shaped by the styled guides. Touch_Up, a
-second Groom Session, brushes the hair itself.
+second Interactive Groom, brushes the hair itself.
 
 ## Generate Curves
 
@@ -56,11 +56,13 @@ there). Along each curve, ICE reads `intrinsic:frameNormal` and
 `intrinsic:frameBitangent`: a frame from the root's normal that does not spin
 about the curve.
 
-## Groom Session
+## Interactive Groom
 
 Curves styled by hand. Wire curves in (a Generate Curves, say), select the
 node, and drag over the curves in the Viewer. The brush is a circle on the
-screen; it reaches the curves behind as well as those in front. **[** and
+screen; it reaches the curves behind as well as those in front. As Paint's:
+**B** turns the brush on (it is on when the node is selected), **Q**, **W**,
+**E** or **R** off; **B** held and a drag left or right sizes it; **[** and
 **]** make it smaller or larger.
 
 | Tool | Does |
