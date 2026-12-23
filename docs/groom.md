@@ -73,8 +73,19 @@ screen; it reaches the curves behind as well as those in front. As Paint's:
 | **Smooth** | Evens out kinks |
 | **Lift** | Up along the root's normal dragging up, down dragging down |
 | **Delete** | Takes the curves out |
+| **Plant** | A click on the skin plants a curve there |
 
 Strength is how much each dab does.
+
+**Plant** plants on the meshes coming in: on the first input with the
+curves, or on the second, **Skin**, for a skin alone (the example wires the
+head in there). A planted curve joins the curves prim whose curves root
+nearest it, takes the blended shape of its 3 nearest curves turned to the
+skin at its root, as Generate Curves does with guides, and what its nearest
+curve carries (widths, say). With no curves near, it grows along the normal,
+**Plant Length** long. It is the layer's: it goes when the layer is off or
+cleared, and takes strokes as any other curve. It is kept where it was
+planted: a skin that moves later does not carry it yet.
 
 What you brush is kept in **layers**, not as curves: per curve, how each
 point moved, in the frame at its root, by its key (`rootPolygon` and

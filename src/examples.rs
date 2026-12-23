@@ -4660,6 +4660,7 @@ fn groom_pig_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String 
         p(320.0, 120.0),
     );
     g.add_connection(guides, 0, style, 0);
+    g.add_connection(head, 0, style, 1);
 
     let hair = g.add_node(
         "Hair".into(),

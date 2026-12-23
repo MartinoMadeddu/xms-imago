@@ -185,7 +185,7 @@ impl Guides {
     /// The shape a curve rooted at `at` takes, relative to its root's frame:
     /// its `count` nearest guides' (within `radius`), blended by the inverse
     /// of their roots' distance squared. `None`: no guide near enough.
-    fn blend(&self, at: V3, count: usize, radius: f32, near: &mut Vec<(u32, f32)>) -> Option<Vec<V3>> {
+    pub fn blend(&self, at: V3, count: usize, radius: f32, near: &mut Vec<(u32, f32)>) -> Option<Vec<V3>> {
         self.tree.near(at, count.max(1), radius, near);
         if near.is_empty() {
             return None;
@@ -210,6 +210,56 @@ impl Guides {
         }
         Some(out)
     }
+}
+
+/// One curve planted on `skin` at polygon `face`, place `uv` (in the skin's
+/// space): the blended shape of the `count` guides nearest it, in its root's
+/// frame, when there are guides; else `n` points straight along the normal,
+/// `length` long. With the root's frame (tangent, normal, bitangent).
+pub fn plant(
+    skin: &Geo,
+    face: u32,
+    uv: [f32; 2],
+    guides: Option<&Guides>,
+    count: usize,
+    length: f32,
+    n: usize,
+) -> Option<(Vec<V3>, [V3; 3])> {
+    let points = skin.points();
+    let normals: Vec<V3> = crate::core::paint::point_normals(skin, points)
+        .iter()
+        .map(|n| n.to_array())
+        .collect();
+    let at = roots::position(skin, points, face, uv)?;
+    let frame = roots::root_frame(skin, points, &normals, face, uv).unwrap_or([
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ]);
+    let [t, nn, b] = frame;
+    let mut near = Vec::with_capacity(8);
+    if let Some(shape) = guides.and_then(|g| g.blend(at, count, 0.0, &mut near)) {
+        let pts = shape
+            .iter()
+            .map(|o| {
+                [
+                    at[0] + t[0] * o[0] + nn[0] * o[1] + b[0] * o[2],
+                    at[1] + t[1] * o[0] + nn[1] * o[1] + b[1] * o[2],
+                    at[2] + t[2] * o[0] + nn[2] * o[1] + b[2] * o[2],
+                ]
+            })
+            .collect();
+        return Some((pts, frame));
+    }
+    let n = n.max(2);
+    let step = length / (n - 1) as f32;
+    let pts = (0..n)
+        .map(|k| {
+            let s = step * k as f32;
+            [at[0] + nn[0] * s, at[1] + nn[1] * s, at[2] + nn[2] * s]
+        })
+        .collect();
+    Some((pts, frame))
 }
 
 /// The curves grown on `skin` (a polygon mesh) by `g`: straight from each

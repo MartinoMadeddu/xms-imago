@@ -1445,9 +1445,12 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             use crate::core::groom_session::{Layer, Tool};
             let tools: Vec<(Tool, &str)> = Tool::ALL.iter().map(|t| (*t, t.name())).collect();
             group(ui, "Brush", Some("Drag over the curves in the Viewer while this node is selected. As Paint's: B turns the brush on, Q, W, E or R off; B held and a drag left or right sizes it; [ and ] too"), |f| {
-                f.dropdown("Tool", Some("Comb pulls the points along the drag, more at the tips; Length makes curves longer (right) or shorter (left); Cut only shorter; Smooth evens out kinks; Lift turns curves up (drag up) or down along their root's normal; Delete takes curves out"), &mut s.brush.tool, &tools);
+                f.dropdown("Tool", Some("Comb pulls the points along the drag, more at the tips; Length makes curves longer (right) or shorter (left); Cut only shorter; Smooth evens out kinks; Lift turns curves up (drag up) or down along their root's normal; Delete takes curves out; Plant plants a curve where you click the skin, shaped as the curves around it (else along the normal)"), &mut s.brush.tool, &tools);
                 f.slider("Radius", Some("The brush's size on the screen, in pixels"), &mut s.brush.radius, 2.0..=400.0, "px");
                 f.slider("Strength", Some("How much each dab does"), &mut s.brush.strength, 0.0..=1.0, "");
+                if s.brush.tool == Tool::Plant {
+                    f.slider("Plant Length", Some("Plant, with no curves near: how long a planted curve is, straight along the normal. Among curves, a planted one takes their blended shape and length"), &mut s.brush.plant_length, 0.0..=5.0, "");
+                }
             });
             group(ui, "Layers", Some("Strokes go to the active layer. Each one on adds its offsets, times its weight, in each curve's root frame; off, it does nothing. Kept by each curve's root (rootPolygon, rootIndex), so more or fewer curves upstream keep their styling"), |f| {
                 let mut remove = None;

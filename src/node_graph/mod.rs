@@ -834,7 +834,6 @@ impl NodeGraphState {
             | NodeType::Collection { .. }
             | NodeType::LightLinker { .. }
             | NodeType::PaintAttribute { .. }
-            | NodeType::InteractiveGroom { .. }
             | NodeType::RenameAttribute { .. } => (vec![i("Scene")], vec![o("Scene")]),
             // Create: the scene, then a variant per input, one kept free.
             NodeType::Variant { mode, names, .. } => (
@@ -874,6 +873,7 @@ impl NodeGraphState {
             NodeType::CompoundInput { name } => (vec![], vec![o(name)]),
             NodeType::CompoundOutput { name } => (vec![i(name)], vec![o(name)]),
             NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
+            NodeType::InteractiveGroom { .. } => (vec![i("Scene"), i("Skin")], vec![o("Scene")]),
             NodeType::MaterialBinding { inputs, .. } => (
                 std::iter::once(i("Scene"))
                     .chain((1..=(*inputs).max(1)).map(|k| InputSocket {

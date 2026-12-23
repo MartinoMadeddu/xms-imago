@@ -14,7 +14,7 @@ use crate::core::geo::{Attr, Column, Context, Geo, Topology};
 use crate::core::geo::{Role, POINTS};
 use crate::core::geo_mesh::GeoMesh;
 use crate::types::{EvalResult, Prim};
-use xms_geo::roots::{ROOT_INDEX, ROOT_NORMAL, ROOT_POLYGON, ROOT_TANGENT};
+use xms_geo::roots::{ROOT_INDEX, ROOT_NORMAL, ROOT_PARAM_UV, ROOT_POLYGON, ROOT_TANGENT};
 
 type V3 = [f32; 3];
 
@@ -36,16 +36,20 @@ pub enum Tool {
     Lift,
     /// Curves taken out.
     Delete,
+    /// A curve planted where the skin is clicked, shaped as the curves
+    /// around it (else along the normal).
+    Plant,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 6] = [
+    pub const ALL: [Tool; 7] = [
         Tool::Comb,
         Tool::Length,
         Tool::Cut,
         Tool::Smooth,
         Tool::Lift,
         Tool::Delete,
+        Tool::Plant,
     ];
 
     pub fn name(self) -> &'static str {
@@ -56,6 +60,7 @@ impl Tool {
             Tool::Smooth => "Smooth",
             Tool::Lift => "Lift",
             Tool::Delete => "Delete",
+            Tool::Plant => "Plant",
         }
     }
 }
@@ -67,6 +72,8 @@ pub struct Brush {
     pub tool: Tool,
     pub radius: f32,
     pub strength: f32,
+    /// Plant, with no curves around: how long a planted curve is.
+    pub plant_length: f32,
 }
 
 impl Default for Brush {
@@ -75,7 +82,27 @@ impl Default for Brush {
             tool: Tool::Comb,
             radius: 60.0,
             strength: 0.5,
+            plant_length: 0.3,
         }
+    }
+}
+
+/// A curve planted by hand, in its curves prim's space: its root's polygon
+/// and place on the skin, its number (below 0, so its key is its own), its
+/// points, and the frame at its root.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Planted {
+    pub polygon: i32,
+    pub index: i32,
+    pub uv: [f32; 2],
+    pub points: Vec<V3>,
+    pub normal: V3,
+    pub tangent: V3,
+}
+
+impl Planted {
+    pub fn key(&self) -> String {
+        key(Some(self.polygon), Some(self.index), 0)
     }
 }
 
@@ -90,6 +117,8 @@ pub struct Layer {
     pub weight: f32,
     pub offsets: BTreeMap<String, Vec<V3>>,
     pub deleted: BTreeSet<String>,
+    /// Curves planted, by the path of the curves prim they join.
+    pub planted: BTreeMap<String, Vec<Planted>>,
 }
 
 impl Default for Layer {
@@ -100,6 +129,7 @@ impl Default for Layer {
             weight: 1.0,
             offsets: BTreeMap::new(),
             deleted: BTreeSet::new(),
+            planted: BTreeMap::new(),
         }
     }
 }
@@ -111,6 +141,9 @@ pub struct Session {
     pub layers: Vec<Layer>,
     pub active: usize,
     pub brush: Brush,
+    /// How many curves were planted: the next one's number is minus one
+    /// more.
+    pub planted: i32,
 }
 
 impl Default for Session {
@@ -119,6 +152,7 @@ impl Default for Session {
             layers: vec![Layer::default()],
             active: 0,
             brush: Brush::default(),
+            planted: 0,
         }
     }
 }
@@ -192,16 +226,21 @@ impl Curves {
                 [0.0, 1.0, 0.0]
             };
             let nn = unit(normals.as_ref().and_then(|v| v.get(c)).copied().unwrap_or(along), along);
-            let t0 = tangents.as_ref().and_then(|v| v.get(c)).copied().unwrap_or_else(|| {
-                cross(
-                    nn,
-                    if nn[0].abs() < 0.9 {
-                        [1.0, 0.0, 0.0]
-                    } else {
-                        [0.0, 0.0, 1.0]
-                    },
-                )
-            });
+            let t0 = tangents
+                .as_ref()
+                .and_then(|v| v.get(c))
+                .copied()
+                .filter(|t| dot(*t, *t) > 1e-12)
+                .unwrap_or_else(|| {
+                    cross(
+                        nn,
+                        if nn[0].abs() < 0.9 {
+                            [1.0, 0.0, 0.0]
+                        } else {
+                            [0.0, 0.0, 1.0]
+                        },
+                    )
+                });
             let t = unit(
                 sub(t0, [nn[0] * dot(t0, nn), nn[1] * dot(t0, nn), nn[2] * dot(t0, nn)]),
                 [1.0, 0.0, 0.0],
@@ -325,10 +364,142 @@ pub fn keep_curves(geo: &Geo, ranges: &[std::ops::Range<usize>], keep: &[bool]) 
     out
 }
 
+/// `geo` (curves) with `planted` added after its own curves: each one taking
+/// what its nearest curve (by root) carries, its points and root its own.
+/// Curves of `geo` without root keys get `rootPolygon` -1 and their number,
+/// so their keys stay as they were.
+pub fn with_planted(geo: &Geo, planted: &[&Planted]) -> Geo {
+    let Topology::Curves { counts, basis, wrap } = &geo.topology else {
+        return geo.clone();
+    };
+    let pts = geo.points();
+    let mut ranges = Vec::with_capacity(counts.len());
+    let mut first = 0usize;
+    for &n in counts.iter() {
+        ranges.push(first..(first + n as usize).min(pts.len()));
+        first += n as usize;
+    }
+    let roots: Vec<V3> = ranges
+        .iter()
+        .map(|r| pts.get(r.start).copied().unwrap_or_default())
+        .collect();
+    let donor = |p: &Planted| {
+        let at = p.points.first().copied().unwrap_or_default();
+        (0..roots.len()).min_by(|&a, &b| {
+            let (da, db) = (sub(roots[a], at), sub(roots[b], at));
+            dot(da, da).total_cmp(&dot(db, db))
+        })
+    };
+    let mut curve_rows: Vec<usize> = (0..ranges.len()).collect();
+    let mut point_rows: Vec<usize> = (0..pts.len()).collect();
+    let mut points = pts.to_vec();
+    let mut counts = counts.to_vec();
+    for p in planted {
+        let d = donor(p);
+        curve_rows.push(d.unwrap_or(usize::MAX));
+        // Each point takes the donor's at its place along the curve.
+        let n = p.points.len();
+        for k in 0..n {
+            point_rows.push(d.map_or(usize::MAX, |d| {
+                let r = &ranges[d];
+                let s = if n > 1 { k * (r.len().max(1) - 1) / (n - 1) } else { 0 };
+                r.start + s
+            }));
+        }
+        points.extend_from_slice(&p.points);
+        counts.push(n as u32);
+    }
+    let mut out = Geo::from_points(points);
+    out.topology = Topology::curves(counts, *basis, *wrap);
+    for (ctx, rows) in [
+        (Context::Point, &point_rows),
+        (Context::Corner, &point_rows),
+        (Context::Face, &curve_rows),
+    ] {
+        for (name, a) in geo.attrs(ctx) {
+            if ctx == Context::Point && name == POINTS {
+                continue;
+            }
+            if let Some(column) = picked(a, rows) {
+                out.set(ctx, name, Attr::new(column, a.role));
+            }
+        }
+    }
+    for (name, a) in geo.attrs(Context::Object) {
+        out.set(Context::Object, name, a.clone());
+    }
+    // The roots: the planted curves' own; keys for curves without them.
+    let old = ranges.len();
+    let ints = |name: &str| {
+        geo.attr(Context::Face, name)
+            .and_then(|a| a.column.ints())
+            .map(|v| v.to_vec())
+    };
+    let vecs = |name: &str| {
+        geo.attr(Context::Face, name)
+            .and_then(|a| a.column.vec3s())
+            .map(|v| v.to_vec())
+    };
+    let mut polygon = ints(ROOT_POLYGON).unwrap_or_else(|| vec![-1; old]);
+    let mut index = ints(ROOT_INDEX).unwrap_or_else(|| (0..old as i32).collect());
+    let mut normal = vecs(ROOT_NORMAL).unwrap_or_else(|| vec![[0.0; 3]; old]);
+    let mut tangent = vecs(ROOT_TANGENT).unwrap_or_else(|| vec![[0.0; 3]; old]);
+    let mut uvs = geo
+        .attr(Context::Face, ROOT_PARAM_UV)
+        .and_then(|a| a.column.vec2s())
+        .map(|v| v.to_vec())
+        .unwrap_or_else(|| vec![[0.0; 2]; old]);
+    for v in [&mut polygon, &mut index] {
+        v.resize(old, -1);
+    }
+    normal.resize(old, [0.0; 3]);
+    tangent.resize(old, [0.0; 3]);
+    uvs.resize(old, [0.0; 2]);
+    for p in planted {
+        polygon.push(p.polygon);
+        index.push(p.index);
+        normal.push(p.normal);
+        tangent.push(p.tangent);
+        uvs.push(p.uv);
+    }
+    let int = |v: Vec<i32>| Attr::new(Column::Int(Arc::new(v)), Role::None);
+    out.set(Context::Face, ROOT_POLYGON, int(polygon));
+    out.set(Context::Face, ROOT_INDEX, int(index));
+    out.set(
+        Context::Face,
+        ROOT_NORMAL,
+        Attr::new(Column::Vec3(Arc::new(normal)), Role::Normal),
+    );
+    out.set(
+        Context::Face,
+        ROOT_TANGENT,
+        Attr::new(Column::Vec3(Arc::new(tangent)), Role::Vector),
+    );
+    out.set(
+        Context::Face,
+        ROOT_PARAM_UV,
+        Attr::new(Column::Vec2(Arc::new(uvs)), Role::None),
+    );
+    out
+}
+
 /// A curves geometry with the session's layers applied: each layer that is
 /// on adds its offsets (times its weight) in each curve's root frame, and
 /// takes out the curves it deleted.
-pub fn styled(geo: &Geo, layers: &[Layer]) -> Geo {
+pub fn styled(geo: &Geo, path: &str, layers: &[Layer]) -> Geo {
+    let planted: Vec<&Planted> = layers
+        .iter()
+        .filter(|l| l.on)
+        .filter_map(|l| l.planted.get(path))
+        .flatten()
+        .collect();
+    let with;
+    let geo = if planted.is_empty() {
+        geo
+    } else {
+        with = with_planted(geo, &planted);
+        &with
+    };
     let Some(c) = Curves::of(geo) else {
         return geo.clone();
     };
@@ -384,7 +555,7 @@ pub fn apply(input: &EvalResult, s: &Session) -> EvalResult {
                 if !matches!(geo.topology, Topology::Curves { .. }) {
                     return p.clone();
                 }
-                let out = styled(&geo, &s.layers);
+                let out = styled(&geo, &p.path, &s.layers);
                 Prim {
                     mesh: Arc::new(out.to_mesh()),
                     geo: Some(Arc::new(out)),
@@ -417,6 +588,9 @@ impl Session {
                 *sum = a;
             }
             one.deleted.extend(l.deleted.iter().cloned());
+            for (path, v) in &l.planted {
+                one.planted.entry(path.clone()).or_default().extend(v.iter().cloned());
+            }
         }
         self.layers = vec![one];
         self.active = 0;
@@ -502,14 +676,14 @@ mod tests {
         to[2][0] += 1.0;
         let moved = HashMap::from([("9:2".to_string(), (from, to.clone(), c.frames[1]))]);
         keep_stroke(&mut s, &moved, &BTreeSet::new());
-        let out = styled(&g, &s.layers);
+        let out = styled(&g, "/c", &s.layers);
         assert_eq!(&out.points()[3..6], &to[..]);
         assert_eq!(&out.points()[0..3], &g.points()[0..3], "the other untouched");
         // Half weight: half the move. Off: none.
         s.layers[0].weight = 0.5;
-        assert!((styled(&g, &s.layers).points()[5][0] - 5.5).abs() < 1e-6);
+        assert!((styled(&g, "/c", &s.layers).points()[5][0] - 5.5).abs() < 1e-6);
         s.layers[0].on = false;
-        assert_eq!(styled(&g, &s.layers).points(), g.points());
+        assert_eq!(styled(&g, "/c", &s.layers).points(), g.points());
         s.layers[0].on = true;
         s.layers[0].weight = 1.0;
         // The curves in the other order: the stroke follows its key.
@@ -525,7 +699,7 @@ mod tests {
             ROOT_INDEX,
             Attr::new(Column::Int(Arc::new(vec![2, 0])), Role::None),
         );
-        assert_eq!(&styled(&swapped, &s.layers).points()[0..3], &to[..]);
+        assert_eq!(&styled(&swapped, "/c", &s.layers).points()[0..3], &to[..]);
     }
 
     /// A deleted curve is taken out with what it carries; Freeze makes one
@@ -535,7 +709,7 @@ mod tests {
         let g = two();
         let mut s = Session::default();
         keep_stroke(&mut s, &HashMap::new(), &BTreeSet::from(["7:0".to_string()]));
-        let out = styled(&g, &s.layers);
+        let out = styled(&g, "/c", &s.layers);
         assert_eq!(out.count(Context::Face), 1);
         assert_eq!(out.points()[0], [5.0, 0.0, 0.0]);
         assert_eq!(out.attr(Context::Face, "id").unwrap().column.ints().unwrap(), &[22]);
@@ -545,9 +719,49 @@ mod tests {
             offsets: BTreeMap::from([("9:2".to_string(), vec![[0.0; 3], [0.0; 3], [0.0, 0.0, 2.0]])]),
             ..Layer::default()
         });
-        let before = styled(&g, &s.layers);
+        let before = styled(&g, "/c", &s.layers);
         s.freeze();
         assert_eq!(s.layers.len(), 1);
-        assert_eq!(styled(&g, &s.layers).points(), before.points());
+        assert_eq!(styled(&g, "/c", &s.layers).points(), before.points());
+    }
+
+    /// A planted curve joins its prim with its nearest curve's attributes
+    /// and a key of its own, takes strokes by that key, and goes when its
+    /// layer is off.
+    #[test]
+    fn planted_curves_join_and_take_strokes() {
+        let g = two();
+        let mut s = Session::default();
+        s.layers[0].planted.insert(
+            "/c".into(),
+            vec![Planted {
+                polygon: 9,
+                index: -1,
+                uv: [0.5, 0.5],
+                points: vec![[4.0, 0.0, 0.0], [4.0, 1.0, 0.0]],
+                normal: [0.0, 1.0, 0.0],
+                tangent: [1.0, 0.0, 0.0],
+            }],
+        );
+        let out = styled(&g, "/c", &s.layers);
+        assert_eq!(out.count(Context::Face), 3);
+        assert_eq!(out.points().len(), 8);
+        assert_eq!(
+            out.attr(Context::Face, "id").unwrap().column.ints().unwrap(),
+            &[11, 22, 22],
+            "the nearest's"
+        );
+        let c = Curves::of(&out).unwrap();
+        assert_eq!(c.keys[2], "9:-1");
+        // Combed by its key.
+        s.layers[0]
+            .offsets
+            .insert("9:-1".into(), vec![[0.0; 3], [0.0, 0.0, 1.0]]);
+        let combed = styled(&g, "/c", &s.layers);
+        assert_eq!(combed.points()[7], [4.0, 1.0, 1.0], "1 along its bitangent");
+        // Another prim's path, or the layer off: not there.
+        assert_eq!(styled(&g, "/other", &s.layers).count(Context::Face), 2);
+        s.layers[0].on = false;
+        assert_eq!(styled(&g, "/c", &s.layers).count(Context::Face), 2);
     }
 }
