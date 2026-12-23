@@ -415,8 +415,8 @@ pub enum NodeType {
         resolution: crate::core::paint::Resolution,
     },
     /// Curves grown on the skins coming in (the picked meshes, or every
-    /// one), each carrying its root. See `core::groom`. Guide Curves, its
-    /// second input, will shape them (not yet).
+    /// one), each carrying its root, shaped by the curves on its second
+    /// input, Guide Curves, when there are some. See `core::groom`.
     GenerateCurves {
         #[serde(flatten)]
         settings: crate::core::groom::Generate,

@@ -12,6 +12,7 @@ use xms_geo::roots::{self, Root, V3};
 
 /// Generate Curves' settings.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Generate {
     /// Where each skin's curves go: a path, or a name alone (beside the
     /// skin), numbered when taken.
@@ -23,7 +24,8 @@ pub struct Generate {
     /// evenly.
     pub density: String,
     /// Each curve's length, in the skin's units, times `length_map` at its
-    /// root when one is named.
+    /// root when one is named. Guided: a multiplier of the guides' lengths
+    /// (1: as the guides).
     pub length: f32,
     pub length_map: String,
     /// Each curve's width (USD `widths`).
@@ -31,6 +33,11 @@ pub struct Generate {
     /// Points along each curve, its root first.
     pub points: u32,
     pub seed: u32,
+    /// Guided: how many guides, the nearest, each curve blends.
+    pub guides: u32,
+    /// Guided: only guides whose roots are this close (0: any distance). A
+    /// curve with none so close grows along the normal.
+    pub radius: f32,
 }
 
 impl Default for Generate {
@@ -44,6 +51,8 @@ impl Default for Generate {
             width: 0.01,
             points: 5,
             seed: 1,
+            guides: 3,
+            radius: 0.0,
         }
     }
 }
@@ -70,10 +79,151 @@ fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) -> f
     }))
 }
 
+/// Guide curves, in a skin's own space, as Generate Curves blends them: each
+/// one's root, and its shape relative to the skin's frame at the root
+/// (tangent, normal, bitangent), resampled to as many points as the curves
+/// grown, evenly by length.
+pub struct Guides {
+    roots: Vec<V3>,
+    shapes: Vec<Vec<V3>>,
+    tree: xms_ice::spatial::KdPointTree,
+}
+
+fn sub3(a: V3, b: V3) -> V3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn dot3(a: V3, b: V3) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// A polyline's points again, `n` of them, evenly by length along it.
+fn resample(curve: &[V3], n: usize) -> Vec<V3> {
+    if curve.len() < 2 || n < 2 {
+        return vec![curve.first().copied().unwrap_or_default(); n.max(1)];
+    }
+    let mut along = vec![0.0f32];
+    for w in curve.windows(2) {
+        let d = sub3(w[1], w[0]);
+        along.push(along.last().unwrap() + dot3(d, d).sqrt());
+    }
+    let total = *along.last().unwrap();
+    let mut seg = 0;
+    (0..n)
+        .map(|k| {
+            let at = total * k as f32 / (n - 1) as f32;
+            while seg + 2 < along.len() && along[seg + 1] < at {
+                seg += 1;
+            }
+            let span = (along[seg + 1] - along[seg]).max(1e-12);
+            let t = ((at - along[seg]) / span).clamp(0.0, 1.0);
+            let (a, b) = (curve[seg], curve[seg + 1]);
+            [
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                a[2] + (b[2] - a[2]) * t,
+            ]
+        })
+        .collect()
+}
+
+impl Guides {
+    /// The curves of `curves` (each placed by its matrix in the world) as
+    /// guides on `skin`, placed by `skin_world`: brought into the skin's
+    /// space, each one's frame the skin's at the place nearest its root.
+    /// `points`: as many as the curves grown.
+    pub fn new(curves: &[(Geo, glam::Mat4)], skin: &Geo, skin_world: glam::Mat4, points: usize) -> Option<Guides> {
+        let to_skin = skin_world.inverse();
+        let mut lines: Vec<Vec<V3>> = vec![];
+        for (geo, world) in curves {
+            let Topology::Curves { counts, .. } = &geo.topology else {
+                continue;
+            };
+            let m = to_skin * *world;
+            let pts: Vec<V3> = geo
+                .points()
+                .iter()
+                .map(|p| m.transform_point3(glam::Vec3::from(*p)).to_array())
+                .collect();
+            let mut first = 0usize;
+            for &n in counts.iter() {
+                let line = pts.get(first..first + n as usize).unwrap_or(&[]).to_vec();
+                first += n as usize;
+                if line.len() >= 2 {
+                    lines.push(line);
+                }
+            }
+        }
+        if lines.is_empty() {
+            return None;
+        }
+        let roots: Vec<V3> = lines.iter().map(|l| l[0]).collect();
+        let normals: Vec<V3> = crate::core::paint::point_normals(skin, skin.points())
+            .iter()
+            .map(|n| n.to_array())
+            .collect();
+        let places = xms_ice::closest_places(skin, &roots);
+        let shapes = lines
+            .iter()
+            .zip(&places)
+            .map(|(line, place)| {
+                let frame = place
+                    .and_then(|(f, uv)| roots::root_frame(skin, skin.points(), &normals, f, uv))
+                    .unwrap_or([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
+                resample(line, points)
+                    .iter()
+                    .map(|p| {
+                        let d = sub3(*p, line[0]);
+                        [dot3(d, frame[0]), dot3(d, frame[1]), dot3(d, frame[2])]
+                    })
+                    .collect()
+            })
+            .collect();
+        let tree = xms_ice::spatial::KdPointTree::build(&roots);
+        Some(Guides { roots, shapes, tree })
+    }
+
+    /// The shape a curve rooted at `at` takes, relative to its root's frame:
+    /// its `count` nearest guides' (within `radius`), blended by the inverse
+    /// of their roots' distance squared. `None`: no guide near enough.
+    fn blend(&self, at: V3, count: usize, radius: f32, near: &mut Vec<(u32, f32)>) -> Option<Vec<V3>> {
+        self.tree.near(at, count.max(1), radius, near);
+        if near.is_empty() {
+            return None;
+        }
+        let n = self.shapes[0].len();
+        let mut out = vec![[0.0f32; 3]; n];
+        let mut total = 0.0f32;
+        for &(i, d) in near.iter() {
+            // A guide right at the root decides alone.
+            let w = 1.0 / (d * d).max(1e-10);
+            total += w;
+            for (o, p) in out.iter_mut().zip(&self.shapes[i as usize]) {
+                for a in 0..3 {
+                    o[a] += p[a] * w;
+                }
+            }
+        }
+        for o in out.iter_mut() {
+            for a in o.iter_mut() {
+                *a /= total;
+            }
+        }
+        Some(out)
+    }
+}
+
 /// The curves grown on `skin` (a polygon mesh) by `g`: straight from each
 /// root along the skin's normal there, in the skin's own space, each with
 /// its root kept. `None` when it has no polygons.
 pub fn grow(skin: &Geo, g: &Generate) -> Option<Geo> {
+    grow_guided(skin, g, None)
+}
+
+/// `grow`, shaped by `guides` when there are some: each curve takes the
+/// blended shape of the guides nearest its root, turned into its own root's
+/// frame, `g.length` times as long (and its length map's); one with no
+/// guide near enough grows along the normal.
+pub fn grow_guided(skin: &Geo, g: &Generate, guides: Option<&Guides>) -> Option<Geo> {
     if !matches!(skin.topology, Topology::Mesh { .. }) {
         return None;
     }
@@ -89,8 +239,27 @@ pub fn grow(skin: &Geo, g: &Generate) -> Option<Geo> {
         .collect();
     let n = g.points.max(2) as usize;
     let mut pts = Vec::with_capacity(found.len() * n);
+    let mut near = Vec::with_capacity(8);
     for r in &found {
         let at = roots::position(skin, points, r.face, r.uv).unwrap_or_default();
+        let shape = guides.and_then(|gs| gs.blend(at, g.guides as usize, g.radius, &mut near));
+        if let Some(shape) = shape {
+            let [t, nn, b] = roots::root_frame(skin, points, &normals, r.face, r.uv).unwrap_or([
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 1.0],
+            ]);
+            let scale = g.length * length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
+            pts.extend(shape.iter().map(|o| {
+                let o = [o[0] * scale, o[1] * scale, o[2] * scale];
+                [
+                    at[0] + t[0] * o[0] + nn[0] * o[1] + b[0] * o[2],
+                    at[1] + t[1] * o[0] + nn[1] * o[1] + b[1] * o[2],
+                    at[2] + t[2] * o[0] + nn[2] * o[1] + b[2] * o[2],
+                ]
+            }));
+            continue;
+        }
         let up = roots::position(skin, &normals, r.face, r.uv).unwrap_or([0.0, 1.0, 0.0]);
         let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt().max(1e-12);
         let scale = length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
@@ -119,7 +288,7 @@ pub fn grow(skin: &Geo, g: &Generate) -> Option<Geo> {
 /// The scene with Generate Curves' curves added: on each polygon mesh picked
 /// (by its Prims Location), or every one, a BasisCurves prim at `g.location`
 /// (a name alone: beside the skin), placed as the skin is.
-pub fn generate(input: &EvalResult, g: &Generate) -> EvalResult {
+pub fn generate(input: &EvalResult, guides: Option<&EvalResult>, g: &Generate) -> EvalResult {
     let EvalResult::Named(prims) = input else {
         return input.clone();
     };
@@ -128,7 +297,22 @@ pub fn generate(input: &EvalResult, g: &Generate) -> EvalResult {
     let mut out = prims.clone();
     for p in prims.iter().filter(|p| !any_picked || p.picked) {
         let skin = crate::core::paint::geo_of(p);
-        let Some(curves) = grow(&skin, g) else { continue };
+        let world = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+        let guide_curves: Vec<(Geo, glam::Mat4)> = match guides {
+            Some(EvalResult::Named(gs)) => gs
+                .iter()
+                .map(|q| {
+                    let m = q.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+                    (crate::core::paint::geo_of(q), m)
+                })
+                .filter(|(geo, _)| matches!(geo.topology, Topology::Curves { .. }))
+                .collect(),
+            _ => vec![],
+        };
+        let shaped = Guides::new(&guide_curves, &skin, world, g.points.max(2) as usize);
+        let Some(curves) = grow_guided(&skin, g, shaped.as_ref()) else {
+            continue;
+        };
         let wanted = if g.location.starts_with('/') {
             g.location.trim_end_matches('/').to_string()
         } else {
@@ -251,16 +435,82 @@ mod tests {
             count: 50,
             ..Default::default()
         };
-        let EvalResult::Named(out) = generate(&EvalResult::Named(prims.clone()), &g) else {
+        let EvalResult::Named(out) = generate(&EvalResult::Named(prims.clone()), None, &g) else {
             panic!()
         };
         let paths: Vec<&str> = out.iter().map(|p| p.path.as_str()).collect();
         assert_eq!(paths, ["/head/scalp", "/head/brows", "/head/hair", "/head/hair_1"]);
         let mut picked = prims;
         picked[1].picked = true;
-        let EvalResult::Named(out) = generate(&EvalResult::Named(picked), &g) else {
+        let EvalResult::Named(out) = generate(&EvalResult::Named(picked), None, &g) else {
             panic!()
         };
         assert_eq!(out.len(), 3, "only on the picked skin");
+    }
+
+    /// Guided: each curve takes the shape of the guides near its root, in its
+    /// own root's frame (a guide bent along +X on a flat skin bends the
+    /// curves along +X too), as long as the guides times Length; with no
+    /// guide near enough, along the normal.
+    #[test]
+    fn curves_follow_their_guides() {
+        let skin = grid(4);
+        // One guide at the middle: up 1, then along +X 1.
+        let mut guide = Geo::from_points(vec![[2.0, 0.0, 2.0], [2.0, 1.0, 2.0], [3.0, 1.0, 2.0]]);
+        guide.topology = Topology::curves(vec![3], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+        let g = Generate {
+            count: 200,
+            points: 3,
+            length: 1.0,
+            guides: 1,
+            ..Default::default()
+        };
+        let gs = Guides::new(&[(guide.clone(), glam::Mat4::IDENTITY)], &skin, glam::Mat4::IDENTITY, 3).unwrap();
+        let c = grow_guided(&skin, &g, Some(&gs)).unwrap();
+        let pts = c.points();
+        for k in 0..c.count(Context::Face) {
+            let (root, mid, tip) = (pts[k * 3], pts[k * 3 + 1], pts[k * 3 + 2]);
+            assert!((mid[1] - root[1] - 1.0).abs() < 1e-3, "up 1: {root:?} {mid:?}");
+            assert!((tip[0] - mid[0] - 1.0).abs() < 1e-3, "then along +X: {mid:?} {tip:?}");
+        }
+        // Twice as long with Length 2.
+        let c = grow_guided(
+            &skin,
+            &Generate {
+                length: 2.0,
+                ..g.clone()
+            },
+            Some(&gs),
+        )
+        .unwrap();
+        assert!((c.points()[2][0] - c.points()[0][0] - 2.0).abs() < 1e-3);
+        // Within a radius: those far from the guide grow up along the normal.
+        let near = Generate {
+            radius: 0.5,
+            ..g.clone()
+        };
+        let c = grow_guided(&skin, &near, Some(&gs)).unwrap();
+        let pts = c.points();
+        let straight = (0..c.count(Context::Face))
+            .filter(|&k| (pts[k * 3 + 2][0] - pts[k * 3][0]).abs() < 1e-5)
+            .count();
+        assert!(
+            straight > c.count(Context::Face) / 2,
+            "most far from the guide: straight up"
+        );
+        // Through generate: the guides on the second input.
+        let prims = vec![Prim {
+            geo: Some(Arc::new(skin.clone())),
+            ..Prim::new("/skin".into(), skin.to_mesh())
+        }];
+        let guides_in = EvalResult::Named(vec![Prim {
+            geo: Some(Arc::new(guide.clone())),
+            ..Prim::new("/guides".into(), guide.to_mesh())
+        }]);
+        let EvalResult::Named(out) = generate(&EvalResult::Named(prims), Some(&guides_in), &g) else {
+            panic!()
+        };
+        let curves = out.last().unwrap().geo.as_ref().unwrap();
+        assert!((curves.points()[2][0] - curves.points()[1][0] - 1.0).abs() < 1e-3);
     }
 }

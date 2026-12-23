@@ -363,6 +363,8 @@ pub fn table(t: &NodeType) -> Vec<Parm> {
             p("width", "Width", "width"),
             p("points", "Points", "points"),
             p("seed", "Seed", "seed"),
+            p("guides", "Guides", "guides"),
+            p("radius", "Radius", "radius"),
         ],
         _ => vec![],
     }

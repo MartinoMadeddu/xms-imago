@@ -1428,15 +1428,17 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             resolution,
         } => super::paint::rows(ui, channels, active, data, resolution),
         NodeType::GenerateCurves { settings: g } => {
-            group(ui, "Generate Curves", Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals; each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent). Guide Curves will shape them (not yet)"), |f| {
+            group(ui, "Generate Curves", Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
                 f.text("Primitive Location", Some("Where each skin's curves go: a path, or a name alone, beside the skin (hair on /head/scalp is /head/hair), numbered when taken"), &mut g.location, "curves");
                 f.slider_u32("Count", Some("About how many curves on each skin, spread by area (and the density). About: so that more curves, or a repainted density, keep the curves there"), &mut g.count, 1..=100000, "");
                 f.text("Density", Some("A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, read where each root lands. Empty: evenly"), &mut g.density, "evenly");
-                f.slider("Length", Some("Each curve's length, in the scene's units"), &mut g.length, 0.0..=10.0, "");
+                f.slider("Length", Some("Each curve's length, in the scene's units; with Guide Curves wired in, a multiplier of the guides' lengths (1: as the guides)"), &mut g.length, 0.0..=10.0, "");
                 f.text("Length Map", Some("A float attribute on the skin scaling each curve's length where it grows. Empty: none"), &mut g.length_map, "none");
                 f.slider("Width", Some("Each curve's width, as renderers read it"), &mut g.width, 0.0..=0.1, "");
                 f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, 2..=64, "");
                 f.slider_u32("Seed", Some("Which roots: the same seed, the same roots"), &mut g.seed, 0..=1000, "");
+                f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
+                f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
             })
         }
         NodeType::LightLinker { links } => super::light_link::rows(

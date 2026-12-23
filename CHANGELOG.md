@@ -18,7 +18,9 @@ version's heading when you tag it.
 - **Generate Curves**, in a new Groom category: about Count curves grown on
   each skin (the picked meshes, or every one) where a painted Density
   allows, straight along its normals, Length by map, Width, Points, Seed;
-  each keeps its root. Guide Curves, its second input, will shape them.
+  each keeps its root. With curves on its second input, Guide Curves, each
+  new curve takes the blended shape of the nearest guides (Guides, Radius),
+  turned with the skin, Length a multiplier of theirs.
 - `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
   point's frame along its curve, from its root's normal, without spinning.
 

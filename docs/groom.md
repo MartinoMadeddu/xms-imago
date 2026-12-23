@@ -26,8 +26,20 @@ The count is about Count, not exactly: more curves, or a repainted density,
 keep the curves already there, at their places and with their numbers, so
 what is done to them later (brushing, effects) stays on them.
 
-The curves grow straight along the skin's normals for now; **Guide Curves**,
-the second input, will shape them.
+With nothing on **Guide Curves**, the second input, the curves grow straight
+along the skin's normals. With curves wired in there (the guides: another
+Generate Curves', an Alembic groom, any curves), each new curve takes the
+shape of the **Guides** nearest its root, within **Radius** (0: any
+distance), blended by distance. Each guide's shape is taken relative to the
+skin's frame where it grows and rebuilt in the new curve's, so hair turns
+with the head rather than all pointing one way. **Length** is then a
+multiplier of the guides' lengths (1: as the guides), and the Length Map
+still scales it. A curve with no guide within Radius grows along the normal.
+
+| Setting | Is |
+|---|---|
+| **Guides** | How many of the nearest guides each curve blends (3) |
+| **Radius** | Only guides whose roots are this close; 0: any |
 
 Each curve keeps its root, per curve (face context): `rootPolygon` and
 `rootIndex` (the polygon of the skin it grows from and its number there:

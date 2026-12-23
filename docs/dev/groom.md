@@ -153,8 +153,10 @@ Each step is several small patches.
    curves grown from the painted density along the normals; length by map,
    width, points per curve, seed; IDs, root places and frames on each curve.
    Left: a painted direction, width by map.
-2. **Generate Curves, guided:** guide curves wired in, interpolated (nearest
-   N, by distance, within a radius).
+2. **Done:** **Generate Curves, guided:** guide curves wired in, each shape
+   taken in the skin's frame at its root and blended (nearest N, by the
+   inverse of distance squared, within a radius), rebuilt in each new curve's
+   root frame; Length a multiplier then. Left: a part mask.
 3. **Interactive Groom Session:** the brush on curves (Comb, Length, Cut,
    Smooth, Lift, Plant, Delete), layers of offsets by ID with Freeze and
    Explode, its file beside the graph; then Clump and Twist, and new curves
