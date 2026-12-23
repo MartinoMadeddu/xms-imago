@@ -37,6 +37,7 @@ pub mod curve;
 pub mod frames;
 pub mod intrinsics;
 pub mod mesh_colors;
+pub mod roots;
 
 // Names
 
