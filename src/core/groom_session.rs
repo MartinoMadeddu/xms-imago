@@ -65,6 +65,17 @@ impl Tool {
     }
 }
 
+/// What shape a planted curve takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PlantShape {
+    /// Straight along the skin's normal, Plant Length long.
+    #[default]
+    Normal,
+    /// The blended shape of the curves around it (along the normal when
+    /// there are none).
+    Blend,
+}
+
 /// The brush: its tool, its radius in pixels on the screen, its strength.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -72,8 +83,11 @@ pub struct Brush {
     pub tool: Tool,
     pub radius: f32,
     pub strength: f32,
-    /// Plant, with no curves around: how long a planted curve is.
+    /// Plant: how long a planted curve is, along the normal.
     pub plant_length: f32,
+    /// Plant: its points, along the normal.
+    pub plant_points: u32,
+    pub plant_shape: PlantShape,
 }
 
 impl Default for Brush {
@@ -83,6 +97,8 @@ impl Default for Brush {
             radius: 60.0,
             strength: 0.5,
             plant_length: 0.3,
+            plant_points: 8,
+            plant_shape: PlantShape::Normal,
         }
     }
 }
@@ -144,6 +160,9 @@ pub struct Session {
     /// How many curves were planted: the next one's number is minus one
     /// more.
     pub planted: i32,
+    /// Curves prims it makes for planted curves when no curves come in, by
+    /// path: the skin each is beside (placed as it is).
+    pub made: BTreeMap<String, String>,
 }
 
 impl Default for Session {
@@ -153,6 +172,7 @@ impl Default for Session {
             active: 0,
             brush: Brush::default(),
             planted: 0,
+            made: BTreeMap::new(),
         }
     }
 }
@@ -544,26 +564,59 @@ pub fn apply(input: &EvalResult, s: &Session) -> EvalResult {
         return input.clone();
     };
     let any_picked = prims.iter().any(|p| p.picked);
-    EvalResult::Named(
-        prims
-            .iter()
-            .map(|p| {
-                if any_picked && !p.picked {
-                    return p.clone();
-                }
-                let geo = crate::core::paint::geo_of(p);
-                if !matches!(geo.topology, Topology::Curves { .. }) {
-                    return p.clone();
-                }
-                let out = styled(&geo, &p.path, &s.layers);
-                Prim {
-                    mesh: Arc::new(out.to_mesh()),
-                    geo: Some(Arc::new(out)),
-                    ..p.clone()
-                }
-            })
-            .collect(),
-    )
+    let mut out: Vec<Prim> = prims
+        .iter()
+        .map(|p| {
+            if any_picked && !p.picked {
+                return p.clone();
+            }
+            let geo = crate::core::paint::geo_of(p);
+            if !matches!(geo.topology, Topology::Curves { .. }) {
+                return p.clone();
+            }
+            let out = styled(&geo, &p.path, &s.layers);
+            Prim {
+                mesh: Arc::new(out.to_mesh()),
+                geo: Some(Arc::new(out)),
+                ..p.clone()
+            }
+        })
+        .collect();
+    // Curves planted with no curves coming in: a prim of their own beside
+    // their skin, placed as it is.
+    for (path, skin) in &s.made {
+        if prims.iter().any(|p| &p.path == path) {
+            continue;
+        }
+        let Some(skin) = prims.iter().find(|p| &p.path == skin) else {
+            continue;
+        };
+        let mut geo = styled(&empty_curves(), path, &s.layers);
+        if geo.count(Context::Face) == 0 {
+            continue;
+        }
+        if geo.attr(Context::Point, crate::core::geo::WIDTHS).is_none() {
+            let n = geo.points().len();
+            geo.set(
+                Context::Point,
+                crate::core::geo::WIDTHS,
+                Attr::new(Column::Float(Arc::new(vec![0.01; n])), Role::None),
+            );
+        }
+        out.push(Prim {
+            place: skin.place.clone(),
+            geo: Some(Arc::new(geo.clone())),
+            ..Prim::new(path.clone(), geo.to_mesh())
+        });
+    }
+    EvalResult::Named(out)
+}
+
+/// Curves with none in them.
+pub fn empty_curves() -> Geo {
+    let mut g = Geo::from_points(vec![]);
+    g.topology = Topology::curves(vec![], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+    g
 }
 
 impl Session {
@@ -763,5 +816,40 @@ mod tests {
         assert_eq!(styled(&g, "/other", &s.layers).count(Context::Face), 2);
         s.layers[0].on = false;
         assert_eq!(styled(&g, "/c", &s.layers).count(Context::Face), 2);
+    }
+
+    /// Planted with no curves coming in: a curves prim of their own beside
+    /// the skin, placed as it is, with widths.
+    #[test]
+    fn planting_on_a_bare_skin_makes_its_curves() {
+        let mut skin = Geo::from_points(vec![[0.0; 3], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]);
+        skin.topology = Topology::mesh(vec![3], vec![0, 1, 2]);
+        let mut s = Session::default();
+        s.made.insert("/a/curves".into(), "/a/skin".into());
+        s.layers[0].planted.insert(
+            "/a/curves".into(),
+            vec![Planted {
+                polygon: 0,
+                index: -1,
+                uv: [0.2, 0.2],
+                points: vec![[0.2, 0.0, 0.2], [0.2, 1.0, 0.2]],
+                normal: [0.0, 1.0, 0.0],
+                tangent: [1.0, 0.0, 0.0],
+            }],
+        );
+        let scene = EvalResult::Named(vec![Prim {
+            geo: Some(Arc::new(skin.clone())),
+            ..Prim::new("/a/skin".into(), skin.to_mesh())
+        }]);
+        let EvalResult::Named(out) = apply(&scene, &s) else {
+            panic!()
+        };
+        assert_eq!(out.len(), 2);
+        let c = crate::core::paint::geo_of(&out[1]);
+        assert_eq!(out[1].path, "/a/curves");
+        assert_eq!(c.count(Context::Face), 1);
+        assert_eq!(c.points()[1], [0.2, 1.0, 0.2]);
+        assert!(c.attr(Context::Point, crate::core::geo::WIDTHS).is_some());
+        assert_eq!(Curves::of(&c).unwrap().keys, ["0:-1"]);
     }
 }

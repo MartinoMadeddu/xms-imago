@@ -1449,7 +1449,10 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 f.slider("Radius", Some("The brush's size on the screen, in pixels"), &mut s.brush.radius, 2.0..=400.0, "px");
                 f.slider("Strength", Some("How much each dab does"), &mut s.brush.strength, 0.0..=1.0, "");
                 if s.brush.tool == Tool::Plant {
-                    f.slider("Plant Length", Some("Plant, with no curves near: how long a planted curve is, straight along the normal. Among curves, a planted one takes their blended shape and length"), &mut s.brush.plant_length, 0.0..=5.0, "");
+                    use crate::core::groom_session::PlantShape;
+                    f.choice("Plant Shape", Some("Normal: straight along the skin's normal. Blend: the blended shape and length of the 3 curves nearest (along the normal when there are none)"), &mut s.brush.plant_shape, &[(PlantShape::Normal, "Normal"), (PlantShape::Blend, "Blend")]);
+                    f.slider("Plant Length", Some("How long a curve planted along the normal is"), &mut s.brush.plant_length, 0.0..=5.0, "");
+                    f.slider_u32("Plant Points", Some("Points along a curve planted along the normal, its root first"), &mut s.brush.plant_points, 2..=64, "");
                 }
             });
             group(ui, "Layers", Some("Strokes go to the active layer. Each one on adds its offsets, times its weight, in each curve's root frame; off, it does nothing. Kept by each curve's root (rootPolygon, rootIndex), so more or fewer curves upstream keep their styling"), |f| {

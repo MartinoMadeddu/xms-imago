@@ -24,9 +24,10 @@ version's heading when you tag it.
 - **Interactive Groom**, in the Groom category: curves styled by hand in the
   Viewer while it is selected, with Comb, Length, Cut, Smooth, Lift and
   Delete; B turns the brush on and Q off, B and a drag sizes it, as
-  Paint's. Plant plants a curve where the skin is clicked (the scene's
-  meshes, or a second input, Skin), shaped as the curves around it, else
-  along the normal (Plant Length). Older graphs' Groom Session nodes open as it. Strokes are kept in layers (On,
+  Paint's. Plant plants a curve where a skin is clicked (the scene's
+  meshes, or a second input, Skin): along its normal (Plant Length, Plant
+  Points), or shaped as the curves around it (Plant Shape Blend); with no
+  curves coming in, into a curves prim of its own beside the skin. Older graphs' Groom Session nodes open as it. Strokes are kept in layers (On,
   Weight, Add Layer, Clear, Freeze) as offsets in each curve's root frame,
   by its root, so more curves or a changed skin upstream keep the styling.
   A stroke is one step of the history.

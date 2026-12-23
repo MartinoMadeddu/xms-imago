@@ -18,7 +18,8 @@ use super::{Viewer, ViewerInput};
 
 type V3 = [f32; 3];
 
-/// A curves prim coming into the node.
+/// A curves prim coming into the node (or one it made for planted curves).
+#[derive(Clone)]
 pub struct Target {
     pub path: String,
     pub geo: Arc<Geo>,
@@ -32,6 +33,7 @@ pub struct Target {
 pub struct Stroke {
     node: NodeId,
     before: Session,
+    targets: Vec<Target>,
     shown: Vec<(Vec<V3>, Vec<V3>, Curves)>,
     touched: HashSet<(usize, usize)>,
     deleted: BTreeSet<String>,
@@ -231,9 +233,8 @@ impl Viewer {
             return true;
         }
         if pressed && free && rect.contains(p) && self.groom.stroke.is_none() {
-            let shown = self
-                .groom
-                .targets
+            let targets = self.all_targets(&session);
+            let shown = targets
                 .iter()
                 .map(|t| {
                     let g = gs::styled(&t.geo, &t.path, &session.layers);
@@ -249,6 +250,7 @@ impl Viewer {
             self.groom.stroke = Some(Stroke {
                 node: id,
                 before: session.clone(),
+                targets,
                 shown,
                 touched: HashSet::new(),
                 deleted: BTreeSet::new(),
@@ -292,9 +294,30 @@ impl Viewer {
         true
     }
 
-    /// Plant: a curve planted where the pointer at `at` meets a skin, on the
-    /// curves prim whose curves root nearest it, shaped as its curves around
-    /// (else along the normal, Plant Length long). A step of the history.
+    /// The curves prims coming in, and those the node made for planted
+    /// curves (empty but for them), placed as their skins.
+    fn all_targets(&self, session: &Session) -> Vec<Target> {
+        let mut out = self.groom.targets.clone();
+        for (path, skin) in &session.made {
+            if out.iter().any(|t| &t.path == path) {
+                continue;
+            }
+            if let Some(s) = self.groom.skins.iter().find(|s| &s.path == skin) {
+                out.push(Target {
+                    path: path.clone(),
+                    geo: Arc::new(gs::empty_curves()),
+                    world: s.world,
+                    mesh: Default::default(),
+                });
+            }
+        }
+        out
+    }
+
+    /// Plant: a curve planted where the pointer at `at` meets a skin. It
+    /// joins the curves prim whose curves root nearest it, or, with none, a
+    /// prim the node makes beside the skin. Straight along the normal, or
+    /// shaped as the curves around it (Plant Shape). A step of the history.
     fn plant_at(
         &mut self,
         input: &mut ViewerInput,
@@ -319,62 +342,69 @@ impl Viewer {
             return;
         };
         let world_hit = o + d * t;
+        let targets = self.all_targets(session);
         // The curves prim whose curves are nearest, as styled now.
-        let shown: Vec<(usize, Geo)> = self
-            .groom
-            .targets
+        let nearest = targets
             .iter()
             .enumerate()
-            .map(|(i, c)| (i, gs::styled(&c.geo, &c.path, &session.layers)))
-            .collect();
-        let nearest = shown
-            .iter()
-            .filter_map(|(i, g)| {
-                let c = &self.groom.targets[*i];
-                let cs = Curves::of(g)?;
+            .filter_map(|(i, c)| {
+                let g = gs::styled(&c.geo, &c.path, &session.layers);
+                let cs = Curves::of(&g)?;
                 cs.ranges
                     .iter()
                     .filter_map(|r| g.points().get(r.start))
                     .map(|p| c.world.transform_point3(Vec3::from(*p)).distance_squared(world_hit))
                     .min_by(f32::total_cmp)
-                    .map(|dd| (dd, *i))
+                    .map(|dd| (dd, i, g))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
-        let Some((_, ci)) = nearest else {
-            eprintln!("Interactive Groom: Plant needs curves coming in to plant among");
-            return;
+        let (path, world, styled, made) = match nearest {
+            Some((_, i, g)) => (targets[i].path.clone(), targets[i].world, Some(g), None),
+            // None: a prim of its own beside the skin.
+            None => {
+                let parent = skin.path.rsplit_once('/').map(|(a, _)| a).unwrap_or("");
+                let path = format!("{parent}/curves");
+                (path.clone(), skin.world, None, Some((path, skin.path.clone())))
+            }
         };
-        let target = &self.groom.targets[ci];
-        let to_skin = skin.world.inverse();
-        let local_hit = to_skin.transform_point3(world_hit).to_array();
+        let local_hit = skin.world.inverse().transform_point3(world_hit).to_array();
         let Some(Some((face, uv))) = xms_ice::closest_places(&skin.geo, &[local_hit]).first().copied() else {
             return;
         };
-        let styled = &shown
-            .iter()
-            .find(|(i, _)| *i == ci)
-            .map(|(_, g)| g.clone())
-            .unwrap_or_default();
-        let n = Curves::of(styled)
-            .and_then(|cs| cs.ranges.iter().map(|r| r.len()).max())
-            .unwrap_or(8)
-            .max(2);
-        let guides = crate::core::groom::Guides::new(&[(styled.clone(), target.world)], &skin.geo, skin.world, n);
-        let Some((pts, frame)) =
-            crate::core::groom::plant(&skin.geo, face, uv, guides.as_ref(), 3, session.brush.plant_length, n)
-        else {
+        let b = session.brush;
+        let guides = match (&styled, b.plant_shape) {
+            (Some(g), gs::PlantShape::Blend) => {
+                let n = Curves::of(g)
+                    .and_then(|cs| cs.ranges.iter().map(|r| r.len()).max())
+                    .unwrap_or(8)
+                    .max(2);
+                crate::core::groom::Guides::new(&[(g.clone(), world)], &skin.geo, skin.world, n)
+            }
+            _ => None,
+        };
+        let Some((pts, frame)) = crate::core::groom::plant(
+            &skin.geo,
+            face,
+            uv,
+            guides.as_ref(),
+            3,
+            b.plant_length,
+            b.plant_points.max(2) as usize,
+        ) else {
             return;
         };
         // From the skin's space into the curves prim's.
-        let m = target.world.inverse() * skin.world;
+        let m = world.inverse() * skin.world;
         let points: Vec<V3> = pts
             .iter()
             .map(|p| m.transform_point3(Vec3::from(*p)).to_array())
             .collect();
         let dir = |v: V3| m.transform_vector3(Vec3::from(v)).normalize_or_zero().to_array();
-        let path = target.path.clone();
         if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
             if let NodeType::InteractiveGroom { session } = &mut n.node_type {
+                if let Some((p, s)) = made {
+                    session.made.insert(p, s);
+                }
                 session.planted += 1;
                 let index = -session.planted;
                 session.active_mut().planted.entry(path).or_default().push(gs::Planted {
@@ -402,7 +432,7 @@ impl Viewer {
     /// One dab of the brush at `at` (pixels), dragged by `drag` since the
     /// last one.
     fn groom_dab(&self, s: &mut Stroke, view: &crate::core::poly::PickView, at: Vec2, drag: Vec2, b: &gs::Brush) {
-        for (ti, t) in self.groom.targets.iter().enumerate() {
+        for (ti, t) in s.targets.clone().iter().enumerate() {
             let Some((_, pts, cs)) = s.shown.get_mut(ti) else {
                 continue;
             };

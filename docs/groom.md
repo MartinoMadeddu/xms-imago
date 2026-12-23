@@ -77,15 +77,23 @@ screen; it reaches the curves behind as well as those in front. As Paint's:
 
 Strength is how much each dab does.
 
-**Plant** plants on the meshes coming in: on the first input with the
-curves, or on the second, **Skin**, for a skin alone (the example wires the
-head in there). A planted curve joins the curves prim whose curves root
-nearest it, takes the blended shape of its 3 nearest curves turned to the
-skin at its root, as Generate Curves does with guides, and what its nearest
-curve carries (widths, say). With no curves near, it grows along the normal,
-**Plant Length** long. It is the layer's: it goes when the layer is off or
-cleared, and takes strokes as any other curve. It is kept where it was
-planted: a skin that moves later does not carry it yet.
+**Plant** plants a curve where you click on a mesh coming in: on the first
+input, or on the second, **Skin**, for a skin alone (the example wires the
+head in there). Wire in just a scene with a mesh to plant curves by hand:
+with no curves coming in, the node makes a curves prim of its own beside the
+skin (`curves`, placed as the skin is). With curves coming in, a planted
+curve joins those whose roots are nearest and takes what its nearest curve
+carries (widths, say).
+
+| Setting | Is |
+|---|---|
+| **Plant Shape** | Normal: straight along the skin's normal. Blend: the blended shape and length of the 3 curves nearest, turned to the skin at its root, as Generate Curves does with guides |
+| **Plant Length** | How long a curve planted along the normal is |
+| **Plant Points** | Its points, the root first |
+
+A planted curve is the layer's: it goes when the layer is off or cleared,
+and takes strokes as any other curve. It is kept where it was planted: a
+skin that moves later does not carry it yet.
 
 What you brush is kept in **layers**, not as curves: per curve, how each
 point moved, in the frame at its root, by its key (`rootPolygon` and
