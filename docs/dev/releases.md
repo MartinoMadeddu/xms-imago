@@ -64,7 +64,6 @@ push.followTags true` makes a plain `git push` send the tag too.
 | `xms-0.2.0-linux-x86_64.tar.gz` | Linux, 64-bit Intel or AMD |
 | `xms-0.2.0-windows-x86_64.zip` | Windows, 64-bit |
 | `xms-0.2.0-macos-arm64.tar.gz` | macOS, Apple silicon |
-| `xms-0.2.0-macos-x86_64.tar.gz` | macOS, Intel |
 
 Every name carries the version, and a build of `main` its number too:
 `xms-0.2.0-build155-linux-x86_64.tar.gz`. So does the folder inside and the

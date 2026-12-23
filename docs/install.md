@@ -9,7 +9,6 @@ source.
 <a class="dl" data-os="windows" href="https://github.com/MartinoMadeddu/xms-imago/releases/latest"><b>Windows</b><span>64-bit, .zip</span></a>
 <a class="dl" data-os="linux" href="https://github.com/MartinoMadeddu/xms-imago/releases/latest"><b>Linux</b><span>x86-64, .tar.gz</span></a>
 <a class="dl" data-os="mac-arm" href="https://github.com/MartinoMadeddu/xms-imago/releases/latest"><b>macOS</b><span>Apple silicon, .tar.gz</span></a>
-<a class="dl" data-os="mac-intel" href="https://github.com/MartinoMadeddu/xms-imago/releases/latest"><b>macOS</b><span>Intel, .tar.gz</span></a>
 </div>
 
 The buttons download the latest release for your platform. Every build is on
@@ -24,7 +23,6 @@ the [Releases page](https://github.com/MartinoMadeddu/xms-imago/releases):
 | Windows, 64-bit | `xms-<version>-windows-x86_64.zip` |
 | Linux, x86-64 | `xms-<version>-linux-x86_64.tar.gz` |
 | macOS, Apple silicon | `xms-<version>-macos-arm64.tar.gz` |
-| macOS, Intel | `xms-<version>-macos-x86_64.tar.gz` |
 
 ## Install
 
