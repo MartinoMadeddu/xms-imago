@@ -370,6 +370,7 @@ pub fn evaluate_node_type(
         // Cooked by `NodeGraphState::cook` (`core::variant`).
         NodeType::Variant { .. } => inputs.first().cloned(),
         // Without Primitive Locations: on the picked primitives, or every one.
+        NodeType::GroomSession { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
         NodeType::GenerateCurves { settings } => inputs
             .first()
             .map(|r| crate::core::groom::generate(r, inputs.get(1), settings)),

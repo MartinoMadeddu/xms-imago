@@ -1,0 +1,553 @@
+//! The Interactive Groom Session (`docs/dev/groom.md`): curves brushed in the
+//! Viewer, kept as layers of offsets, not as curves. Each layer holds, per
+//! curve, how each of its points moved, in the frame at the curve's root (its
+//! `rootTangent`, `rootNormal` and the third square to both, else one made
+//! from its first segment), by the curve's key (`rootPolygon` and
+//! `rootIndex`, else its number). So a change upstream (more curves, a
+//! repainted density, an animated skin) shows through, and the styling stays
+//! on the curves that remain. Deleted curves are a layer's too.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
+
+use crate::core::geo::{Attr, Column, Context, Geo, Topology};
+use crate::core::geo::{Role, POINTS};
+use crate::core::geo_mesh::GeoMesh;
+use crate::types::{EvalResult, Prim};
+use xms_geo::roots::{ROOT_INDEX, ROOT_NORMAL, ROOT_POLYGON, ROOT_TANGENT};
+
+type V3 = [f32; 3];
+
+/// What the brush does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Tool {
+    /// Points pulled along the drag, more towards the tip, each segment kept
+    /// its length.
+    #[default]
+    Comb,
+    /// Curves longer (drag right) or shorter (left), about their root.
+    Length,
+    /// Curves shorter only.
+    Cut,
+    /// Each point towards its neighbours'.
+    Smooth,
+    /// Curves turned towards (drag up) or away from (down) their root's
+    /// normal.
+    Lift,
+    /// Curves taken out.
+    Delete,
+}
+
+impl Tool {
+    pub const ALL: [Tool; 6] = [
+        Tool::Comb,
+        Tool::Length,
+        Tool::Cut,
+        Tool::Smooth,
+        Tool::Lift,
+        Tool::Delete,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Tool::Comb => "Comb",
+            Tool::Length => "Length",
+            Tool::Cut => "Cut",
+            Tool::Smooth => "Smooth",
+            Tool::Lift => "Lift",
+            Tool::Delete => "Delete",
+        }
+    }
+}
+
+/// The brush: its tool, its radius in pixels on the screen, its strength.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Brush {
+    pub tool: Tool,
+    pub radius: f32,
+    pub strength: f32,
+}
+
+impl Default for Brush {
+    fn default() -> Self {
+        Brush {
+            tool: Tool::Comb,
+            radius: 60.0,
+            strength: 0.5,
+        }
+    }
+}
+
+/// A layer of strokes: per curve key ("polygon:index"), each point's offset
+/// in the curve's root frame; and the curves it deleted.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Layer {
+    pub name: String,
+    pub on: bool,
+    /// How much of its offsets apply: 0 none, 1 all, more to push them.
+    pub weight: f32,
+    pub offsets: BTreeMap<String, Vec<V3>>,
+    pub deleted: BTreeSet<String>,
+}
+
+impl Default for Layer {
+    fn default() -> Self {
+        Layer {
+            name: "Layer1".into(),
+            on: true,
+            weight: 1.0,
+            offsets: BTreeMap::new(),
+            deleted: BTreeSet::new(),
+        }
+    }
+}
+
+/// The session: its layers, the one the brush adds to, the brush.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Session {
+    pub layers: Vec<Layer>,
+    pub active: usize,
+    pub brush: Brush,
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        Session {
+            layers: vec![Layer::default()],
+            active: 0,
+            brush: Brush::default(),
+        }
+    }
+}
+
+/// A curve's key: its root's polygon and number there, else its own number.
+pub fn key(polygon: Option<i32>, index: Option<i32>, curve: usize) -> String {
+    match (polygon, index) {
+        (Some(p), Some(i)) => format!("{p}:{i}"),
+        _ => format!("-1:{curve}"),
+    }
+}
+
+fn sub(a: V3, b: V3) -> V3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn dot(a: V3, b: V3) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn cross(a: V3, b: V3) -> V3 {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+fn unit(a: V3, or: V3) -> V3 {
+    let l = dot(a, a).sqrt();
+    if l > 1e-12 {
+        [a[0] / l, a[1] / l, a[2] / l]
+    } else {
+        or
+    }
+}
+
+/// A geometry's curves as the session sees them: each one's points' range,
+/// key and root frame (tangent, normal, bitangent), in its own space.
+pub struct Curves {
+    pub ranges: Vec<std::ops::Range<usize>>,
+    pub keys: Vec<String>,
+    pub frames: Vec<[V3; 3]>,
+}
+
+impl Curves {
+    pub fn of(geo: &Geo) -> Option<Curves> {
+        let Topology::Curves { counts, .. } = &geo.topology else {
+            return None;
+        };
+        let ints = |name: &str| {
+            geo.attr(Context::Face, name)
+                .and_then(|a| a.column.ints())
+                .map(|v| v.to_vec())
+        };
+        let vecs = |name: &str| {
+            geo.attr(Context::Face, name)
+                .and_then(|a| a.column.vec3s())
+                .map(|v| v.to_vec())
+        };
+        let (polygons, indices) = (ints(ROOT_POLYGON), ints(ROOT_INDEX));
+        let (normals, tangents) = (vecs(ROOT_NORMAL), vecs(ROOT_TANGENT));
+        let pts = geo.points();
+        let mut ranges = Vec::with_capacity(counts.len());
+        let mut keys = Vec::with_capacity(counts.len());
+        let mut frames = Vec::with_capacity(counts.len());
+        let mut first = 0usize;
+        for (c, &n) in counts.iter().enumerate() {
+            let r = first..(first + n as usize).min(pts.len());
+            first += n as usize;
+            let along = if r.len() >= 2 {
+                unit(sub(pts[r.start + 1], pts[r.start]), [0.0, 1.0, 0.0])
+            } else {
+                [0.0, 1.0, 0.0]
+            };
+            let nn = unit(normals.as_ref().and_then(|v| v.get(c)).copied().unwrap_or(along), along);
+            let t0 = tangents.as_ref().and_then(|v| v.get(c)).copied().unwrap_or_else(|| {
+                cross(
+                    nn,
+                    if nn[0].abs() < 0.9 {
+                        [1.0, 0.0, 0.0]
+                    } else {
+                        [0.0, 0.0, 1.0]
+                    },
+                )
+            });
+            let t = unit(
+                sub(t0, [nn[0] * dot(t0, nn), nn[1] * dot(t0, nn), nn[2] * dot(t0, nn)]),
+                [1.0, 0.0, 0.0],
+            );
+            frames.push([t, nn, cross(t, nn)]);
+            keys.push(key(
+                polygons.as_ref().and_then(|v| v.get(c)).copied(),
+                indices.as_ref().and_then(|v| v.get(c)).copied(),
+                c,
+            ));
+            ranges.push(r);
+        }
+        Some(Curves { ranges, keys, frames })
+    }
+}
+
+/// `offsets` (a curve's, for however many points it had) for `n` points:
+/// each point's at its place along the curve, between two kept ones.
+pub fn resized(offsets: &[V3], n: usize) -> Vec<V3> {
+    if offsets.len() == n || offsets.is_empty() {
+        let mut v = offsets.to_vec();
+        v.resize(n, [0.0; 3]);
+        return v;
+    }
+    (0..n)
+        .map(|k| {
+            let s = if n > 1 { k as f32 / (n - 1) as f32 } else { 0.0 } * (offsets.len() - 1) as f32;
+            let i = (s.floor() as usize).min(offsets.len() - 1);
+            let j = (i + 1).min(offsets.len() - 1);
+            let t = s - i as f32;
+            let (a, b) = (offsets[i], offsets[j]);
+            [
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                a[2] + (b[2] - a[2]) * t,
+            ]
+        })
+        .collect()
+}
+
+/// A world offset `d` in a root frame.
+pub fn to_frame(d: V3, f: &[V3; 3]) -> V3 {
+    [dot(d, f[0]), dot(d, f[1]), dot(d, f[2])]
+}
+
+/// An offset in a root frame, back.
+pub fn from_frame(o: V3, f: &[V3; 3]) -> V3 {
+    [
+        f[0][0] * o[0] + f[1][0] * o[1] + f[2][0] * o[2],
+        f[0][1] * o[0] + f[1][1] * o[1] + f[2][1] * o[2],
+        f[0][2] * o[0] + f[1][2] * o[1] + f[2][2] * o[2],
+    ]
+}
+
+/// A column's values at `rows` (an indexed attribute read through its
+/// indices). `None` for a list attribute.
+fn picked(a: &Attr, rows: &[usize]) -> Option<Column> {
+    if a.is_list() {
+        return None;
+    }
+    let at = |r: usize| {
+        a.indices
+            .as_ref()
+            .map_or(r, |ix| ix.get(r).copied().unwrap_or(0) as usize)
+    };
+    macro_rules! pick {
+        ($v:expr, $variant:ident) => {
+            Column::$variant(Arc::new(
+                rows.iter()
+                    .map(|&r| $v.get(at(r)).cloned().unwrap_or_default())
+                    .collect(),
+            ))
+        };
+    }
+    Some(match &a.column {
+        Column::Bool(v) => pick!(v, Bool),
+        Column::Int(v) => pick!(v, Int),
+        Column::Float(v) => pick!(v, Float),
+        Column::Vec2(v) => pick!(v, Vec2),
+        Column::Vec3(v) => pick!(v, Vec3),
+        Column::Vec4(v) => pick!(v, Vec4),
+        Column::Quat(v) => pick!(v, Quat),
+        Column::Mat4(v) => pick!(v, Mat4),
+        Column::Token(v) => Column::Token(Arc::new(
+            rows.iter()
+                .map(|&r| v.get(at(r)).cloned().unwrap_or_else(|| "".into()))
+                .collect(),
+        )),
+    })
+}
+
+/// `geo`'s curves but those not `keep`, each with what it carries (per curve,
+/// per point; lists left out).
+pub fn keep_curves(geo: &Geo, ranges: &[std::ops::Range<usize>], keep: &[bool]) -> Geo {
+    let Topology::Curves { basis, wrap, .. } = &geo.topology else {
+        return geo.clone();
+    };
+    let curves: Vec<usize> = (0..ranges.len())
+        .filter(|&c| keep.get(c).copied().unwrap_or(true))
+        .collect();
+    let points: Vec<usize> = curves.iter().flat_map(|&c| ranges[c].clone()).collect();
+    let mut out = Geo::from_points(points.iter().map(|&p| geo.points()[p]).collect());
+    out.topology = Topology::curves(curves.iter().map(|&c| ranges[c].len() as u32).collect(), *basis, *wrap);
+    for (ctx, rows) in [
+        (Context::Point, &points),
+        (Context::Corner, &points),
+        (Context::Face, &curves),
+    ] {
+        for (name, a) in geo.attrs(ctx) {
+            if ctx == Context::Point && name == POINTS {
+                continue;
+            }
+            if let Some(column) = picked(a, rows) {
+                out.set(ctx, name, Attr::new(column, a.role));
+            }
+        }
+    }
+    for (name, a) in geo.attrs(Context::Object) {
+        out.set(Context::Object, name, a.clone());
+    }
+    out
+}
+
+/// A curves geometry with the session's layers applied: each layer that is
+/// on adds its offsets (times its weight) in each curve's root frame, and
+/// takes out the curves it deleted.
+pub fn styled(geo: &Geo, layers: &[Layer]) -> Geo {
+    let Some(c) = Curves::of(geo) else {
+        return geo.clone();
+    };
+    let mut pts = geo.points().to_vec();
+    let mut keep = vec![true; c.ranges.len()];
+    let mut moved = false;
+    for l in layers.iter().filter(|l| l.on && l.weight != 0.0) {
+        for (i, k) in c.keys.iter().enumerate() {
+            if l.deleted.contains(k) {
+                keep[i] = false;
+            }
+            let Some(o) = l.offsets.get(k) else { continue };
+            let r = c.ranges[i].clone();
+            for (p, o) in pts[r.clone()].iter_mut().zip(resized(o, r.len())) {
+                let d = from_frame(o, &c.frames[i]);
+                for a in 0..3 {
+                    p[a] += d[a] * l.weight;
+                }
+            }
+            moved = true;
+        }
+    }
+    let mut out = geo.clone();
+    if moved {
+        out.set(
+            Context::Point,
+            POINTS,
+            Attr::new(Column::Vec3(Arc::new(pts)), Role::Point),
+        );
+    }
+    if keep.iter().all(|&k| k) {
+        out
+    } else {
+        keep_curves(&out, &c.ranges, &keep)
+    }
+}
+
+/// The scene with the session applied to every curves prim (the picked
+/// ones when its Prims Location picks some).
+pub fn apply(input: &EvalResult, s: &Session) -> EvalResult {
+    let EvalResult::Named(prims) = input else {
+        return input.clone();
+    };
+    let any_picked = prims.iter().any(|p| p.picked);
+    EvalResult::Named(
+        prims
+            .iter()
+            .map(|p| {
+                if any_picked && !p.picked {
+                    return p.clone();
+                }
+                let geo = crate::core::paint::geo_of(p);
+                if !matches!(geo.topology, Topology::Curves { .. }) {
+                    return p.clone();
+                }
+                let out = styled(&geo, &s.layers);
+                Prim {
+                    mesh: Arc::new(out.to_mesh()),
+                    geo: Some(Arc::new(out)),
+                    ..p.clone()
+                }
+            })
+            .collect(),
+    )
+}
+
+impl Session {
+    /// Its layers as one, the active one: each curve's offsets the sum of
+    /// the layers that are on (times their weights), its deleted curves all
+    /// theirs.
+    pub fn freeze(&mut self) {
+        let mut one = Layer {
+            name: "Frozen".into(),
+            ..Layer::default()
+        };
+        for l in self.layers.iter().filter(|l| l.on) {
+            for (k, o) in &l.offsets {
+                let sum = one.offsets.entry(k.clone()).or_default();
+                let n = sum.len().max(o.len());
+                let mut a = resized(sum, n);
+                for (x, y) in a.iter_mut().zip(resized(o, n)) {
+                    for i in 0..3 {
+                        x[i] += y[i] * l.weight;
+                    }
+                }
+                *sum = a;
+            }
+            one.deleted.extend(l.deleted.iter().cloned());
+        }
+        self.layers = vec![one];
+        self.active = 0;
+    }
+
+    /// The layer strokes go to, made when there is none.
+    pub fn active_mut(&mut self) -> &mut Layer {
+        if self.layers.is_empty() {
+            self.layers.push(Layer::default());
+        }
+        self.active = self.active.min(self.layers.len() - 1);
+        &mut self.layers[self.active]
+    }
+}
+
+/// Points moved by a stroke kept on the active layer: for each curve, by
+/// key, its points before (`from`) and after (`to`), in its own space,
+/// turned into offsets in its root frame (divided by the layer's weight, so
+/// what was seen is what stays), added to what the layer had.
+pub fn keep_stroke(s: &mut Session, moved: &HashMap<String, (Vec<V3>, Vec<V3>, [V3; 3])>, deleted: &BTreeSet<String>) {
+    let layer = s.active_mut();
+    let w = if layer.weight.abs() > 1e-6 { layer.weight } else { 1.0 };
+    for (k, (from, to, frame)) in moved {
+        let had = resized(layer.offsets.get(k).map(|v| v.as_slice()).unwrap_or(&[]), from.len());
+        let next: Vec<V3> = from
+            .iter()
+            .zip(to)
+            .zip(had)
+            .map(|((a, b), h)| {
+                let o = to_frame(sub(*b, *a), frame);
+                [h[0] + o[0] / w, h[1] + o[1] / w, h[2] + o[2] / w]
+            })
+            .collect();
+        layer.offsets.insert(k.clone(), next);
+    }
+    layer.deleted.extend(deleted.iter().cloned());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two upright curves of three points, keyed by their roots.
+    fn two() -> Geo {
+        let mut g = Geo::from_points(vec![
+            [0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 2.0, 0.0],
+            [5.0, 0.0, 0.0],
+            [5.0, 1.0, 0.0],
+            [5.0, 2.0, 0.0],
+        ]);
+        g.topology = Topology::curves(vec![3, 3], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+        g.set(
+            Context::Face,
+            ROOT_POLYGON,
+            Attr::new(Column::Int(Arc::new(vec![7, 9])), Role::None),
+        );
+        g.set(
+            Context::Face,
+            ROOT_INDEX,
+            Attr::new(Column::Int(Arc::new(vec![0, 2])), Role::None),
+        );
+        g.set(
+            Context::Face,
+            "id",
+            Attr::new(Column::Int(Arc::new(vec![11, 22])), Role::None),
+        );
+        g
+    }
+
+    /// A stroke kept is the same curve when the layer is applied again, and
+    /// stays on that curve by its key when the curves come in another order.
+    #[test]
+    fn strokes_are_kept_by_key_in_the_root_frame() {
+        let g = two();
+        let c = Curves::of(&g).unwrap();
+        assert_eq!(c.keys, ["7:0", "9:2"]);
+        let mut s = Session::default();
+        // The second curve's tip pulled along +X by 1.
+        let from = g.points()[3..6].to_vec();
+        let mut to = from.clone();
+        to[2][0] += 1.0;
+        let moved = HashMap::from([("9:2".to_string(), (from, to.clone(), c.frames[1]))]);
+        keep_stroke(&mut s, &moved, &BTreeSet::new());
+        let out = styled(&g, &s.layers);
+        assert_eq!(&out.points()[3..6], &to[..]);
+        assert_eq!(&out.points()[0..3], &g.points()[0..3], "the other untouched");
+        // Half weight: half the move. Off: none.
+        s.layers[0].weight = 0.5;
+        assert!((styled(&g, &s.layers).points()[5][0] - 5.5).abs() < 1e-6);
+        s.layers[0].on = false;
+        assert_eq!(styled(&g, &s.layers).points(), g.points());
+        s.layers[0].on = true;
+        s.layers[0].weight = 1.0;
+        // The curves in the other order: the stroke follows its key.
+        let mut swapped = Geo::from_points([&g.points()[3..6], &g.points()[0..3]].concat());
+        swapped.topology = g.topology.clone();
+        swapped.set(
+            Context::Face,
+            ROOT_POLYGON,
+            Attr::new(Column::Int(Arc::new(vec![9, 7])), Role::None),
+        );
+        swapped.set(
+            Context::Face,
+            ROOT_INDEX,
+            Attr::new(Column::Int(Arc::new(vec![2, 0])), Role::None),
+        );
+        assert_eq!(&styled(&swapped, &s.layers).points()[0..3], &to[..]);
+    }
+
+    /// A deleted curve is taken out with what it carries; Freeze makes one
+    /// layer that does what they all did.
+    #[test]
+    fn deleting_and_freezing() {
+        let g = two();
+        let mut s = Session::default();
+        keep_stroke(&mut s, &HashMap::new(), &BTreeSet::from(["7:0".to_string()]));
+        let out = styled(&g, &s.layers);
+        assert_eq!(out.count(Context::Face), 1);
+        assert_eq!(out.points()[0], [5.0, 0.0, 0.0]);
+        assert_eq!(out.attr(Context::Face, "id").unwrap().column.ints().unwrap(), &[22]);
+        // A second layer moving the kept curve; frozen, the same result.
+        s.layers.push(Layer {
+            name: "Layer2".into(),
+            offsets: BTreeMap::from([("9:2".to_string(), vec![[0.0; 3], [0.0; 3], [0.0, 0.0, 2.0]])]),
+            ..Layer::default()
+        });
+        let before = styled(&g, &s.layers);
+        s.freeze();
+        assert_eq!(s.layers.len(), 1);
+        assert_eq!(styled(&g, &s.layers).points(), before.points());
+    }
+}

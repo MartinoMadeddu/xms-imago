@@ -834,6 +834,7 @@ impl NodeGraphState {
             | NodeType::Collection { .. }
             | NodeType::LightLinker { .. }
             | NodeType::PaintAttribute { .. }
+            | NodeType::GroomSession { .. }
             | NodeType::RenameAttribute { .. } => (vec![i("Scene")], vec![o("Scene")]),
             // Create: the scene, then a variant per input, one kept free.
             NodeType::Variant { mode, names, .. } => (
@@ -2094,6 +2095,10 @@ impl NodeGraphState {
             NodeType::EditPoly { ops, .. } => ("EditPoly", serde_json::to_string(ops).ok()?).hash(&mut h),
             // Which landmark is selected changes only the Viewer.
             NodeType::WrapLandmarks { settings } => ("WrapLandmarks", settings.key()).hash(&mut h),
+            // The brush changes only the Viewer.
+            NodeType::GroomSession { session } => {
+                ("GroomSession", serde_json::to_string(&session.layers).ok()?).hash(&mut h)
+            }
             // Text with variables reads what they are: its name for $OPNAME
             // (the others change the revision).
             other => {

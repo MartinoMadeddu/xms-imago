@@ -1981,6 +1981,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         ]),
         (crate::icons::GRAINS, "Groom", vec![
             (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, or shaped by the curves wired into Guide Curves; each keeps its root on the skin"),
+            (NodeType::GroomSession { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
         ]),
         (crate::icons::FILM_SLATE, "Render", vec![
             (NodeType::RenderCommons { scene: Default::default() }, "The RenderSettings prim: camera, resolution, overscan, motion blur, depth of field, purposes; and the RenderProduct, the image file it makes"),

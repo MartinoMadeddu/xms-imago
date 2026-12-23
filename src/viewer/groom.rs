@@ -1,0 +1,330 @@
+//! The Groom Session's brush in the Viewer (`core::groom_session`): while a
+//! Groom Session node is selected, the left button drags its tool over the
+//! curves coming in, as they are styled. Each frame of a stroke writes the
+//! node again (the Viewer shows it at once); the history keeps the stroke as
+//! one step. The brush is a circle on the screen, and reaches the curves
+//! behind as well as those in front.
+
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
+
+use glam::{Mat4, Vec2, Vec3};
+
+use crate::core::geo::{Geo, Topology};
+use crate::core::groom_session::{self as gs, Curves, Session, Tool};
+use crate::types::{EvalResult, NodeId, NodeType};
+
+use super::{Viewer, ViewerInput};
+
+type V3 = [f32; 3];
+
+/// A curves prim coming into the node.
+pub struct Target {
+    pub path: String,
+    pub geo: Arc<Geo>,
+    pub world: Mat4,
+}
+
+/// A stroke being dragged: the session as it was when it began, and per
+/// target the curves as they were shown then (`start`, their curves) and as
+/// the stroke has them now (`pts`).
+pub struct Stroke {
+    node: NodeId,
+    before: Session,
+    shown: Vec<(Vec<V3>, Vec<V3>, Curves)>,
+    touched: HashSet<(usize, usize)>,
+    deleted: BTreeSet<String>,
+    last: Vec2,
+}
+
+/// The Viewer's grooming state.
+#[derive(Default)]
+pub struct State {
+    key: Option<u64>,
+    targets: Vec<Target>,
+    stroke: Option<Stroke>,
+}
+
+fn selected(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, Session)> {
+    let id = graph.selected_node?;
+    let n = graph.nodes.iter().find(|n| n.id == id)?;
+    match &n.node_type {
+        NodeType::GroomSession { session } if !n.bypassed => Some((id, session.clone())),
+        _ => None,
+    }
+}
+
+/// Each segment's direction kept, its length set to `lens`'s, root first.
+fn keep_lengths(p: &mut [Vec3], lens: &[f32]) {
+    for k in 1..p.len() {
+        let d = (p[k] - p[k - 1]).normalize_or(Vec3::Y);
+        p[k] = p[k - 1] + d * lens[k - 1];
+    }
+}
+
+/// How much of the brush a point `d` pixels from its centre gets.
+fn falloff(d: f32, r: f32) -> f32 {
+    let t = (d / r.max(1e-3)).min(1.0);
+    let s = 1.0 - t * t;
+    s * s
+}
+
+impl Viewer {
+    /// The curves prims coming into the node `id` (those its Prims Location
+    /// picks, when it picks some).
+    fn groom_targets(&mut self, input: &ViewerInput, id: NodeId) {
+        let graph = &*input.graph;
+        let Some(n) = graph.nodes.iter().find(|n| n.id == id) else {
+            return;
+        };
+        let Some((src, out)) = n.inputs.first().and_then(|i| i.connected_output) else {
+            self.groom.targets.clear();
+            self.groom.key = None;
+            return;
+        };
+        let key = graph.cook_key(src, out).map(|k| k ^ (id.0 as u64).rotate_left(40));
+        if key.is_some() && key == self.groom.key {
+            return;
+        }
+        let pass = |sid: crate::types::IceGraphId, mesh: &Geo, t: &[crate::ice::Reference]| {
+            input
+                .subnets
+                .get(sid)
+                .map(|sg| sg.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
+        };
+        let prims = match graph.eval_node_out(src, out, &mut Default::default(), &pass) {
+            Some(EvalResult::Named(p)) => p,
+            _ => vec![],
+        };
+        let any_picked = prims.iter().any(|p| p.picked);
+        self.groom.targets = prims
+            .into_iter()
+            .filter(|p| !any_picked || p.picked)
+            .filter_map(|p| {
+                let geo = crate::core::paint::geo_of(&p);
+                matches!(geo.topology, Topology::Curves { .. }).then(|| Target {
+                    world: p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY),
+                    path: p.path.clone(),
+                    geo: Arc::new(geo),
+                })
+            })
+            .collect();
+        self.groom.key = key;
+    }
+
+    /// The brush: true while a Groom Session node is selected (the left
+    /// button is the brush's then, not selection's).
+    pub(super) fn groom(
+        &mut self,
+        ctx: &egui::Context,
+        rect: egui::Rect,
+        view: &crate::core::poly::PickView,
+        input: &mut ViewerInput,
+        free: bool,
+    ) -> bool {
+        let Some((id, session)) = selected(input.graph) else {
+            self.groom.stroke = None;
+            return false;
+        };
+        self.groom_targets(input, id);
+        let (pos, pressed, down, smaller, larger) = ctx.input(|i| {
+            (
+                i.pointer.hover_pos(),
+                i.pointer.button_pressed(egui::PointerButton::Primary),
+                i.pointer.button_down(egui::PointerButton::Primary),
+                i.key_pressed(egui::Key::OpenBracket),
+                i.key_pressed(egui::Key::CloseBracket),
+            )
+        });
+        let b = session.brush;
+        // [ and ]: the brush smaller or larger.
+        if free && (smaller || larger) {
+            let r = (b.radius * if larger { 1.25 } else { 0.8 }).clamp(2.0, 400.0);
+            if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
+                if let NodeType::GroomSession { session } = &mut n.node_type {
+                    session.brush.radius = r;
+                }
+            }
+        }
+        // The ring, where the pointer is.
+        if let Some(p) = pos.filter(|p| rect.contains(*p)) {
+            ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                egui::Id::new("groom-brush"),
+            ))
+            .circle_stroke(p, b.radius, egui::Stroke::new(1.0, egui::Color32::WHITE));
+        }
+        let Some(p) = pos else {
+            return true;
+        };
+        let at = Vec2::new(p.x - rect.min.x, p.y - rect.min.y);
+
+        if pressed && free && rect.contains(p) && self.groom.stroke.is_none() {
+            let shown = self
+                .groom
+                .targets
+                .iter()
+                .map(|t| {
+                    let g = gs::styled(&t.geo, &session.layers);
+                    let c = Curves::of(&g).unwrap_or(Curves {
+                        ranges: vec![],
+                        keys: vec![],
+                        frames: vec![],
+                    });
+                    let p = g.points().to_vec();
+                    (p.clone(), p, c)
+                })
+                .collect();
+            self.groom.stroke = Some(Stroke {
+                node: id,
+                before: session.clone(),
+                shown,
+                touched: HashSet::new(),
+                deleted: BTreeSet::new(),
+                last: at,
+            });
+        }
+        let Some(mut s) = self.groom.stroke.take() else {
+            return true;
+        };
+        if s.node != id {
+            return true;
+        }
+        if !down {
+            if let Some(n) = input.graph.nodes.iter().find(|n| n.id == id) {
+                crate::history::note_edit(format!("{}: {}", n.name, b.tool.name()));
+            }
+            return true;
+        }
+        let drag = at - s.last;
+        if drag.length_squared() > 0.25 || pressed {
+            self.groom_dab(&mut s, view, at, drag, &b);
+            s.last = at;
+            // The node, as the stroke has it so far.
+            let mut next = s.before.clone();
+            let mut moved: HashMap<String, (Vec<V3>, Vec<V3>, [V3; 3])> = HashMap::new();
+            for &(t, c) in &s.touched {
+                let (start, now, cs) = &s.shown[t];
+                let r = cs.ranges[c].clone();
+                moved.insert(
+                    cs.keys[c].clone(),
+                    (start[r.clone()].to_vec(), now[r].to_vec(), cs.frames[c]),
+                );
+            }
+            gs::keep_stroke(&mut next, &moved, &s.deleted);
+            next.brush = b;
+            if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
+                if let NodeType::GroomSession { session } = &mut n.node_type {
+                    *session = next;
+                }
+            }
+        }
+        self.groom.stroke = Some(s);
+        true
+    }
+
+    /// One dab of the brush at `at` (pixels), dragged by `drag` since the
+    /// last one.
+    fn groom_dab(&self, s: &mut Stroke, view: &crate::core::poly::PickView, at: Vec2, drag: Vec2, b: &gs::Brush) {
+        for (ti, t) in self.groom.targets.iter().enumerate() {
+            let Some((_, pts, cs)) = s.shown.get_mut(ti) else {
+                continue;
+            };
+            let inv = t.world.inverse();
+            for c in 0..cs.ranges.len() {
+                let r = cs.ranges[c].clone();
+                if r.len() < 2 || s.deleted.contains(&cs.keys[c]) {
+                    continue;
+                }
+                let world: Vec<Vec3> = pts[r.clone()]
+                    .iter()
+                    .map(|p| t.world.transform_point3(Vec3::from(*p)))
+                    .collect();
+                let w: Vec<f32> = world
+                    .iter()
+                    .map(|p| view.project(*p).map_or(0.0, |q| falloff(q.distance(at), b.radius)))
+                    .collect();
+                let most = w.iter().cloned().fold(0.0, f32::max);
+                if most <= 0.0 {
+                    continue;
+                }
+                let now_lens: Vec<f32> = pts[r.clone()]
+                    .windows(2)
+                    .map(|p| Vec3::from(p[1]).distance(Vec3::from(p[0])))
+                    .collect();
+                let mut p: Vec<Vec3> = world;
+                let n = p.len();
+                let st = b.strength;
+                match b.tool {
+                    Tool::Delete => {
+                        s.deleted.insert(cs.keys[c].clone());
+                        continue;
+                    }
+                    Tool::Comb => {
+                        for k in 1..n {
+                            let along = k as f32 / (n - 1) as f32;
+                            let Some(q) = view.project(p[k]) else { continue };
+                            let m = screen_to_world(view, p[k], q, drag);
+                            p[k] += m * (st * w[k] * along);
+                        }
+                        keep_lengths(
+                            &mut p,
+                            &now_lens.iter().map(|l| l * t.world.x_axis.length()).collect::<Vec<_>>(),
+                        );
+                    }
+                    Tool::Length | Tool::Cut => {
+                        let amount = if b.tool == Tool::Cut { -drag.length() } else { drag.x };
+                        let f = (1.0 + amount * 0.01 * st * most).max(0.05);
+                        let l: Vec<f32> = now_lens.iter().map(|l| l * f * t.world.x_axis.length()).collect();
+                        keep_lengths(&mut p, &l);
+                    }
+                    Tool::Smooth => {
+                        let o = p.clone();
+                        for k in 1..n - 1 {
+                            let avg = (o[k - 1] + o[k + 1]) * 0.5;
+                            p[k] += (avg - o[k]) * (st * w[k] * 0.5);
+                        }
+                        keep_lengths(
+                            &mut p,
+                            &now_lens.iter().map(|l| l * t.world.x_axis.length()).collect::<Vec<_>>(),
+                        );
+                    }
+                    Tool::Lift => {
+                        let nrm = t
+                            .world
+                            .transform_vector3(Vec3::from(cs.frames[c][1]))
+                            .normalize_or(Vec3::Y);
+                        let a = -drag.y * 0.02 * st * most;
+                        for k in 1..n {
+                            let d = (p[k] - p[k - 1]).normalize_or(nrm);
+                            p[k] = p[k - 1] + (d + nrm * a).normalize_or(d);
+                        }
+                        keep_lengths(
+                            &mut p,
+                            &now_lens.iter().map(|l| l * t.world.x_axis.length()).collect::<Vec<_>>(),
+                        );
+                    }
+                }
+                for (k, q) in p.iter().enumerate() {
+                    pts[r.start + k] = inv.transform_point3(*q).to_array();
+                }
+                s.touched.insert((ti, c));
+            }
+        }
+    }
+}
+
+/// A drag of `drag` pixels at a point `p` (in the world, seen at `q`), as a
+/// move in the world: on the plane through `p` square to the eye.
+fn screen_to_world(view: &crate::core::poly::PickView, p: Vec3, q: Vec2, drag: Vec2) -> Vec3 {
+    let n = (p - view.eye).normalize_or(Vec3::Z);
+    let (o, d) = view.ray(q + drag);
+    let d = d.normalize_or_zero();
+    let den = d.dot(n);
+    if den.abs() < 1e-6 {
+        return Vec3::ZERO;
+    }
+    let t = (p - o).dot(n) / den;
+    o + d * t - p
+}

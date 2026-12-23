@@ -21,6 +21,12 @@ version's heading when you tag it.
   each keeps its root. With curves on its second input, Guide Curves, each
   new curve takes the blended shape of the nearest guides (Guides, Radius),
   turned with the skin, Length a multiplier of theirs.
+- **Groom Session**, in the Groom category: curves styled by hand in the
+  Viewer while it is selected, with Comb, Length, Cut, Smooth, Lift and
+  Delete ([ and ] for the brush's size). Strokes are kept in layers (On,
+  Weight, Add Layer, Clear, Freeze) as offsets in each curve's root frame,
+  by its root, so more curves or a changed skin upstream keep the styling.
+  A stroke is one step of the history.
 - `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
   point's frame along its curve, from its root's normal, without spinning.
 

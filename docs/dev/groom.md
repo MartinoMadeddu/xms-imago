@@ -157,10 +157,12 @@ Each step is several small patches.
    taken in the skin's frame at its root and blended (nearest N, by the
    inverse of distance squared, within a radius), rebuilt in each new curve's
    root frame; Length a multiplier then. Left: a part mask.
-3. **Interactive Groom Session:** the brush on curves (Comb, Length, Cut,
-   Smooth, Lift, Plant, Delete), layers of offsets by ID with Freeze and
-   Explode, its file beside the graph; then Clump and Twist, and new curves
-   taking their neighbours' strokes (the touch-up case).
+3. **Started:** **Interactive Groom Session:** the brush on curves (Comb,
+   Length, Cut, Smooth, Lift, Delete; `core::groom_session`,
+   `viewer/groom.rs`), layers of offsets by key with Freeze. Left: Plant,
+   Explode, its file beside the graph (kept in the node for now), only the
+   curves in front, then Clump and Twist, and new curves taking their
+   neighbours' strokes (the touch-up case).
 4. **Groom Modify** and the first effects: Clump, Frizz, Cut, Length, Noise;
    then more.
 5. **Speed:** a light preview while brushing, a GPU preview if needed.

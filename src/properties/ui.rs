@@ -1441,6 +1441,50 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
             })
         }
+        NodeType::GroomSession { session: s } => {
+            use crate::core::groom_session::{Layer, Tool};
+            let tools: Vec<(Tool, &str)> = Tool::ALL.iter().map(|t| (*t, t.name())).collect();
+            group(ui, "Brush", Some("Drag over the curves in the Viewer while this node is selected. Shift: the other way (shorter, down, out). Ctrl+drag: the brush's size"), |f| {
+                f.dropdown("Tool", Some("Comb pulls the points along the drag, more at the tips; Length makes curves longer (right) or shorter (left); Cut only shorter; Smooth evens out kinks; Lift turns curves up (drag up) or down along their root's normal; Delete takes curves out"), &mut s.brush.tool, &tools);
+                f.slider("Radius", Some("The brush's size on the screen, in pixels"), &mut s.brush.radius, 2.0..=400.0, "px");
+                f.slider("Strength", Some("How much each dab does"), &mut s.brush.strength, 0.0..=1.0, "");
+            });
+            group(ui, "Layers", Some("Strokes go to the active layer. Each one on adds its offsets, times its weight, in each curve's root frame; off, it does nothing. Kept by each curve's root (rootPolygon, rootIndex), so more or fewer curves upstream keep their styling"), |f| {
+                let mut remove = None;
+                let n = s.layers.len();
+                for (i, l) in s.layers.iter_mut().enumerate() {
+                    let label = format!("{} ({} curves{})", l.name, l.offsets.len(), if l.deleted.is_empty() { String::new() } else { format!(", {} deleted", l.deleted.len()) });
+                    f.buttons(&label, Some("Make it the active layer; turn it on or off; take it out"), |ui| {
+                        if ui.selectable_label(s.active == i, "Active").clicked() {
+                            s.active = i;
+                        }
+                        ui.checkbox(&mut l.on, "On");
+                        if n > 1 && ui.button("Remove").clicked() {
+                            remove = Some(i);
+                        }
+                    });
+                    f.slider(&format!("{} Weight", l.name), Some("How much of the layer applies: 0 none, 1 all, more to push it further"), &mut l.weight, 0.0..=2.0, "");
+                }
+                if let Some(i) = remove {
+                    s.layers.remove(i);
+                    s.active = s.active.min(s.layers.len() - 1);
+                }
+                f.buttons("", None, |ui| {
+                    if ui.button("Add Layer").on_hover_text("A new layer, made active").clicked() {
+                        s.layers.push(Layer { name: format!("Layer{}", s.layers.len() + 1), ..Layer::default() });
+                        s.active = s.layers.len() - 1;
+                    }
+                    if ui.button("Clear").on_hover_text("The active layer's strokes and deletions taken out").clicked() {
+                        let l = s.active_mut();
+                        l.offsets.clear();
+                        l.deleted.clear();
+                    }
+                    if ui.button("Freeze").on_hover_text("The layers that are on made one, doing what they did; those off dropped").clicked() {
+                        s.freeze();
+                    }
+                });
+            })
+        }
         NodeType::LightLinker { links } => super::light_link::rows(
             ui,
             links,

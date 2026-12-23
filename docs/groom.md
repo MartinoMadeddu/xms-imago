@@ -1,8 +1,8 @@
 # Groom
 
 Hair, fur and grass as curves grown on a skin. Being built: see
-[Groom: the plan](dev/groom.md). For now the Groom category has one
-operator.
+[Groom: the plan](dev/groom.md). For now the Groom category has two
+operators: Generate Curves and Groom Session.
 
 ## Generate Curves
 
@@ -48,3 +48,31 @@ together, the curve's key), `rootParamUV` (its place on that polygon), `id`
 there). Along each curve, ICE reads `intrinsic:frameNormal` and
 `intrinsic:frameBitangent`: a frame from the root's normal that does not spin
 about the curve.
+
+## Groom Session
+
+Curves styled by hand. Wire curves in (a Generate Curves, say), select the
+node, and drag over the curves in the Viewer. The brush is a circle on the
+screen; it reaches the curves behind as well as those in front. **[** and
+**]** make it smaller or larger.
+
+| Tool | Does |
+|---|---|
+| **Comb** | Pulls the points along the drag, more towards the tips; each segment keeps its length |
+| **Length** | Longer dragging right, shorter dragging left |
+| **Cut** | Shorter, however you drag |
+| **Smooth** | Evens out kinks |
+| **Lift** | Up along the root's normal dragging up, down dragging down |
+| **Delete** | Takes the curves out |
+
+Strength is how much each dab does.
+
+What you brush is kept in **layers**, not as curves: per curve, how each
+point moved, in the frame at its root, by its key (`rootPolygon` and
+`rootIndex`). So more curves, a repainted density or a moving skin upstream
+keep the styling on the curves that are still there. Curves without those
+keys are known by their number. Strokes go to the active layer; each layer
+can be turned off or weighted (0 to 2). **Add Layer** makes a new one,
+active; **Clear** empties the active one; **Freeze** makes the layers that
+are on one layer doing the same. Each stroke is one step of the history.
+
