@@ -8,9 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.6.12] - 2026-12-23
+
 ### Changed
 - Releases are built for Apple silicon Macs only. Intel Macs stop at macOS
-  26; Imago still builds on them from source (`build-macos.sh`).
+  26; Imago still builds on them from source (`build-macos.sh`, as the
+  README says).
 
 ## [0.6.11] - 2026-12-22
 

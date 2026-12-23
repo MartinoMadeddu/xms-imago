@@ -1216,3 +1216,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 22/12/2026: Python test a_graph_is_built_saved_and_opened_again compares real paths (macOS's temp folder /var is a link to /private/var, and xms.open canonicalises). (Claude)
 - 22/12/2026: Release 0.6.11. (Claude)
 - 23/12/2026: release workflow drops the macos-x86_64 build (Intel Macs stop at macOS 26; the job kept failing for want of a hosted Mac runner); install and release docs updated; ci/python.sh still knows Intel Macs for building from source. (Claude)
+- 23/12/2026: README says Intel Macs build from source; Release 0.6.12. (Claude)

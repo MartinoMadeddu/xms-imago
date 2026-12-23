@@ -151,8 +151,8 @@ reference](docs/python-reference.md).
 
 - **Documentation and website:** [martinomadeddu.github.io/xms-imago](https://martinomadeddu.github.io/xms-imago/):
   the user guide, and a page for every operator.
-- **Download:** binaries for Linux, macOS and Windows on the [Releases
-  page](https://github.com/MartinoMadeddu/xms-imago/releases): the latest
+- **Download:** binaries for Linux, macOS (Apple silicon) and Windows on the
+  [Releases page](https://github.com/MartinoMadeddu/xms-imago/releases): the latest
   release (a version, for example 0.2.0), or the newest build of `main` (a
   pre-release, "Build N"). See [Builds and releases](docs/dev/releases.md) and the
   [changelog](CHANGELOG.md).
@@ -168,6 +168,9 @@ cd xms-imago
 ./build-macos.sh    # macOS
 build.bat           # Windows
 ```
+
+On an Intel Mac there is no download, but `./build-macos.sh` builds Imago
+there as on Apple silicon.
 
 Each script installs whatever the build needs and is missing, every time,
 builds, and starts Imago: the system packages, Xcode's command line tools or
