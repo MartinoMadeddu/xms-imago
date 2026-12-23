@@ -1217,3 +1217,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 22/12/2026: Release 0.6.11. (Claude)
 - 23/12/2026: release workflow drops the macos-x86_64 build (Intel Macs stop at macOS 26; the job kept failing for want of a hosted Mac runner); install and release docs updated; ci/python.sh still knows Intel Macs for building from source. (Claude)
 - 23/12/2026: README says Intel Macs build from source; Release 0.6.12. (Claude)
+- 23/12/2026: groom plan agreed (docs/dev/groom.md): one Generate Curves operator (guides wired in: interpolated; else along the normals or a painted direction) in place of Hair Generate and Plant Curves; the foundation first (root places, stable IDs, frames); the deformer is Martino's; branch core/groom. (Claude)
