@@ -4,6 +4,13 @@ Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
 operators: Generate Curves and Groom Session.
 
+The example **Groom: Hair on the pig's head** uses both. Head loads the
+pig's head at rest and Scalp has a density painted on its crown already.
+Guides loads the 314 guide curves of a Houdini groom, and Style_Guides, a
+Groom Session, styles them. Hair, a Generate Curves, grows about 20,000
+curves where the density allows, shaped by the styled guides. Touch_Up, a
+second Groom Session, brushes the hair itself.
+
 ## Generate Curves
 
 Grows curves on each skin coming in on its **Skin** input: the meshes its
@@ -75,4 +82,3 @@ keys are known by their number. Strokes go to the active layer; each layer
 can be turned off or weighted (0 to 2). **Add Layer** makes a new one,
 active; **Clear** empties the active one; **Freeze** makes the layers that
 are on one layer doing the same. Each stroke is one step of the history.
-

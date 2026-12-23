@@ -26,11 +26,12 @@ use features::*;
 use rigs::*;
 
 /// The Examples menu's groups, by type, in order.
-pub const GROUPS: [&str; 8] = [
+pub const GROUPS: [&str; 9] = [
     "Modelling",
     "USD",
     "ICE",
     "Paint",
+    "Groom",
     "Shading",
     "Animation",
     "Rigging",
@@ -76,6 +77,8 @@ pub const EXAMPLES: &[Example] = &[
         hint: "Bind rigid hair deform by skin in three ISnippets: RootBind binds each hair's root to the head at rest, per curve; Carry makes its move each frame, one matrix; Deform puts every point through its curve's move" },
     Example { shown: true, group: "ICE", name: "Snippets: roughen and relax", build: snippet_roughen_relax,
         hint: "A sphere roughened by OSL's Perlin noise, then relaxed towards its nearest points: two Snippet operators, code instead of nodes (noise(), near_points(), get_data())" },
+    Example { shown: true, group: "Groom", name: "Hair on the pig's head", build: groom_pig_head,
+        hint: "The groom toolset on the pig's head at rest: a scalp density painted on its crown, the 314 guide curves of a Houdini groom styled in a Groom Session, and Generate Curves growing hair from the density shaped by them, then a second Groom Session to touch the hair up. Select a Groom Session and brush in the Viewer" },
     Example { shown: true, group: "Paint", name: "A meadow scattered in ICE", build: paint_meadow,
         hint: "Hills (a grid lifted by noise in an ISnippet), painted: density where the meadow is, biome IDs (grass, fern, rock). The Meadow ICE graph scatters on the painted density (Scatter on Surface's Weight) and picks each instance's prototype by the biome read there (Get Data at its Polygon and Param UV). Select Paint and paint in the Viewer" },
     Example { shown: true, group: "Paint", name: "A stone path in Mesh Colors", build: paint_stone_path,
@@ -4608,6 +4611,111 @@ fn paint_stone_path(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String
     "Paint: a stone path in Mesh Colors. A low-poly ground (12 by 12 polygons, each 2.5 across) painted by Paint in Mesh Colors mode (Density 8, Max Level 5): a path about a metre wide, narrower than a polygon, stones (biome 1) down its middle and flowers (biome 2) along its edges. The Path ICE graph (down arrow to go in) scatters 2,500 instances by the density, read where each lands, and picks stone or flower by the biome there. In Points mode the path would be whole polygons. Select Paint and paint with the left button.".into()
 }
 
+/// The groom toolset on the pig's head: a scalp density painted on its
+/// crown; the Houdini groom's guides, styled in a Groom Session; Generate
+/// Curves growing hair from the density, shaped by them; a Groom Session to
+/// touch it up.
+fn groom_pig_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String {
+    use crate::core::paint::{Channel, PaintData};
+    crate::graph_io::clear(g);
+    let head = load_abc(g, "Head", example_files::PIG_REST_ABC, "", "/rest", 40.0);
+    let guides = load_abc(
+        g,
+        "Guides",
+        example_files::HAIR_ABC,
+        "/ASSET/groom/pighead/GRM_guide",
+        "/guides",
+        320.0,
+    );
+
+    // Painted already, as an artist would have: the scalp, where the skin
+    // faces up and back, fading towards the snout and the jaw.
+    let channels = vec![Channel::float("density")];
+    let mut data = PaintData::new("pighead_scalp");
+    let pass = |_: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, _: &[crate::ice::Reference]| mesh.clone();
+    if let Some(crate::types::EvalResult::Named(prims)) = g.eval_node_out(head, 0, &mut Default::default(), &pass) {
+        for p in prims.iter().filter(|p| !p.mesh.indices.is_empty()) {
+            let geo = crate::core::paint::geo_of(p);
+            *data.values_mut(&p.path, &geo, &channels[0]) = scalp(&geo);
+        }
+        data.rehash();
+    }
+    let paint = g.add_node(
+        "Scalp".into(),
+        NodeType::PaintAttribute {
+            channels,
+            active: 0,
+            data,
+            resolution: Default::default(),
+        },
+        p(40.0, 120.0),
+    );
+    g.add_connection(head, 0, paint, 0);
+
+    let style = g.add_node(
+        "Style_Guides".into(),
+        NodeType::GroomSession {
+            session: Default::default(),
+        },
+        p(320.0, 120.0),
+    );
+    g.add_connection(guides, 0, style, 0);
+
+    let hair = g.add_node(
+        "Hair".into(),
+        NodeType::GenerateCurves {
+            settings: crate::core::groom::Generate {
+                location: "hair".into(),
+                count: 20000,
+                density: "density".into(),
+                length: 1.0,
+                width: 0.004,
+                points: 8,
+                guides: 3,
+                ..Default::default()
+            },
+        },
+        p(180.0, 220.0),
+    );
+    g.add_connection(paint, 0, hair, 0);
+    g.add_connection(style, 0, hair, 1);
+
+    let touch = g.add_node(
+        "Touch_Up".into(),
+        NodeType::GroomSession {
+            session: Default::default(),
+        },
+        p(180.0, 320.0),
+    );
+    g.add_connection(hair, 0, touch, 0);
+    finish(g, touch, style);
+    "Groom: hair on the pig's head, with the groom toolset. Head loads the pig's head at rest (/rest) and Scalp has its density painted already on the crown: select Scalp to paint more or less. Guides loads the 314 guide curves of a Houdini groom (/guides); Style_Guides, a Groom Session, is selected: drag over them in the Viewer to comb, lengthen, cut, smooth, lift or delete (the tool in its Parameters, [ and ] for the brush's size). Hair, Generate Curves, grows about 20,000 curves on the head where the density allows, each taking the blended shape of its 3 nearest guides, turned with the skin; Length is a multiplier of theirs. Touch_Up, a second Groom Session, brushes the hair itself: its strokes stay on their curves when the guides or the count change.".into()
+}
+
+/// The scalp's density on the pig's head, per point: where the skin faces
+/// up, more towards the back of the head, fading out at the edges.
+fn scalp(geo: &crate::core::geo::Geo) -> Vec<f32> {
+    let pts = geo.points();
+    let normals = crate::core::paint::point_normals(geo, pts);
+    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+    for q in pts {
+        for a in 0..3 {
+            lo[a] = lo[a].min(q[a]);
+            hi[a] = hi[a].max(q[a]);
+        }
+    }
+    let (h, d) = (hi[1] - lo[1], hi[2] - lo[2]);
+    pts.iter()
+        .zip(&normals)
+        .map(|(q, n)| {
+            let up = ((n.y - 0.15) / 0.5).clamp(0.0, 1.0);
+            let high = ((q[1] - lo[1]) / h.max(1e-6) - 0.45).clamp(0.0, 0.3) / 0.3;
+            let back = (1.0 - (q[2] - lo[2]) / d.max(1e-6) - 0.15).clamp(0.0, 0.5) / 0.5;
+            (up * high * (0.4 + 0.6 * back)).clamp(0.0, 1.0)
+        })
+        .collect()
+}
+
 fn paint_meadow(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String {
     use crate::core::paint::{Channel, PaintData};
     use xms_ice::Value;
@@ -4881,6 +4989,23 @@ fn mocap_blank(g: &mut NodeGraphState, _: &mut IceGraphStore) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    /// The groom example grows about 20,000 hairs on the pig's head.
+    #[test]
+    fn groom_pig_head_grows_hair() {
+        let mut g = crate::node_graph::NodeGraphState::default();
+        let mut store = crate::ice::IceGraphStore::default();
+        super::groom_pig_head(&mut g, &mut store);
+        let pass = |_: crate::types::IceGraphId, m: &crate::core::geo::Geo, _: &[crate::ice::Reference]| m.clone();
+        let out = g.view_flag.unwrap();
+        let Some(crate::types::EvalResult::Named(prims)) = g.eval_node_out(out, 0, &mut Default::default(), &pass)
+        else {
+            panic!("no scene");
+        };
+        let hair = prims.iter().find(|p| p.path.ends_with("hair")).expect("the hair");
+        let n = crate::core::paint::geo_of(hair).count(crate::core::geo::Context::Face);
+        assert!((15000..25000).contains(&n), "{n} curves");
+    }
 
     /// New IDs painted and their prototypes added: instances of them.
     #[test]

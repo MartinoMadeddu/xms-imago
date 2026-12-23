@@ -27,6 +27,10 @@ version's heading when you tag it.
   Weight, Add Layer, Clear, Freeze) as offsets in each curve's root frame,
   by its root, so more curves or a changed skin upstream keep the styling.
   A stroke is one step of the history.
+- The example **Groom: Hair on the pig's head**: a painted scalp, the
+  guides of a Houdini groom styled in a Groom Session, about 20,000 curves
+  grown by Generate Curves shaped by them, and a Groom Session to touch the
+  hair up.
 - `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
   point's frame along its curve, from its root's normal, without spinning.
 
