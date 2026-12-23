@@ -15,6 +15,10 @@ version's heading when you tag it.
   rotation-minimising frames along a curve, and what a curve keeps of its
   root (`rootPolygon`, `rootIndex`, `rootParamUV`, `id`, `rootNormal`,
   `rootTangent`). Not used by an operator yet; see `docs/dev/groom.md`.
+- **Generate Curves**, in a new Groom category: about Count curves grown on
+  each skin (the picked meshes, or every one) where a painted Density
+  allows, straight along its normals, Length by map, Width, Points, Seed;
+  each keeps its root. Guide Curves, its second input, will shape them.
 - `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
   point's frame along its curve, from its root's normal, without spinning.
 

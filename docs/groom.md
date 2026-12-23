@@ -1,0 +1,38 @@
+# Groom
+
+Hair, fur and grass as curves grown on a skin. Being built: see
+[Groom: the plan](dev/groom.md). For now the Groom category has one
+operator.
+
+## Generate Curves
+
+Grows curves on each skin coming in on its **Skin** input: the meshes its
+Prims Location tab picks, or every mesh. Each skin's curves are a
+BasisCurves prim at **Primitive Location** (a name alone puts them beside the
+skin: `hair` on `/head/scalp` is `/head/hair`), placed as the skin is.
+
+| Setting | Is |
+|---|---|
+| **Primitive Location** | Where each skin's curves go, numbered when taken |
+| **Count** | About how many curves on each skin, spread by area |
+| **Density** | A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, it is read where each root lands. Empty: evenly |
+| **Length** | Each curve's length, in the scene's units |
+| **Length Map** | A float attribute on the skin scaling the length where each curve grows |
+| **Width** | Each curve's width, as renderers read it |
+| **Points** | Points along each curve, its root first |
+| **Seed** | Which roots: the same seed, the same roots |
+
+The count is about Count, not exactly: more curves, or a repainted density,
+keep the curves already there, at their places and with their numbers, so
+what is done to them later (brushing, effects) stays on them.
+
+The curves grow straight along the skin's normals for now; **Guide Curves**,
+the second input, will shape them.
+
+Each curve keeps its root, per curve (face context): `rootPolygon` and
+`rootIndex` (the polygon of the skin it grows from and its number there:
+together, the curve's key), `rootParamUV` (its place on that polygon), `id`
+(a number for seeds), `rootNormal` and `rootTangent` (the skin's frame
+there). Along each curve, ICE reads `intrinsic:frameNormal` and
+`intrinsic:frameBitangent`: a frame from the root's normal that does not spin
+about the curve.

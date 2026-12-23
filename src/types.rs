@@ -414,6 +414,13 @@ pub enum NodeType {
         #[serde(default)]
         resolution: crate::core::paint::Resolution,
     },
+    /// Curves grown on the skins coming in (the picked meshes, or every
+    /// one), each carrying its root. See `core::groom`. Guide Curves, its
+    /// second input, will shape them (not yet).
+    GenerateCurves {
+        #[serde(flatten)]
+        settings: crate::core::groom::Generate,
+    },
     /// Light linking as a table: a row per link, its lights and prims (paths,
     /// patterns, `%collection`) with Light and Shadow on, off or as they come
     /// in. Written as the lights' `lightLink` and `shadowLink` collections.
@@ -1488,6 +1495,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Collection { .. } => crate::icons::SELECTION_ALL,
         NodeType::LightLinker { .. } => crate::icons::FLASHLIGHT,
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
+        NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1603,6 +1611,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Collection { .. } => "Collection",
         NodeType::LightLinker { .. } => "Light Linker",
         NodeType::PaintAttribute { .. } => "Paint Attribute",
+        NodeType::GenerateCurves { .. } => "Generate Curves",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

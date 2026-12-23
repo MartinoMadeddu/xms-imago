@@ -31,6 +31,7 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::Duplicate { .. }
             | NodeType::DeleteAttribute { .. }
             | NodeType::Normals { .. }
+            | NodeType::GenerateCurves { .. }
             | NodeType::Tangents { .. }
             | NodeType::RenameAttribute { .. }
             | NodeType::MaterialBinding { .. }

@@ -143,15 +143,16 @@ only what they made reaches USD.
 
 Each step is several small patches.
 
-0. **Foundation:** each curve's root place on the skin (face and Param UV)
+0. **Done:** **Foundation:** each curve's root place on the skin (face and Param UV)
    and a stable ID from it: the face and the root's place in that face's own
    sequence of candidates, so raising the density adds IDs and keeps those
    there (as Scatter on Surface does with Mesh Colors). A frame at each root
    from the skin, and a parallel-transport frame along each curve, in
    `xms-geo`. Both readable in ICE.
-1. **Generate Curves, planting:** nothing wired into Guide Curves: curves
-   grown from the painted density along the normals; length and width by
-   map, points per curve, seed; IDs, root places and frames on each curve.
+1. **Done:** **Generate Curves, planting:** nothing wired into Guide Curves:
+   curves grown from the painted density along the normals; length by map,
+   width, points per curve, seed; IDs, root places and frames on each curve.
+   Left: a painted direction, width by map.
 2. **Generate Curves, guided:** guide curves wired in, interpolated (nearest
    N, by distance, within a radius).
 3. **Interactive Groom Session:** the brush on curves (Comb, Length, Cut,

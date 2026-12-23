@@ -16,7 +16,7 @@ pub struct DraggedOperator(pub NodeType);
 
 /// The add menu's categories in the order the pane lists them: from getting
 /// a scene to rendering it, then what organises a graph.
-const ORDER: [&str; 16] = [
+const ORDER: [&str; 17] = [
     "File",
     "Create",
     "Primitives",
@@ -25,6 +25,7 @@ const ORDER: [&str; 16] = [
     "UV",
     "Materials",
     "Paint",
+    "Groom",
     "Animation",
     "Mocap",
     "Rigging",

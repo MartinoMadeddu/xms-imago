@@ -872,6 +872,7 @@ impl NodeGraphState {
             ),
             NodeType::CompoundInput { name } => (vec![], vec![o(name)]),
             NodeType::CompoundOutput { name } => (vec![i(name)], vec![o(name)]),
+            NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
             NodeType::MaterialBinding { inputs, .. } => (
                 std::iter::once(i("Scene"))
                     .chain((1..=(*inputs).max(1)).map(|k| InputSocket {

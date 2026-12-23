@@ -1979,6 +1979,9 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         (crate::icons::PAINT_BRUSH, "Paint", vec![
             (NodeType::paint(), "Values painted on the prims' points in the Viewer, a point attribute per channel: a float (density, weights) or an ID (biomes, variants). Read by ICE, written to USD as primvars"),
         ]),
+        (crate::icons::GRAINS, "Groom", vec![
+            (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, each keeping its root on the skin. Guide Curves, its second input, will shape them (not yet)"),
+        ]),
         (crate::icons::FILM_SLATE, "Render", vec![
             (NodeType::RenderCommons { scene: Default::default() }, "The RenderSettings prim: camera, resolution, overscan, motion blur, depth of field, purposes; and the RenderProduct, the image file it makes"),
             (NodeType::RenderSettings { renderer: Default::default() }, "A renderer's settings (Arnold, one from your renderers folder, or a Custom one typed in) on the scene's RenderSettings prim, and its standard AOVs as RenderVars"),

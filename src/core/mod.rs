@@ -15,6 +15,7 @@ pub mod collections;
 /// background, output and progress.
 pub mod command;
 pub mod edit_primitive;
+pub mod groom;
 pub mod human;
 pub mod human_ik;
 /// Image files for Load Image: sequences, reading, colour spaces.
