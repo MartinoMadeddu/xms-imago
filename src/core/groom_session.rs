@@ -39,10 +39,14 @@ pub enum Tool {
     /// A curve planted where the skin is clicked, shaped as the curves
     /// around it (else along the normal).
     Plant,
+    /// One curve grabbed and moved by a point, as a snake under water: its
+    /// root stays, its segments keep their lengths; pushed towards its root
+    /// it coils along its own path, pulled away it straightens.
+    Snake,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 7] = [
+    pub const ALL: [Tool; 8] = [
         Tool::Comb,
         Tool::Length,
         Tool::Cut,
@@ -50,6 +54,7 @@ impl Tool {
         Tool::Lift,
         Tool::Delete,
         Tool::Plant,
+        Tool::Snake,
     ];
 
     pub fn name(self) -> &'static str {
@@ -61,6 +66,7 @@ impl Tool {
             Tool::Lift => "Lift",
             Tool::Delete => "Delete",
             Tool::Plant => "Plant",
+            Tool::Snake => "Snake",
         }
     }
 }
@@ -274,6 +280,57 @@ impl Curves {
             ranges.push(r);
         }
         Some(Curves { ranges, keys, frames })
+    }
+}
+
+/// Snake: a curve's points (`pts`, its root first, each segment `lens`
+/// long) moved so that point `grab` reaches for `target`. The root stays and
+/// each segment keeps its length. Out of reach, the curve up to `grab`
+/// straightens towards it. In reach, it is solved from where it is (FABRIK):
+/// the points follow the grabbed one along the curve's own path, so pushed
+/// in it coils, and the root pulls them back. The points past `grab` trail
+/// after it.
+pub fn snake(pts: &mut [V3], lens: &[f32], grab: usize, target: V3) {
+    let n = pts.len();
+    if n < 2 || lens.len() + 1 < n {
+        return;
+    }
+    let grab = grab.clamp(1, n - 1);
+    let root = pts[0];
+    let away = |a: V3, b: V3, l: f32| {
+        let d = unit(sub(a, b), [0.0, 1.0, 0.0]);
+        [b[0] + d[0] * l, b[1] + d[1] * l, b[2] + d[2] * l]
+    };
+    let reach: f32 = lens[..grab].iter().sum();
+    let to = sub(target, root);
+    if dot(to, to).sqrt() >= reach {
+        let d = unit(to, [0.0, 1.0, 0.0]);
+        for k in 1..=grab {
+            let p = pts[k - 1];
+            pts[k] = [
+                p[0] + d[0] * lens[k - 1],
+                p[1] + d[1] * lens[k - 1],
+                p[2] + d[2] * lens[k - 1],
+            ];
+        }
+    } else {
+        for _ in 0..8 {
+            pts[grab] = target;
+            for k in (0..grab).rev() {
+                pts[k] = away(pts[k], pts[k + 1], lens[k]);
+            }
+            pts[0] = root;
+            for k in 1..=grab {
+                pts[k] = away(pts[k], pts[k - 1], lens[k - 1]);
+            }
+            let miss = sub(pts[grab], target);
+            if dot(miss, miss) < 1e-12 {
+                break;
+            }
+        }
+    }
+    for k in grab + 1..n {
+        pts[k] = away(pts[k], pts[k - 1], lens[k - 1]);
     }
 }
 
@@ -851,5 +908,43 @@ mod tests {
         assert_eq!(c.points()[1], [0.2, 1.0, 0.2]);
         assert!(c.attr(Context::Point, crate::core::geo::WIDTHS).is_some());
         assert_eq!(Curves::of(&c).unwrap().keys, ["0:-1"]);
+    }
+
+    /// Snake keeps the root and every segment's length; past its reach the
+    /// curve is straight towards the target, pushed in it bends.
+    #[test]
+    fn snake_keeps_its_lengths() {
+        let line = |n: usize| (0..n).map(|k| [0.0, k as f32, 0.0]).collect::<Vec<V3>>();
+        let lens = vec![1.0; 5];
+        let len = |p: &[V3]| {
+            p.windows(2)
+                .map(|w| dot(sub(w[1], w[0]), sub(w[1], w[0])).sqrt())
+                .collect::<Vec<_>>()
+        };
+        // Pulled far to the side: straight towards it.
+        let mut p = line(6);
+        snake(&mut p, &lens, 5, [20.0, 0.0, 0.0]);
+        assert_eq!(p[0], [0.0; 3]);
+        assert!((p[5][0] - 5.0).abs() < 1e-4 && p[5][1].abs() < 1e-4, "{:?}", p[5]);
+        // Pushed in to half its length: the tip there, bent, lengths kept.
+        let mut p = line(6);
+        p[3][0] = 0.1; // a little bend to buckle along
+        let lens2 = len(&p);
+        snake(&mut p, &lens2, 5, [0.5, 2.5, 0.0]);
+        assert_eq!(p[0], [0.0; 3]);
+        assert!(
+            dot(sub(p[5], [0.5, 2.5, 0.0]), sub(p[5], [0.5, 2.5, 0.0])) < 1e-3,
+            "{:?}",
+            p[5]
+        );
+        for (a, b) in len(&p).iter().zip(&lens2) {
+            assert!((a - b).abs() < 1e-4);
+        }
+        // Grabbed in the middle: the tail trails, lengths kept.
+        let mut p = line(6);
+        snake(&mut p, &lens, 2, [3.0, 0.0, 0.0]);
+        for l in len(&p) {
+            assert!((l - 1.0).abs() < 1e-4);
+        }
     }
 }

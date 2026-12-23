@@ -74,8 +74,17 @@ screen; it reaches the curves behind as well as those in front. As Paint's:
 | **Lift** | Up along the root's normal dragging up, down dragging down |
 | **Delete** | Takes the curves out |
 | **Plant** | A click on the skin plants a curve there |
+| **Snake** | Grabs one curve by the point nearest the pointer and moves it, as a snake under water |
 
 Strength is how much each dab does.
+
+**Snake** moves one curve at a time: the point of a curve nearest the
+pointer (within the brush) when you press is grabbed and follows the
+pointer, a little behind, so the curve moves as if under water. Its root
+stays and every segment keeps its length. Pushed towards the skin it coils
+along its own path; pulled away it straightens, even past its length. The
+points past the grabbed one trail after it. Strength is how closely it
+follows.
 
 **Plant** plants a curve where you click on a mesh coming in: on the first
 input, or on the second, **Skin**, for a skin alone (the example wires the

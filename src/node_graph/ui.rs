@@ -1733,7 +1733,7 @@ fn draw_node(
 }
 
 /// The palette node bodies take, by add-menu category.
-const CATEGORY_COLOURS: [(&str, [u8; 3]); 12] = [
+const CATEGORY_COLOURS: [(&str, [u8; 3]); 13] = [
     // The pastel palette at 80%, one colour per category.
     ("Create", [0xAE, 0xC0, 0x96]),     // light green   (#DAF0BB)
     ("Modify", [0x96, 0xA2, 0xC0]),     // light blue    (#BCCAF0)
@@ -1747,6 +1747,7 @@ const CATEGORY_COLOURS: [(&str, [u8; 3]); 12] = [
     ("Lights", [0xC0, 0xB8, 0x78]),     // pale yellow   (#F0E696)
     ("Image", [0xC0, 0xA8, 0x8A]),      // apricot       (#F0D2AC)
     ("Paint", [0xC0, 0x82, 0xC0]),      // orchid        (#F0A2F0)
+    ("Groom", [0xA8, 0x80, 0x6C]),      // warm brown    (#D2A087)
 ];
 
 /// The ICE node's own colour, whatever its category: the teal of Softimage's

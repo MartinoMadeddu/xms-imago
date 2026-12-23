@@ -38,6 +38,10 @@ pub struct Stroke {
     touched: HashSet<(usize, usize)>,
     deleted: BTreeSet<String>,
     last: Vec2,
+    /// Snake: the curve grabbed (target, curve, point), where that point
+    /// was in the world and on the screen when grabbed, and where it is
+    /// reaching for now (it follows the pointer a little behind).
+    grab: Option<(usize, usize, usize, Vec3, Vec2, Vec3)>,
 }
 
 /// The Viewer's grooming state.
@@ -255,7 +259,13 @@ impl Viewer {
                 touched: HashSet::new(),
                 deleted: BTreeSet::new(),
                 last: at,
+                grab: None,
             });
+            if b.tool == Tool::Snake {
+                if let Some(s) = self.groom.stroke.as_mut() {
+                    s.grab = grab_nearest(s, view, at, b.radius);
+                }
+            }
         }
         let Some(mut s) = self.groom.stroke.take() else {
             return true;
@@ -268,8 +278,17 @@ impl Viewer {
             return true;
         }
         let drag = at - s.last;
-        if drag.length_squared() > 0.25 || pressed {
+        let changed = if b.tool == Tool::Snake {
+            // Under water: it keeps moving while the button is held.
+            ctx.request_repaint();
+            snake_step(&mut s, view, at, &b)
+        } else if drag.length_squared() > 0.25 || pressed {
             self.groom_dab(&mut s, view, at, drag, &b);
+            true
+        } else {
+            false
+        };
+        if changed {
             s.last = at;
             // The node, as the stroke has it so far.
             let mut next = s.before.clone();
@@ -462,7 +481,7 @@ impl Viewer {
                 let n = p.len();
                 let st = b.strength;
                 match b.tool {
-                    Tool::Plant => continue,
+                    Tool::Plant | Tool::Snake => continue,
                     Tool::Delete => {
                         s.deleted.insert(cs.keys[c].clone());
                         continue;
@@ -519,6 +538,66 @@ impl Viewer {
             }
         }
     }
+}
+
+/// Snake: the curve point nearest `at` on the screen, within `radius`
+/// pixels (not a root).
+fn grab_nearest(
+    s: &Stroke,
+    view: &crate::core::poly::PickView,
+    at: Vec2,
+    radius: f32,
+) -> Option<(usize, usize, usize, Vec3, Vec2, Vec3)> {
+    let mut best: Option<(f32, usize, usize, usize, Vec3)> = None;
+    for (ti, t) in s.targets.iter().enumerate() {
+        let Some((_, pts, cs)) = s.shown.get(ti) else { continue };
+        for (c, r) in cs.ranges.iter().enumerate() {
+            for k in 1..r.len() {
+                let w = t.world.transform_point3(Vec3::from(pts[r.start + k]));
+                let Some(q) = view.project(w) else { continue };
+                let d = q.distance(at);
+                if d <= radius && best.is_none_or(|b| d < b.0) {
+                    best = Some((d, ti, c, k, w));
+                }
+            }
+        }
+    }
+    best.map(|(_, ti, c, k, w)| (ti, c, k, w, at, w))
+}
+
+/// Snake, once a frame while the button is held: the grabbed point reaches
+/// a little further towards where the pointer has dragged it (Strength: how
+/// closely it follows), and its curve follows (`groom_session::snake`).
+fn snake_step(s: &mut Stroke, view: &crate::core::poly::PickView, at: Vec2, b: &gs::Brush) -> bool {
+    let Some((ti, c, k, start, press, tip)) = s.grab else {
+        return false;
+    };
+    let Some(q) = view.project(start) else {
+        return false;
+    };
+    let want = start + screen_to_world(view, start, q, at - press);
+    let follow = (0.05 + 0.6 * b.strength).min(1.0);
+    let tip = tip + (want - tip) * follow;
+    s.grab = Some((ti, c, k, start, press, tip));
+    let t = &s.targets[ti];
+    let (first, now, cs) = &mut s.shown[ti];
+    let r = cs.ranges[c].clone();
+    let world: Vec<V3> = now[r.clone()]
+        .iter()
+        .map(|p| t.world.transform_point3(Vec3::from(*p)).to_array())
+        .collect();
+    let lens: Vec<f32> = first[r.clone()]
+        .windows(2)
+        .map(|p| t.world.transform_vector3(Vec3::from(p[1]) - Vec3::from(p[0])).length())
+        .collect();
+    let mut moved = world;
+    gs::snake(&mut moved, &lens, k, tip.to_array());
+    let inv = t.world.inverse();
+    for (j, p) in moved.iter().enumerate() {
+        now[r.start + j] = inv.transform_point3(Vec3::from(*p)).to_array();
+    }
+    s.touched.insert((ti, c));
+    true
 }
 
 /// A drag of `drag` pixels at a point `p` (in the world, seen at `q`), as a
