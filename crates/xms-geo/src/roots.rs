@@ -18,8 +18,20 @@
 //! Jüttler, Zheng and Liu 2008, the double reflection), so a twist or an
 //! offset is carried along without spinning.
 
+use std::sync::Arc;
+
 use crate::mesh_colors::corner_weights;
-use crate::{Geo, Topology};
+use crate::{Attr, Column, Context, Geo, Role, Topology};
+
+/// What a curve grown from a root keeps of it, per curve (face context): the
+/// polygon of the skin it grows from and its number there (its key), its
+/// place on that polygon, a number from the key, and the skin's frame there.
+pub const ROOT_POLYGON: &str = "rootPolygon";
+pub const ROOT_INDEX: &str = "rootIndex";
+pub const ROOT_PARAM_UV: &str = "rootParamUV";
+pub const ID: &str = "id";
+pub const ROOT_NORMAL: &str = "rootNormal";
+pub const ROOT_TANGENT: &str = "rootTangent";
 
 pub type V3 = [f32; 3];
 
@@ -234,6 +246,77 @@ pub fn root_frame(geo: &Geo, points: &[V3], normals: &[V3], f: u32, uv: [f32; 2]
     Some([t, n, cross(t, n)])
 }
 
+/// Puts on `curves`, one per curve in order, what each keeps of its root
+/// (`ROOT_POLYGON` and the rest), the frames at the roots on `skin` (its
+/// points at `points`, their normals `normals`). Fewer roots than curves:
+/// the last curves keep none.
+pub fn put_roots(curves: &mut Geo, roots: &[Root], skin: &Geo, points: &[V3], normals: &[V3]) {
+    let n = curves.count(Context::Face).min(roots.len());
+    let roots = &roots[..n];
+    let frames: Vec<[V3; 3]> = roots
+        .iter()
+        .map(|r| {
+            root_frame(skin, points, normals, r.face, r.uv).unwrap_or([
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 1.0],
+            ])
+        })
+        .collect();
+    let mut set = |name: &str, column: Column, role: Role| curves.set(Context::Face, name, Attr::new(column, role));
+    set(
+        ROOT_POLYGON,
+        Column::Int(Arc::new(roots.iter().map(|r| r.face as i32).collect())),
+        Role::None,
+    );
+    set(
+        ROOT_INDEX,
+        Column::Int(Arc::new(roots.iter().map(|r| r.index as i32).collect())),
+        Role::None,
+    );
+    set(
+        ROOT_PARAM_UV,
+        Column::Vec2(Arc::new(roots.iter().map(|r| r.uv).collect())),
+        Role::None,
+    );
+    set(
+        ID,
+        Column::Int(Arc::new(roots.iter().map(|r| r.id()).collect())),
+        Role::None,
+    );
+    set(
+        ROOT_NORMAL,
+        Column::Vec3(Arc::new(frames.iter().map(|f| f[1]).collect())),
+        Role::Normal,
+    );
+    set(
+        ROOT_TANGENT,
+        Column::Vec3(Arc::new(frames.iter().map(|f| f[0]).collect())),
+        Role::Vector,
+    );
+}
+
+/// Each point's frame along its curve (`curve_frames`), every curve of
+/// `geo` started from its `ROOT_NORMAL` where it has one, else from up (as
+/// `frames::curve_normals`). `None` for what is not curves.
+pub fn frames_along(geo: &Geo) -> Option<Vec<[V3; 3]>> {
+    let Topology::Curves { counts, .. } = &geo.topology else {
+        return None;
+    };
+    let starts = geo.attr(Context::Face, ROOT_NORMAL).and_then(|a| a.column.vec3s());
+    let pts = geo.points();
+    let mut out = Vec::with_capacity(pts.len());
+    let mut first = 0usize;
+    for (c, &n) in counts.iter().enumerate() {
+        let curve = pts.get(first..first + n as usize).unwrap_or(&[]);
+        first += n as usize;
+        let start = starts.and_then(|s| s.get(c)).copied().unwrap_or([0.0, 1.0, 0.0]);
+        out.extend(curve_frames(curve, start));
+    }
+    out.resize(pts.len(), [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
+    Some(out)
+}
+
 /// Rotation-minimising frames along a curve's points, as (tangent, normal,
 /// bitangent) at each: the first normal is `normal` made square to the
 /// first tangent, and each next is carried from the last by two reflections,
@@ -425,5 +508,38 @@ mod tests {
         for w in f.windows(2) {
             assert!(dot(w[0][1], w[1][1]) > 0.95);
         }
+    }
+
+    /// Curves grown from roots keep them, and their frames start from the
+    /// skin's normal at the root.
+    #[test]
+    fn curves_keep_their_roots_and_frames_start_there() {
+        let skin = grid(2);
+        let normals = vec![[0.0, 0.0, 1.0]; skin.point_count()];
+        let rs = roots(&skin, 4, 1, |_, _| 1.0);
+        assert!(!rs.is_empty());
+        // One upright curve of three points per root.
+        let mut pts = vec![];
+        for r in &rs {
+            let p = position(&skin, skin.points(), r.face, r.uv).unwrap();
+            pts.extend([p, add(p, [0.0, 1.0, 0.0]), add(p, [0.0, 2.0, 0.0])]);
+        }
+        let mut curves = Geo::from_points(pts);
+        curves.topology = Topology::curves(
+            vec![3; rs.len()],
+            crate::CurveBasis::Linear,
+            crate::CurveWrap::Nonperiodic,
+        );
+        put_roots(&mut curves, &rs, &skin, skin.points(), &normals);
+        let ids = curves.attr(Context::Face, ID).unwrap().column.ints().unwrap().to_vec();
+        assert_eq!(ids, rs.iter().map(|r| r.id()).collect::<Vec<_>>());
+        assert_eq!(
+            curves.attr(Context::Face, ROOT_POLYGON).unwrap().column.ints().unwrap()[0],
+            rs[0].face as i32
+        );
+        // The skin's normal here is +Z (as given), square to the upright
+        // curve: every frame along it starts and stays there.
+        let f = frames_along(&curves).unwrap();
+        assert!(f.iter().all(|[_, n, _]| (n[2] - 1.0).abs() < 1e-5), "{:?}", f[0]);
     }
 }

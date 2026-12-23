@@ -130,8 +130,12 @@ only what they made reaches USD.
   curve's root.
 - **Done:** each point's nearest curve and a place along it, curves measured
   as drawn.
-- **Not yet:** a frame along a curve (for Curl, Twist, and offsets that turn
-  with the skin); neighbours along a curve; a brush on curves.
+- **Done:** roots on the skin that keep their key, the skin's frame at a
+  root, frames along a curve from it (`xms_geo::roots`;
+  `intrinsic:frameNormal` and `intrinsic:frameBitangent` in ICE), and what a
+  curve keeps of its root (`rootPolygon`, `rootIndex`, `rootParamUV`, `id`,
+  `rootNormal`, `rootTangent`).
+- **Not yet:** neighbours along a curve; a brush on curves.
 - **Later:** ICE that makes curves (Add Points makes points): then Generate
   Curves can be a compound too, and TDs can write their own generators.
 

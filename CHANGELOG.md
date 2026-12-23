@@ -12,8 +12,11 @@ version's heading when you tag it.
 - The groom's foundation (`xms_geo::roots`): roots on a skin by a painted
   density that keep their place and key (polygon and its candidate there) as
   the count or the paint changes, the skin's frame at a root, and
-  rotation-minimising frames along a curve. Not used by an operator yet; see
-  `docs/dev/groom.md`.
+  rotation-minimising frames along a curve, and what a curve keeps of its
+  root (`rootPolygon`, `rootIndex`, `rootParamUV`, `id`, `rootNormal`,
+  `rootTangent`). Not used by an operator yet; see `docs/dev/groom.md`.
+- `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
+  point's frame along its curve, from its root's normal, without spinning.
 
 ## [0.6.12] - 2026-12-23
 

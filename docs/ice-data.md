@@ -58,6 +58,8 @@ them like attributes, by names starting with `intrinsic:`. They're read only.
 | Point | `intrinsic:curveu` | Float | How far along its curve as drawn, by length, 0 to 1 |
 | Point | `intrinsic:faceIndices` | List of Integer | The faces it's on |
 | Point | `intrinsic:tangent` | 3D Vector | Its tangent: along U of the UVs on a mesh, along the curve on curves |
+| Point | `intrinsic:frameNormal` | 3D Vector | Curves: the normal of the curve's frame there, started from its `rootNormal` (else up) and carried along without spinning |
+| Point | `intrinsic:frameBitangent` | 3D Vector | Curves: the frame's third axis, square to the curve and `frameNormal` |
 | Face | `intrinsic:faceIndex` | Integer | The face's number |
 | Face | `intrinsic:corners` | Integer | How many corners |
 | Face | `intrinsic:firstCorner` | Integer | Its first corner |
