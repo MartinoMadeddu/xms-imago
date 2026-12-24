@@ -38,20 +38,36 @@ pub struct Stroke {
     touched: HashSet<(usize, usize)>,
     deleted: BTreeSet<String>,
     last: Vec2,
-    /// Snake: the curve grabbed (target, curve, point), where that point
-    /// was in the world and on the screen when grabbed, and where it is
-    /// reaching for now (it follows the pointer a little behind).
-    grab: Option<(usize, usize, usize, Vec3, Vec2, Vec3)>,
+    /// Snake and Snake Comb: the curves grabbed, and where the pointer was
+    /// when they were.
+    grabs: Vec<Grab>,
+    press: Vec2,
 }
 
 /// A curves prim's points as the stroke began and as it has them now, and
 /// its curves.
 type Shown = (Vec<V3>, Vec<V3>, Curves);
 
+/// A curve grabbed by Snake or Snake Comb: its prim, its number and the
+/// point grabbed; where that point was in the world when grabbed; how much
+/// of the drag it takes (less towards the brush's edge); where it is
+/// reaching for now (it follows the pointer a little behind).
+#[derive(Clone, Copy)]
+struct Grab {
+    target: usize,
+    curve: usize,
+    point: usize,
+    start: Vec3,
+    weight: f32,
+    tip: Vec3,
+}
+
 /// Snake: how far from the pointer, in pixels, a point can be grabbed.
 const SNAKE_REACH: f32 = 40.0;
 /// Snake: the ring at the pointer, in pixels.
 const SNAKE_RING: f32 = 6.0;
+/// The most curves lit at once (Snake Comb on a dense groom).
+const LIT: usize = 2000;
 const HIGHLIGHT: egui::Color32 = egui::Color32::from_rgb(0xFF, 0xA0, 0x30);
 
 /// The Viewer's grooming state.
@@ -237,13 +253,22 @@ impl Viewer {
         // The ring, where the pointer is: the brush's, or Snake's small one
         // with the point it grabs (or would) and its curve lit.
         if let Some(p) = pos.filter(|p| rect.contains(*p)) {
-            if b.tool == Tool::Snake {
-                painter.circle_stroke(p, SNAKE_RING, egui::Stroke::new(1.0, egui::Color32::WHITE));
+            if matches!(b.tool, Tool::Snake | Tool::SnakeComb) {
+                let ring = if b.tool == Tool::Snake { SNAKE_RING } else { b.radius };
+                painter.circle_stroke(p, ring, egui::Stroke::new(1.0, egui::Color32::WHITE));
                 let at = Vec2::new(p.x - rect.min.x, p.y - rect.min.y);
                 match &self.groom.stroke {
                     Some(s) => {
-                        if let Some((ti, c, k, ..)) = s.grab {
-                            light(&painter, rect, view, &s.targets[ti], &s.shown[ti], c, k);
+                        for g in s.grabs.iter().take(LIT) {
+                            light(
+                                &painter,
+                                rect,
+                                view,
+                                &s.targets[g.target],
+                                &s.shown[g.target],
+                                g.curve,
+                                g.point,
+                            );
                         }
                     }
                     None => {
@@ -253,8 +278,8 @@ impl Viewer {
                             self.groom.hover = Some((key, t, sh));
                         }
                         if let Some((_, t, sh)) = &self.groom.hover {
-                            if let Some((ti, c, k, ..)) = grab_nearest(t, sh, view, at, SNAKE_REACH) {
-                                light(&painter, rect, view, &t[ti], &sh[ti], c, k);
+                            for g in grabs(t, sh, view, at, &b).iter().take(LIT) {
+                                light(&painter, rect, view, &t[g.target], &sh[g.target], g.curve, g.point);
                             }
                         }
                     }
@@ -284,12 +309,11 @@ impl Viewer {
                 touched: HashSet::new(),
                 deleted: BTreeSet::new(),
                 last: at,
-                grab: None,
+                grabs: vec![],
+                press: at,
             });
-            if b.tool == Tool::Snake {
-                if let Some(s) = self.groom.stroke.as_mut() {
-                    s.grab = grab_nearest(&s.targets, &s.shown, view, at, SNAKE_REACH);
-                }
+            if let Some(s) = self.groom.stroke.as_mut() {
+                s.grabs = grabs(&s.targets, &s.shown, view, at, &b);
             }
         }
         let Some(mut s) = self.groom.stroke.take() else {
@@ -303,7 +327,7 @@ impl Viewer {
             return true;
         }
         let drag = at - s.last;
-        let changed = if b.tool == Tool::Snake {
+        let changed = if matches!(b.tool, Tool::Snake | Tool::SnakeComb) {
             // Under water: it keeps moving while the button is held.
             ctx.request_repaint();
             snake_step(&mut s, view, at, &b)
@@ -525,7 +549,7 @@ impl Viewer {
                 let n = p.len();
                 let st = b.strength;
                 match b.tool {
-                    Tool::Plant | Tool::Snake => continue,
+                    Tool::Plant | Tool::Snake | Tool::SnakeComb => continue,
                     Tool::Delete => {
                         s.deleted.insert(cs.keys[c].clone());
                         continue;
@@ -584,30 +608,53 @@ impl Viewer {
     }
 }
 
-/// Snake: the curve point nearest `at` on the screen, within `radius`
-/// pixels (not a root).
-fn grab_nearest(
+/// The curves Snake or Snake Comb grabs at `at`: Snake, the one with the
+/// point nearest (within `SNAKE_REACH` pixels); Snake Comb, each with a
+/// point within the brush, by its nearest, weighed by the brush's falloff.
+/// Roots are not grabbed.
+fn grabs(
     targets: &[Target],
     shown: &[Shown],
     view: &crate::core::poly::PickView,
     at: Vec2,
-    radius: f32,
-) -> Option<(usize, usize, usize, Vec3, Vec2, Vec3)> {
-    let mut best: Option<(f32, usize, usize, usize, Vec3)> = None;
+    b: &gs::Brush,
+) -> Vec<Grab> {
+    let one = b.tool == Tool::Snake;
+    let reach = if one { SNAKE_REACH } else { b.radius };
+    let mut out: Vec<(f32, Grab)> = vec![];
     for (ti, t) in targets.iter().enumerate() {
         let Some((_, pts, cs)) = shown.get(ti) else { continue };
         for (c, r) in cs.ranges.iter().enumerate() {
+            let mut best: Option<(f32, usize, Vec3)> = None;
             for k in 1..r.len() {
                 let w = t.world.transform_point3(Vec3::from(pts[r.start + k]));
                 let Some(q) = view.project(w) else { continue };
                 let d = q.distance(at);
-                if d <= radius && best.is_none_or(|b| d < b.0) {
-                    best = Some((d, ti, c, k, w));
+                if d <= reach && best.is_none_or(|b| d < b.0) {
+                    best = Some((d, k, w));
                 }
+            }
+            if let Some((d, k, w)) = best {
+                let grab = Grab {
+                    target: ti,
+                    curve: c,
+                    point: k,
+                    start: w,
+                    weight: if one { 1.0 } else { falloff(d, reach) },
+                    tip: w,
+                };
+                out.push((d, grab));
             }
         }
     }
-    best.map(|(_, ti, c, k, w)| (ti, c, k, w, at, w))
+    if one {
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out.truncate(1);
+    }
+    out.into_iter()
+        .filter(|(_, g)| g.weight > 0.0)
+        .map(|(_, g)| g)
+        .collect()
 }
 
 /// Curve `c` of a prim drawn over the Viewer, lit, its point `k` a dot.
@@ -641,38 +688,40 @@ fn light(
     }
 }
 
-/// Snake, once a frame while the button is held: the grabbed point reaches
-/// a little further towards where the pointer has dragged it (Strength: how
-/// closely it follows), and its curve follows (`groom_session::snake`).
+/// Snake and Snake Comb, once a frame while the button is held: each
+/// grabbed point reaches a little further towards where the pointer has
+/// dragged it (times its weight; Strength: how closely it follows), and its
+/// curve follows (`groom_session::snake`).
 fn snake_step(s: &mut Stroke, view: &crate::core::poly::PickView, at: Vec2, b: &gs::Brush) -> bool {
-    let Some((ti, c, k, start, press, tip)) = s.grab else {
+    if s.grabs.is_empty() {
         return false;
-    };
-    let Some(q) = view.project(start) else {
-        return false;
-    };
-    let want = start + screen_to_world(view, start, q, at - press);
-    let follow = (0.05 + 0.6 * b.strength).min(1.0);
-    let tip = tip + (want - tip) * follow;
-    s.grab = Some((ti, c, k, start, press, tip));
-    let t = &s.targets[ti];
-    let (first, now, cs) = &mut s.shown[ti];
-    let r = cs.ranges[c].clone();
-    let world: Vec<V3> = now[r.clone()]
-        .iter()
-        .map(|p| t.world.transform_point3(Vec3::from(*p)).to_array())
-        .collect();
-    let lens: Vec<f32> = first[r.clone()]
-        .windows(2)
-        .map(|p| t.world.transform_vector3(Vec3::from(p[1]) - Vec3::from(p[0])).length())
-        .collect();
-    let mut moved = world;
-    gs::snake(&mut moved, &lens, k, tip.to_array());
-    let inv = t.world.inverse();
-    for (j, p) in moved.iter().enumerate() {
-        now[r.start + j] = inv.transform_point3(Vec3::from(*p)).to_array();
     }
-    s.touched.insert((ti, c));
+    let follow = (0.05 + 0.6 * b.strength).min(1.0);
+    let drag = at - s.press;
+    for gi in 0..s.grabs.len() {
+        let g = s.grabs[gi];
+        let Some(q) = view.project(g.start) else { continue };
+        let want = g.start + screen_to_world(view, g.start, q, drag) * g.weight;
+        let tip = g.tip + (want - g.tip) * follow;
+        s.grabs[gi].tip = tip;
+        let t = &s.targets[g.target];
+        let (first, now, cs) = &mut s.shown[g.target];
+        let r = cs.ranges[g.curve].clone();
+        let mut moved: Vec<V3> = now[r.clone()]
+            .iter()
+            .map(|p| t.world.transform_point3(Vec3::from(*p)).to_array())
+            .collect();
+        let lens: Vec<f32> = first[r.clone()]
+            .windows(2)
+            .map(|p| t.world.transform_vector3(Vec3::from(p[1]) - Vec3::from(p[0])).length())
+            .collect();
+        gs::snake(&mut moved, &lens, g.point, tip.to_array());
+        let inv = t.world.inverse();
+        for (j, p) in moved.iter().enumerate() {
+            now[r.start + j] = inv.transform_point3(Vec3::from(*p)).to_array();
+        }
+        s.touched.insert((g.target, g.curve));
+    }
     true
 }
 

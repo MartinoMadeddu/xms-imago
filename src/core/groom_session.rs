@@ -39,6 +39,9 @@ pub enum Tool {
     /// A curve planted where the skin is clicked, shaped as the curves
     /// around it (else along the normal).
     Plant,
+    /// Snake on every curve in the brush: each grabbed by its point nearest
+    /// the pointer, moved with the drag (less towards the brush's edge).
+    SnakeComb,
     /// One curve grabbed and moved by a point, as a snake under water: its
     /// root stays, its segments keep their lengths; pushed towards its root
     /// it coils along its own path, pulled away it straightens.
@@ -46,15 +49,16 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 8] = [
+    pub const ALL: [Tool; 9] = [
         Tool::Comb,
+        Tool::SnakeComb,
+        Tool::Snake,
         Tool::Length,
         Tool::Cut,
         Tool::Smooth,
         Tool::Lift,
         Tool::Delete,
         Tool::Plant,
-        Tool::Snake,
     ];
 
     pub fn name(self) -> &'static str {
@@ -67,6 +71,7 @@ impl Tool {
             Tool::Delete => "Delete",
             Tool::Plant => "Plant",
             Tool::Snake => "Snake",
+            Tool::SnakeComb => "Snake Comb",
         }
     }
 }
