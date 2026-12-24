@@ -34,7 +34,7 @@ pub struct Stroke {
     node: NodeId,
     before: Session,
     targets: Vec<Target>,
-    shown: Vec<(Vec<V3>, Vec<V3>, Curves)>,
+    shown: Vec<Shown>,
     touched: HashSet<(usize, usize)>,
     deleted: BTreeSet<String>,
     last: Vec2,
@@ -43,6 +43,16 @@ pub struct Stroke {
     /// reaching for now (it follows the pointer a little behind).
     grab: Option<(usize, usize, usize, Vec3, Vec2, Vec3)>,
 }
+
+/// A curves prim's points as the stroke began and as it has them now, and
+/// its curves.
+type Shown = (Vec<V3>, Vec<V3>, Curves);
+
+/// Snake: how far from the pointer, in pixels, a point can be grabbed.
+const SNAKE_REACH: f32 = 40.0;
+/// Snake: the ring at the pointer, in pixels.
+const SNAKE_RING: f32 = 6.0;
+const HIGHLIGHT: egui::Color32 = egui::Color32::from_rgb(0xFF, 0xA0, 0x30);
 
 /// The Viewer's grooming state.
 #[derive(Default)]
@@ -55,6 +65,9 @@ pub struct State {
     key: Option<u64>,
     targets: Vec<Target>,
     skins: Vec<Target>,
+    /// Snake, before a press: the curves as shown, by the node's cook key,
+    /// to show which point a press would grab.
+    hover: Option<(Option<u64>, Vec<Target>, Vec<Shown>)>,
     stroke: Option<Stroke>,
 }
 
@@ -221,9 +234,34 @@ impl Viewer {
         if free && (smaller || larger) {
             set_radius(input, (b.radius * if larger { 1.25 } else { 0.8 }).clamp(2.0, 400.0));
         }
-        // The ring, where the pointer is.
+        // The ring, where the pointer is: the brush's, or Snake's small one
+        // with the point it grabs (or would) and its curve lit.
         if let Some(p) = pos.filter(|p| rect.contains(*p)) {
-            painter.circle_stroke(p, b.radius, egui::Stroke::new(1.0, egui::Color32::WHITE));
+            if b.tool == Tool::Snake {
+                painter.circle_stroke(p, SNAKE_RING, egui::Stroke::new(1.0, egui::Color32::WHITE));
+                let at = Vec2::new(p.x - rect.min.x, p.y - rect.min.y);
+                match &self.groom.stroke {
+                    Some(s) => {
+                        if let Some((ti, c, k, ..)) = s.grab {
+                            light(&painter, rect, view, &s.targets[ti], &s.shown[ti], c, k);
+                        }
+                    }
+                    None => {
+                        let key = input.graph.cook_key(id, 0);
+                        if self.groom.hover.as_ref().is_none_or(|h| h.0 != key || key.is_none()) {
+                            let (t, sh) = self.shown(&session);
+                            self.groom.hover = Some((key, t, sh));
+                        }
+                        if let Some((_, t, sh)) = &self.groom.hover {
+                            if let Some((ti, c, k, ..)) = grab_nearest(t, sh, view, at, SNAKE_REACH) {
+                                light(&painter, rect, view, &t[ti], &sh[ti], c, k);
+                            }
+                        }
+                    }
+                }
+            } else {
+                painter.circle_stroke(p, b.radius, egui::Stroke::new(1.0, egui::Color32::WHITE));
+            }
         }
         let Some(p) = pos else {
             return true;
@@ -237,20 +275,7 @@ impl Viewer {
             return true;
         }
         if pressed && free && rect.contains(p) && self.groom.stroke.is_none() {
-            let targets = self.all_targets(&session);
-            let shown = targets
-                .iter()
-                .map(|t| {
-                    let g = gs::styled(&t.geo, &t.path, &session.layers);
-                    let c = Curves::of(&g).unwrap_or(Curves {
-                        ranges: vec![],
-                        keys: vec![],
-                        frames: vec![],
-                    });
-                    let p = g.points().to_vec();
-                    (p.clone(), p, c)
-                })
-                .collect();
+            let (targets, shown) = self.shown(&session);
             self.groom.stroke = Some(Stroke {
                 node: id,
                 before: session.clone(),
@@ -263,7 +288,7 @@ impl Viewer {
             });
             if b.tool == Tool::Snake {
                 if let Some(s) = self.groom.stroke.as_mut() {
-                    s.grab = grab_nearest(s, view, at, b.radius);
+                    s.grab = grab_nearest(&s.targets, &s.shown, view, at, SNAKE_REACH);
                 }
             }
         }
@@ -311,6 +336,25 @@ impl Viewer {
         }
         self.groom.stroke = Some(s);
         true
+    }
+
+    /// Every curves prim it brushes, and each one's curves as shown now.
+    fn shown(&self, session: &Session) -> (Vec<Target>, Vec<Shown>) {
+        let targets = self.all_targets(session);
+        let shown = targets
+            .iter()
+            .map(|t| {
+                let g = gs::styled(&t.geo, &t.path, &session.layers);
+                let c = Curves::of(&g).unwrap_or(Curves {
+                    ranges: vec![],
+                    keys: vec![],
+                    frames: vec![],
+                });
+                let p = g.points().to_vec();
+                (p.clone(), p, c)
+            })
+            .collect();
+        (targets, shown)
     }
 
     /// The curves prims coming in, and those the node made for planted
@@ -543,14 +587,15 @@ impl Viewer {
 /// Snake: the curve point nearest `at` on the screen, within `radius`
 /// pixels (not a root).
 fn grab_nearest(
-    s: &Stroke,
+    targets: &[Target],
+    shown: &[Shown],
     view: &crate::core::poly::PickView,
     at: Vec2,
     radius: f32,
 ) -> Option<(usize, usize, usize, Vec3, Vec2, Vec3)> {
     let mut best: Option<(f32, usize, usize, usize, Vec3)> = None;
-    for (ti, t) in s.targets.iter().enumerate() {
-        let Some((_, pts, cs)) = s.shown.get(ti) else { continue };
+    for (ti, t) in targets.iter().enumerate() {
+        let Some((_, pts, cs)) = shown.get(ti) else { continue };
         for (c, r) in cs.ranges.iter().enumerate() {
             for k in 1..r.len() {
                 let w = t.world.transform_point3(Vec3::from(pts[r.start + k]));
@@ -563,6 +608,37 @@ fn grab_nearest(
         }
     }
     best.map(|(_, ti, c, k, w)| (ti, c, k, w, at, w))
+}
+
+/// Curve `c` of a prim drawn over the Viewer, lit, its point `k` a dot.
+fn light(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    view: &crate::core::poly::PickView,
+    t: &Target,
+    shown: &Shown,
+    c: usize,
+    k: usize,
+) {
+    let Some(r) = shown.2.ranges.get(c).cloned() else {
+        return;
+    };
+    let screen: Vec<Option<egui::Pos2>> = shown.1[r]
+        .iter()
+        .map(|p| {
+            view.project(t.world.transform_point3(Vec3::from(*p)))
+                .map(|q| egui::pos2(q.x + rect.min.x, q.y + rect.min.y))
+        })
+        .collect();
+    for w in screen.windows(2) {
+        if let (Some(a), Some(b)) = (w[0], w[1]) {
+            painter.line_segment([a, b], egui::Stroke::new(2.0, HIGHLIGHT));
+        }
+    }
+    if let Some(Some(q)) = screen.get(k) {
+        painter.circle_filled(*q, 4.0, HIGHLIGHT);
+        painter.circle_stroke(*q, 5.0, egui::Stroke::new(1.0, egui::Color32::WHITE));
+    }
 }
 
 /// Snake, once a frame while the button is held: the grabbed point reaches

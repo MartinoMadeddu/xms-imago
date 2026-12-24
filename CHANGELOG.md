@@ -30,7 +30,8 @@ version's heading when you tag it.
   curves coming in, into a curves prim of its own beside the skin. Snake
   grabs one curve by a point and moves it as a snake under water: its root
   stays and its segments keep their lengths; pushed in it coils, pulled
-  away it straightens. Groom operators are a warm brown in the graph. Older graphs' Groom Session nodes open as it. Strokes are kept in layers (On,
+  away it straightens; a small ring for its cursor, the point it grabs and
+  its curve lit. Groom operators are a warm brown in the graph. Older graphs' Groom Session nodes open as it. Strokes are kept in layers (On,
   Weight, Add Layer, Clear, Freeze) as offsets in each curve's root frame,
   by its root, so more curves or a changed skin upstream keep the styling.
   A stroke is one step of the history.

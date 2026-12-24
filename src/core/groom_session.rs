@@ -122,12 +122,6 @@ pub struct Planted {
     pub tangent: V3,
 }
 
-impl Planted {
-    pub fn key(&self) -> String {
-        key(Some(self.polygon), Some(self.index), 0)
-    }
-}
-
 /// A layer of strokes: per curve key ("polygon:index"), each point's offset
 /// in the curve's root frame; and the curves it deleted.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

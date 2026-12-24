@@ -78,8 +78,9 @@ screen; it reaches the curves behind as well as those in front. As Paint's:
 
 Strength is how much each dab does.
 
-**Snake** moves one curve at a time: the point of a curve nearest the
-pointer (within the brush) when you press is grabbed and follows the
+**Snake** moves one curve at a time. Its cursor is a small ring, not the
+brush's; the point it would grab (the nearest within about 40 pixels) is
+lit with its curve before you press. That point is grabbed and follows the
 pointer, a little behind, so the curve moves as if under water. Its root
 stays and every segment keeps its length. Pushed towards the skin it coils
 along its own path; pulled away it straightens, even past its length. The

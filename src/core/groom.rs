@@ -84,7 +84,6 @@ fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) -> f
 /// (tangent, normal, bitangent), resampled to as many points as the curves
 /// grown, evenly by length.
 pub struct Guides {
-    roots: Vec<V3>,
     shapes: Vec<Vec<V3>>,
     tree: xms_ice::spatial::KdPointTree,
 }
@@ -179,7 +178,7 @@ impl Guides {
             })
             .collect();
         let tree = xms_ice::spatial::KdPointTree::build(&roots);
-        Some(Guides { roots, shapes, tree })
+        Some(Guides { shapes, tree })
     }
 
     /// The shape a curve rooted at `at` takes, relative to its root's frame:
