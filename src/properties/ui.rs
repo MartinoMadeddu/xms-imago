@@ -1460,14 +1460,22 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             }
         }
         NodeType::Scraggle { settings: s } => {
-            group(ui, "Scraggle", Some("Broad smooth noise: each point moved by a 3D noise of where it is, the root left where it is"), |f| {
-                f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=1.0, "");
-                f.slider("Frequency", Some("The noise's waves per unit of the scene: low, broad bends; high, kinks"), &mut s.frequency, 0.0..=50.0, "");
-                f.slider("Correlation", Some("1: neighbouring curves bend together; 0: each its own way"), &mut s.correlation, 0.0..=1.0, "");
-                f.ramp("Profile", Some("The amount along each curve, times Amount: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
-                f.toggle("Preserve Length", Some("Each segment keeps its length: the curve bends, it does not stretch"), &mut s.preserve_length);
-                f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
-            })
+            let tab_id = ui.id().with("scraggle_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(ui, "scraggle_tabs", &[("Scraggle", None), ("Masking", Some("Where it acts, and how much: painted maps, noise, a ramp along the curves, a random share"))], &mut open);
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                group(ui, "Scraggle", Some("Broad smooth noise: each point moved by a 3D noise of where it is, the root left where it is"), |f| {
+                    f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=1.0, "");
+                    f.slider("Frequency", Some("The noise's waves per unit of the scene: low, broad bends; high, kinks"), &mut s.frequency, 0.0..=50.0, "");
+                    f.slider("Correlation", Some("1: neighbouring curves bend together; 0: each its own way"), &mut s.correlation, 0.0..=1.0, "");
+                    f.ramp("Profile", Some("The amount along each curve, times Amount: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
+                    f.toggle("Preserve Length", Some("Each segment keeps its length: the curve bends, it does not stretch"), &mut s.preserve_length);
+                    f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+                });
+            }
         }
         NodeType::Clump { settings: s } => {
             let tab_id = ui.id().with("clump_tab");
@@ -1478,11 +1486,14 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 &[
                     ("Clump", Some("How hairs join their spines and how tight")),
                     ("Shape", Some("The clumps' own shape: their spines curled, their hairs flattened and twisted round them")),
+                    ("Masking", Some("Where it acts, and how much: painted maps, noise, a ramp along the curves, a random share")),
                 ],
                 &mut open,
             );
             ui.data_mut(|d| d.insert_temp(tab_id, open));
-            if open == 1 {
+            if open == 2 {
+                mask_tab(ui, &mut s.mask);
+            } else if open == 1 {
                 let sh = &mut s.shape;
                 group(ui, "Curl", Some("Each spine coiled round its own path (wired in or grown), its hairs following"), |f| {
                     f.slider("Curl Radius", Some("How far from its path a spine coils: 0, no curl"), &mut sh.curl_radius, 0.0..=0.5, "");
@@ -1513,14 +1524,22 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             }
         }
         NodeType::Frizz { settings: s } => {
-            group(ui, "Frizz", Some("Fine fast jitter along each curve, square to it, the root left where it is"), |f| {
-                f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=0.2, "");
-                f.slider("Frequency", Some("Waves per unit of a curve's length; a curve needs points enough to show them"), &mut s.frequency, 0.0..=200.0, "");
-                f.ramp("Profile", Some("The amount along each curve, times Amount: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
-                f.slider("Frizzy", Some("The share of curves frizzed: 1 all, 0.1 one in ten (flyaways)"), &mut s.fraction, 0.0..=1.0, "");
-                f.toggle("Preserve Length", Some("Each segment keeps its length"), &mut s.preserve_length);
-                f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
-            })
+            let tab_id = ui.id().with("frizz_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(ui, "frizz_tabs", &[("Frizz", None), ("Masking", Some("Where it acts, and how much: painted maps, noise, a ramp along the curves, a random share"))], &mut open);
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                group(ui, "Frizz", Some("Fine fast jitter along each curve, square to it, the root left where it is"), |f| {
+                    f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=0.2, "");
+                    f.slider("Frequency", Some("Waves per unit of a curve's length; a curve needs points enough to show them"), &mut s.frequency, 0.0..=200.0, "");
+                    f.ramp("Profile", Some("The amount along each curve, times Amount: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
+                    f.slider("Frizzy", Some("The share of curves frizzed: 1 all, 0.1 one in ten (flyaways)"), &mut s.fraction, 0.0..=1.0, "");
+                    f.toggle("Preserve Length", Some("Each segment keeps its length"), &mut s.preserve_length);
+                    f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+                });
+            }
         }
         NodeType::InteractiveGroom { session: s } => {
             use crate::core::groom_session::{Layer, Tool};
@@ -5732,4 +5751,59 @@ fn location_group(ui: &mut egui::Ui, location: &mut String, fallback: &str) {
             }
         },
     );
+}
+
+/// A groom operator's Masking tab: its mask's layers, each its source and
+/// how it combines with those before it.
+fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
+    use crate::core::groom_mask::{Combine, Layer, Source};
+    if mask.layers.is_empty() {
+        ui.label("No mask: the operator acts everywhere, all the way. Add Mask to limit it: by a painted attribute, a noise, a ramp along the curves or a random share of them.");
+    }
+    let mut remove = None;
+    for (i, l) in mask.layers.iter_mut().enumerate() {
+        group(ui, &format!("Mask {}", i + 1), Some("The first mask on sets the value, 0 to 1, per point; each one after combines with it. The operator then acts by that much at each point"), |f| {
+            f.buttons("", None, |ui| {
+                ui.checkbox(&mut l.on, "On");
+                if ui.button("Remove").clicked() {
+                    remove = Some(i);
+                }
+            });
+            f.dropdown("Source", Some("Attribute: a float attribute on the curves, else on their skin at each root (painted in Mesh Colors or per point). Noise: a noise in space. Along Curve: a ramp root to tip. Random: a share of the curves, by their ids"), &mut l.source, &Source::ALL);
+            if i > 0 {
+                f.dropdown("Combine", Some("How it combines with the masks before it"), &mut l.combine, &Combine::ALL);
+            }
+            match l.source {
+                Source::Attribute => {
+                    f.text("Attribute", Some("A float attribute, 0 to 1: on the curves (per point or per curve), else painted on their skin (as Scalp's density), read at each root"), &mut l.attribute, "name");
+                }
+                Source::Noise => {
+                    f.slider("Frequency", Some("The noise's waves per unit of the scene"), &mut l.frequency, 0.0..=50.0, "");
+                    f.slider("Low", Some("Noise below this is 0"), &mut l.low, 0.0..=1.0, "");
+                    f.slider("High", Some("Noise above this is 1 (between, eased)"), &mut l.high, 0.0..=1.0, "");
+                    f.toggle("Per Point", Some("Read at each point, not only at each root (off: whole curves)"), &mut l.per_point);
+                    f.slider_u32("Seed", None, &mut l.seed, 0..=1000, "");
+                }
+                Source::AlongCurve => {
+                    f.ramp("Ramp", Some("The value along each curve: the root at the left, the tip at the right"), &mut l.ramp);
+                }
+                Source::Random => {
+                    f.slider("Fraction", Some("The share of curves picked: 1, picked curves; 0, the others"), &mut l.fraction, 0.0..=1.0, "");
+                    f.slider_u32("Seed", None, &mut l.seed, 0..=1000, "");
+                }
+            }
+            f.toggle("Invert", Some("1 becomes 0 and 0 becomes 1"), &mut l.invert);
+            f.slider("Strength", Some("1: all of it; 0: as if it were not there"), &mut l.strength, 0.0..=1.0, "");
+        });
+    }
+    if let Some(i) = remove {
+        mask.layers.remove(i);
+    }
+    if ui
+        .button("Add Mask")
+        .on_hover_text("Another layer, combined with those before it")
+        .clicked()
+    {
+        mask.layers.push(Layer::default());
+    }
 }

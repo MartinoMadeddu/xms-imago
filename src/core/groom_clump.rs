@@ -47,6 +47,8 @@ pub struct Clump {
     /// With none wired in: a float attribute on the skin, 0 to 1, where
     /// clumps grow (empty: evenly).
     pub density: String,
+    /// The Masking tab.
+    pub mask: crate::core::groom_mask::Mask,
 }
 
 /// A clump's shape (Clump's Shape tab): its spine curled, its hairs
@@ -99,6 +101,7 @@ impl Default for Clump {
             shape: Shape::default(),
             count: 200,
             density: String::new(),
+            mask: Default::default(),
         }
     }
 }
@@ -391,7 +394,9 @@ pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Eval
                     return p.clone();
                 };
                 let spines = spines.curled(&c.shape, c.seed);
-                let out = clump(&geo, &spines, c);
+                let out = crate::core::groom_mask::masked(&geo, p, prims, &c.mask, c.preserve_length, |g| {
+                    clump(g, &spines, c)
+                });
                 use crate::core::geo_mesh::GeoMesh;
                 Prim {
                     mesh: Arc::new(out.to_mesh()),

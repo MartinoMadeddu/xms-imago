@@ -371,15 +371,23 @@ pub fn evaluate_node_type(
         NodeType::Variant { .. } => inputs.first().cloned(),
         // Without Primitive Locations: on the picked primitives, or every one.
         NodeType::InteractiveGroom { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
-        NodeType::Scraggle { settings } => inputs
-            .first()
-            .map(|r| crate::core::groom_fx::on_curves(r, |g| crate::core::groom_fx::scraggle(g, settings))),
+        NodeType::Scraggle { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {
+                    crate::core::groom_fx::scraggle(g, settings)
+                })
+            })
+        }),
         NodeType::Clump { settings } => inputs
             .first()
             .map(|r| crate::core::groom_clump::apply(r, inputs.get(1), settings)),
-        NodeType::Frizz { settings } => inputs
-            .first()
-            .map(|r| crate::core::groom_fx::on_curves(r, |g| crate::core::groom_fx::frizz(g, settings))),
+        NodeType::Frizz { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {
+                    crate::core::groom_fx::frizz(g, settings)
+                })
+            })
+        }),
         NodeType::GenerateCurves { settings } => inputs
             .first()
             .map(|r| crate::core::groom::generate(r, inputs.get(1), settings)),

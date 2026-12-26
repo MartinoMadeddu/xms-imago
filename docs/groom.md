@@ -177,6 +177,30 @@ Clump's **Shape** tab gives the clumps their own shape:
 | **Twist** | The hairs turned round their spine, this many degrees at the tip |
 | **Variance** | Each clump's curl and twist varied at random |
 
+## Masking
+
+Clump, Scraggle and Frizz each have a **Masking** tab: where the operator
+acts, and how much. The operator runs as it would; then each point goes
+between where it was and where the operator put it by the mask's value
+there, 0 to 1 (with Preserve Length on, each curve's segments then keep
+their lengths). No mask: everywhere, all the way.
+
+A mask is a stack of layers. The first one on sets the value; each after
+combines with it (**Multiply**, **Add**, **Subtract**, **Max**, **Min**).
+Each can be **Invert**ed and weakened (**Strength**, 0 as if it were not
+there). A layer reads one of:
+
+| Source | Is |
+|---|---|
+| **Attribute** | A float attribute: on the curves (per point or per curve), else painted on their skin (Mesh Colors or per point), read exactly at each curve's root |
+| **Noise** | A noise in space, eased between **Low** and **High**: at each root (whole curves), or **Per Point** |
+| **Along Curve** | A ramp along each curve, root to tip |
+| **Random** | A share of the curves (**Fraction**), picked by their ids |
+
+A painted map needs no transfer: grown curves keep their place on the skin
+(`rootPolygon`, `rootParamUV`) and which skin it is (`groomSkin`), so the
+mask reads the paint there, as it is now.
+
 ## Ramps
 
 A ramp in the Parameters is a small curve of a value along 0 to 1, for a

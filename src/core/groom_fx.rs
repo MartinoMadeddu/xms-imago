@@ -29,6 +29,8 @@ pub struct Scraggle {
     /// Each segment keeps its length (the curve bends, not stretches).
     pub preserve_length: bool,
     pub seed: u32,
+    /// The Masking tab.
+    pub mask: crate::core::groom_mask::Mask,
 }
 
 impl Default for Scraggle {
@@ -40,6 +42,7 @@ impl Default for Scraggle {
             profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
             preserve_length: true,
             seed: 1,
+            mask: Default::default(),
         }
     }
 }
@@ -58,6 +61,8 @@ pub struct Frizz {
     pub fraction: f32,
     pub preserve_length: bool,
     pub seed: u32,
+    /// The Masking tab.
+    pub mask: crate::core::groom_mask::Mask,
 }
 
 impl Default for Frizz {
@@ -69,6 +74,7 @@ impl Default for Frizz {
             fraction: 1.0,
             preserve_length: false,
             seed: 1,
+            mask: Default::default(),
         }
     }
 }
@@ -175,9 +181,9 @@ pub fn each_curve(geo: &Geo, mut f: impl FnMut(&mut [V3], &[[V3; 3]], usize, u32
     out
 }
 
-/// The scene with `f` run on each curves prim (the picked ones when its
-/// Prims Location picks some).
-pub fn on_curves(input: &EvalResult, f: impl Fn(&Geo) -> Geo) -> EvalResult {
+/// The scene with `f` run on each curves prim (given the prim and the
+/// scene's prims; the picked ones when its Prims Location picks some).
+pub fn on_curves(input: &EvalResult, f: impl Fn(&Geo, &Prim, &[Prim]) -> Geo) -> EvalResult {
     let EvalResult::Named(prims) = input else {
         return input.clone();
     };
@@ -193,7 +199,7 @@ pub fn on_curves(input: &EvalResult, f: impl Fn(&Geo) -> Geo) -> EvalResult {
                 if !matches!(geo.topology, Topology::Curves { .. }) {
                     return p.clone();
                 }
-                let out = f(&geo);
+                let out = f(&geo, p, prims);
                 Prim {
                     mesh: Arc::new(out.to_mesh()),
                     geo: Some(Arc::new(out)),
