@@ -28,8 +28,11 @@ pub struct Generate {
     /// (1: as the guides).
     pub length: f32,
     pub length_map: String,
-    /// Each curve's width (USD `widths`).
+    /// Each curve's width (USD `widths`), at its root.
     pub width: f32,
+    /// Width along each curve, root (0) to tip (1), times Width: by default
+    /// thinning to the tip.
+    pub width_profile: xms_ice::ramp::Ramp<f32>,
     /// Points along each curve, its root first.
     pub points: u32,
     pub seed: u32,
@@ -49,6 +52,7 @@ impl Default for Generate {
             length: 1.0,
             length_map: String::new(),
             width: 0.01,
+            width_profile: crate::core::groom_fx::ramp(&[(0.0, 1.0), (1.0, 0.1)]),
             points: 5,
             seed: 1,
             guides: 3,
@@ -59,7 +63,7 @@ impl Default for Generate {
 
 /// A float attribute of `geo` read at a place: its Mesh Colors there, else
 /// its point values blended as the place is. `None` when it has neither.
-fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) -> f32 + 'a>> {
+pub fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) -> f32 + 'a>> {
     if name.is_empty() {
         return None;
     }
@@ -324,14 +328,45 @@ pub fn grow_guided(skin: &Geo, g: &Generate, guides: Option<&Guides>) -> Option<
         xms_geo::CurveBasis::Linear,
         xms_geo::CurveWrap::Nonperiodic,
     );
-    let count = curves.point_count();
+    // Widths along each curve, by the profile at each point's place.
+    let t: Vec<f32> = (0..n).map(|k| k as f32 / (n - 1).max(1) as f32).collect();
+    let along: Vec<f32> = crate::core::groom_fx::ramp_at(&g.width_profile, &t)
+        .into_iter()
+        .map(|w| (w * g.width).max(0.0))
+        .collect();
+    let widths: Vec<f32> = (0..found.len()).flat_map(|_| along.iter().copied()).collect();
     curves.set(
         Context::Point,
         WIDTHS,
-        Attr::new(Column::Float(Arc::new(vec![g.width.max(0.0); count])), Role::None),
+        Attr::new(Column::Float(Arc::new(widths)), Role::None),
     );
     roots::put_roots(&mut curves, &found, skin, points, &normals);
     Some(curves)
+}
+
+/// On curves grown on a skin: the skin's path (per object), so what reads
+/// the skin at their roots (`rootPolygon`, `rootParamUV`) finds it.
+pub const GROOM_SKIN: &str = "groomSkin";
+
+/// The skin curves grew on, in `prims`: the one their `groomSkin` names;
+/// else the mesh beside them (under the same parent); else the first mesh.
+pub fn skin_of<'a>(curves: &Prim, geo: &Geo, prims: &'a [Prim]) -> Option<&'a Prim> {
+    let is_mesh = |p: &&Prim| !p.mesh.indices.is_empty() && p.mesh.curve_counts.is_empty();
+    let named = match geo.attr(Context::Object, GROOM_SKIN).map(|a| &a.column) {
+        Some(Column::Token(t)) => t.first().map(|s| s.to_string()),
+        _ => None,
+    };
+    if let Some(path) = named {
+        if let Some(p) = prims.iter().filter(is_mesh).find(|p| p.path == path) {
+            return Some(p);
+        }
+    }
+    let parent = curves.path.rsplit_once('/').map(|(a, _)| a).unwrap_or("");
+    prims
+        .iter()
+        .filter(is_mesh)
+        .find(|p| p.path.rsplit_once('/').map(|(a, _)| a).unwrap_or("") == parent)
+        .or_else(|| prims.iter().find(is_mesh))
 }
 
 /// The scene with Generate Curves' curves added: on each polygon mesh picked
@@ -359,9 +394,15 @@ pub fn generate(input: &EvalResult, guides: Option<&EvalResult>, g: &Generate) -
             _ => vec![],
         };
         let shaped = Guides::new(&guide_curves, &skin, world, g.points.max(2) as usize);
-        let Some(curves) = grow_guided(&skin, g, shaped.as_ref()) else {
+        let Some(mut curves) = grow_guided(&skin, g, shaped.as_ref()) else {
             continue;
         };
+        // Which skin they grew on, for what reads it at their roots.
+        curves.set(
+            Context::Object,
+            GROOM_SKIN,
+            Attr::new(Column::Token(Arc::new(vec![p.path.as_str().into()])), Role::None),
+        );
         let wanted = if g.location.starts_with('/') {
             g.location.trim_end_matches('/').to_string()
         } else {
@@ -384,11 +425,11 @@ pub fn generate(input: &EvalResult, guides: Option<&EvalResult>, g: &Generate) -
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A grid of `n` by `n` unit quads in XZ, facing up.
-    fn grid(n: u32) -> Geo {
+    pub(crate) fn grid(n: u32) -> Geo {
         let mut pts = vec![];
         for j in 0..=n {
             for i in 0..=n {

@@ -25,9 +25,13 @@ skin: `hair` on `/head/scalp` is `/head/hair`), placed as the skin is.
 | **Density** | A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, it is read where each root lands. Empty: evenly |
 | **Length** | Each curve's length, in the scene's units |
 | **Length Map** | A float attribute on the skin scaling the length where each curve grows |
-| **Width** | Each curve's width, as renderers read it |
 | **Points** | Points along each curve, its root first |
 | **Seed** | Which roots: the same seed, the same roots |
+
+Its **Look** tab is how the curves render: **Width**, each curve's width at
+its root, and **Width Profile**, a ramp of it along the curve, root to tip,
+by default thinning to the tip. The curves also record the skin they grew
+on (`groomSkin`), for what reads the skin at their roots.
 
 The count is about Count, not exactly: more curves, or a repainted density,
 keep the curves already there, at their places and with their numbers, so
@@ -142,7 +146,11 @@ for flyaways. Each curve's frizz is its own, by its `id`, and stays with it.
 ## Clump
 
 Hairs pulled together around spines: the curves wired into its second
-input, **Clump Curves**. A Generate Curves with a low count, fed from the
+input, **Clump Curves**, or, with none wired in, spines grown on the hair's
+skin: **Count** of them where the skin's **Density** attribute allows
+(evenly when empty), each the mean of the hairs rooted nearest it, so they
+flow as the hair does. The skin is the one Generate Curves grew the hair on
+(it records it on the curves, `groomSkin`), else the mesh beside them. A Generate Curves with a low count, fed from the
 same guides as the hair, makes spines that flow as the hair does (the pig's
 head example does this). Each hair joins the spine whose root is nearest its
 own, and each of its points is pulled towards the spine's point as far

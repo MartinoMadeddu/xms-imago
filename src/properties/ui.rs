@@ -1428,18 +1428,36 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             resolution,
         } => super::paint::rows(ui, channels, active, data, resolution),
         NodeType::GenerateCurves { settings: g } => {
-            group(ui, "Generate Curves", Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
-                f.text("Primitive Location", Some("Where each skin's curves go: a path, or a name alone, beside the skin (hair on /head/scalp is /head/hair), numbered when taken"), &mut g.location, "curves");
-                f.slider_u32("Count", Some("About how many curves on each skin, spread by area (and the density). About: so that more curves, or a repainted density, keep the curves there"), &mut g.count, 1..=100000, "");
-                f.text("Density", Some("A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, read where each root lands. Empty: evenly"), &mut g.density, "evenly");
-                f.slider("Length", Some("Each curve's length, in the scene's units; with Guide Curves wired in, a multiplier of the guides' lengths (1: as the guides)"), &mut g.length, 0.0..=10.0, "");
-                f.text("Length Map", Some("A float attribute on the skin scaling each curve's length where it grows. Empty: none"), &mut g.length_map, "none");
-                f.slider("Width", Some("Each curve's width, as renderers read it"), &mut g.width, 0.0..=0.1, "");
-                f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, 2..=64, "");
-                f.slider_u32("Seed", Some("Which roots: the same seed, the same roots"), &mut g.seed, 0..=1000, "");
-                f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
-                f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
-            })
+            let tab_id = ui.id().with("generate_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(
+                ui,
+                "generate_tabs",
+                &[
+                    ("Generate", Some("Where curves grow, how many, how long, shaped by what")),
+                    ("Look", Some("How the curves render: their width along them")),
+                ],
+                &mut open,
+            );
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                group(ui, "Look", Some("How the curves render (USD widths)"), |f| {
+                    f.slider("Width", Some("Each curve's width at its root, as renderers read it"), &mut g.width, 0.0..=0.1, "");
+                    f.ramp("Width Profile", Some("Width along each curve, times Width: the root at the left, the tip at the right. By default thinning to the tip"), &mut g.width_profile);
+                })
+            } else {
+                group(ui, "Generate Curves", Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
+                    f.text("Primitive Location", Some("Where each skin's curves go: a path, or a name alone, beside the skin (hair on /head/scalp is /head/hair), numbered when taken"), &mut g.location, "curves");
+                    f.slider_u32("Count", Some("About how many curves on each skin, spread by area (and the density). About: so that more curves, or a repainted density, keep the curves there"), &mut g.count, 1..=100000, "");
+                    f.text("Density", Some("A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, read where each root lands. Empty: evenly"), &mut g.density, "evenly");
+                    f.slider("Length", Some("Each curve's length, in the scene's units; with Guide Curves wired in, a multiplier of the guides' lengths (1: as the guides)"), &mut g.length, 0.0..=10.0, "");
+                    f.text("Length Map", Some("A float attribute on the skin scaling each curve's length where it grows. Empty: none"), &mut g.length_map, "none");
+                    f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, 2..=64, "");
+                    f.slider_u32("Seed", Some("Which roots: the same seed, the same roots"), &mut g.seed, 0..=1000, "");
+                    f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
+                    f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
+                })
+            }
         }
         NodeType::Scraggle { settings: s } => {
             group(ui, "Scraggle", Some("Broad smooth noise: each point moved by a 3D noise of where it is, the root left where it is"), |f| {
@@ -1488,6 +1506,8 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                     f.toggle("Preserve Length", Some("Each segment keeps its length: hairs reach towards the spine as far as they can, not stretched onto it"), &mut s.preserve_length);
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
+                    f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the mean of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
+                    f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");
                     f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
                 })
             }

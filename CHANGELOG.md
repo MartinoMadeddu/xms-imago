@@ -27,7 +27,12 @@ version's heading when you tag it.
   Preserve Length, Stray, Variance); each hair is given `clumpId`. Its
   Shape tab curls the spines (Curl Radius, Frequency, Profile), flattens
   the clumps along the skin's normal (Flatness, Flat Profile) and twists
-  them (Twist, Variance). The pig's
+  them (Twist, Variance). With nothing wired into Clump Curves, clumps grow
+  on the hair's skin (Count, Density), each spine the mean of the hairs
+  rooted nearest it.
+- Generate Curves' Look tab: Width and a Width Profile ramp along each
+  curve, by default thinning to the tip. Its curves record the skin they
+  grew on (`groomSkin`). The pig's
   head example clumps its hair around 300 spines grown from the same guides.
 - **Scraggle** and **Frizz**, in the Groom category: a broad smooth noise
   that breaks up the flow (Amount, Frequency, Correlation, Profile,

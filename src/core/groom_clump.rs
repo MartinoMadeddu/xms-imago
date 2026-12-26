@@ -41,6 +41,12 @@ pub struct Clump {
     pub seed: u32,
     /// The Shape tab: the clumps' own shape.
     pub shape: Shape,
+    /// With no curves wired into Clump Curves: how many clumps grow on the
+    /// hair's skin.
+    pub count: u32,
+    /// With none wired in: a float attribute on the skin, 0 to 1, where
+    /// clumps grow (empty: evenly).
+    pub density: String,
 }
 
 /// A clump's shape (Clump's Shape tab): its spine curled, its hairs
@@ -91,6 +97,8 @@ impl Default for Clump {
             variance: 0.2,
             seed: 1,
             shape: Shape::default(),
+            count: 200,
+            density: String::new(),
         }
     }
 }
@@ -257,8 +265,95 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
     out
 }
 
+/// With no spines wired in: spines grown on the skin the hair `geo` (at
+/// `world`) grew on, `c.count` of them by `c.density`, each the mean of the
+/// hairs rooted nearest it (those with as many points as the nearest), so
+/// they flow as the hair does. In the hair's space.
+pub fn grown(geo: &Geo, world: Mat4, skin: &Prim, c: &Clump) -> Option<Spines> {
+    let Topology::Curves { counts, .. } = &geo.topology else {
+        return None;
+    };
+    let skin_geo = crate::core::paint::geo_of(skin);
+    let density = crate::core::groom::reader(&skin_geo, &c.density);
+    let found = xms_geo::roots::roots(&skin_geo, c.count as usize, c.seed ^ 0xC1A5, |f, uv| {
+        density.as_ref().map_or(1.0, |d| d(f, uv))
+    });
+    if found.is_empty() {
+        return None;
+    }
+    let skin_world = skin.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
+    let to_hair = world.inverse() * skin_world;
+    // The hairs, by their roots.
+    let pts = geo.points();
+    let mut ranges = Vec::with_capacity(counts.len());
+    let mut first = 0usize;
+    for &n in counts.iter() {
+        ranges.push(first..(first + n as usize).min(pts.len()));
+        first += n as usize;
+    }
+    let ranges: Vec<_> = ranges.into_iter().filter(|r| r.len() >= 2).collect();
+    if ranges.is_empty() {
+        return None;
+    }
+    let roots: Vec<V3> = ranges.iter().map(|r| pts[r.start]).collect();
+    let tree = xms_ice::spatial::KdPointTree::build(&roots);
+    let normals: Vec<V3> = crate::core::paint::skin_normals(&skin_geo, skin_geo.points())
+        .iter()
+        .map(|n| n.to_array())
+        .collect();
+    let mut near = Vec::with_capacity(4);
+    let mut curves = vec![];
+    let mut ups = vec![];
+    for r in &found {
+        let Some(at) = xms_geo::roots::position(&skin_geo, skin_geo.points(), r.face, r.uv) else {
+            continue;
+        };
+        let at = to_hair.transform_point3(Vec3::from(at)).to_array();
+        tree.near(at, 4, 0.0, &mut near);
+        let Some(&(first, _)) = near.first() else { continue };
+        let n = ranges[first as usize].len();
+        let chosen: Vec<_> = near.iter().filter(|(i, _)| ranges[*i as usize].len() == n).collect();
+        let mut spine = vec![[0.0f32; 3]; n];
+        for (i, _) in &chosen {
+            let rr = &ranges[*i as usize];
+            for k in 0..n {
+                for a in 0..3 {
+                    spine[k][a] += pts[rr.start + k][a] / chosen.len() as f32;
+                }
+            }
+        }
+        // Rooted where the clump grows.
+        let shift = [at[0] - spine[0][0], at[1] - spine[0][1], at[2] - spine[0][2]];
+        for p in spine.iter_mut() {
+            for a in 0..3 {
+                p[a] += shift[a];
+            }
+        }
+        curves.push(spine);
+        // The skin's normal there.
+        let nn = xms_geo::roots::root_frame(&skin_geo, skin_geo.points(), &normals, r.face, r.uv)
+            .map_or([0.0, 1.0, 0.0], |f| f[1]);
+        ups.push(
+            to_hair
+                .transform_vector3(Vec3::from(nn))
+                .normalize_or(Vec3::Y)
+                .to_array(),
+        );
+    }
+    if curves.is_empty() {
+        return None;
+    }
+    let spine_roots: Vec<V3> = curves.iter().map(|c| c[0]).collect();
+    Some(Spines {
+        tree: xms_ice::spatial::KdPointTree::build(&spine_roots),
+        curves,
+        normals: ups,
+    })
+}
+
 /// The scene with its curves clumped around the curves of `spines` (the
-/// picked ones when its Prims Location picks some). No spines: as it came.
+/// picked ones when its Prims Location picks some). No spines wired in:
+/// around spines grown on the hair's skin (`grown`).
 pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> EvalResult {
     let spine_prims: Vec<(Geo, Mat4)> = match spines {
         Some(EvalResult::Named(ps)) => ps
@@ -271,9 +366,6 @@ pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Eval
             .collect(),
         _ => vec![],
     };
-    if spine_prims.is_empty() {
-        return input.clone();
-    }
     let EvalResult::Named(prims) = input else {
         return input.clone();
     };
@@ -290,7 +382,12 @@ pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Eval
                     return p.clone();
                 }
                 let world = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
-                let Some(spines) = Spines::new(&spine_prims, world) else {
+                let spines = if spine_prims.is_empty() {
+                    crate::core::groom::skin_of(p, &geo, prims).and_then(|skin| grown(&geo, world, skin, c))
+                } else {
+                    Spines::new(&spine_prims, world)
+                };
+                let Some(spines) = spines else {
                     return p.clone();
                 };
                 let spines = spines.curled(&c.shape, c.seed);
@@ -408,5 +505,54 @@ mod tests {
         assert_eq!(curled.curves[0][0], [0.0; 3]);
         let tip = Vec3::from(curled.curves[0][10]);
         assert!((tip - Vec3::new(2.0, 0.0, 0.0)).length() > 0.05, "{tip}");
+    }
+
+    /// With no spines wired in, clumps grow on the hair's skin (named by
+    /// Generate Curves' groomSkin): every hair joins one, and the tips come
+    /// together into fewer places than there are hairs.
+    #[test]
+    fn clumps_grow_on_the_skin() {
+        let skin = crate::core::groom::tests::grid(4);
+        let scene = EvalResult::Named(vec![Prim {
+            geo: Some(Arc::new(skin.clone())),
+            ..Prim::new("/a/skin".into(), {
+                use crate::core::geo_mesh::GeoMesh;
+                skin.to_mesh()
+            })
+        }]);
+        let g = crate::core::groom::Generate {
+            count: 400,
+            length: 1.0,
+            points: 4,
+            ..Default::default()
+        };
+        let grown_scene = crate::core::groom::generate(&scene, None, &g);
+        let c = Clump {
+            count: 10,
+            tightness: 1.0,
+            preserve_length: false,
+            variance: 0.0,
+            ..Default::default()
+        };
+        let EvalResult::Named(out) = apply(&grown_scene, None, &c) else {
+            panic!()
+        };
+        let hair = crate::core::paint::geo_of(&out[1]);
+        let ids = hair
+            .attr(Context::Face, CLUMP_ID)
+            .unwrap()
+            .column
+            .ints()
+            .unwrap()
+            .to_vec();
+        assert!(ids.iter().all(|&i| i >= 0), "every hair joins");
+        let clumps: std::collections::BTreeSet<i32> = ids.iter().copied().collect();
+        assert!(clumps.len() > 3 && clumps.len() <= 12, "{}", clumps.len());
+        // Hairs of one clump meet at its tip.
+        let tip = |k: usize| Vec3::from(hair.points()[k * 4 + 3]);
+        let first = ids[0];
+        let same: Vec<usize> = (0..ids.len()).filter(|&k| ids[k] == first).collect();
+        assert!(same.len() > 1);
+        assert!(tip(same[0]).distance(tip(same[1])) < 1e-4);
     }
 }
