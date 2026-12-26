@@ -374,6 +374,9 @@ pub fn evaluate_node_type(
         NodeType::Scraggle { settings } => inputs
             .first()
             .map(|r| crate::core::groom_fx::on_curves(r, |g| crate::core::groom_fx::scraggle(g, settings))),
+        NodeType::Clump { settings } => inputs
+            .first()
+            .map(|r| crate::core::groom_clump::apply(r, inputs.get(1), settings)),
         NodeType::Frizz { settings } => inputs
             .first()
             .map(|r| crate::core::groom_fx::on_curves(r, |g| crate::core::groom_fx::frizz(g, settings))),

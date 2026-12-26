@@ -427,6 +427,12 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom_fx::Scraggle,
     },
+    /// Hairs pulled together around the spines wired into its Clump Curves.
+    /// See `core::groom_clump`.
+    Clump {
+        #[serde(flatten)]
+        settings: crate::core::groom_clump::Clump,
+    },
     /// Fine fast jitter along curves. See `core::groom_fx`.
     Frizz {
         #[serde(flatten)]
@@ -1518,6 +1524,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::InteractiveGroom { .. } => crate::icons::HAND_GRABBING,
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
+        NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1637,6 +1644,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::InteractiveGroom { .. } => "Interactive Groom",
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
+        NodeType::Clump { .. } => "Clump",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

@@ -21,6 +21,11 @@ version's heading when you tag it.
   each keeps its root. With curves on its second input, Guide Curves, each
   new curve takes the blended shape of the nearest guides (Guides, Radius),
   turned with the skin, Length a multiplier of theirs.
+- **Clump**, in the Groom category: hairs pulled together around the curves
+  wired into its Clump Curves input, each joining the spine whose root is
+  nearest (Tightness, a Profile ramp, Clump Radius Only with Radius,
+  Preserve Length, Stray, Variance); each hair is given `clumpId`. The pig's
+  head example clumps its hair around 300 spines grown from the same guides.
 - **Scraggle** and **Frizz**, in the Groom category: a broad smooth noise
   that breaks up the flow (Amount, Frequency, Correlation, Profile,
   Preserve Length), and a fine jitter along each curve (Amount, Frequency,

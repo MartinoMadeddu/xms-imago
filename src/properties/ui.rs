@@ -1451,6 +1451,18 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
             })
         }
+        NodeType::Clump { settings: s } => {
+            group(ui, "Clump", Some("Each hair joins the spine (a curve wired into Clump Curves) whose root is nearest its own, and its points are pulled towards the spine's as far along it; the root stays. Each hair is given its clump's number, clumpId"), |f| {
+                f.slider("Tightness", Some("How far each point goes towards its spine: 0 not at all, 1 onto it"), &mut s.tightness, 0.0..=1.0, "");
+                f.ramp("Profile", Some("Tightness along each hair, times Tightness: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
+                f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
+                f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
+                f.toggle("Preserve Length", Some("Each segment keeps its length: hairs reach towards the spine as far as they can, not stretched onto it"), &mut s.preserve_length);
+                f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
+                f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
+                f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+            })
+        }
         NodeType::Frizz { settings: s } => {
             group(ui, "Frizz", Some("Fine fast jitter along each curve, square to it, the root left where it is"), |f| {
                 f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=0.2, "");

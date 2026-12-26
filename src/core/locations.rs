@@ -35,6 +35,7 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::InteractiveGroom { .. }
             | NodeType::Scraggle { .. }
             | NodeType::Frizz { .. }
+            | NodeType::Clump { .. }
             | NodeType::Tangents { .. }
             | NodeType::RenameAttribute { .. }
             | NodeType::MaterialBinding { .. }

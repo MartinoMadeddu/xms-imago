@@ -875,6 +875,7 @@ impl NodeGraphState {
             NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
             NodeType::InteractiveGroom { .. } => (vec![i("Scene"), i("Skin")], vec![o("Scene")]),
             NodeType::Scraggle { .. } | NodeType::Frizz { .. } => (vec![i("Scene")], vec![o("Scene")]),
+            NodeType::Clump { .. } => (vec![i("Scene"), i("Clump Curves")], vec![o("Scene")]),
             NodeType::MaterialBinding { inputs, .. } => (
                 std::iter::once(i("Scene"))
                     .chain((1..=(*inputs).max(1)).map(|k| InputSocket {

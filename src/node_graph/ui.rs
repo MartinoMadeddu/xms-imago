@@ -1985,6 +1985,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::InteractiveGroom { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
             (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),
             (NodeType::Frizz { settings: Default::default() }, "Fine fast jitter along curves, square to them: frizz, static, broken ends; on all curves or a share of them, more towards the tips"),
+            (NodeType::Clump { settings: Default::default() }, "Hairs pulled together around spines, the curves wired into Clump Curves: tighter towards the tips by a ramp, strays left out, each clump a little different"),
         ]),
         (crate::icons::FILM_SLATE, "Render", vec![
             (NodeType::RenderCommons { scene: Default::default() }, "The RenderSettings prim: camera, resolution, overscan, motion blur, depth of field, purposes; and the RenderProduct, the image file it makes"),

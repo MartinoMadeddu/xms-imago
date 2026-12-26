@@ -16,6 +16,7 @@ pub mod collections;
 pub mod command;
 pub mod edit_primitive;
 pub mod groom;
+pub mod groom_clump;
 pub mod groom_fx;
 pub mod groom_session;
 pub mod human;

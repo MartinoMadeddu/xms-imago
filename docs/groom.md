@@ -2,7 +2,7 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Generate Curves, Interactive Groom, Scraggle and Frizz.
+operators: Generate Curves, Interactive Groom, Clump, Scraggle and Frizz.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -138,6 +138,27 @@ curve's length (a curve needs points enough to show them). **Profile** as
 Scraggle's.
 **Frizzy** is the share of curves frizzed: 1 all of them, 0.1 one in ten
 for flyaways. Each curve's frizz is its own, by its `id`, and stays with it.
+
+## Clump
+
+Hairs pulled together around spines: the curves wired into its second
+input, **Clump Curves**. A Generate Curves with a low count, fed from the
+same guides as the hair, makes spines that flow as the hair does (the pig's
+head example does this). Each hair joins the spine whose root is nearest its
+own, and each of its points is pulled towards the spine's point as far
+along it; the root stays.
+
+| Setting | Is |
+|---|---|
+| **Tightness** | How far each point goes towards its spine: 0 not at all, 1 onto it |
+| **Profile** | Tightness along each hair, root to tip (by default loose at the root, tight at the tip) |
+| **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
+| **Preserve Length** | Each segment keeps its length: hairs reach towards the spine, not stretched onto it |
+| **Stray** | The share of hairs left out of their clump |
+| **Variance** | Each clump's tightness varied at random, by up to this share |
+
+Each hair is given its clump's number, `clumpId` (-1 when left alone), for
+shading or later operators.
 
 ## Ramps
 

@@ -4711,11 +4711,45 @@ fn groom_pig_head(g: &mut NodeGraphState, _store: &mut IceGraphStore) -> String 
         },
         p(180.0, 340.0),
     );
-    g.add_connection(hair, 0, scraggle, 0);
+    // The clumps' spines: fewer curves grown the same way, from the same
+    // guides, so they flow as the hair does.
+    let spines = g.add_node(
+        "Clump_Spines".into(),
+        NodeType::GenerateCurves {
+            settings: crate::core::groom::Generate {
+                location: "clumps".into(),
+                count: 300,
+                density: "density".into(),
+                length: 1.0,
+                width: 0.004,
+                points: 8,
+                guides: 3,
+                seed: 7,
+                ..Default::default()
+            },
+        },
+        p(420.0, 220.0),
+    );
+    g.add_connection(paint, 0, spines, 0);
+    g.add_connection(style, 0, spines, 1);
+    let clump = g.add_node(
+        "Clump".into(),
+        NodeType::Clump {
+            settings: crate::core::groom_clump::Clump {
+                tightness: 0.7,
+                stray: 0.05,
+                ..Default::default()
+            },
+        },
+        p(180.0, 250.0),
+    );
+    g.add_connection(hair, 0, clump, 0);
+    g.add_connection(spines, 0, clump, 1);
+    g.add_connection(clump, 0, scraggle, 0);
     g.add_connection(scraggle, 0, frizz, 0);
     g.add_connection(frizz, 0, touch, 0);
     finish(g, touch, style);
-    "Groom: hair on the pig's head, with the groom toolset. Head loads the pig's head at rest (/rest) and Scalp has its density painted already on the crown: select Scalp to paint more or less. Guides loads the 314 guide curves of a Houdini groom (/guides); Style_Guides, a Interactive Groom, is selected: drag over them in the Viewer to comb, lengthen, cut, smooth, lift or delete (the tool in its Parameters; B turns the brush on, Q off, B and a drag across sizes it). Hair, Generate Curves, grows about 20,000 curves on the head where the density allows, each taking the blended shape of its 3 nearest guides, turned with the skin; Length is a multiplier of theirs. Scraggle breaks up its flow with a broad noise, and Flyaways frizzes one curve in five. Touch_Up, a second Interactive Groom, brushes the hair itself: its strokes stay on their curves when the guides or the count change.".into()
+    "Groom: hair on the pig's head, with the groom toolset. Head loads the pig's head at rest (/rest) and Scalp has its density painted already on the crown: select Scalp to paint more or less. Guides loads the 314 guide curves of a Houdini groom (/guides); Style_Guides, a Interactive Groom, is selected: drag over them in the Viewer to comb, lengthen, cut, smooth, lift or delete (the tool in its Parameters; B turns the brush on, Q off, B and a drag across sizes it). Hair, Generate Curves, grows about 20,000 curves on the head where the density allows, each taking the blended shape of its 3 nearest guides, turned with the skin; Length is a multiplier of theirs. Clump pulls the hair together around Clump_Spines, 300 curves grown the same way so they flow as the hair does; Scraggle breaks up its flow with a broad noise, and Flyaways frizzes one curve in five. Touch_Up, a second Interactive Groom, brushes the hair itself: its strokes stay on their curves when the guides or the count change.".into()
 }
 
 /// The scalp's density on the pig's head, per point: where the skin faces
