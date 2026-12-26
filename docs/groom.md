@@ -2,7 +2,7 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Generate Curves and Interactive Groom.
+operators: Generate Curves, Interactive Groom, Scraggle and Frizz.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -118,3 +118,23 @@ keys are known by their number. Strokes go to the active layer; each layer
 can be turned off or weighted (0 to 2). **Add Layer** makes a new one,
 active; **Clear** empties the active one; **Freeze** makes the layers that
 are on one layer doing the same. Each stroke is one step of the history.
+
+## Scraggle
+
+Broad, smooth noise that breaks up the flow and too-perfect clumps: each
+point moves by a 3D noise of where it is. **Amount** is how far at most,
+**Frequency** the noise's waves per unit of the scene (low for broad bends,
+high for kinks). **Correlation** 1 bends neighbouring curves together; 0
+gives each its own. **Root** and **Tip** scale Amount at the root and at the
+tip, in between along the curve; the root itself never moves. **Preserve
+Length** keeps each segment's length, so curves bend and do not stretch.
+
+## Frizz
+
+Fine, fast jitter along each curve, square to it: frizz, static, broken
+ends. **Amount** is how far at most, **Frequency** its waves per unit of a
+curve's length (a curve needs points enough to show them). **Root** and
+**Tip** as Scraggle's, by default none at the root, all at the tip.
+**Frizzy** is the share of curves frizzed: 1 all of them, 0.1 one in ten
+for flyaways. Each curve's frizz is its own, by its `id`, and stays with it.
+

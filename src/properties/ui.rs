@@ -1441,6 +1441,28 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
             })
         }
+        NodeType::Scraggle { settings: s } => {
+            group(ui, "Scraggle", Some("Broad smooth noise: each point moved by a 3D noise of where it is, the root left where it is"), |f| {
+                f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=1.0, "");
+                f.slider("Frequency", Some("The noise's waves per unit of the scene: low, broad bends; high, kinks"), &mut s.frequency, 0.0..=50.0, "");
+                f.slider("Correlation", Some("1: neighbouring curves bend together; 0: each its own way"), &mut s.correlation, 0.0..=1.0, "");
+                f.slider("Root", Some("The amount at the root, times Amount"), &mut s.root, 0.0..=1.0, "");
+                f.slider("Tip", Some("The amount at the tip, times Amount (in between, along the curve)"), &mut s.tip, 0.0..=1.0, "");
+                f.toggle("Preserve Length", Some("Each segment keeps its length: the curve bends, it does not stretch"), &mut s.preserve_length);
+                f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+            })
+        }
+        NodeType::Frizz { settings: s } => {
+            group(ui, "Frizz", Some("Fine fast jitter along each curve, square to it, the root left where it is"), |f| {
+                f.slider("Amount", Some("How far the points move, at most"), &mut s.amount, 0.0..=0.2, "");
+                f.slider("Frequency", Some("Waves per unit of a curve's length; a curve needs points enough to show them"), &mut s.frequency, 0.0..=200.0, "");
+                f.slider("Root", Some("The amount at the root, times Amount"), &mut s.root, 0.0..=1.0, "");
+                f.slider("Tip", Some("The amount at the tip, times Amount (in between, along the curve)"), &mut s.tip, 0.0..=1.0, "");
+                f.slider("Frizzy", Some("The share of curves frizzed: 1 all, 0.1 one in ten (flyaways)"), &mut s.fraction, 0.0..=1.0, "");
+                f.toggle("Preserve Length", Some("Each segment keeps its length"), &mut s.preserve_length);
+                f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+            })
+        }
         NodeType::InteractiveGroom { session: s } => {
             use crate::core::groom_session::{Layer, Tool};
             let tools: Vec<(Tool, &str)> = Tool::ALL.iter().map(|t| (*t, t.name())).collect();

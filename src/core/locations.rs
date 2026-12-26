@@ -33,6 +33,8 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::Normals { .. }
             | NodeType::GenerateCurves { .. }
             | NodeType::InteractiveGroom { .. }
+            | NodeType::Scraggle { .. }
+            | NodeType::Frizz { .. }
             | NodeType::Tangents { .. }
             | NodeType::RenameAttribute { .. }
             | NodeType::MaterialBinding { .. }

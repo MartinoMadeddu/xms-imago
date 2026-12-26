@@ -21,6 +21,11 @@ version's heading when you tag it.
   each keeps its root. With curves on its second input, Guide Curves, each
   new curve takes the blended shape of the nearest guides (Guides, Radius),
   turned with the skin, Length a multiplier of theirs.
+- **Scraggle** and **Frizz**, in the Groom category: a broad smooth noise
+  that breaks up the flow (Amount, Frequency, Correlation, Root, Tip,
+  Preserve Length), and a fine jitter along each curve (Amount, Frequency,
+  Root, Tip, Frizzy for a share of curves). Roots stay; each curve's
+  randomness follows its id. The pig's head example uses both.
 - **Interactive Groom**, in the Groom category: curves styled by hand in the
   Viewer while it is selected, with Comb, Length, Cut, Smooth, Lift and
   Delete; B turns the brush on and Q off, B and a drag sizes it, as

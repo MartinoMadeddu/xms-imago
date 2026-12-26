@@ -421,6 +421,17 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom::Generate,
     },
+    /// Broad smooth noise on curves, breaking up their flow. See
+    /// `core::groom_fx`.
+    Scraggle {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Scraggle,
+    },
+    /// Fine fast jitter along curves. See `core::groom_fx`.
+    Frizz {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Frizz,
+    },
     /// Curves brushed in the Viewer (comb, length, cut, smooth, lift,
     /// delete), kept as layers of offsets by each curve's root, so changes
     /// upstream show through. See `core::groom_session`.
@@ -1505,6 +1516,8 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
         NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
         NodeType::InteractiveGroom { .. } => crate::icons::HAND_GRABBING,
+        NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
+        NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1622,6 +1635,8 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::PaintAttribute { .. } => "Paint Attribute",
         NodeType::GenerateCurves { .. } => "Generate Curves",
         NodeType::InteractiveGroom { .. } => "Interactive Groom",
+        NodeType::Scraggle { .. } => "Scraggle",
+        NodeType::Frizz { .. } => "Frizz",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

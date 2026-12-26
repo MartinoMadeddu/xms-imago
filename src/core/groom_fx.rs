@@ -1,0 +1,325 @@
+//! The groom's effects on curves (`docs/groom.md`): Scraggle, a broad
+//! smooth noise that breaks up the flow; Frizz, a fine fast jitter along
+//! each curve. Each leaves the root where it is and fades in from root to
+//! tip (Root and Tip); each curve's own randomness comes from its `id` (else
+//! its number) and the Seed, so it stays the same curve's as the groom
+//! changes.
+
+use std::sync::Arc;
+
+use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology, POINTS};
+use crate::core::geo_mesh::GeoMesh;
+use crate::types::{EvalResult, Prim};
+
+type V3 = [f32; 3];
+
+/// Scraggle's settings.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Scraggle {
+    /// How far the points move, at most.
+    pub amount: f32,
+    /// The noise's frequency, in waves per unit of the scene.
+    pub frequency: f32,
+    /// 1: neighbouring curves bend together; 0: each its own way.
+    pub correlation: f32,
+    /// The amount at the root and at the tip, times Amount.
+    pub root: f32,
+    pub tip: f32,
+    /// Each segment keeps its length (the curve bends, not stretches).
+    pub preserve_length: bool,
+    pub seed: u32,
+}
+
+impl Default for Scraggle {
+    fn default() -> Self {
+        Scraggle {
+            amount: 0.05,
+            frequency: 2.0,
+            correlation: 0.8,
+            root: 0.0,
+            tip: 1.0,
+            preserve_length: true,
+            seed: 1,
+        }
+    }
+}
+
+/// Frizz's settings.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Frizz {
+    /// How far the points move, at most, square to the curve.
+    pub amount: f32,
+    /// Waves per unit of a curve's length.
+    pub frequency: f32,
+    /// The amount at the root and at the tip, times Amount.
+    pub root: f32,
+    pub tip: f32,
+    /// The share of curves frizzed, 0 to 1.
+    pub fraction: f32,
+    pub preserve_length: bool,
+    pub seed: u32,
+}
+
+impl Default for Frizz {
+    fn default() -> Self {
+        Frizz {
+            amount: 0.01,
+            frequency: 20.0,
+            root: 0.0,
+            tip: 1.0,
+            fraction: 1.0,
+            preserve_length: false,
+            seed: 1,
+        }
+    }
+}
+
+/// A number from 0 to 1 for `a` and `b`, the same each time.
+pub fn hash01(a: u32, b: u32) -> f32 {
+    let mut h = a.wrapping_mul(0x9E37_79B1) ^ b.wrapping_mul(0x85EB_CA77);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    h = h.wrapping_mul(0x297A_2D39);
+    h ^= h >> 15;
+    (h >> 8) as f32 / (1u32 << 24) as f32
+}
+
+fn sub(a: V3, b: V3) -> V3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn len(a: V3) -> f32 {
+    (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt()
+}
+
+/// Each point's place along its curve, 0 at the root to 1 at the tip, by
+/// length; and the curve's length.
+pub fn along(pts: &[V3]) -> (Vec<f32>, f32) {
+    let mut s = Vec::with_capacity(pts.len());
+    let mut total = 0.0;
+    for k in 0..pts.len() {
+        if k > 0 {
+            total += len(sub(pts[k], pts[k - 1]));
+        }
+        s.push(total);
+    }
+    let t = s.iter().map(|v| if total > 0.0 { v / total } else { 0.0 }).collect();
+    (t, total)
+}
+
+/// The segments of `pts` set back to `lens` long, each keeping its
+/// direction, from the root.
+pub fn keep_lengths(pts: &mut [V3], lens: &[f32]) {
+    for k in 1..pts.len() {
+        let d = sub(pts[k], pts[k - 1]);
+        let l = len(d);
+        let d = if l > 1e-12 {
+            [d[0] / l, d[1] / l, d[2] / l]
+        } else {
+            [0.0, 1.0, 0.0]
+        };
+        let w = lens[k - 1];
+        pts[k] = [
+            pts[k - 1][0] + d[0] * w,
+            pts[k - 1][1] + d[1] * w,
+            pts[k - 1][2] + d[2] * w,
+        ];
+    }
+}
+
+/// `geo`'s curves, each changed by `f` (its points, its frames along it,
+/// its number and its random id); the root put back where it was.
+pub fn each_curve(geo: &Geo, mut f: impl FnMut(&mut [V3], &[[V3; 3]], usize, u32)) -> Geo {
+    let Topology::Curves { counts, .. } = &geo.topology else {
+        return geo.clone();
+    };
+    let frames = xms_geo::roots::frames_along(geo).unwrap_or_default();
+    let ids = geo
+        .attr(Context::Face, "id")
+        .and_then(|a| a.column.ints())
+        .map(|v| v.to_vec());
+    let mut pts = geo.points().to_vec();
+    let mut first = 0usize;
+    for (c, &n) in counts.iter().enumerate() {
+        let r = first..(first + n as usize).min(pts.len());
+        first += n as usize;
+        if r.len() < 2 {
+            continue;
+        }
+        let id = ids.as_ref().and_then(|v| v.get(c)).map_or(c as u32, |&i| i as u32);
+        let root = pts[r.start];
+        let fr = frames.get(r.clone()).unwrap_or(&[]);
+        f(&mut pts[r.clone()], fr, c, id);
+        pts[r.start] = root;
+    }
+    let mut out = geo.clone();
+    out.set(
+        Context::Point,
+        POINTS,
+        Attr::new(Column::Vec3(Arc::new(pts)), Role::Point),
+    );
+    out
+}
+
+/// The scene with `f` run on each curves prim (the picked ones when its
+/// Prims Location picks some).
+pub fn on_curves(input: &EvalResult, f: impl Fn(&Geo) -> Geo) -> EvalResult {
+    let EvalResult::Named(prims) = input else {
+        return input.clone();
+    };
+    let any_picked = prims.iter().any(|p| p.picked);
+    EvalResult::Named(
+        prims
+            .iter()
+            .map(|p| {
+                if any_picked && !p.picked {
+                    return p.clone();
+                }
+                let geo = crate::core::paint::geo_of(p);
+                if !matches!(geo.topology, Topology::Curves { .. }) {
+                    return p.clone();
+                }
+                let out = f(&geo);
+                Prim {
+                    mesh: Arc::new(out.to_mesh()),
+                    geo: Some(Arc::new(out)),
+                    ..p.clone()
+                }
+            })
+            .collect(),
+    )
+}
+
+fn noise3(p: V3) -> V3 {
+    use xms_ice::noise::perlin;
+    [
+        perlin(p),
+        perlin([p[0] + 31.4, p[1] - 17.2, p[2] + 5.9]),
+        perlin([p[0] - 12.7, p[1] + 43.1, p[2] - 28.3]),
+    ]
+}
+
+/// Scraggle on a curves geometry: each point moved by a smooth 3D noise of
+/// where it is (each curve's own part of it as Correlation falls), more
+/// towards the tip.
+pub fn scraggle(geo: &Geo, s: &Scraggle) -> Geo {
+    each_curve(geo, |pts, _, _, id| {
+        let lens: Vec<f32> = pts.windows(2).map(|w| len(sub(w[1], w[0]))).collect();
+        let (t, _) = along(pts);
+        let own = (1.0 - s.correlation.clamp(0.0, 1.0)) * 100.0;
+        let o = [
+            hash01(id, s.seed) * own,
+            hash01(id, s.seed ^ 0x51) * own,
+            hash01(id, s.seed ^ 0xA7) * own,
+        ];
+        let seed = s.seed as f32 * 7.31;
+        for (k, p) in pts.iter_mut().enumerate() {
+            let w = s.amount * (s.root + (s.tip - s.root) * t[k]);
+            let q = [
+                p[0] * s.frequency + o[0] + seed,
+                p[1] * s.frequency + o[1],
+                p[2] * s.frequency + o[2],
+            ];
+            let d = noise3(q);
+            for a in 0..3 {
+                p[a] += d[a] * w;
+            }
+        }
+        if s.preserve_length {
+            keep_lengths(pts, &lens);
+        }
+    })
+}
+
+/// Frizz on a curves geometry: the curves it picks (Fraction of them) each
+/// jittered square to itself, by a noise along its length, more towards the
+/// tip.
+pub fn frizz(geo: &Geo, f: &Frizz) -> Geo {
+    each_curve(geo, |pts, frames, _, id| {
+        if hash01(id, f.seed ^ 0xF5) >= f.fraction {
+            return;
+        }
+        let lens: Vec<f32> = pts.windows(2).map(|w| len(sub(w[1], w[0]))).collect();
+        let (t, total) = along(pts);
+        let (h1, h2) = (hash01(id, f.seed) * 1000.0, hash01(id, f.seed ^ 0x3C) * 1000.0);
+        for (k, p) in pts.iter_mut().enumerate() {
+            let Some(fr) = frames.get(k) else { continue };
+            let w = f.amount * (f.root + (f.tip - f.root) * t[k]);
+            let s = t[k] * total * f.frequency;
+            let a = xms_ice::noise::perlin([s, h1, 0.5]);
+            let b = xms_ice::noise::perlin([s, h2, 7.5]);
+            for i in 0..3 {
+                p[i] += (fr[1][i] * a + fr[2][i] * b) * w;
+            }
+        }
+        if f.preserve_length {
+            keep_lengths(pts, &lens);
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A row of upright curves, 2 long, of 21 points.
+    fn row() -> Geo {
+        let mut p = vec![];
+        for c in 0..10 {
+            for k in 0..21 {
+                p.push([c as f32 * 0.1, k as f32 * 0.1, 0.0]);
+            }
+        }
+        let mut g = Geo::from_points(p);
+        g.topology = Topology::curves(
+            vec![21; 10],
+            xms_geo::CurveBasis::Linear,
+            xms_geo::CurveWrap::Nonperiodic,
+        );
+        g
+    }
+
+    fn curve(g: &Geo, c: usize) -> &[V3] {
+        &g.points()[c * 21..(c + 1) * 21]
+    }
+
+    /// Roots stay; the tips move; with Preserve Length, each segment keeps
+    /// its length; the same settings give the same curves.
+    #[test]
+    fn scraggle_keeps_roots_and_lengths() {
+        let g = row();
+        let s = Scraggle {
+            amount: 0.3,
+            ..Default::default()
+        };
+        let out = scraggle(&g, &s);
+        for c in 0..10 {
+            assert_eq!(curve(&out, c)[0], curve(&g, c)[0]);
+            for w in curve(&out, c).windows(2) {
+                assert!((len(sub(w[1], w[0])) - 0.1).abs() < 1e-4);
+            }
+        }
+        assert!(len(sub(curve(&out, 3)[20], curve(&g, 3)[20])) > 1e-3, "the tip moved");
+        assert_eq!(scraggle(&g, &s).points(), out.points());
+    }
+
+    /// Frizz with Fraction 0.5 frizzes some curves and not others; at the
+    /// root (Root 0) nothing moves.
+    #[test]
+    fn frizz_picks_its_curves() {
+        let g = row();
+        let f = Frizz {
+            amount: 0.05,
+            fraction: 0.5,
+            ..Default::default()
+        };
+        let out = frizz(&g, &f);
+        let moved = (0..10).filter(|&c| curve(&out, c) != curve(&g, c)).count();
+        assert!(moved > 0 && moved < 10, "{moved}");
+        for c in 0..10 {
+            assert_eq!(curve(&out, c)[0], curve(&g, c)[0]);
+        }
+    }
+}

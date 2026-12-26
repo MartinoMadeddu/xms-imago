@@ -874,6 +874,7 @@ impl NodeGraphState {
             NodeType::CompoundOutput { name } => (vec![i(name)], vec![o(name)]),
             NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
             NodeType::InteractiveGroom { .. } => (vec![i("Scene"), i("Skin")], vec![o("Scene")]),
+            NodeType::Scraggle { .. } | NodeType::Frizz { .. } => (vec![i("Scene")], vec![o("Scene")]),
             NodeType::MaterialBinding { inputs, .. } => (
                 std::iter::once(i("Scene"))
                     .chain((1..=(*inputs).max(1)).map(|k| InputSocket {
@@ -2096,9 +2097,11 @@ impl NodeGraphState {
             // Which landmark is selected changes only the Viewer.
             NodeType::WrapLandmarks { settings } => ("WrapLandmarks", settings.key()).hash(&mut h),
             // The brush changes only the Viewer.
-            NodeType::InteractiveGroom { session } => {
-                ("InteractiveGroom", serde_json::to_string(&session.layers).ok()?).hash(&mut h)
-            }
+            NodeType::InteractiveGroom { session } => (
+                "InteractiveGroom",
+                serde_json::to_string(&(&session.layers, &session.made)).ok()?,
+            )
+                .hash(&mut h),
             // Text with variables reads what they are: its name for $OPNAME
             // (the others change the revision).
             other => {
