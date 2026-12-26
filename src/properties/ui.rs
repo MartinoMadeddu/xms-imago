@@ -1477,6 +1477,12 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 });
             }
         }
+        NodeType::GroomMask { settings: s } => {
+            group(ui, "Groom Mask", Some("A mask made once and written on the curves as a float attribute per point, 0 to 1: other operators' Masking tabs read it by name, as an Attribute"), |f| {
+                f.text("Name", Some("The attribute written on the curves"), &mut s.name, "mask");
+            });
+            mask_tab(ui, &mut s.mask);
+        }
         NodeType::Clump { settings: s } => {
             let tab_id = ui.id().with("clump_tab");
             let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);

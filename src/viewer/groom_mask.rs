@@ -24,6 +24,7 @@ fn shown(n: &NodeType) -> Option<&Mask> {
         NodeType::Clump { settings } => &settings.mask,
         NodeType::Scraggle { settings } => &settings.mask,
         NodeType::Frizz { settings } => &settings.mask,
+        NodeType::GroomMask { settings } => &settings.mask,
         _ => return None,
     };
     m.show.then_some(m)

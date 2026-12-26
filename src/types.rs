@@ -433,6 +433,13 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom_clump::Clump,
     },
+    /// A mask made once (painted maps, noise, a ramp along the curves, a
+    /// random share) and written on the curves by name, for other
+    /// operators' masks to read. See `core::groom_mask`.
+    GroomMask {
+        #[serde(flatten)]
+        settings: crate::core::groom_mask::GroomMask,
+    },
     /// Fine fast jitter along curves. See `core::groom_fx`.
     Frizz {
         #[serde(flatten)]
@@ -1525,6 +1532,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
+        NodeType::GroomMask { .. } => crate::icons::CIRCLE_HALF,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1645,6 +1653,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Clump { .. } => "Clump",
+        NodeType::GroomMask { .. } => "Groom Mask",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

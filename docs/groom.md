@@ -202,6 +202,12 @@ there). A layer reads one of:
 | **Along Curve** | A ramp along each curve, root to tip |
 | **Random** | A share of the curves (**Fraction**), picked by their ids |
 
+**Groom Mask** makes a mask once, from the same layers, and writes it on
+the curves as a float attribute per point (**Name**, `mask` by default).
+Other operators' Masking tabs read it by that name as an Attribute layer,
+so one mask ("crown", say) serves many operators without being built in
+each.
+
 A painted map needs no transfer: grown curves keep their place on the skin
 (`rootPolygon`, `rootParamUV`) and which skin it is (`groomSkin`), so the
 mask reads the paint there, as it is now.

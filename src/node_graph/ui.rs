@@ -1986,6 +1986,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),
             (NodeType::Frizz { settings: Default::default() }, "Fine fast jitter along curves, square to them: frizz, static, broken ends; on all curves or a share of them, more towards the tips"),
             (NodeType::Clump { settings: Default::default() }, "Hairs pulled together around spines, the curves wired into Clump Curves: tighter towards the tips by a ramp, strays left out, each clump a little different"),
+            (NodeType::GroomMask { settings: Default::default() }, "A mask made once and written on the curves by name (mask, say): from painted maps, a noise, a ramp along the curves, a random share; other operators' Masking tabs read it as an Attribute"),
         ]),
         (crate::icons::FILM_SLATE, "Render", vec![
             (NodeType::RenderCommons { scene: Default::default() }, "The RenderSettings prim: camera, resolution, overscan, motion blur, depth of field, purposes; and the RenderProduct, the image file it makes"),

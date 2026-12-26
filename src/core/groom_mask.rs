@@ -295,6 +295,41 @@ pub fn values(mask: &Mask, geo: &Geo, prim: &Prim, prims: &[Prim]) -> Option<Vec
     out.map(|v| v.into_iter().map(|x| x.clamp(0.0, 1.0)).collect())
 }
 
+/// Groom Mask's settings: a mask made once and written on the curves as a
+/// float attribute per point, for other operators' masks to read by name.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct GroomMask {
+    /// The attribute written.
+    pub name: String,
+    pub mask: Mask,
+}
+
+impl Default for GroomMask {
+    fn default() -> Self {
+        GroomMask {
+            name: "mask".into(),
+            mask: Mask::default(),
+        }
+    }
+}
+
+/// Groom Mask on a curves geometry: its mask's values written as `name`
+/// per point (1 everywhere with no layer on).
+pub fn write(geo: &Geo, prim: &Prim, prims: &[Prim], g: &GroomMask) -> Geo {
+    use crate::core::geo::{Attr, Role};
+    let v = values(&g.mask, geo, prim, prims).unwrap_or_else(|| vec![1.0; geo.points().len()]);
+    let mut out = geo.clone();
+    if !g.name.is_empty() {
+        out.set(
+            Context::Point,
+            &g.name,
+            Attr::new(Column::Float(std::sync::Arc::new(v)), Role::None),
+        );
+    }
+    out
+}
+
 /// An operator's result `after` masked: each point between where it was in
 /// `before` (0) and where it is in `after` (1) by `mask`; with
 /// `preserve_length`, each curve's segments set back to their lengths in
@@ -499,5 +534,34 @@ mod tests {
         }
         assert!(moved_in > 10, "{moved_in}");
         assert_eq!(moved_out, 0);
+    }
+
+    /// Groom Mask writes its mask by name; another operator's Attribute
+    /// layer reads it from the curves.
+    #[test]
+    fn groom_mask_is_read_by_name() {
+        let g = four();
+        let p = prim(&g);
+        let gm = GroomMask {
+            name: "tips".into(),
+            mask: Mask {
+                show: false,
+                layers: vec![Layer {
+                    source: Source::AlongCurve,
+                    ..Default::default()
+                }],
+            },
+        };
+        let out = write(&g, &p, &[], &gm);
+        let read = Mask {
+            show: false,
+            layers: vec![Layer {
+                attribute: "tips".into(),
+                ..Default::default()
+            }],
+        };
+        let v = values(&read, &out, &p, &[]).unwrap();
+        assert_eq!(v[0], 0.0);
+        assert!((v[2] - 1.0).abs() < 1e-5);
     }
 }
