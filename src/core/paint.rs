@@ -894,7 +894,46 @@ pub fn point_normals(geo: &Geo, world: &[[f32; 3]]) -> Vec<Vec3> {
             }
         }
     }
-    n.into_iter().map(|v| v.try_normalize().unwrap_or(Vec3::Y)).collect()
+    // A left-handed mesh winds its polygons the other way round.
+    let out = if matches!(geo.topology, Topology::Mesh { left_handed: true, .. }) {
+        -1.0
+    } else {
+        1.0
+    };
+    n.into_iter()
+        .map(|v| (v * out).try_normalize().unwrap_or(Vec3::Y))
+        .collect()
+}
+
+/// A skin's normals per point, for growing curves from it: its own
+/// (`normals` per point, as a Normals node makes them, or per corner,
+/// averaged), else made from its polygons (`point_normals`).
+pub fn skin_normals(geo: &Geo, points: &[[f32; 3]]) -> Vec<Vec3> {
+    use crate::core::geo::{Context, NORMALS};
+    if let Some(a) = geo.attr(Context::Point, NORMALS).filter(|a| a.indices.is_none()) {
+        if let Some(v) = a.column.vec3s().filter(|v| v.len() == points.len()) {
+            return v
+                .iter()
+                .map(|n| Vec3::from(*n).try_normalize().unwrap_or(Vec3::Y))
+                .collect();
+        }
+    }
+    if let (Some(a), Topology::Mesh { indices, .. }) = (geo.attr(Context::Corner, NORMALS), &geo.topology) {
+        if let Some(v) = a.column.vec3s() {
+            let mut n = vec![Vec3::ZERO; points.len()];
+            for (corner, &p) in indices.iter().enumerate() {
+                let at = a
+                    .indices
+                    .as_ref()
+                    .map_or(corner, |ix| ix.get(corner).copied().unwrap_or(0) as usize);
+                if let (Some(slot), Some(c)) = (n.get_mut(p as usize), v.get(at)) {
+                    *slot += Vec3::from(*c);
+                }
+            }
+            return n.into_iter().map(|v| v.try_normalize().unwrap_or(Vec3::Y)).collect();
+        }
+    }
+    point_normals(geo, points)
 }
 
 /// How much a point at `d` from the centre of a brush of radius `r` is

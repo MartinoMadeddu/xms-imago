@@ -156,7 +156,7 @@ impl Guides {
             return None;
         }
         let roots: Vec<V3> = lines.iter().map(|l| l[0]).collect();
-        let normals: Vec<V3> = crate::core::paint::point_normals(skin, skin.points())
+        let normals: Vec<V3> = crate::core::paint::skin_normals(skin, skin.points())
             .iter()
             .map(|n| n.to_array())
             .collect();
@@ -225,7 +225,7 @@ pub fn plant(
     n: usize,
 ) -> Option<(Vec<V3>, [V3; 3])> {
     let points = skin.points();
-    let normals: Vec<V3> = crate::core::paint::point_normals(skin, points)
+    let normals: Vec<V3> = crate::core::paint::skin_normals(skin, points)
         .iter()
         .map(|n| n.to_array())
         .collect();
@@ -282,7 +282,7 @@ pub fn grow_guided(skin: &Geo, g: &Generate, guides: Option<&Guides>) -> Option<
         density.as_ref().map_or(1.0, |d| d(f, uv))
     });
     let points = skin.points();
-    let normals: Vec<V3> = crate::core::paint::point_normals(skin, points)
+    let normals: Vec<V3> = crate::core::paint::skin_normals(skin, points)
         .iter()
         .map(|n| n.to_array())
         .collect();
@@ -561,5 +561,32 @@ mod tests {
         };
         let curves = out.last().unwrap().geo.as_ref().unwrap();
         assert!((curves.points()[2][0] - curves.points()[1][0] - 1.0).abs() < 1e-3);
+    }
+
+    /// On a left-handed skin (its polygons wound the other way, as from
+    /// Alembic) curves still grow out of it, along its normals.
+    #[test]
+    fn curves_grow_out_of_a_left_handed_skin() {
+        let mut skin = Geo::from_polygons(
+            vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]],
+            vec![4],
+            vec![0, 1, 2, 3],
+        );
+        let up = crate::core::paint::skin_normals(&skin, skin.points())[0];
+        if let Topology::Mesh { left_handed, .. } = &mut skin.topology {
+            *left_handed = true;
+        }
+        let flipped = crate::core::paint::skin_normals(&skin, skin.points())[0];
+        assert!((up + flipped).length() < 1e-5, "{up} {flipped}");
+        let made = skin
+            .made_normals(
+                crate::core::geo::Context::Point,
+                xms_geo::frames::Weighting::Area,
+                60.0,
+                [0.0, 1.0, 0.0],
+            )
+            .unwrap();
+        let m = glam::Vec3::from(made.column.vec3s().unwrap()[0]);
+        assert!((m - flipped).length() < 1e-5, "made {m} flipped {flipped} up {up}");
     }
 }
