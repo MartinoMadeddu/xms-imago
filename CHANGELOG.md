@@ -34,7 +34,9 @@ version's heading when you tag it.
   attribute on the curves or painted on their skin and read at each root,
   a noise, a ramp along the curves, a random share), combined (Multiply,
   Add, Subtract, Max, Min), each inverted and weakened at will; the
-  operator then acts by that much at each point.
+  operator then acts by that much at each point. Visualise Mask shows it
+  on the curves in the Viewer, black to orange, while the operator is
+  selected.
 - Generate Curves' Look tab: Width and a Width Profile ramp along each
   curve, by default thinning to the tip. Its curves record the skin they
   grew on (`groomSkin`). The pig's

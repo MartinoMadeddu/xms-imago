@@ -5760,9 +5760,13 @@ fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
     if mask.layers.is_empty() {
         ui.label("No mask: the operator acts everywhere, all the way. Add Mask to limit it: by a painted attribute, a noise, a ramp along the curves or a random share of them.");
     }
+    ui.checkbox(&mut mask.show, "Visualise Mask").on_hover_text(
+        "While this operator is selected, the Viewer shows the mask on its curves: black where it is 0 (the operator does nothing), orange where it is 1 (all of it)",
+    );
     let mut remove = None;
     for (i, l) in mask.layers.iter_mut().enumerate() {
-        group(ui, &format!("Mask {}", i + 1), Some("The first mask on sets the value, 0 to 1, per point; each one after combines with it. The operator then acts by that much at each point"), |f| {
+        // Each layer's widgets their own: two Source menus are two menus.
+        ui.push_id(("mask_layer", i), |ui| group(ui, &format!("Mask {}", i + 1), Some("The first mask on sets the value, 0 to 1, per point; each one after combines with it. The operator then acts by that much at each point"), |f| {
             f.buttons("", None, |ui| {
                 ui.checkbox(&mut l.on, "On");
                 if ui.button("Remove").clicked() {
@@ -5794,7 +5798,7 @@ fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
             }
             f.toggle("Invert", Some("1 becomes 0 and 0 becomes 1"), &mut l.invert);
             f.slider("Strength", Some("1: all of it; 0: as if it were not there"), &mut l.strength, 0.0..=1.0, "");
-        });
+        }));
     }
     if let Some(i) = remove {
         mask.layers.remove(i);

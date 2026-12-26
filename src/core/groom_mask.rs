@@ -126,6 +126,11 @@ impl Default for Layer {
 #[serde(default)]
 pub struct Mask {
     pub layers: Vec<Layer>,
+    /// Visualise Mask: the Viewer shows the mask on the curves, black (0)
+    /// to orange (1), while the operator is selected. Not saved, and not
+    /// part of what the operator makes.
+    #[serde(skip)]
+    pub show: bool,
 }
 
 impl Mask {
@@ -384,6 +389,7 @@ mod tests {
             Attr::new(Column::Float(Arc::new(vec![1.0, 0.0, 1.0, 0.0])), Role::None),
         );
         let mask = Mask {
+            show: false,
             layers: vec![
                 Layer {
                     attribute: "crown".into(),
@@ -400,6 +406,7 @@ mod tests {
         assert_eq!(&v[0..3], &[0.0, 0.0, 0.0], "crown 1, inverted");
         assert!(v[3] == 0.0 && (v[5] - 1.0).abs() < 1e-5, "{:?}", &v[3..6]);
         let weak = Mask {
+            show: false,
             layers: vec![Layer {
                 attribute: "crown".into(),
                 strength: 0.0,
@@ -416,6 +423,7 @@ mod tests {
         let g = four();
         let p = prim(&g);
         let mask = Mask {
+            show: false,
             layers: vec![Layer {
                 source: Source::Random,
                 fraction: 0.5,
@@ -467,6 +475,7 @@ mod tests {
             ..Default::default()
         };
         let mask = Mask {
+            show: false,
             layers: vec![Layer {
                 attribute: "crown".into(),
                 ..Default::default()

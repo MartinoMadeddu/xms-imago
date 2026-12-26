@@ -185,6 +185,11 @@ between where it was and where the operator put it by the mask's value
 there, 0 to 1 (with Preserve Length on, each curve's segments then keep
 their lengths). No mask: everywhere, all the way.
 
+**Visualise Mask** shows the mask in the Viewer while the operator is
+selected: its curves, where it put them, black where the mask is 0 (it does
+nothing) to orange where it is 1 (all of it). It is not saved, and changes
+nothing the operator makes.
+
 A mask is a stack of layers. The first one on sets the value; each after
 combines with it (**Multiply**, **Add**, **Subtract**, **Max**, **Min**).
 Each can be **Invert**ed and weakened (**Strength**, 0 as if it were not
