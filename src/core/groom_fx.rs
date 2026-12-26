@@ -1,7 +1,7 @@
 //! The groom's effects on curves (`docs/groom.md`): Scraggle, a broad
 //! smooth noise that breaks up the flow; Frizz, a fine fast jitter along
-//! each curve. Each leaves the root where it is and fades in from root to
-//! tip (Root and Tip); each curve's own randomness comes from its `id` (else
+//! each curve. Each leaves the root where it is and fades in along the curve by
+//! its Profile ramp; each curve's own randomness comes from its `id` (else
 //! its number) and the Seed, so it stays the same curve's as the groom
 //! changes.
 
@@ -10,6 +10,7 @@ use std::sync::Arc;
 use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology, POINTS};
 use crate::core::geo_mesh::GeoMesh;
 use crate::types::{EvalResult, Prim};
+use xms_ice::ramp::{eval_sorted, Interp, Key, Ramp};
 
 type V3 = [f32; 3];
 
@@ -23,9 +24,8 @@ pub struct Scraggle {
     pub frequency: f32,
     /// 1: neighbouring curves bend together; 0: each its own way.
     pub correlation: f32,
-    /// The amount at the root and at the tip, times Amount.
-    pub root: f32,
-    pub tip: f32,
+    /// The amount along the curve, root (0) to tip (1), times Amount.
+    pub profile: Ramp<f32>,
     /// Each segment keeps its length (the curve bends, not stretches).
     pub preserve_length: bool,
     pub seed: u32,
@@ -37,8 +37,7 @@ impl Default for Scraggle {
             amount: 0.05,
             frequency: 2.0,
             correlation: 0.8,
-            root: 0.0,
-            tip: 1.0,
+            profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
             preserve_length: true,
             seed: 1,
         }
@@ -53,9 +52,8 @@ pub struct Frizz {
     pub amount: f32,
     /// Waves per unit of a curve's length.
     pub frequency: f32,
-    /// The amount at the root and at the tip, times Amount.
-    pub root: f32,
-    pub tip: f32,
+    /// The amount along the curve, root (0) to tip (1), times Amount.
+    pub profile: Ramp<f32>,
     /// The share of curves frizzed, 0 to 1.
     pub fraction: f32,
     pub preserve_length: bool,
@@ -67,13 +65,27 @@ impl Default for Frizz {
         Frizz {
             amount: 0.01,
             frequency: 20.0,
-            root: 0.0,
-            tip: 1.0,
+            profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
             fraction: 1.0,
             preserve_length: false,
             seed: 1,
         }
     }
+}
+
+/// A ramp through `keys` (position, value), smooth between them.
+pub fn ramp(keys: &[(f32, f32)]) -> Ramp<f32> {
+    Ramp {
+        keys: keys.iter().map(|&(pos, value)| Key { pos, value }).collect(),
+        interp: Interp::Smooth,
+    }
+}
+
+/// A ramp's values at each of `t` (0 to 1), sorted once; 1 when it has no
+/// keys.
+pub fn ramp_at(r: &Ramp<f32>, t: &[f32]) -> Vec<f32> {
+    let k = r.sorted();
+    t.iter().map(|&t| eval_sorted(&k, r.interp, t).unwrap_or(1.0)).collect()
 }
 
 /// A number from 0 to 1 for `a` and `b`, the same each time.
@@ -208,6 +220,7 @@ pub fn scraggle(geo: &Geo, s: &Scraggle) -> Geo {
     each_curve(geo, |pts, _, _, id| {
         let lens: Vec<f32> = pts.windows(2).map(|w| len(sub(w[1], w[0]))).collect();
         let (t, _) = along(pts);
+        let w = ramp_at(&s.profile, &t);
         let own = (1.0 - s.correlation.clamp(0.0, 1.0)) * 100.0;
         let o = [
             hash01(id, s.seed) * own,
@@ -216,7 +229,7 @@ pub fn scraggle(geo: &Geo, s: &Scraggle) -> Geo {
         ];
         let seed = s.seed as f32 * 7.31;
         for (k, p) in pts.iter_mut().enumerate() {
-            let w = s.amount * (s.root + (s.tip - s.root) * t[k]);
+            let w = s.amount * w[k];
             let q = [
                 p[0] * s.frequency + o[0] + seed,
                 p[1] * s.frequency + o[1],
@@ -243,10 +256,11 @@ pub fn frizz(geo: &Geo, f: &Frizz) -> Geo {
         }
         let lens: Vec<f32> = pts.windows(2).map(|w| len(sub(w[1], w[0]))).collect();
         let (t, total) = along(pts);
+        let w = ramp_at(&f.profile, &t);
         let (h1, h2) = (hash01(id, f.seed) * 1000.0, hash01(id, f.seed ^ 0x3C) * 1000.0);
         for (k, p) in pts.iter_mut().enumerate() {
             let Some(fr) = frames.get(k) else { continue };
-            let w = f.amount * (f.root + (f.tip - f.root) * t[k]);
+            let w = f.amount * w[k];
             let s = t[k] * total * f.frequency;
             let a = xms_ice::noise::perlin([s, h1, 0.5]);
             let b = xms_ice::noise::perlin([s, h2, 7.5]);
@@ -306,7 +320,7 @@ mod tests {
     }
 
     /// Frizz with Fraction 0.5 frizzes some curves and not others; at the
-    /// root (Root 0) nothing moves.
+    /// root (a Profile at 0 there) nothing moves.
     #[test]
     fn frizz_picks_its_curves() {
         let g = row();

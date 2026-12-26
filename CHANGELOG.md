@@ -22,9 +22,11 @@ version's heading when you tag it.
   new curve takes the blended shape of the nearest guides (Guides, Radius),
   turned with the skin, Length a multiplier of theirs.
 - **Scraggle** and **Frizz**, in the Groom category: a broad smooth noise
-  that breaks up the flow (Amount, Frequency, Correlation, Root, Tip,
+  that breaks up the flow (Amount, Frequency, Correlation, Profile,
   Preserve Length), and a fine jitter along each curve (Amount, Frequency,
-  Root, Tip, Frizzy for a share of curves). Roots stay; each curve's
+  Profile, Frizzy for a share of curves). A Profile is a ramp along each
+  curve, root to tip: operators' Parameters can now have ramps, with the
+  widget ICE and MaterialX use. Roots stay; each curve's
   randomness follows its id. The pig's head example uses both.
 - **Interactive Groom**, in the Groom category: curves styled by hand in the
   Viewer while it is selected, with Comb, Length, Cut, Smooth, Lift and

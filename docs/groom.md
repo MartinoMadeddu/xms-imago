@@ -125,16 +125,25 @@ Broad, smooth noise that breaks up the flow and too-perfect clumps: each
 point moves by a 3D noise of where it is. **Amount** is how far at most,
 **Frequency** the noise's waves per unit of the scene (low for broad bends,
 high for kinks). **Correlation** 1 bends neighbouring curves together; 0
-gives each its own. **Root** and **Tip** scale Amount at the root and at the
-tip, in between along the curve; the root itself never moves. **Preserve
+gives each its own. **Profile** is a ramp of Amount along each curve, the
+root at its left and the tip at its right (by default none at the root, all
+at the tip); the root itself never moves. **Preserve
 Length** keeps each segment's length, so curves bend and do not stretch.
 
 ## Frizz
 
 Fine, fast jitter along each curve, square to it: frizz, static, broken
 ends. **Amount** is how far at most, **Frequency** its waves per unit of a
-curve's length (a curve needs points enough to show them). **Root** and
-**Tip** as Scraggle's, by default none at the root, all at the tip.
+curve's length (a curve needs points enough to show them). **Profile** as
+Scraggle's.
 **Frizzy** is the share of curves frizzed: 1 all of them, 0.1 one in ten
 for flyaways. Each curve's frizz is its own, by its `id`, and stays with it.
+
+## Ramps
+
+A ramp in the Parameters is a small curve of a value along 0 to 1, for a
+groom along each curve from the root (left) to the tip (right). Click for a
+key, drag one to move it, right-click it to take it away; under it, how it
+goes between keys (Step, Linear, Smooth, Cubic) and each key's place and
+value. It is the ramp ICE's Ramp node and MaterialX's ramp use.
 
