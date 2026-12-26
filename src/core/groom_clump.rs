@@ -39,6 +39,44 @@ pub struct Clump {
     /// Each clump's tightness varied at random by up to this share.
     pub variance: f32,
     pub seed: u32,
+    /// The Shape tab: the clumps' own shape.
+    pub shape: Shape,
+}
+
+/// A clump's shape (Clump's Shape tab): its spine curled, its hairs
+/// flattened across it and twisted round it.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Shape {
+    /// Each spine coiled round its own path: how far from it.
+    pub curl_radius: f32,
+    /// Its turns per unit of the spine's length.
+    pub curl_frequency: f32,
+    /// Curl along the spine, root (0) to tip (1), times Curl Radius.
+    pub curl_profile: Ramp<f32>,
+    /// Each clump flattened along the skin's normal at its root, 0 round to
+    /// 1 flat (a ribbon lying on the skin).
+    pub flatness: f32,
+    /// Flatness along the clump, root to tip.
+    pub flat_profile: Ramp<f32>,
+    /// The hairs turned round their spine, root to tip, in degrees.
+    pub twist: f32,
+    /// Each clump's curl and twist varied at random by up to this share.
+    pub variance: f32,
+}
+
+impl Default for Shape {
+    fn default() -> Self {
+        Shape {
+            curl_radius: 0.0,
+            curl_frequency: 5.0,
+            curl_profile: ramp(&[(0.0, 0.0), (0.3, 1.0), (1.0, 1.0)]),
+            flatness: 0.0,
+            flat_profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
+            twist: 0.0,
+            variance: 0.0,
+        }
+    }
 }
 
 impl Default for Clump {
@@ -52,6 +90,7 @@ impl Default for Clump {
             stray: 0.0,
             variance: 0.2,
             seed: 1,
+            shape: Shape::default(),
         }
     }
 }
@@ -59,6 +98,8 @@ impl Default for Clump {
 /// Spines: each one's points, in the space they are given in.
 pub struct Spines {
     curves: Vec<Vec<V3>>,
+    /// The skin's normal at each spine's root (its `rootNormal`, else up).
+    normals: Vec<V3>,
     tree: xms_ice::spatial::KdPointTree,
 }
 
@@ -68,14 +109,19 @@ impl Spines {
     pub fn new(prims: &[(Geo, Mat4)], world: Mat4) -> Option<Spines> {
         let to = world.inverse();
         let mut curves = vec![];
+        let mut normals = vec![];
         for (g, m) in prims {
             let Topology::Curves { counts, .. } = &g.topology else {
                 continue;
             };
             let m = to * *m;
             let pts = g.points();
+            let rn = g
+                .attr(Context::Face, xms_geo::roots::ROOT_NORMAL)
+                .and_then(|a| a.column.vec3s())
+                .map(|v| v.to_vec());
             let mut first = 0usize;
-            for &n in counts.iter() {
+            for (c, &n) in counts.iter().enumerate() {
                 let r = first..(first + n as usize).min(pts.len());
                 first += n as usize;
                 if r.len() >= 2 {
@@ -85,6 +131,8 @@ impl Spines {
                             .map(|p| m.transform_point3(Vec3::from(*p)).to_array())
                             .collect(),
                     );
+                    let nn = rn.as_ref().and_then(|v| v.get(c)).copied().unwrap_or([0.0, 1.0, 0.0]);
+                    normals.push(m.transform_vector3(Vec3::from(nn)).normalize_or(Vec3::Y).to_array());
                 }
             }
         }
@@ -95,7 +143,33 @@ impl Spines {
         Some(Spines {
             tree: xms_ice::spatial::KdPointTree::build(&roots),
             curves,
+            normals,
         })
+    }
+
+    /// Each spine curled (Shape's Curl): coiled round its own path, in its
+    /// frames, by Curl Radius times the profile, Curl Frequency turns per
+    /// unit of its length.
+    pub fn curled(mut self, s: &Shape, seed: u32) -> Spines {
+        if s.curl_radius <= 0.0 {
+            return self;
+        }
+        for (i, c) in self.curves.iter_mut().enumerate() {
+            let frames = xms_geo::roots::curve_frames(c, self.normals[i]);
+            let (t, total) = along(c);
+            let w = ramp_at(&s.curl_profile, &t);
+            let vary = 1.0 - s.variance * hash01(i as u32, seed ^ 0x2D);
+            let phase = hash01(i as u32, seed ^ 0x7E) * std::f32::consts::TAU;
+            for (k, p) in c.iter_mut().enumerate().skip(1) {
+                let a = t[k] * total * s.curl_frequency * vary * std::f32::consts::TAU + phase;
+                let r = s.curl_radius * w[k] * vary;
+                let [_, n, b] = frames[k];
+                for j in 0..3 {
+                    p[j] += (n[j] * a.cos() + b[j] * a.sin()) * r;
+                }
+            }
+        }
+        self
     }
 
     /// The spine nearest `root`, and how far its root is.
@@ -142,11 +216,33 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
         let (t, _) = along(pts);
         let w = ramp_at(&c.profile, &t);
         let (spine, st) = (&spines.curves[s], &along_spines[s]);
+        let sh = &c.shape;
+        let shaped = sh.flatness > 0.0 || sh.twist != 0.0;
+        let flat = if shaped { ramp_at(&sh.flat_profile, &t) } else { vec![] };
+        let vary = 1.0 - sh.variance * hash01(s as u32, c.seed ^ 0x2D);
+        // The skin's normal at the spine's root: the clump flattens along it.
+        let up = Vec3::from(spines.normals[s]);
         for (k, p) in pts.iter_mut().enumerate().skip(1) {
             let goal = at_length(spine, st, t[k]);
             let a = (tight * w[k]).clamp(0.0, 1.0);
             for i in 0..3 {
                 p[i] += (goal[i] - p[i]) * a;
+            }
+            if shaped {
+                // The hair's offset from its spine, flattened and twisted in
+                // the plane square to the spine.
+                let g = Vec3::from(goal);
+                let tan = (Vec3::from(at_length(spine, st, (t[k] + 0.01).min(1.0)))
+                    - Vec3::from(at_length(spine, st, (t[k] - 0.01).max(0.0))))
+                .normalize_or(Vec3::Y);
+                let n = (up - tan * up.dot(tan)).normalize_or(tan.any_orthonormal_vector());
+                let b = tan.cross(n);
+                let o = Vec3::from(*p) - g;
+                let (along_t, mut on, mut ob) = (o.dot(tan), o.dot(n), o.dot(b));
+                on *= 1.0 - (sh.flatness * flat[k]).clamp(0.0, 1.0);
+                let (sn, cs) = (sh.twist * vary * t[k]).to_radians().sin_cos();
+                (on, ob) = (on * cs - ob * sn, on * sn + ob * cs);
+                *p = (g + tan * along_t + n * on + b * ob).to_array();
             }
         }
         if c.preserve_length {
@@ -197,6 +293,7 @@ pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Eval
                 let Some(spines) = Spines::new(&spine_prims, world) else {
                     return p.clone();
                 };
+                let spines = spines.curled(&c.shape, c.seed);
                 let out = clump(&geo, &spines, c);
                 use crate::core::geo_mesh::GeoMesh;
                 Prim {
@@ -263,5 +360,53 @@ mod tests {
             only.attr(Context::Face, CLUMP_ID).unwrap().column.ints().unwrap(),
             &[0, 0, -1]
         );
+    }
+
+    /// Flatness 1 lays each clump flat along the skin's normal: a hair off
+    /// the spine along the normal comes onto it; one beside it stays beside
+    /// it. Curl moves the spine's tip round, its root kept.
+    #[test]
+    fn flatness_and_curl() {
+        // Lying along X on a skin facing +Z.
+        let lying = |o: V3| -> Vec<V3> { (0..11).map(|k| [k as f32 * 0.2 + o[0], o[1], o[2]]).collect() };
+        let mut g = Geo::from_points([lying([0.0, 0.0, 0.1]), lying([0.0, 0.1, 0.0])].concat());
+        g.topology = Topology::curves(
+            vec![11, 11],
+            xms_geo::CurveBasis::Linear,
+            xms_geo::CurveWrap::Nonperiodic,
+        );
+        let mut spine = Geo::from_points(lying([0.0; 3]));
+        spine.topology = Topology::curves(vec![11], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+        spine.set(
+            Context::Face,
+            xms_geo::roots::ROOT_NORMAL,
+            Attr::new(Column::Vec3(Arc::new(vec![[0.0, 0.0, 1.0]])), Role::None),
+        );
+        let spines = Spines::new(&[(spine.clone(), Mat4::IDENTITY)], Mat4::IDENTITY).unwrap();
+        let c = Clump {
+            tightness: 0.0,
+            variance: 0.0,
+            preserve_length: false,
+            shape: Shape {
+                flatness: 1.0,
+                flat_profile: ramp(&[(0.0, 1.0)]),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let out = clump(&g, &spines, &c);
+        let p = out.points();
+        assert!(p[10][2].abs() < 1e-4, "along the normal: flat {:?}", p[10]);
+        assert!((p[21][1] - 0.1).abs() < 1e-4, "beside: kept {:?}", p[21]);
+        let curled = Spines::new(&[(spine, Mat4::IDENTITY)], Mat4::IDENTITY).unwrap().curled(
+            &Shape {
+                curl_radius: 0.1,
+                ..Default::default()
+            },
+            1,
+        );
+        assert_eq!(curled.curves[0][0], [0.0; 3]);
+        let tip = Vec3::from(curled.curves[0][10]);
+        assert!((tip - Vec3::new(2.0, 0.0, 0.0)).length() > 0.05, "{tip}");
     }
 }

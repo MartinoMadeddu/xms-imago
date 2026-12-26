@@ -160,6 +160,15 @@ along it; the root stays.
 Each hair is given its clump's number, `clumpId` (-1 when left alone), for
 shading or later operators.
 
+Clump's **Shape** tab gives the clumps their own shape:
+
+| Setting | Is |
+|---|---|
+| **Curl Radius**, **Curl Frequency**, **Curl Profile** | Each spine coiled round its own path, that far from it, that many turns per unit of its length, by the ramp along it; its hairs follow |
+| **Flatness**, **Flat Profile** | Each clump flattened along the skin's normal at its spine's root, 0 round to 1 flat: a ribbon lying on the skin |
+| **Twist** | The hairs turned round their spine, this many degrees at the tip |
+| **Variance** | Each clump's curl and twist varied at random |
+
 ## Ramps
 
 A ramp in the Parameters is a small curve of a value along 0 to 1, for a

@@ -1452,16 +1452,45 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             })
         }
         NodeType::Clump { settings: s } => {
-            group(ui, "Clump", Some("Each hair joins the spine (a curve wired into Clump Curves) whose root is nearest its own, and its points are pulled towards the spine's as far along it; the root stays. Each hair is given its clump's number, clumpId"), |f| {
-                f.slider("Tightness", Some("How far each point goes towards its spine: 0 not at all, 1 onto it"), &mut s.tightness, 0.0..=1.0, "");
-                f.ramp("Profile", Some("Tightness along each hair, times Tightness: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
-                f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
-                f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
-                f.toggle("Preserve Length", Some("Each segment keeps its length: hairs reach towards the spine as far as they can, not stretched onto it"), &mut s.preserve_length);
-                f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
-                f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
-                f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
-            })
+            let tab_id = ui.id().with("clump_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(
+                ui,
+                "clump_tabs",
+                &[
+                    ("Clump", Some("How hairs join their spines and how tight")),
+                    ("Shape", Some("The clumps' own shape: their spines curled, their hairs flattened and twisted round them")),
+                ],
+                &mut open,
+            );
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                let sh = &mut s.shape;
+                group(ui, "Curl", Some("Each spine coiled round its own path (wired in or grown), its hairs following"), |f| {
+                    f.slider("Curl Radius", Some("How far from its path a spine coils: 0, no curl"), &mut sh.curl_radius, 0.0..=0.5, "");
+                    f.slider("Curl Frequency", Some("Turns per unit of a spine's length"), &mut sh.curl_frequency, 0.0..=50.0, "");
+                    f.ramp("Curl Profile", Some("Curl along the spine, times Curl Radius: the root at the left, the tip at the right"), &mut sh.curl_profile);
+                });
+                group(ui, "Flatness", Some("Each clump flattened along the skin's normal at its spine's root: a ribbon lying on the skin, as long hair's clumps flatten towards the tips"), |f| {
+                    f.slider("Flatness", Some("0 round, 1 flat"), &mut sh.flatness, 0.0..=1.0, "");
+                    f.ramp("Flat Profile", Some("Flatness along the clump, times Flatness: the root at the left, the tip at the right"), &mut sh.flat_profile);
+                });
+                group(ui, "Twist", Some("The hairs turned round their spine, more towards the tip"), |f| {
+                    f.slider("Twist", Some("Degrees turned at the tip (in between, along the clump)"), &mut sh.twist, -1080.0..=1080.0, "°");
+                    f.slider("Variance", Some("Each clump's curl and twist varied at random, by up to this share"), &mut sh.variance, 0.0..=1.0, "");
+                })
+            } else {
+                group(ui, "Clump", Some("Each hair joins the spine (a curve wired into Clump Curves) whose root is nearest its own, and its points are pulled towards the spine's as far along it; the root stays. Each hair is given its clump's number, clumpId"), |f| {
+                    f.slider("Tightness", Some("How far each point goes towards its spine: 0 not at all, 1 onto it"), &mut s.tightness, 0.0..=1.0, "");
+                    f.ramp("Profile", Some("Tightness along each hair, times Tightness: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
+                    f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
+                    f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
+                    f.toggle("Preserve Length", Some("Each segment keeps its length: hairs reach towards the spine as far as they can, not stretched onto it"), &mut s.preserve_length);
+                    f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
+                    f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
+                    f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+                })
+            }
         }
         NodeType::Frizz { settings: s } => {
             group(ui, "Frizz", Some("Fine fast jitter along each curve, square to it, the root left where it is"), |f| {

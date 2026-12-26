@@ -24,7 +24,10 @@ version's heading when you tag it.
 - **Clump**, in the Groom category: hairs pulled together around the curves
   wired into its Clump Curves input, each joining the spine whose root is
   nearest (Tightness, a Profile ramp, Clump Radius Only with Radius,
-  Preserve Length, Stray, Variance); each hair is given `clumpId`. The pig's
+  Preserve Length, Stray, Variance); each hair is given `clumpId`. Its
+  Shape tab curls the spines (Curl Radius, Frequency, Profile), flattens
+  the clumps along the skin's normal (Flatness, Flat Profile) and twists
+  them (Twist, Variance). The pig's
   head example clumps its hair around 300 spines grown from the same guides.
 - **Scraggle** and **Frizz**, in the Groom category: a broad smooth noise
   that breaks up the flow (Amount, Frequency, Correlation, Profile,
