@@ -868,40 +868,27 @@ impl Surface {
 /// Each point's normal in the world: its polygons' normals, weighted by their
 /// area. Up (+Y) where it has none (points, curves).
 pub fn point_normals(geo: &Geo, world: &[[f32; 3]]) -> Vec<Vec3> {
-    let mut n = vec![Vec3::ZERO; world.len()];
-    if let Topology::Mesh { counts, indices, .. } = &geo.topology {
-        let mut at = 0usize;
-        for &c in counts.iter() {
-            let c = c as usize;
-            let corners = &indices[at..at + c];
-            at += c;
-            if c < 3 {
-                continue;
-            }
-            // Newell's normal: the polygon's area times its normal.
-            let mut f = Vec3::ZERO;
-            for k in 0..c {
-                let a = Vec3::from(world[corners[k] as usize]);
-                let b = Vec3::from(world[corners[(k + 1) % c] as usize]);
-                f += Vec3::new(
-                    (a.y - b.y) * (a.z + b.z),
-                    (a.z - b.z) * (a.x + b.x),
-                    (a.x - b.x) * (a.y + b.y),
-                );
-            }
-            for &i in corners {
-                n[i as usize] += f;
-            }
-        }
-    }
-    // A left-handed mesh winds its polygons the other way round.
-    let out = if matches!(geo.topology, Topology::Mesh { left_handed: true, .. }) {
-        -1.0
-    } else {
-        1.0
+    // The one way Imago makes a mesh's normals (`xms_geo::frames`, as the
+    // Normals node's), its orientation honored, at these positions.
+    let Topology::Mesh {
+        counts,
+        indices,
+        left_handed,
+        ..
+    } = &geo.topology
+    else {
+        return vec![Vec3::Y; world.len()];
     };
-    n.into_iter()
-        .map(|v| (v * out).try_normalize().unwrap_or(Vec3::Y))
+    let polygons = xms_geo::frames::Polygons {
+        points: world,
+        counts,
+        indices,
+        left_handed: *left_handed,
+    };
+    polygons
+        .point_normals(xms_geo::frames::Weighting::Area)
+        .into_iter()
+        .map(|n| Vec3::from(n).try_normalize().unwrap_or(Vec3::Y))
         .collect()
 }
 

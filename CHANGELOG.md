@@ -128,8 +128,8 @@ version's heading when you tag it.
 ### Fixed
 - Generate Curves and Interactive Groom's Plant grew curves into a
   left-handed skin (as from Alembic), not out of it, and Paint's brush faced
-  into it: their normals ignored the mesh's orientation. They now honor it,
-  and a skin's own `normals` (from a Normals node, say) are used when it has
+  into it: their normals ignored the mesh's orientation. They are now made
+  by the code the Normals node uses, which honors it, and a skin's own `normals` (from a Normals node, say) are used when it has
   them.
 - A search on curves (Closest Point on Surface, Get Data at a place) could
   hang the first time a curve was read from several threads at once.
