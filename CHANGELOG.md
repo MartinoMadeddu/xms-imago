@@ -30,6 +30,10 @@ version's heading when you tag it.
   them (Twist, Variance). With nothing wired into Clump Curves, clumps grow
   on the hair's skin (Count, Density), each spine the mean of the hairs
   rooted nearest it.
+- **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
+  at their widths, turned to the camera, at least a pixel wide, lit as hair
+  (along the tangent, rounder across, darker at the root), in the shaded
+  modes. Settings > Viewer can start it on.
 - A Masking tab on Clump, Scraggle and Frizz: layers of sources (a float
   attribute on the curves or painted on their skin and read at each root,
   a noise, a ramp along the curves, a random share), combined (Multiply,

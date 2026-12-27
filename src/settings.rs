@@ -148,6 +148,8 @@ fn set_double_click(d: DoubleClick) {
 pub struct ViewerDefaults {
     pub shading: crate::viewport::display::DisplayMode,
     pub show_all_geometry: bool,
+    /// Curve Shading: curves as shaded ribbons.
+    pub curve_shading: bool,
 }
 
 impl Default for ViewerDefaults {
@@ -155,6 +157,7 @@ impl Default for ViewerDefaults {
         ViewerDefaults {
             shading: crate::viewport::display::DisplayMode::HiddenLine,
             show_all_geometry: false,
+            curve_shading: false,
         }
     }
 }
@@ -179,6 +182,7 @@ pub fn viewer_defaults() -> ViewerDefaults {
                 }
             }
             Some(("show_all_geometry", v)) => d.show_all_geometry = v == "1",
+            Some(("curve_shading", v)) => d.curve_shading = v == "1",
             _ => {}
         }
     }
@@ -191,9 +195,10 @@ fn set_viewer_defaults(d: ViewerDefaults) {
             let _ = std::fs::create_dir_all(dir);
         }
         let text = format!(
-            "shading={}\nshow_all_geometry={}\n",
+            "shading={}\nshow_all_geometry={}\ncurve_shading={}\n",
             d.shading.label(),
-            d.show_all_geometry as u8
+            d.show_all_geometry as u8,
+            d.curve_shading as u8
         );
         let _ = std::fs::write(f, text);
     }
@@ -277,6 +282,11 @@ fn viewer_start(ui: &mut egui::Ui) {
         crate::properties::form::check(ui, &mut d.show_all_geometry)
             .on_hover_text("Every composed stage drawn as geometry, not closed prims as their boxes: the Scene Explorer's toggle, on to start with");
         ui.label("Show all geometry");
+    });
+    ui.horizontal(|ui| {
+        crate::properties::form::check(ui, &mut d.curve_shading)
+            .on_hover_text("Curves drawn as ribbons at their widths, lit as hair, in the shaded modes: the Shading menu's Curve Shading, on to start with");
+        ui.label("Curve Shading");
     });
     if d != now {
         set_viewer_defaults(d);

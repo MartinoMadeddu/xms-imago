@@ -218,3 +218,60 @@ fn fs_point(i: PointOut) -> @location(0) vec4<f32> {
     }
     return i.colour;
 }
+
+// Curves as ribbons (Curve Shading): each point of a curve twice, one each
+// side, its tangent where the normal goes, in the first UV its side times
+// one plus its half width, in the second its place along the curve (0 root,
+// 1 tip). Turned to the eye here, at least a pixel wide.
+@vertex
+fn vs_ribbon(v: MeshIn) -> MeshOut {
+    let m = mat4x4<f32>(v.m0, v.m1, v.m2, v.m3);
+    let world = (m * vec4<f32>(v.pos, 1.0)).xyz;
+    let t_len = length((m * vec4<f32>(v.nrm, 0.0)).xyz);
+    let t = select(vec3<f32>(0.0, 1.0, 0.0), (m * vec4<f32>(v.nrm, 0.0)).xyz / t_len, t_len > 1e-8);
+    let to_eye = normalize(view.eye.xyz - world);
+    var across = cross(t, to_eye);
+    if length(across) < 1e-6 {
+        across = cross(t, vec3<f32>(0.0, 1.0, 0.0));
+    }
+    across = normalize(across);
+    let side = sign(v.uv.x);
+    var half = (abs(v.uv.x) - 1.0) * length(m[0].xyz);
+    // A pixel wide at least: how many pixels a unit across makes here.
+    let c0 = view.view_proj * vec4<f32>(world, 1.0);
+    let c1 = view.view_proj * vec4<f32>(world + across, 1.0);
+    if c0.w > 1e-6 && c1.w > 1e-6 {
+        let px = length((c1.xy / c1.w - c0.xy / c0.w) * view.viewport.xy * 0.5);
+        half = max(half, 0.5 / max(px, 1e-6));
+    }
+    let p = world + across * side * half;
+    var o: MeshOut;
+    o.clip = view.view_proj * vec4<f32>(p, 1.0);
+    o.world = p;
+    o.nrm = t;
+    o.colour = v.colour * v.vcol;
+    o.flags = v.flags;
+    o.uv = vec2<f32>(side, v.uv.y);
+    o.shade = v.shade;
+    return o;
+}
+
+// Hair lit along its tangent (Kajiya-Kay: bright where the light is square
+// to the strand, a highlight where the half-way vector is), rounder across
+// the ribbon, darker towards the root.
+@fragment
+fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
+    let t = normalize(i.nrm);
+    let to_eye = normalize(view.eye.xyz - i.world);
+    let light = normalize(vec3<f32>(0.4, 0.8, 0.45));
+    let tl = dot(t, light);
+    let diffuse = sqrt(max(1.0 - tl * tl, 0.0));
+    let half_way = normalize(light + to_eye);
+    let th = dot(t, half_way);
+    let spec = pow(sqrt(max(1.0 - th * th, 0.0)), 64.0);
+    let round = sqrt(max(1.0 - i.uv.x * i.uv.x, 0.0));
+    let root = mix(0.55, 1.0, smoothstep(0.0, 0.6, i.uv.y));
+    let base = i.colour.rgb;
+    let lit = base * (0.2 + 0.8 * diffuse * (0.55 + 0.45 * round)) * root + vec3<f32>(0.25 * spec * round);
+    return vec4<f32>(lit, 1.0);
+}

@@ -74,6 +74,18 @@ pub fn put_mode(m: DisplayMode) {
 /// none), and every point as a dot, as Houdini's Display Points does. Off
 /// whenever Imago starts, as the mode is.
 static WIRE_OVER: AtomicBool = AtomicBool::new(false);
+/// Curve Shading: curves drawn as ribbons at their widths, lit as hair, in
+/// the shaded modes (not Hidden Lines or Wireframe, which draw lines). Off
+/// unless Settings > Viewer starts it on.
+static CURVE_SHADING: AtomicBool = AtomicBool::new(false);
+
+pub fn curve_shading() -> bool {
+    CURVE_SHADING.load(Ordering::Relaxed)
+}
+
+pub fn set_curve_shading(on: bool) {
+    CURVE_SHADING.store(on, Ordering::Relaxed);
+}
 static POINTS: AtomicBool = AtomicBool::new(false);
 
 pub fn wire_over() -> bool {
@@ -95,7 +107,7 @@ pub fn set_points(on: bool) {
 /// What the Viewer draws by, for knowing when to draw the scene again: the
 /// mode and what is drawn over it.
 pub fn key() -> u64 {
-    mode().code() as u64 | (wire_over() as u64) << 8 | (points() as u64) << 9
+    mode().code() as u64 | (wire_over() as u64) << 8 | (points() as u64) << 9 | (curve_shading() as u64) << 10
 }
 
 /// The edges to draw for a mesh, as pairs of vertex indices: the sides of its

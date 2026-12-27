@@ -941,6 +941,8 @@ pub(crate) fn draw_ui(
                                 ui.separator();
                                 let mut wire = viewport::display::wire_over();
                                 if ui.checkbox(&mut wire, "Wireframe on Shaded").on_hover_text("The polygons' edges over the surfaces, in Shaded and Textured").changed() { viewport::display::set_wire_over(wire); }
+                                let mut ribbons = viewport::display::curve_shading();
+                                if ui.checkbox(&mut ribbons, "Curve Shading").on_hover_text("Curves drawn as ribbons at their widths, lit as hair (in Shaded, Textured and Random ID); off, as lines").changed() { viewport::display::set_curve_shading(ribbons); }
                                 let mut points = viewport::display::points();
                                 if ui.checkbox(&mut points, "Points").on_hover_text("Every point as a dot, hidden behind what is in front").changed() { viewport::display::set_points(points); }
                             }).response.on_hover_text("How meshes are drawn");

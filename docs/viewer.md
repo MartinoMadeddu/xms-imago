@@ -11,7 +11,7 @@ as a movie.
 | Where | Holds |
 |---|---|
 | **?** (top left) | Shows the navigation keys of your style. See [Viewer navigation](navigation.md) |
-| **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded** and **Points** |
+| **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded**, **Curve Shading** and **Points** |
 | **Camera** | **Perspective** (the Viewer's own camera), or a camera of the scene to look through |
 | **Movie** | [Export Movie](#export-movie) |
 | **Viewport / Arnold / Rray** (top right) | Draw the scene, or render it live with Arnold or Rray. See [Rendering in the Viewer](image-viewer.md#rendering-in-the-viewer) |
@@ -102,6 +102,12 @@ Changes go into the operator that made the camera, or into the Interactive
 Edit Session for a camera from a file.
 
 ## Showing attributes
+
+**Curve Shading** draws curves as ribbons at their widths (a pixel wide at
+least), turned to the camera and lit as hair: bright where the light is
+square to them, a highlight along them, rounder across, darker towards the
+root. It works in Shaded, Textured and Random ID; Hidden Lines and Wireframe
+draw curves as lines. Settings > Viewer can start it on.
 
 Click **A** to open the **Attributes** box. Tick **Show attributes**, click
 **+ Attribute**, and type a name or pick one from the list, intrinsics

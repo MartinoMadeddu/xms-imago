@@ -99,6 +99,95 @@ pub fn coloured_lines(md: &MeshData, colours: &[[f32; 4]]) -> (Vec<[f32; 3]>, Ve
     (pos, idx, col)
 }
 
+/// The curves as ribbons to be turned to the camera when drawn: per point of
+/// each drawn line, its position, its tangent, its half width (`widths`:
+/// per control point, per curve, one for all, or none: a pixel wide), its
+/// place along the curve (0 root, 1 tip) and its colour (from `colours`, one
+/// per control point, else white), twice (one each side); and the triangles
+/// between. The points (not curves) are left out.
+pub struct Ribbon {
+    pub pos: Vec<[f32; 3]>,
+    pub tangent: Vec<[f32; 3]>,
+    pub half: Vec<f32>,
+    pub along: Vec<f32>,
+    pub colour: Vec<[f32; 4]>,
+    pub triangles: Vec<u32>,
+}
+
+pub fn ribbons(md: &MeshData, colours: Option<&[[f32; 4]]>) -> Ribbon {
+    let mut r = Ribbon {
+        pos: vec![],
+        tangent: vec![],
+        half: vec![],
+        along: vec![],
+        colour: vec![],
+        triangles: vec![],
+    };
+    let dense = md.curve_points.len() > DENSE;
+    let total = md.curve_points.len();
+    let width = |curve: usize, cv: usize| -> f32 {
+        let w = &md.widths;
+        if w.len() == total {
+            w[cv]
+        } else if w.len() == md.curve_counts.len() {
+            w[curve]
+        } else {
+            w.first().copied().unwrap_or(0.0)
+        }
+    };
+    let mut first = 0usize;
+    for (curve, cv) in curves(md).enumerate() {
+        let m = cv.len();
+        let start = first;
+        first += m;
+        let line: Vec<Vec3> = {
+            let cv: Vec<Vec3> = cv.iter().map(|p| Vec3::from_array(*p)).collect();
+            if dense {
+                cv
+            } else {
+                polyline(&cv, md.curve_basis, md.curve_wrap, STEPS)
+            }
+        };
+        let l = line.len();
+        if l < 2 {
+            continue;
+        }
+        let base = r.pos.len() as u32;
+        for (j, p) in line.iter().enumerate() {
+            let t = (line[(j + 1).min(l - 1)] - line[j.saturating_sub(1)]).normalize_or(Vec3::Y);
+            // The control points either side, for the width and the colour.
+            let s = j as f32 * (m.max(1) - 1) as f32 / (l - 1) as f32;
+            let (a, f) = ((s.floor() as usize).min(m - 1), s.fract());
+            let b = (a + 1).min(m - 1);
+            let w = width(curve, start + a) * (1.0 - f) + width(curve, start + b) * f;
+            let c = colours.map_or([1.0; 4], |cs| {
+                let (ca, cb) = (
+                    cs.get(start + a).copied().unwrap_or([1.0; 4]),
+                    cs.get(start + b).copied().unwrap_or([1.0; 4]),
+                );
+                [
+                    ca[0] + (cb[0] - ca[0]) * f,
+                    ca[1] + (cb[1] - ca[1]) * f,
+                    ca[2] + (cb[2] - ca[2]) * f,
+                    ca[3] + (cb[3] - ca[3]) * f,
+                ]
+            });
+            for _ in 0..2 {
+                r.pos.push(p.to_array());
+                r.tangent.push(t.to_array());
+                r.half.push((w * 0.5).max(0.0));
+                r.along.push(j as f32 / (l - 1) as f32);
+                r.colour.push(c);
+            }
+        }
+        for k in 0..l as u32 - 1 {
+            let (a, b) = (base + 2 * k, base + 2 * k + 2);
+            r.triangles.extend([a, a + 1, b, a + 1, b + 1, b]);
+        }
+    }
+    r
+}
+
 /// Whether there is anything to draw as lines.
 pub fn has_strands(md: &MeshData) -> bool {
     !md.curve_counts.is_empty() || !md.points.is_empty()

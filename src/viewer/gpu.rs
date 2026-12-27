@@ -101,6 +101,7 @@ struct Draw {
     instances: Vec<(usize, u64, u32)>,
     blend: bool,
     edges: bool,
+    ribbon: bool,
     material: Option<usize>,
 }
 
@@ -183,6 +184,8 @@ pub struct ViewerGpu {
     blended: wgpu::RenderPipeline,
     lines: wgpu::RenderPipeline,
     edges: wgpu::RenderPipeline,
+    /// Curves as ribbons turned to the eye, lit as hair (Curve Shading).
+    ribbons: wgpu::RenderPipeline,
     /// Lines on their surface (a little towards the camera), and lines over
     /// everything.
     raised: wgpu::RenderPipeline,
@@ -470,6 +473,15 @@ impl ViewerGpu {
             wgpu::PrimitiveTopology::LineList,
             true,
         );
+        let ribbons = pipeline(
+            "viewer ribbons",
+            &layout,
+            "vs_ribbon",
+            "fs_ribbon",
+            &mesh_buffers,
+            wgpu::PrimitiveTopology::TriangleList,
+            true,
+        );
         let edges = pipeline(
             "viewer edges",
             &layout,
@@ -615,6 +627,7 @@ impl ViewerGpu {
             blended,
             lines,
             edges,
+            ribbons,
             raised,
             on_top,
             top_buffer: vec![],
@@ -1070,6 +1083,7 @@ impl ViewerGpu {
                 instances,
                 blend: d.blend,
                 edges: d.edges,
+                ribbon: d.ribbon,
                 material: d.material,
             });
         }
@@ -1136,7 +1150,11 @@ impl ViewerGpu {
         // Surfaces, their edges, lines (grid, boxes, curves), then what is
         // see-through.
         pass.set_pipeline(&self.opaque);
-        for d in self.draws.iter().filter(|d| !d.blend && !d.edges) {
+        for d in self.draws.iter().filter(|d| !d.blend && !d.edges && !d.ribbon) {
+            self.draw_mesh(&mut pass, d);
+        }
+        pass.set_pipeline(&self.ribbons);
+        for d in self.draws.iter().filter(|d| d.ribbon) {
             self.draw_mesh(&mut pass, d);
         }
         pass.set_pipeline(&self.edges);
@@ -1150,7 +1168,7 @@ impl ViewerGpu {
         }
         self.raised_lines(&mut pass);
         pass.set_pipeline(&self.blended);
-        for d in self.draws.iter().filter(|d| d.blend && !d.edges) {
+        for d in self.draws.iter().filter(|d| d.blend && !d.edges && !d.ribbon) {
             self.draw_mesh(&mut pass, d);
         }
         self.top_lines(&mut pass);

@@ -34,6 +34,8 @@ pub enum Kind {
     /// Curves and points, as lines: one GPU mesh drawn at every copy, like the
     /// edges, so a groom is held once however often it is placed.
     Strands,
+    /// Curves as ribbons turned to the camera when drawn (Curve Shading).
+    Ribbons,
 }
 
 impl Geometry {
@@ -47,6 +49,7 @@ impl Geometry {
             vertices.push(white);
         };
         match kind {
+            Kind::Ribbons => return Geometry::ribbons(md, None),
             Kind::Strands => {
                 let (points, pairs) = crate::strands::lines(md);
                 for p in &points {
@@ -101,6 +104,26 @@ impl Geometry {
 }
 
 impl Geometry {
+    /// Curves as ribbons (`strands::ribbons`): per vertex its position, its
+    /// tangent where the normal goes, its side and half width in the first
+    /// UV (side times one plus the half width), its place along the curve
+    /// in the second, its colour. The vertex shader turns them to the eye.
+    pub fn ribbons(md: &MeshData, colours: Option<&[[f32; 4]]>) -> Geometry {
+        let r = crate::strands::ribbons(md, colours);
+        let mut vertices = Vec::with_capacity(r.pos.len() * 9);
+        for i in 0..r.pos.len() {
+            let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+            vertices.extend_from_slice(&r.pos[i]);
+            vertices.extend_from_slice(&r.tangent[i]);
+            vertices.extend_from_slice(&[side * (1.0 + r.half[i]), r.along[i]]);
+            vertices.push(super::attributes::packed(r.colour[i]));
+        }
+        Geometry {
+            vertices,
+            indices: r.triangles,
+        }
+    }
+
     /// Curves drawn as lines coloured point by point (`colours`, linear,
     /// one per control point; `strands::coloured_lines`).
     pub fn coloured_strands(md: &MeshData, colours: &[[f32; 4]]) -> Geometry {
@@ -193,6 +216,8 @@ pub struct MeshDraw {
     pub blend: bool,
     /// The mesh's polygon edges, as lines.
     pub edges: bool,
+    /// Curves as ribbons (Curve Shading), turned to the eye when drawn.
+    pub ribbon: bool,
     /// Its textures: an index into `Scene::materials`.
     pub material: Option<usize>,
 }
@@ -669,6 +694,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             instances: inst,
             blend: false,
             edges: false,
+            ribbon: false,
             material: None,
         });
     }
@@ -684,6 +710,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             instances: inst,
             blend: true,
             edges: false,
+            ribbon: false,
             material: None,
         });
     }
@@ -890,6 +917,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                                     instances: inst,
                                     blend: false,
                                     edges: false,
+                                    ribbon: false,
                                     material: None,
                                 });
                             }
@@ -1033,6 +1061,9 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                     .and_then(|s| s.prims.get(&p.path))
                     .or_else(|| attribute_strands.get(&p.path))
                     .filter(|c| c.len() == p.mesh.curve_points.len() && !p.mesh.curve_counts.is_empty());
+                let as_ribbons = crate::viewport::display::curve_shading()
+                    && !matches!(mode, DisplayMode::HiddenLine | DisplayMode::Wireframe)
+                    && !p.mesh.curve_counts.is_empty();
                 if let Some(colours) = strand_colours {
                     let mut instances = vec![];
                     let identity = [Mat4::IDENTITY];
@@ -1045,10 +1076,15 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         push_instance(&mut instances, m, [1.0; 4], false);
                     }
                     s.meshes.push(MeshDraw {
-                        geometry: Arc::new(Geometry::coloured_strands(&p.mesh, colours)),
+                        geometry: Arc::new(if as_ribbons {
+                            Geometry::ribbons(&p.mesh, Some(colours))
+                        } else {
+                            Geometry::coloured_strands(&p.mesh, colours)
+                        }),
                         instances,
                         blend: false,
-                        edges: true,
+                        edges: !as_ribbons,
+                        ribbon: as_ribbons,
                         material: None,
                     });
                 } else if crate::strands::has_strands(&p.mesh) {
@@ -1064,7 +1100,11 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             [c[0], c[1], c[2], 1.0]
                         }
                     };
-                    add(Kind::Strands, c, [0.0; 4], PLAIN, 0, None, false);
+                    if as_ribbons {
+                        add(Kind::Ribbons, c, [1.0, 0.0, 0.0, 0.0], PLAIN, 0, None, false);
+                    } else {
+                        add(Kind::Strands, c, [0.0; 4], PLAIN, 0, None, false);
+                    }
                 }
                 if p.mesh.vertices.is_empty() {
                     continue;
@@ -1156,6 +1196,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                     instances,
                     blend: key.blend,
                     edges: matches!(key.kind, Kind::Edges | Kind::Strands),
+                    ribbon: key.kind == Kind::Ribbons,
                     material,
                 });
             }
@@ -1168,6 +1209,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         instances,
                         blend: false,
                         edges: true,
+                        ribbon: false,
                         material: None,
                     });
                 }
@@ -1200,6 +1242,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         instances: inst,
                         blend: false,
                         edges: true,
+                        ribbon: false,
                         material: None,
                     });
                 }
@@ -1218,6 +1261,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             instances: inst,
                             blend: false,
                             edges: true,
+                            ribbon: false,
                             material: None,
                         });
                     }
@@ -1243,6 +1287,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             instances: inst,
                             blend,
                             edges: false,
+                            ribbon: false,
                             material: None,
                         });
                     }
@@ -1329,6 +1374,7 @@ fn shown_attributes(
                     instances,
                     blend: false,
                     edges: false,
+                    ribbon: false,
                     material: None,
                 });
                 coloured.insert(p.path.clone());
@@ -1442,6 +1488,7 @@ fn painted(
             instances,
             blend: false,
             edges: false,
+            ribbon: false,
             material: None,
         });
         done.insert(p.path.clone());
@@ -1593,6 +1640,7 @@ fn ghosts(
                 instances: inst,
                 blend: false,
                 edges: true,
+                ribbon: false,
                 material: None,
             });
         };
