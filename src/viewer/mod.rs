@@ -304,6 +304,9 @@ impl Viewer {
         // The scene again only when what it is made from changed.
         // The selected Paint operator's channel, coloured.
         let painting = paint::show(input.graph, self.paint.stroke.as_ref());
+        // A groom operator selected with Visualise Mask on: its curves
+        // coloured by its mask.
+        let masking = self.mask_colours(&input);
         let key = (
             input.revision,
             input.playback.time.to_bits(),
@@ -319,7 +322,8 @@ impl Viewer {
             crate::viewport::display::key()
                 ^ (self.looked.as_deref().map(hash_of).unwrap_or(0) << 8)
                 ^ hash_of(&self.isolate.join("\n")).rotate_left(24)
-                ^ painting.as_ref().map(|p| p.key).unwrap_or(0).rotate_left(4),
+                ^ painting.as_ref().map(|p| p.key).unwrap_or(0).rotate_left(4)
+                ^ masking.as_ref().map(|m| m.key).unwrap_or(0).rotate_left(36),
         );
         if self.built != Some(key) {
             self.built = Some(key);
@@ -331,6 +335,7 @@ impl Viewer {
                 time: input.playback.time,
                 isolate: &self.isolate,
                 paint: painting.as_ref(),
+                strands: masking.as_ref(),
             };
             self.scene = Arc::new(scene::build(&inputs, &mut self.cache, self.generation));
         }
@@ -404,8 +409,6 @@ impl Viewer {
             // A Paint operator selected: the left button is the brush's.
             let brushing = self.paint(ui.ctx(), rect, &view, &mut input, free, &mut overlay);
             let free = free && !brushing;
-            // A groom operator selected with Visualise Mask on: its mask.
-            self.mask_overlay(&input, &mut overlay);
             // A Interactive Groom selected: the left button is its brush's.
             let grooming = self.groom(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !grooming;

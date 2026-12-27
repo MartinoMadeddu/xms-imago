@@ -52,6 +52,53 @@ pub fn as_polylines(md: &MeshData) -> (Vec<[f32; 3]>, Vec<u32>) {
     (points, counts)
 }
 
+/// The curves as `lines` makes them, each line point with a colour: from
+/// `colours` (one per control point), between those of the control points
+/// either side of it. The points (not curves) are left out.
+pub fn coloured_lines(md: &MeshData, colours: &[[f32; 4]]) -> (Vec<[f32; 3]>, Vec<u32>, Vec<[f32; 4]>) {
+    let (mut pos, mut idx, mut col) = (vec![], vec![], vec![]);
+    let dense = md.curve_points.len() > DENSE;
+    let mut first = 0usize;
+    for cv in curves(md) {
+        let m = cv.len();
+        let start = first;
+        first += m;
+        let line: Vec<Vec3> = {
+            let cv: Vec<Vec3> = cv.iter().map(|p| Vec3::from_array(*p)).collect();
+            if dense {
+                cv
+            } else {
+                polyline(&cv, md.curve_basis, md.curve_wrap, STEPS)
+            }
+        };
+        if line.len() < 2 {
+            continue;
+        }
+        let base = pos.len() as u32;
+        let l = line.len();
+        for (j, p) in line.iter().enumerate() {
+            pos.push(p.to_array());
+            let s = j as f32 * (m.max(1) - 1) as f32 / (l - 1) as f32;
+            let (a, t) = ((s.floor() as usize).min(m - 1), s.fract());
+            let b = (a + 1).min(m - 1);
+            let (ca, cb) = (
+                colours.get(start + a).copied().unwrap_or([1.0; 4]),
+                colours.get(start + b).copied().unwrap_or([1.0; 4]),
+            );
+            col.push([
+                ca[0] + (cb[0] - ca[0]) * t,
+                ca[1] + (cb[1] - ca[1]) * t,
+                ca[2] + (cb[2] - ca[2]) * t,
+                ca[3] + (cb[3] - ca[3]) * t,
+            ]);
+        }
+        for k in 0..l as u32 - 1 {
+            idx.extend([base + k, base + k + 1]);
+        }
+    }
+    (pos, idx, col)
+}
+
 /// Whether there is anything to draw as lines.
 pub fn has_strands(md: &MeshData) -> bool {
     !md.curve_counts.is_empty() || !md.points.is_empty()
@@ -132,5 +179,24 @@ mod tests {
         // Two segments for the linear curve, three for the cross.
         assert_eq!(idx.len() / 2, 2 + 3);
         assert!((pos[3][0] - (-0.1)).abs() < 1e-6);
+    }
+
+    /// Coloured lines take each control point's colour, and between two
+    /// control points a colour between theirs.
+    #[test]
+    fn coloured_lines_blend_along_the_curve() {
+        let md = MeshData {
+            curve_points: vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 2.0, 0.0]],
+            curve_counts: vec![3],
+            curve_basis: CurveBasis::Linear,
+            ..Default::default()
+        };
+        let (pos, idx, col) = coloured_lines(&md, &[[0.0; 4], [1.0; 4], [0.0; 4]]);
+        assert_eq!(pos.len(), col.len());
+        assert!(!idx.is_empty());
+        assert_eq!(col[0], [0.0; 4]);
+        assert_eq!(*col.last().unwrap(), [0.0; 4]);
+        let mid = col.iter().cloned().fold(0.0f32, |a, c| a.max(c[0]));
+        assert!((mid - 1.0).abs() < 1e-5, "the middle one's colour reached");
     }
 }

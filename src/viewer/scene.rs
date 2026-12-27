@@ -101,6 +101,22 @@ impl Geometry {
 }
 
 impl Geometry {
+    /// Curves drawn as lines coloured point by point (`colours`, linear,
+    /// one per control point; `strands::coloured_lines`).
+    pub fn coloured_strands(md: &MeshData, colours: &[[f32; 4]]) -> Geometry {
+        let (points, pairs, cols) = crate::strands::coloured_lines(md, colours);
+        let mut vertices = Vec::with_capacity(points.len() * 9);
+        for (p, c) in points.iter().zip(&cols) {
+            vertices.extend_from_slice(p);
+            vertices.extend_from_slice(&[0.0, 1.0, 0.0, 0.0, 0.0]);
+            vertices.push(super::attributes::packed(*c));
+        }
+        Geometry {
+            vertices,
+            indices: pairs,
+        }
+    }
+
     /// A mesh's surface coloured corner by corner (`corners`, linear, one per
     /// corner of `geo`'s polygons): each polygon a fan of triangles, a vertex
     /// per triangle corner, smooth normals.
@@ -555,6 +571,17 @@ pub struct Inputs<'a> {
     pub isolate: &'a [String],
     /// A Paint operator's channel, coloured on the prims it painted.
     pub paint: Option<&'a super::paint::PaintShow>,
+    /// Curves coloured point by point (Visualise Mask, say), in place of
+    /// their own colour.
+    pub strands: Option<&'a StrandColours>,
+}
+
+/// Curves coloured point by point, by prim path: linear colours, one per
+/// control point. `key` changes whenever they do.
+#[derive(Clone, Default)]
+pub struct StrandColours {
+    pub prims: std::collections::HashMap<String, Arc<Vec<[f32; 4]>>>,
+    pub key: u64,
 }
 
 pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scene {
@@ -991,8 +1018,31 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 };
                 let is_selected = !selected.is_empty()
                     && super::attributes::in_scope(super::attributes::Scope::Selected, &p.path, selected);
-                // Curves and points, as lines, at every copy.
-                if crate::strands::has_strands(&p.mesh) {
+                // Curves coloured point by point: drawn in those colours.
+                let strand_colours = input
+                    .strands
+                    .and_then(|s| s.prims.get(&p.path))
+                    .filter(|c| c.len() == p.mesh.curve_points.len() && !p.mesh.curve_counts.is_empty());
+                if let Some(colours) = strand_colours {
+                    let mut instances = vec![];
+                    let identity = [Mat4::IDENTITY];
+                    let places: &[Mat4] = if p.place.is_placed() {
+                        p.place.matrices()
+                    } else {
+                        &identity
+                    };
+                    for m in places {
+                        push_instance(&mut instances, m, [1.0; 4], false);
+                    }
+                    s.meshes.push(MeshDraw {
+                        geometry: Arc::new(Geometry::coloured_strands(&p.mesh, colours)),
+                        instances,
+                        blend: false,
+                        edges: true,
+                        material: None,
+                    });
+                } else if crate::strands::has_strands(&p.mesh) {
+                    // Curves and points, as lines, at every copy.
                     let c = match look {
                         _ if is_selected => selected_ink,
                         Some(l) => {
