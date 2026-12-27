@@ -427,6 +427,13 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom_fx::Scraggle,
     },
+    /// Curves drawn by hand on a skin in the Viewer, root to tip, lifted off
+    /// it: quick flow curves to guide Generate Curves. See
+    /// `core::draw_curves`.
+    DrawCurves {
+        #[serde(flatten)]
+        settings: crate::core::draw_curves::DrawCurves,
+    },
     /// Hairs pulled together around the spines wired into its Clump Curves.
     /// See `core::groom_clump`.
     Clump {
@@ -1532,6 +1539,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
+        NodeType::DrawCurves { .. } => crate::icons::PENCIL_SIMPLE,
         NodeType::GroomMask { .. } => crate::icons::CIRCLE_HALF,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
@@ -1653,6 +1661,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Clump { .. } => "Clump",
+        NodeType::DrawCurves { .. } => "Draw Curves",
         NodeType::GroomMask { .. } => "Groom Mask",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",

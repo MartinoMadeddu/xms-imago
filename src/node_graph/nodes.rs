@@ -378,6 +378,7 @@ pub fn evaluate_node_type(
                 })
             })
         }),
+        NodeType::DrawCurves { settings } => inputs.first().map(|r| crate::core::draw_curves::apply(r, settings)),
         NodeType::GroomMask { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_mask::write(g, p, ps, settings))
         }),

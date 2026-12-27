@@ -1981,6 +1981,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::paint(), "Values painted on the prims' points in the Viewer, a point attribute per channel: a float (density, weights) or an ID (biomes, variants). Read by ICE, written to USD as primvars"),
         ]),
         (crate::icons::GRAINS, "Groom", vec![
+            (NodeType::DrawCurves { settings: Default::default() }, "Curves drawn by hand on a skin in the Viewer, root to tip, lifted off it: quick flow curves to wire into Generate Curves' Guide Curves"),
             (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, or shaped by the curves wired into Guide Curves; each keeps its root on the skin"),
             (NodeType::InteractiveGroom { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
             (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),

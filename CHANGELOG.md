@@ -30,6 +30,10 @@ version's heading when you tag it.
   them (Twist, Variance). With nothing wired into Clump Curves, clumps grow
   on the hair's skin (Count, Density), each spine the mean of the hairs
   rooted nearest it.
+- **Draw Curves**, in the Groom category: curves drawn by hand on a skin in
+  the Viewer, root to tip, lifted off it (Lift, Points, Width; Undo Last,
+  Clear): quick flow curves for Generate Curves' guides. Strokes are kept
+  as places on the skin, so the curves follow it.
 - **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
   at their widths, turned to the camera, at least a pixel wide, lit as hair
   (along the tangent, rounder across, darker at the root), in the shaded

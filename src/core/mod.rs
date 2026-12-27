@@ -14,6 +14,7 @@ pub mod collections;
 /// Command lines run on the system (Render Command): tokens, running in the
 /// background, output and progress.
 pub mod command;
+pub mod draw_curves;
 pub mod edit_primitive;
 pub mod groom;
 pub mod groom_clump;

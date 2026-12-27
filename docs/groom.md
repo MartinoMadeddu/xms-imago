@@ -2,7 +2,7 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Generate Curves, Interactive Groom, Clump, Scraggle and Frizz.
+operators: Draw Curves, Generate Curves, Interactive Groom, Clump, Scraggle, Frizz and Groom Mask.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -59,6 +59,27 @@ together, the curve's key), `rootParamUV` (its place on that polygon), `id`
 there). Along each curve, ICE reads `intrinsic:frameNormal` and
 `intrinsic:frameBitangent`: a frame from the root's normal that does not spin
 about the curve.
+
+## Draw Curves
+
+Curves drawn by hand on a skin: quick flow curves to guide Generate Curves.
+Wire the skin in, select the node and drag over the skin in the Viewer
+(**B** turns the tool on, **Q**, **W**, **E** or **R** off). Each stroke is
+a curve, its root where the drag began, its tip where it ended, along the
+skin under it.
+
+| Setting | Is |
+|---|---|
+| **Primitive Location** | Where the curves go: a name beside the skin (`guides`), or a path |
+| **Lift** | How far they rise off the skin: 0 lying on it, 1 at 45 degrees |
+| **Points** | Points along each curve, evenly spaced, the root first |
+| **Width** | Their width |
+
+**Undo Last** and **Clear** take curves away; each stroke is also a step of
+the history. A stroke is kept as places on the skin, not positions, so the
+curves follow the skin if it is remodelled in place or deforms. They carry
+their roots' places and frames: wire the node into Generate Curves' Guide
+Curves, or into an Interactive Groom to style them further.
 
 ## Interactive Groom
 

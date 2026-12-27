@@ -12,6 +12,7 @@
 pub mod attributes;
 pub(crate) mod camera;
 pub mod camera_tool;
+mod draw_curves;
 mod edit;
 pub mod gizmo;
 pub(crate) mod gpu;
@@ -144,6 +145,7 @@ pub struct Viewer {
     /// Painting with a Paint operator selected.
     paint: paint::State,
     groom: groom::State,
+    draw_curves: draw_curves::State,
     mask_lines: groom_mask::State,
     /// The Light tool, with one light selected.
     light: light_tool::State,
@@ -412,6 +414,9 @@ impl Viewer {
             // A Interactive Groom selected: the left button is its brush's.
             let grooming = self.groom(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !grooming;
+            // A Draw Curves selected: the left button draws.
+            let drawing = self.draw_curves(ui.ctx(), rect, &view, &mut input, free);
+            let free = free && !drawing;
             // A light placed by a click: the left button is the Light tool's.
             let placing = self.light_tool(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !placing;

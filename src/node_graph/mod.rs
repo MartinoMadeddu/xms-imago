@@ -878,6 +878,7 @@ impl NodeGraphState {
                 (vec![i("Scene")], vec![o("Scene")])
             }
             NodeType::Clump { .. } => (vec![i("Scene"), i("Clump Curves")], vec![o("Scene")]),
+            NodeType::DrawCurves { .. } => (vec![i("Skin")], vec![o("Scene")]),
             NodeType::MaterialBinding { inputs, .. } => (
                 std::iter::once(i("Scene"))
                     .chain((1..=(*inputs).max(1)).map(|k| InputSocket {
