@@ -446,8 +446,10 @@ pub struct Drawn {
     /// The colour of each corner, linear, for its surface: a mesh's.
     pub corners: Option<Vec<[f32; 4]>>,
     /// Points coloured: position, linear colour and radius in pixels (the
-    /// Viewer's dots), for points and curves.
+    /// Viewer's dots), for points.
     pub dots: Vec<f32>,
+    /// Curves coloured along them: a linear colour per control point.
+    pub strands: Option<Vec<[f32; 4]>>,
     /// Lines for vectors: x, y, z and a linear colour per vertex, in pairs.
     pub lines: Vec<f32>,
     pub labels: Vec<Label>,
@@ -513,10 +515,26 @@ pub fn drawn(
         };
         if look.colours() {
             // The first attribute that colours a prim colours it.
-            if out.corners.is_some() || !out.dots.is_empty() {
+            if out.corners.is_some() || out.strands.is_some() || !out.dots.is_empty() {
                 continue;
             }
-            if mesh {
+            if let Topology::Curves { counts, .. } = &geo.topology {
+                // Curves: coloured along them, point by point (a curve's
+                // own colour at each of its points).
+                let grey = [0.5, 0.5, 0.5, 1.0];
+                let mut colours = Vec::with_capacity(geo.points().len());
+                for (curve, &n) in counts.iter().enumerate() {
+                    for _ in 0..n {
+                        let e = match f.context {
+                            Context::Point | Context::Corner => colours.len(),
+                            Context::Face => curve,
+                            Context::Object => 0,
+                        };
+                        colours.push(colour(e).unwrap_or(grey));
+                    }
+                }
+                out.strands = Some(colours);
+            } else if mesh {
                 let (start, corner_point) = faces(geo);
                 let grey = [0.5, 0.5, 0.5, 1.0];
                 let mut corners = Vec::with_capacity(corner_point.len());
@@ -1066,6 +1084,27 @@ mod tests {
         assert_eq!(c.len(), 8);
         assert!(c[..4].iter().all(|x| x[0] == 0.0) && c[4..].iter().all(|x| x[0] == 1.0));
         assert!(d.lines.is_empty() && d.labels.is_empty());
+    }
+
+    /// On curves, a float colours them along their length, a colour per
+    /// point (a curve's own at each of its points), not dots.
+    #[test]
+    fn curves_are_coloured_along_them() {
+        let mut g = Geo::from_points(vec![[0.0; 3], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]]);
+        g.topology = Topology::curves(vec![2, 2], xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+        g.set(
+            Context::Face,
+            "mask",
+            Attr::new(Column::Float(Arc::new(vec![0.0, 1.0])), Role::None),
+        );
+        let shown = [Shown::new("mask")];
+        let r = ranges(&shown, [&g].into_iter());
+        let mut budget = (LINE_LIMIT, LABEL_LIMIT);
+        let d = drawn(&g, &shown, &r, &[Mat4::IDENTITY], &mut budget);
+        let c = d.strands.unwrap();
+        assert_eq!(c.len(), 4);
+        assert!(c[0] == c[1] && c[2] == c[3] && c[0] != c[2]);
+        assert!(d.dots.is_empty());
     }
 
     #[test]

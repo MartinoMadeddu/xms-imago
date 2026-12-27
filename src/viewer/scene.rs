@@ -912,7 +912,15 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             // colour a mesh draw it in their colours, in place of its own
             // (not in Wireframe, which draws no surface).
             let surfaces = mode != DisplayMode::Wireframe;
-            let mut coloured = shown_attributes(&mut s, &prims, &modes, input.hierarchy.selected_set(), surfaces);
+            let mut attribute_strands = std::collections::HashMap::new();
+            let mut coloured = shown_attributes(
+                &mut s,
+                &prims,
+                &modes,
+                input.hierarchy.selected_set(),
+                surfaces,
+                &mut attribute_strands,
+            );
             if let Some(show) = input.paint.filter(|_| surfaces) {
                 coloured.extend(painted(&mut s, &prims, &modes, show));
             }
@@ -1019,9 +1027,11 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 let is_selected = !selected.is_empty()
                     && super::attributes::in_scope(super::attributes::Scope::Selected, &p.path, selected);
                 // Curves coloured point by point: drawn in those colours.
+                // (Visualise Mask's first, else the attribute shown.)
                 let strand_colours = input
                     .strands
                     .and_then(|s| s.prims.get(&p.path))
+                    .or_else(|| attribute_strands.get(&p.path))
                     .filter(|c| c.len() == p.mesh.curve_points.len() && !p.mesh.curve_counts.is_empty());
                 if let Some(colours) = strand_colours {
                     let mut instances = vec![];
@@ -1256,6 +1266,7 @@ fn shown_attributes(
     modes: &[crate::types::DrawMode],
     selected: &std::collections::HashSet<String>,
     surfaces: bool,
+    strands: &mut std::collections::HashMap<String, Arc<Vec<[f32; 4]>>>,
 ) -> std::collections::HashSet<String> {
     use super::attributes as at;
     use crate::core::geo_mesh::GeoMesh;
@@ -1322,6 +1333,9 @@ fn shown_attributes(
                 });
                 coloured.insert(p.path.clone());
             }
+        }
+        if let Some(c) = d.strands {
+            strands.insert(p.path.clone(), Arc::new(c));
         }
         s.dots.extend(d.dots);
         s.lines.extend(d.lines);

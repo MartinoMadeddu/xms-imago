@@ -115,6 +115,10 @@ included.
 | 3D vector, normal | A line from each element, scaled by **×** |
 | Integer, text, list | A label on each element |
 
+A colour on curves (a float's through its ramp, a colour, UVs) colours them
+along their length: point by point, or a whole curve by its per-curve value.
+Points are coloured as dots.
+
 **On** chooses the selected prims (the default) or all. The list is saved
 with the graph; **Show attributes** is off when Imago starts.
 

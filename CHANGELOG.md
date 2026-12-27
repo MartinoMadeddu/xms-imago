@@ -36,7 +36,8 @@ version's heading when you tag it.
   Add, Subtract, Max, Min), each inverted and weakened at will; the
   operator then acts by that much at each point. Visualise Mask colours
   the curves in the Viewer by it, black to orange, while the operator is
-  selected: the Viewer can now colour curves point by point. **Groom Mask** makes a mask once and writes it on the curves by
+  selected: the Viewer can now colour curves point by point. The Viewer's
+  Attributes colour curves along their length too, not as dots. **Groom Mask** makes a mask once and writes it on the curves by
   name, for other operators' Masking tabs to read.
 - Generate Curves' Look tab: Width and a Width Profile ramp along each
   curve, by default thinning to the tip. Its curves record the skin they
