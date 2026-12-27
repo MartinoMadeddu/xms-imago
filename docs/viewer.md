@@ -107,7 +107,9 @@ Edit Session for a camera from a file.
 least), turned to the camera and lit as hair: bright where the light is
 square to them, a highlight along them, rounder across, darker towards the
 root. It works in Shaded, Textured and Random ID; Hidden Lines and Wireframe
-draw curves as lines. Settings > Viewer can start it on.
+draw curves as lines. Settings > Viewer can start it on, and sets how it
+lights hair: **Hair Colour**, **Highlight**, **Highlight Width** and **Root
+Darkening**, seen at once.
 
 Click **A** to open the **Attributes** box. Tick **Show attributes**, click
 **+ Attribute**, and type a name or pick one from the list, intrinsics

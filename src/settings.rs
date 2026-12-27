@@ -264,6 +264,94 @@ fn playback(ui: &mut egui::Ui) {
     ui.add_space(8.0);
 }
 
+fn hair_file() -> Option<std::path::PathBuf> {
+    crate::file_browser::config_path("curve_shading.txt")
+}
+
+/// Curve Shading's look, read from its file (the defaults when there is
+/// none), and put in use.
+pub fn load_hair_look() {
+    use crate::viewport::display::{set_hair_look, HairLook};
+    let mut h = HairLook::default();
+    let text = hair_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .unwrap_or_default();
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) else {
+            continue;
+        };
+        let nums: Vec<f32> = v.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+        match (k, nums.as_slice()) {
+            ("colour", [r, g, b]) => h.colour = [*r, *g, *b],
+            ("highlight", [x]) => h.highlight = *x,
+            ("highlight_width", [x]) => h.highlight_width = *x,
+            ("root_darkening", [x]) => h.root_darkening = *x,
+            _ => {}
+        }
+    }
+    set_hair_look(h);
+}
+
+fn save_hair_look(h: crate::viewport::display::HairLook) {
+    if let Some(f) = hair_file() {
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let text = format!(
+            "colour={} {} {}\nhighlight={}\nhighlight_width={}\nroot_darkening={}\n",
+            h.colour[0], h.colour[1], h.colour[2], h.highlight, h.highlight_width, h.root_darkening
+        );
+        let _ = std::fs::write(f, text);
+    }
+}
+
+/// Settings > Viewer, Curve Shading: how hair is lit when the Viewer draws
+/// curves as ribbons. Changes show at once.
+fn hair_look_ui(ui: &mut egui::Ui) {
+    use crate::viewport::display::{hair_look, set_hair_look, HairLook};
+    let dim = crate::properties::form::ink::DIM();
+    let now = hair_look();
+    let mut h = now;
+    ui.strong("Curve Shading");
+    ui.horizontal(|ui| {
+        ui.label("Hair Colour");
+        ui.color_edit_button_rgb(&mut h.colour)
+            .on_hover_text("The colour curves are drawn in as ribbons (not those with a look of their own, or coloured by a mask or an attribute)");
+    });
+    ui.horizontal(|ui| {
+        ui.label("Highlight");
+        ui.add(egui::Slider::new(&mut h.highlight, 0.0..=1.0))
+            .on_hover_text("The highlight along the strands: 0 none, 1 bright");
+    });
+    ui.horizontal(|ui| {
+        ui.label("Highlight Width");
+        ui.add(egui::Slider::new(&mut h.highlight_width, 0.0..=1.0))
+            .on_hover_text("How broad the highlight is: 0 a thin line, 1 broad");
+    });
+    ui.horizontal(|ui| {
+        ui.label("Root Darkening");
+        ui.add(egui::Slider::new(&mut h.root_darkening, 0.0..=1.0))
+            .on_hover_text("How much darker the hair is towards the root: 0 not at all, 1 black at the root");
+    });
+    if ui
+        .button("Reset")
+        .on_hover_text("Curve Shading's look as Imago starts it")
+        .clicked()
+    {
+        h = HairLook::default();
+    }
+    if h != now {
+        set_hair_look(h);
+        save_hair_look(h);
+    }
+    ui.label(
+        egui::RichText::new("How the Viewer lights curves drawn as ribbons (the Shading menu's Curve Shading)")
+            .small()
+            .color(dim),
+    );
+    ui.add_space(8.0);
+}
+
 /// Settings > Viewer, Start with: the shading and Show all geometry a new
 /// Imago starts with. Changing them changes nothing until then.
 fn viewer_start(ui: &mut egui::Ui) {
@@ -415,6 +503,7 @@ fn viewer(ui: &mut egui::Ui, nav: &mut crate::viewport::nav::NavSettings) {
         return;
     }
     viewer_start(ui);
+    hair_look_ui(ui);
     let dim = crate::properties::form::ink::DIM();
     ui.strong("Navigation");
     let before = *nav;

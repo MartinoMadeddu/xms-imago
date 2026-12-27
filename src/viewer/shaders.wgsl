@@ -258,7 +258,8 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
 
 // Hair lit along its tangent (Kajiya-Kay: bright where the light is square
 // to the strand, a highlight where the half-way vector is), rounder across
-// the ribbon, darker towards the root.
+// the ribbon, darker towards the root. The shade: x the highlight's
+// strength, y its power (broad when low), z how much darker at the root.
 @fragment
 fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
     let t = normalize(i.nrm);
@@ -268,10 +269,10 @@ fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
     let diffuse = sqrt(max(1.0 - tl * tl, 0.0));
     let half_way = normalize(light + to_eye);
     let th = dot(t, half_way);
-    let spec = pow(sqrt(max(1.0 - th * th, 0.0)), 64.0);
+    let spec = pow(sqrt(max(1.0 - th * th, 0.0)), max(i.shade.y, 1.0));
     let round = sqrt(max(1.0 - i.uv.x * i.uv.x, 0.0));
-    let root = mix(0.55, 1.0, smoothstep(0.0, 0.6, i.uv.y));
+    let root = mix(1.0 - i.shade.z, 1.0, smoothstep(0.0, 0.6, i.uv.y));
     let base = i.colour.rgb;
-    let lit = base * (0.2 + 0.8 * diffuse * (0.55 + 0.45 * round)) * root + vec3<f32>(0.25 * spec * round);
+    let lit = base * (0.2 + 0.8 * diffuse * (0.55 + 0.45 * round)) * root + vec3<f32>(i.shade.x * spec * round);
     return vec4<f32>(lit, 1.0);
 }

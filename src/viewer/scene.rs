@@ -1061,6 +1061,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                     .and_then(|s| s.prims.get(&p.path))
                     .or_else(|| attribute_strands.get(&p.path))
                     .filter(|c| c.len() == p.mesh.curve_points.len() && !p.mesh.curve_counts.is_empty());
+                let hair = crate::viewport::display::hair_look();
                 let as_ribbons = crate::viewport::display::curve_shading()
                     && !matches!(mode, DisplayMode::HiddenLine | DisplayMode::Wireframe)
                     && !p.mesh.curve_counts.is_empty();
@@ -1073,7 +1074,11 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         &identity
                     };
                     for m in places {
-                        push_instance(&mut instances, m, [1.0; 4], false);
+                        if as_ribbons {
+                            push_instance_shaded(&mut instances, m, [1.0; 4], [1.0, 0.0, 0.0, 0.0], hair.shade());
+                        } else {
+                            push_instance(&mut instances, m, [1.0; 4], false);
+                        }
                     }
                     s.meshes.push(MeshDraw {
                         geometry: Arc::new(if as_ribbons {
@@ -1101,7 +1106,17 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         }
                     };
                     if as_ribbons {
-                        add(Kind::Ribbons, c, [1.0, 0.0, 0.0, 0.0], PLAIN, 0, None, false);
+                        // The hair's colour (Settings > Viewer), its look's,
+                        // or the selection's.
+                        let c = match look {
+                            _ if is_selected => selected_ink,
+                            Some(_) => c,
+                            None => {
+                                let h = linear_f(hair.colour);
+                                [h[0], h[1], h[2], 1.0]
+                            }
+                        };
+                        add(Kind::Ribbons, c, [1.0, 0.0, 0.0, 0.0], hair.shade(), 0, None, false);
                     } else {
                         add(Kind::Strands, c, [0.0; 4], PLAIN, 0, None, false);
                     }

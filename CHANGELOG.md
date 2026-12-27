@@ -33,7 +33,8 @@ version's heading when you tag it.
 - **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
   at their widths, turned to the camera, at least a pixel wide, lit as hair
   (along the tangent, rounder across, darker at the root), in the shaded
-  modes. Settings > Viewer can start it on.
+  modes. Settings > Viewer can start it on, and sets its Hair Colour,
+  Highlight, Highlight Width and Root Darkening.
 - A Masking tab on Clump, Scraggle and Frizz: layers of sources (a float
   attribute on the curves or painted on their skin and read at each root,
   a noise, a ramp along the curves, a random share), combined (Multiply,

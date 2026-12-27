@@ -52,6 +52,7 @@ impl ImagoApp {
         let start = crate::settings::viewer_defaults();
         crate::viewport::display::set_mode(start.shading);
         crate::viewport::display::set_curve_shading(start.curve_shading);
+        crate::settings::load_hair_look();
         let mut app = AppState::default();
         app.hierarchy.set_show_all_geometry(start.show_all_geometry);
         Self {

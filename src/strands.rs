@@ -125,8 +125,24 @@ pub fn ribbons(md: &MeshData, colours: Option<&[[f32; 4]]>) -> Ribbon {
     };
     let dense = md.curve_points.len() > DENSE;
     let total = md.curve_points.len();
+    // Curves' widths come as a primvar like any other (points' are
+    // `MeshData::widths`).
+    let from_primvar: Vec<f32> = if md.widths.is_empty() {
+        md.primvars
+            .iter()
+            .find(|p| p.name == "widths")
+            .map(|p| p.values.iter().map(|v| v.first().copied().unwrap_or(0.0)).collect())
+            .unwrap_or_default()
+    } else {
+        vec![]
+    };
+    let widths: &[f32] = if md.widths.is_empty() {
+        &from_primvar
+    } else {
+        &md.widths
+    };
     let width = |curve: usize, cv: usize| -> f32 {
-        let w = &md.widths;
+        let w = widths;
         if w.len() == total {
             w[cv]
         } else if w.len() == md.curve_counts.len() {
@@ -287,5 +303,26 @@ mod tests {
         assert_eq!(*col.last().unwrap(), [0.0; 4]);
         let mid = col.iter().cloned().fold(0.0f32, |a, c| a.max(c[0]));
         assert!((mid - 1.0).abs() < 1e-5, "the middle one's colour reached");
+    }
+
+    /// Ribbons take curves' widths from their widths primvar (where curves
+    /// keep them), per point: half of each on either side.
+    #[test]
+    fn ribbons_follow_the_widths_primvar() {
+        let md = MeshData {
+            curve_points: vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+            curve_counts: vec![2],
+            curve_basis: CurveBasis::Linear,
+            primvars: vec![crate::types::PrimVar {
+                name: "widths".into(),
+                interp: crate::types::PrimVarInterp::Vertex,
+                values: vec![vec![0.2], vec![0.02]],
+            }],
+            ..Default::default()
+        };
+        let r = ribbons(&md, None);
+        assert_eq!(r.half.first().copied(), Some(0.1));
+        assert!((r.half.last().copied().unwrap() - 0.01).abs() < 1e-6);
+        assert_eq!(r.triangles.len(), 6);
     }
 }
