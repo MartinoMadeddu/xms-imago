@@ -201,6 +201,139 @@ impl Default for Lift {
     }
 }
 
+/// How Length makes curves longer or shorter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum LengthMode {
+    /// The whole curve scaled about its root: its curls grow with it.
+    #[default]
+    Scale,
+    /// The tip cut back, or carried on along its last direction: the shape
+    /// kept as it is.
+    TrimExtend,
+}
+
+/// Length's settings: each curve's length times Multiplier, or, as Variance
+/// rises, times a value picked between Min and Max for it (by its id).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Length {
+    pub mode: LengthMode,
+    pub multiplier: f32,
+    pub min: f32,
+    pub max: f32,
+    /// 0: every curve times Multiplier; 1: each times its own between Min
+    /// and Max.
+    pub variance: f32,
+    pub seed: u32,
+    /// The Masking tab: each curve's change times the mask at its root.
+    pub mask: crate::core::groom_mask::Mask,
+}
+
+impl Default for Length {
+    fn default() -> Self {
+        Length {
+            mode: LengthMode::Scale,
+            multiplier: 1.0,
+            min: 0.8,
+            max: 1.2,
+            variance: 0.0,
+            seed: 1,
+            mask: Default::default(),
+        }
+    }
+}
+
+/// `pts` resampled evenly into `n` points along the first `upto` of its
+/// length (which may be more than it is: then on along its last segment).
+fn along_to(pts: &[V3], upto: f32, n: usize) -> Vec<V3> {
+    let mut acc = vec![0.0f32];
+    for k in 1..pts.len() {
+        acc.push(acc[k - 1] + len(sub(pts[k], pts[k - 1])));
+    }
+    let total = *acc.last().unwrap_or(&0.0);
+    let last = pts.len() - 1;
+    let dir = {
+        let d = sub(pts[last], pts[last.saturating_sub(1)]);
+        let l = len(d);
+        if l > 1e-12 {
+            [d[0] / l, d[1] / l, d[2] / l]
+        } else {
+            [0.0, 1.0, 0.0]
+        }
+    };
+    (0..n)
+        .map(|i| {
+            let s = upto * i as f32 / (n - 1).max(1) as f32;
+            if s >= total {
+                let e = s - total;
+                return [
+                    pts[last][0] + dir[0] * e,
+                    pts[last][1] + dir[1] * e,
+                    pts[last][2] + dir[2] * e,
+                ];
+            }
+            let k = acc.partition_point(|&a| a <= s).clamp(1, last);
+            let t = if acc[k] > acc[k - 1] {
+                (s - acc[k - 1]) / (acc[k] - acc[k - 1])
+            } else {
+                0.0
+            };
+            let (a, b) = (pts[k - 1], pts[k]);
+            [
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                a[2] + (b[2] - a[2]) * t,
+            ]
+        })
+        .collect()
+}
+
+/// A curve made `factor` times as long, by `mode`, its root kept.
+pub fn lengthen(pts: &mut [V3], factor: f32, mode: LengthMode) {
+    if pts.len() < 2 || (factor - 1.0).abs() < 1e-6 {
+        return;
+    }
+    let f = factor.max(0.0);
+    match mode {
+        LengthMode::Scale => {
+            let r = pts[0];
+            for p in pts.iter_mut().skip(1) {
+                for a in 0..3 {
+                    p[a] = r[a] + (p[a] - r[a]) * f;
+                }
+            }
+        }
+        LengthMode::TrimExtend => {
+            let (_, total) = along(pts);
+            let out = along_to(pts, total * f, pts.len());
+            pts.copy_from_slice(&out);
+        }
+    }
+}
+
+/// Length on the curves of `geo` (prim `prim` among `prims`), masked.
+pub fn length_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Length) -> Geo {
+    let mask = crate::core::groom_mask::values(&l.mask, geo, prim, prims);
+    let mut first = 0usize;
+    let starts: Vec<usize> = match &geo.topology {
+        Topology::Curves { counts, .. } => counts
+            .iter()
+            .map(|&n| {
+                let s = first;
+                first += n as usize;
+                s
+            })
+            .collect(),
+        _ => return geo.clone(),
+    };
+    each_curve(geo, |pts, _, c, id| {
+        let r = l.min + (l.max - l.min) * hash01(id, l.seed ^ 0x1E9);
+        let f = l.multiplier + (r - l.multiplier) * l.variance.clamp(0.0, 1.0);
+        let m = mask.as_ref().map_or(1.0, |m| m.get(starts[c]).copied().unwrap_or(1.0));
+        lengthen(pts, 1.0 + (f - 1.0) * m, l.mode);
+    })
+}
+
 /// Each curve's normal at its root: its `rootNormal`, else up.
 pub fn root_normals(geo: &Geo) -> Vec<V3> {
     let n = geo.count(Context::Face);
@@ -459,5 +592,30 @@ mod tests {
         let mut down = up.clone();
         lift(&mut down, [0.0, 1.0, 0.0], -200.0);
         assert!(down[4][1].abs() < 1e-5, "flat: {:?}", down[4]);
+    }
+
+    /// Length: Scale grows the whole curve about its root; Trim/Extend
+    /// keeps its shape, cutting the tip back or carrying it on; the root
+    /// stays; the point count stays.
+    #[test]
+    fn length_both_ways() {
+        let bent: Vec<V3> = vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 0.0]];
+        let total = |p: &[V3]| along(p).1;
+        let mut s = bent.clone();
+        lengthen(&mut s, 2.0, LengthMode::Scale);
+        assert_eq!(s[2], [2.0, 2.0, 0.0]);
+        let mut t = bent.clone();
+        lengthen(&mut t, 0.5, LengthMode::TrimExtend);
+        assert_eq!(t.len(), 3);
+        assert!(
+            (total(&t) - 1.0).abs() < 1e-5 && (t[2][1] - 1.0).abs() < 1e-5 && t[2][0].abs() < 1e-5,
+            "{t:?}"
+        );
+        let mut e = bent.clone();
+        lengthen(&mut e, 1.5, LengthMode::TrimExtend);
+        // The tip carried on along its last direction, to 3 along the
+        // curve as drawn.
+        assert!((e[2][0] - 2.0).abs() < 1e-4 && (e[2][1] - 1.0).abs() < 1e-4, "{e:?}");
+        assert_eq!(e[0], [0.0; 3]);
     }
 }

@@ -1503,6 +1503,25 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 })
             }
         }
+        NodeType::Length { settings: s } => {
+            let tab_id = ui.id().with("length_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(ui, "length_tabs", &[("Length", None), ("Masking", Some("Where curves change length, and how much: painted maps, noise, a random share"))], &mut open);
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                use crate::core::groom_fx::LengthMode;
+                group(ui, "Length", Some("Each curve's length times Multiplier, or, as Variance rises, times its own value between Min and Max (picked by its id). The root stays; so does the number of points"), |f| {
+                    f.choice("Mode", Some("Scale: the whole curve scaled about its root, its curls growing with it. Trim/Extend: the tip cut back or carried on along its last direction, the shape kept"), &mut s.mode, &[(LengthMode::Scale, "Scale"), (LengthMode::TrimExtend, "Trim/Extend")]);
+                    f.slider("Multiplier", Some("Every curve's length times this (Variance 0)"), &mut s.multiplier, 0.0..=3.0, "");
+                    f.slider("Min", Some("The least a curve's own multiplier can be"), &mut s.min, 0.0..=3.0, "");
+                    f.slider("Max", Some("The most a curve's own multiplier can be"), &mut s.max, 0.0..=3.0, "");
+                    f.slider("Variance", Some("0: every curve times Multiplier; 1: each times its own between Min and Max; between, part way"), &mut s.variance, 0.0..=1.0, "");
+                    f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+                });
+            }
+        }
         NodeType::Lift { settings: s } => {
             let tab_id = ui.id().with("lift_tab");
             let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);

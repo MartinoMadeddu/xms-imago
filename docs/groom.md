@@ -2,7 +2,7 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Draw Curves, Generate Curves, Interactive Groom, Clump, Scraggle, Lift, Frizz and Groom Mask.
+operators: Draw Curves, Generate Curves, Interactive Groom, Clump, Scraggle, Length, Lift, Frizz and Groom Mask.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -157,6 +157,19 @@ gives each its own. **Profile** is a ramp of Amount along each curve, the
 root at its left and the tip at its right (by default none at the root, all
 at the tip); the root itself never moves. **Preserve
 Length** keeps each segment's length, so curves bend and do not stretch.
+
+## Length
+
+Curves made longer or shorter, their roots kept, and their number of points.
+
+| Setting | Is |
+|---|---|
+| **Mode** | **Scale**: the whole curve scaled about its root, its curls growing with it. **Trim/Extend**: the tip cut back, or carried on along its last direction, the shape kept |
+| **Multiplier** | Every curve's length times this |
+| **Min**, **Max** | Each curve's own multiplier is picked between these (by its `id`) |
+| **Variance** | 0: every curve times Multiplier; 1: each times its own between Min and Max; between, part way |
+
+Its **Masking** tab scales each curve's change by the mask at its root.
 
 ## Lift
 

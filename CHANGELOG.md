@@ -34,6 +34,10 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Length**, in the Groom category: curves longer or shorter, scaled about
+  their roots or trimmed and extended at their tips (Mode), by a
+  Multiplier, varied per curve between Min and Max (Variance); with a
+  Masking tab.
 - **Lift**, in the Groom category: curves turned rigidly about their roots
   by degrees, towards the skin's normal (stopping upright) or towards the
   skin (stopping flat), lengths kept; with a Masking tab.

@@ -453,6 +453,12 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom_fx::Lift,
     },
+    /// Curves made longer or shorter: scaled, or trimmed and extended. See
+    /// `core::groom_fx::lengthen`.
+    Length {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Length,
+    },
     /// Fine fast jitter along curves. See `core::groom_fx`.
     Frizz {
         #[serde(flatten)]
@@ -1545,6 +1551,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Lift { .. } => crate::icons::ARROW_UP,
+        NodeType::Length { .. } => crate::icons::ARROWS_OUT_LINE_HORIZONTAL,
         NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
         NodeType::DrawCurves { .. } => crate::icons::PENCIL_SIMPLE,
         NodeType::GroomMask { .. } => crate::icons::CIRCLE_HALF,
@@ -1668,6 +1675,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Lift { .. } => "Lift",
+        NodeType::Length { .. } => "Length",
         NodeType::Clump { .. } => "Clump",
         NodeType::DrawCurves { .. } => "Draw Curves",
         NodeType::GroomMask { .. } => "Groom Mask",
