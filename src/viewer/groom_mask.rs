@@ -40,6 +40,7 @@ fn shown(n: &NodeType) -> Option<&Mask> {
         NodeType::Scraggle { settings } => &settings.mask,
         NodeType::Frizz { settings } => &settings.mask,
         NodeType::GroomMask { settings } => &settings.mask,
+        NodeType::Lift { settings } => &settings.mask,
         _ => return None,
     };
     m.show.then_some(m)

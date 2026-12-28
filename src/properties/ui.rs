@@ -1479,21 +1479,42 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             }
         }
         NodeType::DrawCurves { settings: s } => {
-            group(ui, "Draw Curves", Some("Select this node and drag over the skin in the Viewer: each stroke is a curve, root where it starts, tip where it ends. B turns the tool on, Q, W, E or R off. The curves follow the skin, and wire into Generate Curves' Guide Curves"), |f| {
-                f.text("Primitive Location", Some("Where the curves go: a name beside the skin, or a path"), &mut s.location, "guides");
-                f.slider("Lift", Some("How far the curves rise off the skin: 0 lying on it, 1 at 45 degrees"), &mut s.lift, 0.0..=3.0, "");
-                f.slider_u32("Points", Some("Points along each curve, evenly spaced, the root first"), &mut s.points, 2..=64, "");
-                f.slider("Width", Some("The curves' width, as renderers read it"), &mut s.width, 0.0..=0.1, "");
-                let n = s.strokes.len();
-                f.buttons(&format!("{n} curves"), Some("The curves drawn"), |ui| {
-                    if ui.add_enabled(n > 0, egui::Button::new("Undo Last")).on_hover_text("Take the last curve drawn away").clicked() {
-                        s.strokes.pop();
-                    }
-                    if ui.add_enabled(n > 0, egui::Button::new("Clear")).on_hover_text("Take every curve drawn away").clicked() {
-                        s.strokes.clear();
-                    }
+            let tab_id = ui.id().with("draw_curves_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(ui, "draw_curves_tabs", &[("Draw Curves", None), ("Masking", Some("Where the curves lift, and how much: painted maps, noise, a random share"))], &mut open);
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                group(ui, "Draw Curves", Some("Select this node and drag over the skin in the Viewer: each stroke is a curve, root where it starts, tip where it ends. B turns the tool on, Q, W, E or R off. The curves follow the skin, and wire into Generate Curves' Guide Curves"), |f| {
+                    f.text("Primitive Location", Some("Where the curves go: a name beside the skin, or a path"), &mut s.location, "guides");
+                    f.slider("Lift", Some("Degrees each curve is turned up off the skin, rigidly about its root (its length kept): 0 lying on it, 90 upright. The Masking tab scales it per curve"), &mut s.lift_degrees, 0.0..=90.0, "°");
+                    f.slider_u32("Points", Some("Points along each curve, evenly spaced, the root first"), &mut s.points, 2..=64, "");
+                    f.slider("Width", Some("The curves' width, as renderers read it"), &mut s.width, 0.0..=0.1, "");
+                    let n = s.strokes.len();
+                    f.buttons(&format!("{n} curves"), Some("The curves drawn"), |ui| {
+                        if ui.add_enabled(n > 0, egui::Button::new("Undo Last")).on_hover_text("Take the last curve drawn away").clicked() {
+                            s.strokes.pop();
+                        }
+                        if ui.add_enabled(n > 0, egui::Button::new("Clear")).on_hover_text("Take every curve drawn away").clicked() {
+                            s.strokes.clear();
+                        }
+                    });
+                })
+            }
+        }
+        NodeType::Lift { settings: s } => {
+            let tab_id = ui.id().with("lift_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(ui, "lift_tabs", &[("Lift", None), ("Masking", Some("Where curves lift, and how much: painted maps, noise, a random share"))], &mut open);
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                group(ui, "Lift", Some("Each curve turned rigidly about its root, its length and shape kept, by its root's normal (rootNormal; up when it has none)"), |f| {
+                    f.slider("Lift", Some("Degrees: positive towards the skin's normal (stopping upright), negative towards the skin (stopping flat). The Masking tab scales it per curve"), &mut s.degrees, -90.0..=90.0, "°");
                 });
-            })
+            }
         }
         NodeType::GroomMask { settings: s } => {
             group(ui, "Groom Mask", Some("A mask made once and written on the curves as a float attribute per point, 0 to 1: other operators' Masking tabs read it by name, as an Attribute"), |f| {

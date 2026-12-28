@@ -447,6 +447,12 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom_mask::GroomMask,
     },
+    /// Curves turned rigidly about their roots, towards the skin's normal or
+    /// away. See `core::groom_fx::lift`.
+    Lift {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Lift,
+    },
     /// Fine fast jitter along curves. See `core::groom_fx`.
     Frizz {
         #[serde(flatten)]
@@ -1538,6 +1544,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::InteractiveGroom { .. } => crate::icons::HAND_GRABBING,
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
+        NodeType::Lift { .. } => crate::icons::ARROW_UP,
         NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
         NodeType::DrawCurves { .. } => crate::icons::PENCIL_SIMPLE,
         NodeType::GroomMask { .. } => crate::icons::CIRCLE_HALF,
@@ -1660,6 +1667,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::InteractiveGroom { .. } => "Interactive Groom",
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
+        NodeType::Lift { .. } => "Lift",
         NodeType::Clump { .. } => "Clump",
         NodeType::DrawCurves { .. } => "Draw Curves",
         NodeType::GroomMask { .. } => "Groom Mask",

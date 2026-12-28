@@ -1986,6 +1986,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::InteractiveGroom { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
             (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),
             (NodeType::Frizz { settings: Default::default() }, "Fine fast jitter along curves, square to them: frizz, static, broken ends; on all curves or a share of them, more towards the tips"),
+            (NodeType::Lift { settings: Default::default() }, "Curves turned rigidly about their roots: up towards the skin's normal (stopping upright) or down towards the skin (stopping flat), their lengths kept; masked by painted maps, noise or a random share"),
             (NodeType::Clump { settings: Default::default() }, "Hairs pulled together around spines, the curves wired into Clump Curves: tighter towards the tips by a ramp, strays left out, each clump a little different"),
             (NodeType::GroomMask { settings: Default::default() }, "A mask made once and written on the curves by name (mask, say): from painted maps, a noise, a ramp along the curves, a random share; other operators' Masking tabs read it as an Attribute"),
         ]),

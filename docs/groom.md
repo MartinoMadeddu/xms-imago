@@ -2,7 +2,7 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Draw Curves, Generate Curves, Interactive Groom, Clump, Scraggle, Frizz and Groom Mask.
+operators: Draw Curves, Generate Curves, Interactive Groom, Clump, Scraggle, Lift, Frizz and Groom Mask.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -71,11 +71,13 @@ skin under it.
 | Setting | Is |
 |---|---|
 | **Primitive Location** | Where the curves go: a name beside the skin (`guides`), or a path |
-| **Lift** | How far they rise off the skin: 0 lying on it, 1 at 45 degrees (0.1 to start) |
+| **Lift** | Degrees each curve is turned up off the skin, rigidly about its root, its length kept: 0 lying on it, 90 upright (5 to start) |
 | **Points** | Points along each curve, evenly spaced, the root first |
 | **Width** | Their width |
 
-Its **Prims Location** tab picks the skins it draws on (all meshes coming in
+Its **Masking** tab scales each curve's lift by the mask at its root (a
+map painted on the skin, a noise, a random share). Its **Prims Location**
+tab picks the skins it draws on (all meshes coming in
 when it picks none). **Undo Last** and **Clear** take curves away; each stroke is also a step of
 the history. A stroke is kept as places on the skin, not positions, so the
 curves follow the skin if it is remodelled in place or deforms. They carry
@@ -155,6 +157,15 @@ gives each its own. **Profile** is a ramp of Amount along each curve, the
 root at its left and the tip at its right (by default none at the root, all
 at the tip); the root itself never moves. **Preserve
 Length** keeps each segment's length, so curves bend and do not stretch.
+
+## Lift
+
+Curves turned rigidly about their roots, their lengths and shapes kept:
+**Lift**, in degrees, towards the skin's normal at each root (stopping
+upright) or, negative, towards the skin (stopping flat). How far a curve
+leans is read from its root to its tip. The normal is the curve's
+`rootNormal` (grown and drawn curves have it); up when it has none. Its
+**Masking** tab scales each curve's lift by the mask at its root.
 
 ## Frizz
 

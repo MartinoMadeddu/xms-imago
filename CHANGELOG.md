@@ -34,11 +34,15 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Lift**, in the Groom category: curves turned rigidly about their roots
+  by degrees, towards the skin's normal (stopping upright) or towards the
+  skin (stopping flat), lengths kept; with a Masking tab.
 - **Draw Curves**, in the Groom category: curves drawn by hand on a skin in
   the Viewer, root to tip, lifted off it (Lift, Points, Width; Undo Last,
   Clear): quick flow curves for Generate Curves' guides. Strokes are kept
   as places on the skin, so the curves follow it. Its Prims Location picks
-  the skins it draws on.
+  the skins it draws on. Its Lift is in degrees and turns each curve
+  rigidly about its root (its length kept), scaled by its Masking tab.
 - Show Guides on Generate Curves and Show Spines on Clump, on to start
   with: while the operator is in the network displayed (and Show > Guides
   & Spines is on), the Viewer draws the guides (yellow) or the clumps'

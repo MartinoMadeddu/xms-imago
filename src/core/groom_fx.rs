@@ -147,6 +147,99 @@ pub fn keep_lengths(pts: &mut [V3], lens: &[f32]) {
     }
 }
 
+/// A curve turned rigidly about its root towards `normal` (the skin's there)
+/// by `degrees`: its length and shape kept. Positive lifts it, stopping
+/// upright (along the normal); negative lowers it, stopping flat (square to
+/// the normal). How far it leans is read from root to tip.
+pub fn lift(pts: &mut [V3], normal: V3, degrees: f32) {
+    if pts.len() < 2 || degrees == 0.0 {
+        return;
+    }
+    let root = glam::Vec3::from(pts[0]);
+    let n = glam::Vec3::from(normal).normalize_or_zero();
+    let d = (glam::Vec3::from(pts[pts.len() - 1]) - root).normalize_or_zero();
+    if n == glam::Vec3::ZERO || d == glam::Vec3::ZERO {
+        return;
+    }
+    // Upright (or straight down) it leans no way: lowered, it goes a way of
+    // its own.
+    let axis = Some(d.cross(n))
+        .filter(|a| a.length_squared() > 1e-12)
+        .unwrap_or_else(|| n.any_orthonormal_vector().cross(n));
+    // How far from upright it is now, and so how far it can turn.
+    let from_up = d.dot(n).clamp(-1.0, 1.0).acos();
+    let a = degrees.to_radians();
+    let turn = if a > 0.0 {
+        a.min(from_up)
+    } else {
+        a.max(from_up - std::f32::consts::FRAC_PI_2).min(0.0)
+    };
+    let q = glam::Quat::from_axis_angle(axis.normalize(), turn);
+    for p in pts.iter_mut().skip(1) {
+        *p = (root + q * (glam::Vec3::from(*p) - root)).to_array();
+    }
+}
+
+/// Lift's settings: curves turned rigidly about their roots, towards the
+/// skin's normal or away from it.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Lift {
+    /// Degrees: positive towards the normal (stopping upright), negative
+    /// towards the skin (stopping flat).
+    pub degrees: f32,
+    /// The Masking tab: each curve's lift times the mask at its root.
+    pub mask: crate::core::groom_mask::Mask,
+}
+
+impl Default for Lift {
+    fn default() -> Self {
+        Lift {
+            degrees: 20.0,
+            mask: Default::default(),
+        }
+    }
+}
+
+/// Each curve's normal at its root: its `rootNormal`, else up.
+pub fn root_normals(geo: &Geo) -> Vec<V3> {
+    let n = geo.count(Context::Face);
+    geo.attr(Context::Face, xms_geo::roots::ROOT_NORMAL)
+        .and_then(|a| a.column.vec3s())
+        .map(|v| (0..n).map(|c| v.get(c).copied().unwrap_or([0.0, 1.0, 0.0])).collect())
+        .unwrap_or_else(|| vec![[0.0, 1.0, 0.0]; n])
+}
+
+/// Curves lifted by `degrees`, each curve's times `amount` (its mask at its
+/// root, say).
+pub fn lifted(geo: &Geo, degrees: f32, amount: impl Fn(usize, usize) -> f32) -> Geo {
+    let normals = root_normals(geo);
+    let mut first = 0usize;
+    let starts: Vec<usize> = match &geo.topology {
+        Topology::Curves { counts, .. } => counts
+            .iter()
+            .map(|&n| {
+                let s = first;
+                first += n as usize;
+                s
+            })
+            .collect(),
+        _ => return geo.clone(),
+    };
+    each_curve(geo, |pts, _, c, _| {
+        let k = amount(c, starts[c]);
+        lift(pts, normals.get(c).copied().unwrap_or([0.0, 1.0, 0.0]), degrees * k);
+    })
+}
+
+/// Lift on the curves of `geo` (prim `prim` among `prims`), masked.
+pub fn lift_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Lift) -> Geo {
+    let mask = crate::core::groom_mask::values(&l.mask, geo, prim, prims);
+    lifted(geo, l.degrees, |_, root| {
+        mask.as_ref().map_or(1.0, |m| m.get(root).copied().unwrap_or(1.0))
+    })
+}
+
 /// `geo`'s curves, each changed by `f` (its points, its frames along it,
 /// its number and its random id); the root put back where it was.
 pub fn each_curve(geo: &Geo, mut f: impl FnMut(&mut [V3], &[[V3; 3]], usize, u32)) -> Geo {
@@ -341,5 +434,30 @@ mod tests {
         for c in 0..10 {
             assert_eq!(curve(&out, c)[0], curve(&g, c)[0]);
         }
+    }
+
+    /// Lift turns a curve rigidly: its length kept, its root kept; it stops
+    /// upright, and lowered it stops flat.
+    #[test]
+    fn lift_is_rigid() {
+        let lying: Vec<V3> = (0..5).map(|k| [k as f32 * 0.25, 0.0, 0.0]).collect();
+        let lens = |p: &[V3]| p.windows(2).map(|w| len(sub(w[1], w[0]))).collect::<Vec<_>>();
+        let mut p = lying.clone();
+        lift(&mut p, [0.0, 1.0, 0.0], 45.0);
+        assert_eq!(p[0], [0.0; 3]);
+        assert!((p[4][0] - p[4][1]).abs() < 1e-5, "45 degrees: {:?}", p[4]);
+        for (a, b) in lens(&p).iter().zip(lens(&lying)) {
+            assert!((a - b).abs() < 1e-5);
+        }
+        let mut up = lying.clone();
+        lift(&mut up, [0.0, 1.0, 0.0], 200.0);
+        assert!(
+            up[4][0].abs() < 1e-5 && (up[4][1] - 1.0).abs() < 1e-5,
+            "upright: {:?}",
+            up[4]
+        );
+        let mut down = up.clone();
+        lift(&mut down, [0.0, 1.0, 0.0], -200.0);
+        assert!(down[4][1].abs() < 1e-5, "flat: {:?}", down[4]);
     }
 }

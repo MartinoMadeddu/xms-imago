@@ -29,22 +29,26 @@ pub struct Stroke {
 pub struct DrawCurves {
     /// Where the curves go: a name beside the skin, or a path.
     pub location: String,
-    /// How far the curves rise off the skin: 0 lying on it, 1 at 45 degrees.
-    pub lift: f32,
+    /// Degrees each curve is turned up off the skin, rigidly about its root
+    /// (its length kept): 0 lying on it, 90 upright.
+    pub lift_degrees: f32,
     /// Points along each curve, evenly spaced, the root first.
     pub points: u32,
     pub width: f32,
     pub strokes: Vec<Stroke>,
+    /// The Masking tab: each curve's lift times the mask at its root.
+    pub mask: crate::core::groom_mask::Mask,
 }
 
 impl Default for DrawCurves {
     fn default() -> Self {
         DrawCurves {
             location: "guides".into(),
-            lift: 0.1,
+            lift_degrees: 5.0,
             points: 8,
             width: 0.01,
             strokes: vec![],
+            mask: Default::default(),
         }
     }
 }
@@ -53,10 +57,9 @@ fn len(a: V3, b: V3) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
-/// A stroke as a curve on `skin`: its places' positions resampled evenly
-/// into `n` points, each lifted along the skin's normal there by `lift`
-/// times its distance from the root along the skin. With its root's place.
-pub fn curve(skin: &Geo, normals: &[V3], s: &Stroke, n: usize, lift: f32) -> Option<(Vec<V3>, Root)> {
+/// A stroke as a curve lying on `skin`: its places' positions resampled
+/// evenly into `n` points. With its root's place.
+pub fn curve(skin: &Geo, normals: &[V3], s: &Stroke, n: usize) -> Option<(Vec<V3>, Root)> {
     let pts = skin.points();
     let on: Vec<(V3, V3)> = s
         .places
@@ -88,11 +91,10 @@ pub fn curve(skin: &Geo, normals: &[V3], s: &Stroke, n: usize, lift: f32) -> Opt
             } else {
                 0.0
             };
-            let ((a, na), (b, nb)) = (on[k - 1], on[k]);
+            let ((a, _), (b, _)) = (on[k - 1], on[k]);
             let mut p = [0.0; 3];
             for j in 0..3 {
-                let nj = na[j] + (nb[j] - na[j]) * t;
-                p[j] = a[j] + (b[j] - a[j]) * t + nj * lift * d;
+                p[j] = a[j] + (b[j] - a[j]) * t;
             }
             p
         })
@@ -126,7 +128,7 @@ pub fn apply(input: &EvalResult, d: &DrawCurves) -> EvalResult {
         let mut counts = vec![];
         let mut roots = vec![];
         for (i, s) in strokes.iter().enumerate() {
-            if let Some((c, mut r)) = curve(&skin, &normals, s, d.points as usize, d.lift) {
+            if let Some((c, mut r)) = curve(&skin, &normals, s, d.points as usize) {
                 r.index = i as u32;
                 counts.push(c.len() as u32);
                 points.extend(c);
@@ -162,10 +164,20 @@ pub fn apply(input: &EvalResult, d: &DrawCurves) -> EvalResult {
             path = format!("{wanted}_{k}");
             k += 1;
         }
-        out.push(Prim {
+        // Lifted off the skin, each by its mask at its root.
+        let lying = Prim {
             place: p.place.clone(),
             geo: Some(Arc::new(curves.clone())),
-            ..Prim::new(path, curves.to_mesh())
+            ..Prim::new(path.clone(), curves.to_mesh())
+        };
+        let mask = crate::core::groom_mask::values(&d.mask, &curves, &lying, prims);
+        let curves = crate::core::groom_fx::lifted(&curves, d.lift_degrees, |_, root| {
+            mask.as_ref().map_or(1.0, |m| m.get(root).copied().unwrap_or(1.0))
+        });
+        out.push(Prim {
+            geo: Some(Arc::new(curves.clone())),
+            mesh: Arc::new(curves.to_mesh()),
+            ..lying
         });
     }
     EvalResult::Named(out)
@@ -185,18 +197,16 @@ mod tests {
             skin: "/a/skin".into(),
             places: vec![(0, [0.5, 0.5]), (1, [0.5, 0.5]), (2, [0.5, 0.5])],
         };
-        let flat = curve(&skin, &[[0.0, 1.0, 0.0]; 25], &s, 5, 0.0).unwrap().0;
+        let flat = curve(&skin, &[[0.0, 1.0, 0.0]; 25], &s, 5).unwrap().0;
         assert_eq!(flat.len(), 5);
         assert!(flat.iter().all(|p| p[1].abs() < 1e-5), "{flat:?}");
-        let lifted = curve(&skin, &[[0.0, 1.0, 0.0]; 25], &s, 5, 1.0).unwrap().0;
-        let run = len([lifted[4][0], 0.0, lifted[4][2]], [lifted[0][0], 0.0, lifted[0][2]]);
-        assert!((lifted[4][1].abs() - run).abs() < 1e-3, "{:?}", lifted[4]);
         let scene = EvalResult::Named(vec![Prim {
             geo: Some(Arc::new(skin.clone())),
             ..Prim::new("/a/skin".into(), skin.to_mesh())
         }]);
         let d = DrawCurves {
             strokes: vec![s],
+            lift_degrees: 45.0,
             ..Default::default()
         };
         let EvalResult::Named(out) = apply(&scene, &d) else {
@@ -206,5 +216,11 @@ mod tests {
         let g = crate::core::paint::geo_of(&out[1]);
         assert_eq!(g.count(Context::Face), 1);
         assert!(g.attr(Context::Face, xms_geo::roots::ROOT_NORMAL).is_some());
+        // Lifted 45 degrees, rigidly: as high as far along, as long as drawn.
+        let p = g.points();
+        let tip = p[p.len() - 1];
+        let run = len([tip[0], 0.0, tip[2]], [p[0][0], 0.0, p[0][2]]);
+        assert!((tip[1].abs() - run).abs() < 1e-3, "{tip:?}");
+        assert!((len(tip, p[0]) - len(flat[4], flat[0])).abs() < 1e-4);
     }
 }
