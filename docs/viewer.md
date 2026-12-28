@@ -168,4 +168,5 @@ view. While a movie is made, the Viewer's bar shows how far it has got;
 
 **File > Settings > Viewer > Overlays** shows information at the Viewer's top
 right: frame rate, memory, the camera, the selection's size, and how a live
-render is going. See [Settings](settings.md).
+render is going; and **Origin**, "0,0,0" at the world's origin (drawn over
+everything, so off to start). See [Settings](settings.md).

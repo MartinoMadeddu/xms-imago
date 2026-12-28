@@ -45,6 +45,10 @@ fn shown(n: &NodeType) -> Option<&Mask> {
     m.show.then_some(m)
 }
 
+/// Clump's spines, one colour for all (cyan; guides are yellow). Each
+/// clump's own colour is its `clumpId`'s, in the Viewer's Attributes.
+const SPINE: [f32; 4] = [0.05, 0.75, 1.0, 1.0];
+
 /// Black (0) to orange (1), linear.
 fn colour(v: f32) -> [f32; 4] {
     let v = v.clamp(0.0, 1.0);
@@ -101,7 +105,7 @@ impl Viewer {
     /// What the groom operators of the network displayed work from, each
     /// while its toggle is on (and the Viewer's Show > Guides & Spines):
     /// Generate Curves' guides wired in (Show Guides, yellow), Clump's
-    /// spines, wired in or grown (Show Spines, each its clump's colour).
+    /// spines, wired in or grown (Show Spines, cyan).
     /// Drawn where the operator used them, among the hair, wider and
     /// brighter than it, as XGen draws guides.
     pub(super) fn aux_curves(&mut self, input: &ViewerInput) -> Option<AuxCurves> {
@@ -193,7 +197,7 @@ impl Viewer {
                             curves.extend(
                                 crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings)
                                     .into_iter()
-                                    .map(|(id, c)| (crate::core::groom_clump::clump_colour(id), c)),
+                                    .map(|(_, c)| (SPINE, c)),
                             );
                         }
                     }

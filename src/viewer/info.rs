@@ -15,6 +15,8 @@ pub struct Shown {
     pub camera: bool,
     pub selection: bool,
     pub render: bool,
+    /// "0,0,0" at the world's origin (drawn over everything: off to start).
+    pub origin: bool,
 }
 
 impl Shown {
@@ -29,6 +31,7 @@ impl Shown {
             ("camera", self.camera),
             ("selection", self.selection),
             ("render", self.render),
+            ("origin", self.origin),
         ]
         .iter()
         .map(|(k, v)| format!("{k}={}\n", u8::from(*v)))
@@ -47,6 +50,7 @@ impl Shown {
             camera: on("camera"),
             selection: on("selection"),
             render: on("render"),
+            origin: on("origin"),
         }
     }
 }
@@ -94,6 +98,9 @@ pub fn settings(ui: &mut egui::Ui) {
     );
     ui.checkbox(&mut s.render, "Render")
         .on_hover_text("While Arnold renders in the Viewer: how it goes (pass, done) and the time since it started");
+    ui.checkbox(&mut s.origin, "Origin").on_hover_text(
+        "\"0,0,0\" at the world's origin. It is drawn over everything, hair and meshes included; the axes there show the origin without it",
+    );
     if s != before {
         set(s);
     }

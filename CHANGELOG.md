@@ -41,10 +41,11 @@ version's heading when you tag it.
   the skins it draws on.
 - Show Guides on Generate Curves and Show Spines on Clump, on to start
   with: while the operator is in the network displayed (and Show > Guides
-  & Spines is on), the Viewer draws the guides
-  (yellow) or the clumps' spines, wired in or grown (each its clump's own
-  colour), flat and wider than the hair, among it. The Viewer's Attributes
-  colour `clumpId` the same: each hair its clump's colour.
+  & Spines is on), the Viewer draws the guides (yellow) or the clumps'
+  spines, wired in or grown (cyan), flat and wider than the hair, among it.
+  The Viewer's Attributes colour `clumpId` with a colour per clump.
+- The Viewer's "0,0,0" at the origin is an overlay to turn on (Settings >
+  Viewer > Overlays > Origin): it was drawn over everything.
 - **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
   at their widths, turned to the camera, at least a pixel wide, lit as hair
   (along the tangent, rounder across, darker at the root), in the shaded

@@ -557,7 +557,9 @@ impl Viewer {
             rect,
             gpu::ViewerPaint(frame),
         ));
-        self.origin_label(ui, rect, view_proj);
+        if info::shown().origin {
+            self.origin_label(ui, rect, view_proj);
+        }
         self.draw_camera_tool(ui, rect, view_proj);
         self.draw_landmarks(ui, rect);
         let labels_note = attributes::draw_labels(
