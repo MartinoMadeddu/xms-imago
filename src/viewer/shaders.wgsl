@@ -242,7 +242,10 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
     let c1 = view.view_proj * vec4<f32>(world + across, 1.0);
     if c0.w > 1e-6 && c1.w > 1e-6 {
         let px = length((c1.xy / c1.w - c0.xy / c0.w) * view.viewport.xy * 0.5);
-        half = max(half, 0.5 / max(px, 1e-6));
+        // At least a pixel wide; flat ones (shade.w, guides and spines)
+        // that many pixels.
+        let least = select(0.5, 0.5 * v.shade.w, v.shade.w > 0.0);
+        half = max(half, least / max(px, 1e-6));
     }
     let p = world + across * side * half;
     var o: MeshOut;
@@ -262,6 +265,10 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
 // strength, y its power (broad when low), z how much darker at the root.
 @fragment
 fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
+    // Flat: guides and spines, in their colour.
+    if i.shade.w > 0.0 {
+        return vec4<f32>(i.colour.rgb, 1.0);
+    }
     let t = normalize(i.nrm);
     let to_eye = normalize(view.eye.xyz - i.world);
     let light = normalize(vec3<f32>(0.4, 0.8, 0.45));

@@ -309,6 +309,8 @@ impl Viewer {
         // A groom operator selected with Visualise Mask on: its curves
         // coloured by its mask.
         let masking = self.mask_colours(&input);
+        // A Generate Curves or Clump selected, showing what it works from.
+        let aux = self.aux_curves(&input);
         let key = (
             input.revision,
             input.playback.time.to_bits(),
@@ -325,7 +327,8 @@ impl Viewer {
                 ^ (self.looked.as_deref().map(hash_of).unwrap_or(0) << 8)
                 ^ hash_of(&self.isolate.join("\n")).rotate_left(24)
                 ^ painting.as_ref().map(|p| p.key).unwrap_or(0).rotate_left(4)
-                ^ masking.as_ref().map(|m| m.key).unwrap_or(0).rotate_left(36),
+                ^ masking.as_ref().map(|m| m.key).unwrap_or(0).rotate_left(36)
+                ^ aux.as_ref().map(|a| a.key).unwrap_or(0).rotate_left(44),
         );
         if self.built != Some(key) {
             self.built = Some(key);
@@ -338,6 +341,7 @@ impl Viewer {
                 isolate: &self.isolate,
                 paint: painting.as_ref(),
                 strands: masking.as_ref(),
+                aux: aux.as_ref(),
             };
             self.scene = Arc::new(scene::build(&inputs, &mut self.cache, self.generation));
         }
@@ -411,8 +415,6 @@ impl Viewer {
             // A Paint operator selected: the left button is the brush's.
             let brushing = self.paint(ui.ctx(), rect, &view, &mut input, free, &mut overlay);
             let free = free && !brushing;
-            // A Generate Curves or Clump selected, showing what it works from.
-            self.aux_lines(&input, &mut overlay);
             // A Interactive Groom selected: the left button is its brush's.
             let grooming = self.groom(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !grooming;

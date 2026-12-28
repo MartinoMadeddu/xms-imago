@@ -35,9 +35,11 @@ version's heading when you tag it.
   Clear): quick flow curves for Generate Curves' guides. Strokes are kept
   as places on the skin, so the curves follow it. Its Prims Location picks
   the skins it draws on.
-- Show Guides on Generate Curves and Show Spines on Clump: while the
-  operator is selected, the Viewer draws the guides (yellow) or the clumps'
-  spines, wired in or grown (cyan), over everything.
+- Show Guides on Generate Curves and Show Spines on Clump, on to start
+  with: while the operator is selected, the Viewer draws the guides
+  (yellow) or the clumps' spines, wired in or grown (each its clump's own
+  colour), flat and wider than the hair, among it. The Viewer's Attributes
+  colour `clumpId` the same: each hair its clump's colour.
 - **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
   at their widths, turned to the camera, at least a pixel wide, lit as hair
   (along the tangent, rounder across, darker at the root), in the shaded

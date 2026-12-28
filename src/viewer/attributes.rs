@@ -170,12 +170,14 @@ pub enum Look {
     Uv,
     Vector,
     Label,
+    /// Clump's `clumpId`: each clump its own colour, its spine's.
+    Clump,
 }
 
 impl Look {
     /// It colours the surface (or, on points and curves, their points).
     pub fn colours(self) -> bool {
-        matches!(self, Look::Ramp | Look::Colour | Look::Uv)
+        matches!(self, Look::Ramp | Look::Colour | Look::Uv | Look::Clump)
     }
 }
 
@@ -492,7 +494,11 @@ pub fn drawn(
     let mesh = matches!(geo.topology, Topology::Mesh { .. });
     for (s, r) in shown.iter().zip(ranges) {
         let Some(f) = find(geo, &s.name) else { continue };
-        let look = f.look();
+        let look = if s.name == crate::core::groom_clump::CLUMP_ID {
+            Look::Clump
+        } else {
+            f.look()
+        };
         let count = geo.count(f.context);
         let colour = |e: usize| -> Option<[f32; 4]> {
             let c = match look {
@@ -507,6 +513,15 @@ pub fn drawn(
                 Look::Colour => {
                     let v = f.floats(e)?;
                     return Some([v[0], v[1], v[2], 1.0]);
+                }
+                Look::Clump => {
+                    let i = f.at(e)?;
+                    let id = match &f.column {
+                        crate::core::geo::Column::Int(v) => *v.get(i)?,
+                        crate::core::geo::Column::Float(v) => *v.get(i)? as i32,
+                        _ => return None,
+                    };
+                    return Some(crate::core::groom_clump::clump_colour(id));
                 }
                 _ => return None,
             };

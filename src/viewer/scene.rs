@@ -551,6 +551,9 @@ type Shade = [f32; 4];
 
 /// No highlight, nothing see-through: what all but a material's surface get.
 const PLAIN: Shade = [1.0, 0.0, 0.0, 0.0];
+/// A ribbon drawn flat in its colour, unlit, at least this many pixels
+/// across (in w): guides and spines among hair.
+const AUX: Shade = [0.0, 0.0, 0.0, 3.0];
 
 fn push_instance_shaded(out: &mut Vec<f32>, m: &Mat4, colour: [f32; 4], flags: [f32; 4], shade: Shade) {
     out.extend_from_slice(&m.to_cols_array());
@@ -599,6 +602,9 @@ pub struct Inputs<'a> {
     /// Curves coloured point by point (Visualise Mask, say), in place of
     /// their own colour.
     pub strands: Option<&'a StrandColours>,
+    /// Curves an operator works from (guides, clump spines): bright flat
+    /// ribbons a few pixels wide.
+    pub aux: Option<&'a super::groom_mask::AuxCurves>,
 }
 
 /// Curves coloured point by point, by prim path: linear colours, one per
@@ -1217,6 +1223,20 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             }
             drawable.note(format!("{} made again, the rest kept", cache.1 - made_before));
             drop(drawable);
+            // Guides and spines shown by the operator selected: flat, bright,
+            // a few pixels wide, among the rest.
+            if let Some(a) = input.aux {
+                let mut instances = vec![];
+                push_instance_shaded(&mut instances, &Mat4::IDENTITY, [1.0; 4], [1.0, 0.0, 0.0, 0.0], AUX);
+                s.meshes.push(MeshDraw {
+                    geometry: Arc::new(Geometry::ribbons(&a.mesh, Some(&a.colours))),
+                    instances,
+                    blend: false,
+                    edges: false,
+                    ribbon: true,
+                    material: None,
+                });
+            }
             for (geometry, instances) in [(unit_box(), boxes), (unit_axes(), axes)] {
                 if !instances.is_empty() {
                     s.meshes.push(MeshDraw {

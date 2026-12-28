@@ -20,7 +20,17 @@ pub struct State {
     /// Show Guides and Show Spines: the lines, and the key they were made
     /// at.
     aux_key: Option<u64>,
-    aux: Vec<f32>,
+    aux: Option<AuxCurves>,
+}
+
+/// Curves a groom operator works from (Show Guides, Show Spines), drawn as
+/// bright flat ribbons a few pixels wide among what is shown, hidden by what
+/// is in front: in the world, a colour per point.
+#[derive(Clone)]
+pub struct AuxCurves {
+    pub mesh: Arc<crate::types::MeshData>,
+    pub colours: Arc<Vec<[f32; 4]>>,
+    pub key: u64,
 }
 
 /// The operator's mask, when it shows it.
@@ -88,21 +98,19 @@ impl Viewer {
         Some(colours)
     }
 
-    /// What the selected groom operator works from, drawn over everything
-    /// while its toggle is on: Generate Curves' guides (Show Guides, yellow),
-    /// Clump's spines (Show Spines, cyan).
-    pub(super) fn aux_lines(&mut self, input: &ViewerInput, overlay: &mut super::edit::Overlay) {
+    /// What the selected groom operator works from, while its toggle is on:
+    /// Generate Curves' guides (Show Guides, yellow), Clump's spines (Show
+    /// Spines, each its clump's colour). Drawn among the hair, wider and
+    /// brighter than it, as XGen draws guides.
+    pub(super) fn aux_curves(&mut self, input: &ViewerInput) -> Option<AuxCurves> {
         let graph = &*input.graph;
-        let Some(n) = graph
+        let n = graph
             .selected_node
-            .and_then(|id| graph.nodes.iter().find(|n| n.id == id))
-        else {
-            return;
-        };
-        let (guides, colour) = match &n.node_type {
-            NodeType::GenerateCurves { settings } if settings.show_guides => (true, [1.0, 0.75, 0.05, 1.0]),
-            NodeType::Clump { settings } if settings.show_spines => (false, [0.1, 0.85, 1.0, 1.0]),
-            _ => return,
+            .and_then(|id| graph.nodes.iter().find(|n| n.id == id))?;
+        let guides = match &n.node_type {
+            NodeType::GenerateCurves { settings } if settings.show_guides => true,
+            NodeType::Clump { settings } if settings.show_spines => false,
+            _ => return None,
         };
         let key = graph.cook_key(n.id, 0).map(|k| k ^ (guides as u64) << 63);
         if key.is_none() || key != self.mask_lines.aux_key {
@@ -119,7 +127,9 @@ impl Viewer {
                     .and_then(|i| i.connected_output)
                     .and_then(|(src, out)| graph.eval_node_out(src, out, &mut Default::default(), &pass))
             };
-            let curves: Vec<Vec<[f32; 3]>> = match &n.node_type {
+            // Each curve with its colour: guides yellow, spines their
+            // clump's own.
+            let curves: Vec<([f32; 4], Vec<[f32; 3]>)> = match &n.node_type {
                 NodeType::GenerateCurves { .. } => match eval(1) {
                     Some(EvalResult::Named(ps)) => ps
                         .iter()
@@ -133,12 +143,13 @@ impl Viewer {
                                 for &c in counts.iter() {
                                     let r = first..(first + c as usize).min(pts.len());
                                     first += c as usize;
-                                    cs.push(
+                                    cs.push((
+                                        [1.0, 0.75, 0.05, 1.0],
                                         pts[r]
                                             .iter()
                                             .map(|q| m.transform_point3(glam::Vec3::from(*q)).to_array())
                                             .collect(),
-                                    );
+                                    ));
                                 }
                             }
                             cs
@@ -156,21 +167,35 @@ impl Viewer {
                         other => other,
                     };
                     match first {
-                        Some(r) => crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings),
+                        Some(r) => crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings)
+                            .into_iter()
+                            .map(|(id, c)| (crate::core::groom_clump::clump_colour(id), c))
+                            .collect(),
                         None => vec![],
                     }
                 }
                 _ => vec![],
             };
-            let mut lines = vec![];
-            for c in &curves {
-                for w in c.windows(2) {
-                    super::edit::line(&mut lines, glam::Vec3::from(w[0]), glam::Vec3::from(w[1]), colour);
+            let mut mesh = crate::types::MeshData {
+                curve_basis: xms_geo::CurveBasis::Linear,
+                ..Default::default()
+            };
+            let mut colours = vec![];
+            for (colour, c) in &curves {
+                if c.len() < 2 {
+                    continue;
                 }
+                mesh.curve_counts.push(c.len() as u32);
+                mesh.curve_points.extend_from_slice(c);
+                colours.extend(std::iter::repeat_n(*colour, c.len()));
             }
             self.mask_lines.aux_key = key;
-            self.mask_lines.aux = lines;
+            self.mask_lines.aux = (!mesh.curve_counts.is_empty()).then(|| AuxCurves {
+                mesh: Arc::new(mesh),
+                colours: Arc::new(colours),
+                key: key.unwrap_or(0) | 1,
+            });
         }
-        overlay.top.extend_from_slice(&self.mask_lines.aux);
+        self.mask_lines.aux.clone()
     }
 }

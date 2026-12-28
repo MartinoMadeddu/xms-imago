@@ -61,7 +61,7 @@ impl Default for Generate {
             seed: 1,
             guides: 3,
             radius: 0.0,
-            show_guides: false,
+            show_guides: true,
         }
     }
 }

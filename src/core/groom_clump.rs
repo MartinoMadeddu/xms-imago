@@ -18,6 +18,32 @@ type V3 = [f32; 3];
 /// Each hair's clump, per curve.
 pub const CLUMP_ID: &str = "clumpId";
 
+/// A clump's colour, the same each time for its number (its spine's, its
+/// hairs' `clumpId`): bright, apart from its neighbours'; grey for -1 (no
+/// clump). Linear.
+pub fn clump_colour(id: i32) -> [f32; 4] {
+    if id < 0 {
+        return [0.3, 0.3, 0.3, 1.0];
+    }
+    let h = crate::core::groom_fx::hash01(id as u32, 0xC10A);
+    let s = 0.55 + 0.35 * crate::core::groom_fx::hash01(id as u32, 0x5A7);
+    let v = 0.75 + 0.25 * crate::core::groom_fx::hash01(id as u32, 0x7A1);
+    // HSV to RGB, then to linear.
+    let k = |n: f32| {
+        let k = (n + h * 6.0) % 6.0;
+        v - v * s * k.min(4.0 - k).clamp(0.0, 1.0)
+    };
+    let srgb = [k(5.0), k(3.0), k(1.0)];
+    let lin = srgb.map(|c| {
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    [lin[0], lin[1], lin[2], 1.0]
+}
+
 /// Clump's settings.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -107,7 +133,7 @@ impl Default for Clump {
             count: 200,
             density: String::new(),
             mask: Default::default(),
-            show_spines: false,
+            show_spines: true,
         }
     }
 }
@@ -362,7 +388,7 @@ pub fn grown(geo: &Geo, world: Mat4, skin: &Prim, c: &Clump) -> Option<Spines> {
 
 /// The spines Clump clumps around, in the world: per curves prim it acts on,
 /// the wired ones or those grown on its skin, curled as its Shape has them.
-pub fn shown_spines(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Vec<Vec<V3>> {
+pub fn shown_spines(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Vec<(i32, Vec<V3>)> {
     let spine_prims: Vec<(Geo, Mat4)> = match spines {
         Some(EvalResult::Named(ps)) => ps
             .iter()
@@ -391,10 +417,13 @@ pub fn shown_spines(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) 
             Spines::new(&spine_prims, world)
         };
         if let Some(s) = spines.map(|s| s.curled(&c.shape, c.seed)) {
-            out.extend(s.curves.into_iter().map(|cv| {
-                cv.iter()
-                    .map(|q| world.transform_point3(Vec3::from(*q)).to_array())
-                    .collect()
+            out.extend(s.curves.into_iter().enumerate().map(|(i, cv)| {
+                (
+                    i as i32,
+                    cv.iter()
+                        .map(|q| world.transform_point3(Vec3::from(*q)).to_array())
+                        .collect(),
+                )
             }));
         }
         // Wired spines are the same for every prim: once is enough.
@@ -629,6 +658,9 @@ mod tests {
         }]);
         let shown = shown_spines(&scene, Some(&wired), &Clump::default());
         assert_eq!(shown.len(), 1);
-        assert_eq!(shown[0][0], [0.25, 0.0, 0.0]);
+        assert_eq!(shown[0].1[0], [0.25, 0.0, 0.0]);
+        assert_eq!(shown[0].0, 0);
+        assert_ne!(clump_colour(0), clump_colour(1));
+        assert_eq!(clump_colour(3), clump_colour(3));
     }
 }
