@@ -103,6 +103,29 @@ pub fn curve(skin: &Geo, normals: &[V3], s: &Stroke, n: usize) -> Option<(Vec<V3
     Some((out, Root { face, index: 0, uv }))
 }
 
+/// A curve drawn on `skin` through `places`, `n` points root to tip, lifted
+/// off it rigidly by `lift` degrees (Groom Brushes' Draw). In the skin's
+/// space, with its root's place and frame (tangent, normal, bitangent).
+pub fn drawn(
+    skin: &Geo,
+    places: Vec<(u32, [f32; 2])>,
+    n: usize,
+    lift: f32,
+) -> Option<(Vec<V3>, u32, [f32; 2], [V3; 3])> {
+    let normals: Vec<V3> = crate::core::paint::skin_normals(skin, skin.points())
+        .iter()
+        .map(|n| n.to_array())
+        .collect();
+    let s = Stroke {
+        skin: String::new(),
+        places,
+    };
+    let (mut pts, root) = curve(skin, &normals, &s, n)?;
+    let frame = root_frame(skin, skin.points(), &normals, root.face, root.uv)?;
+    crate::core::groom_fx::lift(&mut pts, frame[1], lift);
+    Some((pts, root.face, root.uv, frame))
+}
+
 /// The scene with the drawn curves added: per skin drawn on, one curves
 /// prim beside it (placed as it is) holding its strokes' curves.
 pub fn apply(input: &EvalResult, d: &DrawCurves) -> EvalResult {

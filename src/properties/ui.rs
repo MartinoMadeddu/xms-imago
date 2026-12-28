@@ -1610,9 +1610,13 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             use crate::core::groom_session::{Layer, Tool};
             let tools: Vec<(Tool, &str)> = Tool::ALL.iter().map(|t| (*t, t.name())).collect();
             group(ui, "Brush", Some("Drag over the curves in the Viewer while this node is selected. As Paint's: B turns the brush on, Q, W, E or R off; B held and a drag left or right sizes it; [ and ] too"), |f| {
-                f.dropdown("Tool", Some("Comb pulls the points along the drag, more at the tips; Length makes curves longer (right) or shorter (left); Cut only shorter; Smooth evens out kinks; Lift turns curves up (drag up) or down along their root's normal; Delete takes curves out; Plant plants a curve where you click the skin; Snake Comb does the same to every curve in the brush, less towards its edge; Snake grabs the curve under the pointer by its nearest point and moves it as a snake under water: pushed towards its root it coils, pulled away it straightens, each segment keeping its length (Strength: how closely it follows)"), &mut s.brush.tool, &tools);
+                f.dropdown("Tool", Some("Comb pulls the points along the drag, more at the tips; Length makes curves longer (right) or shorter (left); Cut only shorter; Smooth evens out kinks; Lift turns curves up (drag up) or down along their root's normal; Delete takes curves out; Plant plants a curve where you click the skin; Draw draws one on the skin, root to tip, then lifts it off; Snake Comb does the same to every curve in the brush, less towards its edge; Snake grabs the curve under the pointer by its nearest point and moves it as a snake under water: pushed towards its root it coils, pulled away it straightens, each segment keeping its length (Strength: how closely it follows)"), &mut s.brush.tool, &tools);
                 f.slider("Radius", Some("The brush's size on the screen, in pixels"), &mut s.brush.radius, 2.0..=400.0, "px");
                 f.slider("Strength", Some("How much each dab does"), &mut s.brush.strength, 0.0..=1.0, "");
+                if s.brush.tool == Tool::Draw {
+                    f.slider("Draw Lift", Some("How far a drawn curve is lifted off the skin, turned rigidly about its root, in degrees"), &mut s.brush.draw_lift, 0.0..=90.0, "°");
+                    f.slider_u32("Draw Points", Some("Points along a drawn curve, its root first"), &mut s.brush.plant_points, 2..=64, "");
+                }
                 if s.brush.tool == Tool::Plant {
                     use crate::core::groom_session::PlantShape;
                     f.choice("Plant Shape", Some("Normal: straight along the skin's normal. Blend: the blended shape and length of the 3 curves nearest (along the normal when there are none)"), &mut s.brush.plant_shape, &[(PlantShape::Normal, "Normal"), (PlantShape::Blend, "Blend")]);

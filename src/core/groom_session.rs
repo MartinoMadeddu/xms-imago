@@ -39,6 +39,9 @@ pub enum Tool {
     /// A curve planted where the skin is clicked, shaped as the curves
     /// around it (else along the normal).
     Plant,
+    /// A curve drawn on the skin, root to tip, as Draw Curves draws one,
+    /// then lifted off it.
+    Draw,
     /// Snake on every curve in the brush: each grabbed by its point nearest
     /// the pointer, moved with the drag (less towards the brush's edge).
     SnakeComb,
@@ -49,7 +52,7 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 9] = [
+    pub const ALL: [Tool; 10] = [
         Tool::Comb,
         Tool::SnakeComb,
         Tool::Snake,
@@ -59,6 +62,7 @@ impl Tool {
         Tool::Lift,
         Tool::Delete,
         Tool::Plant,
+        Tool::Draw,
     ];
 
     pub fn name(self) -> &'static str {
@@ -70,6 +74,7 @@ impl Tool {
             Tool::Lift => "Lift",
             Tool::Delete => "Delete",
             Tool::Plant => "Plant",
+            Tool::Draw => "Draw",
             Tool::Snake => "Snake",
             Tool::SnakeComb => "Snake Comb",
         }
@@ -99,6 +104,8 @@ pub struct Brush {
     /// Plant: its points, along the normal.
     pub plant_points: u32,
     pub plant_shape: PlantShape,
+    /// Draw: how far a drawn curve is lifted off the skin, in degrees.
+    pub draw_lift: f32,
 }
 
 impl Default for Brush {
@@ -110,6 +117,7 @@ impl Default for Brush {
             plant_length: 0.3,
             plant_points: 8,
             plant_shape: PlantShape::Normal,
+            draw_lift: 5.0,
         }
     }
 }

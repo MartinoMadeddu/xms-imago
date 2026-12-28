@@ -102,6 +102,7 @@ screen; it reaches the curves behind as well as those in front. As Paint's:
 | **Lift** | Up along the root's normal dragging up, down dragging down |
 | **Delete** | Takes the curves out |
 | **Plant** | A click on the skin plants a curve there |
+| **Draw** | A drag on the skin draws a curve there, root to tip |
 | **Snake Comb** | Snake on every curve in the brush, less towards its edge |
 | **Snake** | Grabs one curve by the point nearest the pointer and moves it, as a snake under water |
 
@@ -134,7 +135,16 @@ carries (widths, say).
 | **Plant Length** | How long a curve planted along the normal is |
 | **Plant Points** | Its points, the root first |
 
-A planted curve is the layer's: it goes when the layer is off or cleared,
+**Draw** draws a curve on the skin as Draw Curves does: press where its
+root goes and drag to its tip, the stroke shown as you go. Let go and the
+curve is laid along the stroke, **Draw Points** points evenly along it,
+lifted off the skin by **Draw Lift** (degrees, turned rigidly about the
+root), and kept as a planted curve is: on the active layer, joining the
+curves rooted nearest it, or a curves prim of the node's own beside the
+skin when none come in. Unlike Draw Curves, which keeps its strokes as
+places on the skin, Draw keeps the curve where it was drawn.
+
+A planted or drawn curve is the layer's: it goes when the layer is off or cleared,
 and takes strokes as any other curve. It is kept where it was planted: a
 skin that moves later does not carry it yet.
 

@@ -68,6 +68,8 @@ const SNAKE_REACH: f32 = 40.0;
 const SNAKE_RING: f32 = 6.0;
 /// The most curves lit at once (Snake Comb on a dense groom).
 const LIT: usize = 2000;
+/// Draw: pixels the pointer moves before a stroke takes another point.
+const DRAW_STEP: f32 = 4.0;
 const HIGHLIGHT: egui::Color32 = egui::Color32::from_rgb(0xFF, 0xA0, 0x30);
 
 /// The Viewer's grooming state.
@@ -85,6 +87,9 @@ pub struct State {
     /// to show which point a press would grab.
     hover: Option<(Option<u64>, Vec<Target>, Vec<Shown>)>,
     stroke: Option<Stroke>,
+    /// Draw, while dragging: the skin drawn on, the stroke's points there
+    /// (in the world), where the pointer last added one.
+    drawing: Option<(usize, Vec<Vec3>, Vec2)>,
 }
 
 fn selected(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, Session)> {
@@ -284,6 +289,8 @@ impl Viewer {
                         }
                     }
                 }
+            } else if b.tool == Tool::Draw {
+                painter.circle_stroke(p, 4.0, egui::Stroke::new(1.0, egui::Color32::WHITE));
             } else {
                 painter.circle_stroke(p, b.radius, egui::Stroke::new(1.0, egui::Color32::WHITE));
             }
@@ -293,6 +300,11 @@ impl Viewer {
         };
         let at = Vec2::new(p.x - rect.min.x, p.y - rect.min.y);
 
+        if b.tool == Tool::Draw {
+            let pressed = pressed && free && rect.contains(p);
+            self.draw_at(input, id, &session, view, (rect, &painter), at, (pressed, down));
+            return true;
+        }
         if b.tool == Tool::Plant {
             if pressed && free && rect.contains(p) {
                 self.plant_at(input, id, &session, view, at);
@@ -401,36 +413,36 @@ impl Viewer {
         out
     }
 
-    /// Plant: a curve planted where the pointer at `at` meets a skin. It
-    /// joins the curves prim whose curves root nearest it, or, with none, a
-    /// prim the node makes beside the skin. Straight along the normal, or
-    /// shaped as the curves around it (Plant Shape). A step of the history.
-    fn plant_at(
-        &mut self,
-        input: &mut ViewerInput,
-        id: NodeId,
-        session: &Session,
-        view: &crate::core::poly::PickView,
-        at: Vec2,
-    ) {
+    /// The skin under the pointer at `at`: its number and where it is hit,
+    /// in the world. Only `only` when given.
+    fn skin_hit(&self, view: &crate::core::poly::PickView, at: Vec2, only: Option<usize>) -> Option<(usize, Vec3)> {
         let (o, d) = view.ray(at);
         let d = d.normalize_or_zero();
-        let hit = self
-            .groom
+        self.groom
             .skins
             .iter()
-            .filter_map(|s| {
+            .enumerate()
+            .filter(|(i, _)| only.is_none_or(|k| k == *i))
+            .filter_map(|(i, s)| {
                 super::pick::ray_mesh(o, d, &s.mesh, &s.world)
                     .filter(|t| *t > 0.0)
-                    .map(|t| (t, s))
+                    .map(|t| (t, i))
             })
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-        let Some((t, skin)) = hit else {
-            return;
-        };
-        let world_hit = o + d * t;
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(t, i)| (i, o + d * t))
+    }
+
+    /// Where a curve rooted at `world_hit` on `skin` goes: the curves prim
+    /// whose curves root nearest it (its path, its world, its curves as
+    /// styled now), or, with none, a prim the node makes beside the skin
+    /// (its path and the skin's, to record).
+    fn home(
+        &self,
+        session: &Session,
+        skin: &Target,
+        world_hit: Vec3,
+    ) -> (String, Mat4, Option<Geo>, Option<(String, String)>) {
         let targets = self.all_targets(session);
-        // The curves prim whose curves are nearest, as styled now.
         let nearest = targets
             .iter()
             .enumerate()
@@ -445,15 +457,73 @@ impl Viewer {
                     .map(|dd| (dd, i, g))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
-        let (path, world, styled, made) = match nearest {
+        match nearest {
             Some((_, i, g)) => (targets[i].path.clone(), targets[i].world, Some(g), None),
-            // None: a prim of its own beside the skin.
             None => {
                 let parent = skin.path.rsplit_once('/').map(|(a, _)| a).unwrap_or("");
                 let path = format!("{parent}/curves");
                 (path.clone(), skin.world, None, Some((path, skin.path.clone())))
             }
+        }
+    }
+
+    /// A curve kept on the node's active layer (a step of the history,
+    /// named `what`): `pts` and `frame` in the skin's space, rooted at
+    /// `face`, `uv`; moved into the space of the curves prim at `path`.
+    #[allow(clippy::too_many_arguments)]
+    fn keep_curve(
+        input: &mut ViewerInput,
+        id: NodeId,
+        (path, world, made): (String, Mat4, Option<(String, String)>),
+        skin_world: Mat4,
+        (face, uv): (u32, [f32; 2]),
+        pts: &[V3],
+        frame: [V3; 3],
+        what: &str,
+    ) {
+        let m = world.inverse() * skin_world;
+        let points: Vec<V3> = pts
+            .iter()
+            .map(|p| m.transform_point3(Vec3::from(*p)).to_array())
+            .collect();
+        let dir = |v: V3| m.transform_vector3(Vec3::from(v)).normalize_or_zero().to_array();
+        if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
+            if let NodeType::GroomBrushes { session } = &mut n.node_type {
+                if let Some((p, s)) = made {
+                    session.made.insert(p, s);
+                }
+                session.planted += 1;
+                let index = -session.planted;
+                session.active_mut().planted.entry(path).or_default().push(gs::Planted {
+                    polygon: face as i32,
+                    index,
+                    uv,
+                    points,
+                    normal: dir(frame[1]),
+                    tangent: dir(frame[0]),
+                });
+                crate::history::note_edit(format!("{}: {what}", n.name));
+            }
+        }
+    }
+
+    /// Plant: a curve planted where the pointer at `at` meets a skin. It
+    /// joins the curves prim whose curves root nearest it, or, with none, a
+    /// prim the node makes beside the skin. Straight along the normal, or
+    /// shaped as the curves around it (Plant Shape). A step of the history.
+    fn plant_at(
+        &mut self,
+        input: &mut ViewerInput,
+        id: NodeId,
+        session: &Session,
+        view: &crate::core::poly::PickView,
+        at: Vec2,
+    ) {
+        let Some((k, world_hit)) = self.skin_hit(view, at, None) else {
+            return;
         };
+        let skin = self.groom.skins[k].clone();
+        let (path, world, styled, made) = self.home(session, &skin, world_hit);
         let local_hit = skin.world.inverse().transform_point3(world_hit).to_array();
         let Some(Some((face, uv))) = xms_ice::closest_places(&skin.geo, &[local_hit]).first().copied() else {
             return;
@@ -480,31 +550,90 @@ impl Viewer {
         ) else {
             return;
         };
-        // From the skin's space into the curves prim's.
-        let m = world.inverse() * skin.world;
-        let points: Vec<V3> = pts
-            .iter()
-            .map(|p| m.transform_point3(Vec3::from(*p)).to_array())
-            .collect();
-        let dir = |v: V3| m.transform_vector3(Vec3::from(v)).normalize_or_zero().to_array();
-        if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-            if let NodeType::GroomBrushes { session } = &mut n.node_type {
-                if let Some((p, s)) = made {
-                    session.made.insert(p, s);
-                }
-                session.planted += 1;
-                let index = -session.planted;
-                session.active_mut().planted.entry(path).or_default().push(gs::Planted {
-                    polygon: face as i32,
-                    index,
-                    uv,
-                    points,
-                    normal: dir(frame[1]),
-                    tangent: dir(frame[0]),
-                });
-                crate::history::note_edit(format!("{}: Plant", n.name));
+        Self::keep_curve(
+            input,
+            id,
+            (path, world, made),
+            skin.world,
+            (face, uv),
+            &pts,
+            frame,
+            "Plant",
+        );
+    }
+
+    /// Draw: a drag over a skin draws a curve on it, root to tip (drawn on
+    /// screen as it goes); let go, it is lifted off the skin by Draw Lift
+    /// and kept as Plant keeps a curve. True while the tool is busy.
+    fn draw_at(
+        &mut self,
+        input: &mut ViewerInput,
+        id: NodeId,
+        session: &Session,
+        view: &crate::core::poly::PickView,
+        (rect, painter): (egui::Rect, &egui::Painter),
+        at: Vec2,
+        (pressed, down): (bool, bool),
+    ) {
+        if pressed && self.groom.drawing.is_none() {
+            if let Some((k, w)) = self.skin_hit(view, at, None) {
+                self.groom.drawing = Some((k, vec![w], at));
             }
         }
+        let Some((k, mut points, mut last)) = self.groom.drawing.take() else {
+            return;
+        };
+        if down {
+            if at.distance(last) >= DRAW_STEP {
+                if let Some((_, w)) = self.skin_hit(view, at, Some(k)) {
+                    points.push(w);
+                    last = at;
+                }
+            }
+            let screen: Vec<egui::Pos2> = points
+                .iter()
+                .filter_map(|w| view.project(*w).map(|q| egui::pos2(q.x + rect.min.x, q.y + rect.min.y)))
+                .collect();
+            for w in screen.windows(2) {
+                painter.line_segment([w[0], w[1]], egui::Stroke::new(2.0, HIGHLIGHT));
+            }
+            self.groom.drawing = Some((k, points, last));
+            return;
+        }
+        // Let go: the stroke's places on its skin, a curve lying there,
+        // lifted, kept.
+        if points.len() < 2 {
+            return;
+        }
+        let Some(skin) = self.groom.skins.get(k).cloned() else {
+            return;
+        };
+        let to = skin.world.inverse();
+        let local: Vec<V3> = points.iter().map(|w| to.transform_point3(*w).to_array()).collect();
+        let places: Vec<(u32, [f32; 2])> = xms_ice::closest_places(&skin.geo, &local)
+            .into_iter()
+            .flatten()
+            .collect();
+        if places.len() < 2 {
+            return;
+        }
+        let b = session.brush;
+        let Some((pts, face, uv, frame)) =
+            crate::core::draw_curves::drawn(&skin.geo, places, b.plant_points.max(2) as usize, b.draw_lift)
+        else {
+            return;
+        };
+        let (path, world, _, made) = self.home(session, &skin, points[0]);
+        Self::keep_curve(
+            input,
+            id,
+            (path, world, made),
+            skin.world,
+            (face, uv),
+            &pts,
+            frame,
+            "Draw",
+        );
     }
 
     /// A stroke ended: named in the history (it is one step there).
@@ -549,7 +678,7 @@ impl Viewer {
                 let n = p.len();
                 let st = b.strength;
                 match b.tool {
-                    Tool::Plant | Tool::Snake | Tool::SnakeComb => continue,
+                    Tool::Plant | Tool::Draw | Tool::Snake | Tool::SnakeComb => continue,
                     Tool::Delete => {
                         s.deleted.insert(cs.keys[c].clone());
                         continue;

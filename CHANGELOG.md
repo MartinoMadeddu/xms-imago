@@ -34,6 +34,9 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Groom Brushes has a **Draw** tool: drag on the skin to draw a curve
+  there, root to tip, lifted off it by **Draw Lift**. It is kept on the
+  active layer as a planted curve is.
 - Interactive Groom is now **Groom Brushes**: the same node, renamed to
   make room for an Interactive Groom that holds a whole groom as layers.
   Graphs saved with it open as Groom Brushes.
