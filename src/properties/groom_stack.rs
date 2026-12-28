@@ -1,63 +1,199 @@
-//! Interactive Groom's panel: its layers as a list (on or off, reordered,
-//! taken out, added from the groom operators), and below it the selected
-//! layer's own parameters.
+//! Interactive Groom's panel, after XGen's Interactive Groom Editor: a
+//! toolbar (Add Layer; move up, down, delete the selected layer), the
+//! layers as a tree in a framed list (a visibility eye, the operator's icon
+//! and name, sub-layers indented under the layer they feed), and below it
+//! the selected layer's own parameters.
 
-use crate::core::groom_stack::{kinds, GroomStack};
+use crate::core::groom_stack::{kinds, sub_kind, At, GroomStack};
+use crate::icons;
 
-use super::form::group;
+const ROW: f32 = 22.0;
+const INDENT: f32 = 18.0;
+
+/// What a row asked for.
+enum Ask {
+    Select(At),
+    Toggle(At),
+    Fold(usize),
+    AddSub(usize),
+}
 
 pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
-    group(ui, "Layers", Some("Groom operators run top to bottom on what comes in, each with its own parameters. Click a layer to show them below. The Skin input goes to the layers that take one (Groom Brushes)"), |f| {
-        let n = s.layers.len();
-        let mut shift = None;
-        let mut remove = None;
-        for i in 0..n {
-            let selected = s.selected == Some(i);
-            let l = &mut s.layers[i];
-            let icon = crate::types::node_type_icon(&l.node);
-            f.buttons("", None, |ui| {
-                ui.push_id(i, |ui| {
-                    ui.checkbox(&mut l.on, "").on_hover_text("On: the layer runs. Off: it is skipped");
-                    if ui.selectable_label(selected, format!("{icon} {}", l.name)).clicked() {
-                        s.selected = if selected { None } else { Some(i) };
-                    }
-                    if ui.add_enabled(i > 0, egui::Button::new(crate::icons::ARROW_UP)).on_hover_text("Up: runs earlier").clicked() {
-                        shift = Some((i, true));
-                    }
-                    if ui.add_enabled(i + 1 < n, egui::Button::new(crate::icons::ARROW_DOWN)).on_hover_text("Down: runs later").clicked() {
-                        shift = Some((i, false));
-                    }
-                    if ui.button(crate::icons::X).on_hover_text("Take the layer out").clicked() {
-                        remove = Some(i);
-                    }
-                });
-            });
-        }
-        if let Some((i, up)) = shift {
-            s.shift(i, up);
-        }
-        if let Some(i) = remove {
-            s.remove(i);
-        }
-        f.buttons("", None, |ui| {
-            ui.menu_button("Add Layer", |ui| {
-                for (kind, label) in kinds() {
-                    if ui.button(label).clicked() {
-                        s.add(kind, label);
-                        ui.close();
-                    }
+    let mut ask = None;
+    // Toolbar.
+    ui.horizontal(|ui| {
+        ui.menu_button(format!("{} Add Layer", icons::PLUS), |ui| {
+            for (kind, label) in kinds() {
+                if ui.button(format!("{} {label}", crate::types::node_type_icon(&kind))).clicked() {
+                    s.add(kind, label);
+                    ui.close();
                 }
-            });
+            }
+        })
+        .response
+        .on_hover_text("A groom operator added after the selected layer (among its sub-layers when a sub-layer is selected), or at the bottom");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let some = s.selected.is_some_and(|a| s.get(a).is_some());
+            if ui.add_enabled(some, egui::Button::new(icons::TRASH).frame(false)).on_hover_text("Delete the selected layer, with its sub-layers").clicked() {
+                s.remove();
+            }
+            if ui.add_enabled(some, egui::Button::new(icons::ARROW_DOWN).frame(false)).on_hover_text("Move the selected layer down: it runs later").clicked() {
+                s.shift(false);
+            }
+            if ui.add_enabled(some, egui::Button::new(icons::ARROW_UP).frame(false)).on_hover_text("Move the selected layer up: it runs earlier").clicked() {
+                s.shift(true);
+            }
         });
     });
-    let Some(i) = s.selected.filter(|i| *i < s.layers.len()) else {
+    // The tree.
+    let v = ui.visuals().clone();
+    egui::Frame::new()
+        .fill(v.extreme_bg_color)
+        .stroke(v.widgets.noninteractive.bg_stroke)
+        .inner_margin(egui::Margin::same(2))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.horizontal(|ui| {
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new(icons::EYE).weak());
+                ui.add_space(INDENT);
+                ui.label(egui::RichText::new("Name").weak());
+            });
+            ui.separator();
+            if s.layers.is_empty() {
+                ui.add_space(6.0);
+                ui.vertical_centered(|ui| ui.weak("No layers yet: Add Layer"));
+                ui.add_space(6.0);
+            }
+            for i in 0..s.layers.len() {
+                let l = &s.layers[i];
+                row(ui, s, (i, None), 0, &mut ask);
+                if l.open {
+                    for j in 0..s.layers[i].sub.len() {
+                        row(ui, s, (i, Some(j)), 1, &mut ask);
+                    }
+                }
+            }
+        });
+    match ask {
+        Some(Ask::Select(at)) => s.selected = Some(at),
+        Some(Ask::Toggle(at)) => {
+            if let Some(l) = s.get_mut(at) {
+                l.on = !l.on;
+            }
+        }
+        Some(Ask::Fold(i)) => s.layers[i].open = !s.layers[i].open,
+        Some(Ask::AddSub(i)) => s.add_sub(i),
+        None => {}
+    }
+    // The selected layer's parameters.
+    let Some(at) = s.selected else {
         return;
     };
-    let l = &mut s.layers[i];
-    ui.separator();
-    ui.horizontal(|ui| {
-        ui.label("Layer");
-        ui.text_edit_singleline(&mut l.name);
-    });
-    ui.push_id(("groom-layer", i), |ui| super::ui::groom_rows(ui, &mut l.node));
+    let Some(l) = s.get_mut(at) else {
+        return;
+    };
+    ui.add_space(6.0);
+    egui::Frame::new()
+        .fill(v.faint_bg_color)
+        .inner_margin(egui::Margin::symmetric(6, 4))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(crate::types::node_type_icon(&l.node)).strong());
+                ui.add(egui::TextEdit::singleline(&mut l.name).desired_width(f32::INFINITY))
+                    .on_hover_text("The layer's name");
+            });
+            ui.weak(crate::types::node_type_label(&l.node));
+        });
+    ui.push_id(("groom-layer", at), |ui| super::ui::groom_rows(ui, &mut l.node));
+}
+
+/// One line of the tree: the layer at `at`, `depth` levels in.
+fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option<Ask>) {
+    let Some(l) = s.get(at) else {
+        return;
+    };
+    let selected = s.selected == Some(at);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ROW), egui::Sense::click());
+    let v = ui.visuals();
+    if selected {
+        ui.painter().rect_filled(rect, 2.0, v.selection.bg_fill);
+    } else if resp.hovered() {
+        ui.painter().rect_filled(rect, 2.0, v.widgets.hovered.weak_bg_fill);
+    }
+    let text = if selected {
+        v.selection.stroke.color
+    } else {
+        v.text_color()
+    };
+    let dim = if l.on { text } else { text.gamma_multiply(0.4) };
+    if resp.clicked() {
+        *ask = Some(Ask::Select(at));
+    }
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(rect.shrink2(egui::vec2(4.0, 0.0)))
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    let ui = &mut child;
+    let eye = if l.on { icons::EYE } else { icons::EYE_SLASH };
+    if ui
+        .add(egui::Button::new(egui::RichText::new(eye).color(dim)).frame(false))
+        .on_hover_text("Shown: the layer runs. Hidden: it is skipped")
+        .clicked()
+    {
+        *ask = Some(Ask::Toggle(at));
+    }
+    // Tree lines for a sub-layer, a fold arrow for a layer with sub-layers.
+    let x = ui.cursor().min.x;
+    if depth > 0 {
+        let stroke = egui::Stroke::new(1.0, text.gamma_multiply(0.35));
+        let mid = x + INDENT * 0.5;
+        let last = at.1.is_some_and(|j| j + 1 == s.layers[at.0].sub.len());
+        let bottom = if last { rect.center().y } else { rect.bottom() };
+        ui.painter()
+            .line_segment([egui::pos2(mid, rect.top()), egui::pos2(mid, bottom)], stroke);
+        ui.painter().line_segment(
+            [
+                egui::pos2(mid, rect.center().y),
+                egui::pos2(x + INDENT, rect.center().y),
+            ],
+            stroke,
+        );
+        ui.add_space(INDENT + 2.0);
+    } else if !l.sub.is_empty() {
+        let caret = if l.open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
+        if ui
+            .add(
+                egui::Button::new(egui::RichText::new(caret).color(text))
+                    .frame(false)
+                    .min_size(egui::vec2(INDENT, 0.0)),
+            )
+            .clicked()
+        {
+            *ask = Some(Ask::Fold(at.0));
+        }
+    } else {
+        ui.add_space(INDENT + 4.0);
+    }
+    ui.label(egui::RichText::new(format!("{}  {}", crate::types::node_type_icon(&l.node), l.name)).color(dim));
+    if depth == 0 {
+        if let Some(kind) = sub_kind(&l.node) {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let tip = match kind {
+                    "guides" => "Add a guides layer: a Groom Brushes sub-layer whose curves feed this layer's Guide Curves. Plant, Draw or add Generate Curves among them",
+                    _ => "Add a clump layer: a Groom Brushes sub-layer whose curves are this layer's clump spines. Plant, Draw or add Generate Curves among them",
+                };
+                if ui
+                    .add(egui::Button::new(egui::RichText::new(format!("{} {kind}", icons::TREE_STRUCTURE)).small().color(text)).frame(false))
+                    .on_hover_text(tip)
+                    .clicked()
+                {
+                    *ask = Some(Ask::AddSub(at.0));
+                }
+            });
+        }
+    }
 }

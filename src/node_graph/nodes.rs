@@ -373,14 +373,9 @@ pub fn evaluate_node_type(
         NodeType::GroomBrushes { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
         // Interactive Groom: its layers that are on, top to bottom.
         NodeType::GroomStack { stack } => inputs.first().map(|r| {
-            let mut cur = r.clone();
-            for l in stack.layers.iter().filter(|l| l.on) {
-                let ins = crate::core::groom_stack::layer_inputs(&l.node, &cur, inputs.get(1));
-                if let Some(out) = evaluate_node_type(&l.node, &ins, eval_subnet, 0) {
-                    cur = out;
-                }
-            }
-            cur
+            crate::core::groom_stack::run(&stack.layers, r, r, inputs.get(1), &mut |t, ins| {
+                evaluate_node_type(t, ins, eval_subnet, 0)
+            })
         }),
         NodeType::Scraggle { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| {

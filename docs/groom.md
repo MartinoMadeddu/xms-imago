@@ -89,21 +89,35 @@ Curves, or into a Groom Brushes node to style them further.
 Interactive Groom holds groom operators as a stack of layers in one node,
 run top to bottom on what comes in. Wire a scene with the skin into its
 first input (and the skin alone into **Skin**, for Groom Brushes layers),
-then build the groom in its Parameters:
+then build the groom in its Parameters. They look like XGen's Interactive
+Groom Editor: a toolbar, the layers as a tree, and the selected layer's
+parameters below.
 
 - **Add Layer** adds Generate Curves, Groom Brushes, Clump, Scraggle, Frizz,
-  Lift, Length or Groom Mask at the bottom of the list.
-- Each layer has a checkbox to turn it **on or off**, arrows to move it **up
-  or down**, and a cross to take it out.
-- **Click a layer** to show its own parameters below the list, the same as
-  on the operator alone. Its name can be changed there.
+  Lift, Length or Groom Mask after the selected layer (or at the bottom).
+- The **arrows** and **bin** on the right of the toolbar move the selected
+  layer up or down, or delete it.
+- The **eye** on each line shows or hides the layer: hidden layers are
+  skipped.
+- **Click a layer** to select it: its own parameters show below the tree,
+  the same as on the operator alone. Its name can be changed there.
 
-A typical stack: Generate Curves, Clump, Scraggle, Length.
+**Sub-layers.** Generate Curves and Clump take curves on a second input
+(guides, clump spines). Their line has a **guides** or **clump** button
+that adds a sub-layer, a Groom Brushes, shown indented under the layer.
+The sub-layers run on the skin (the Skin input, or the node's first input
+without one) and their curves go to the layer's second input. Add any
+operator among them by selecting a sub-layer first: a sparse Generate
+Curves under Clump, say, gives it its spines. The arrow on the layer's
+line folds them away. With no sub-layers, or none shown, Clump grows its
+own spines and Generate Curves grows straight curves.
 
-Not yet: sub-layers for Generate Curves' guides and Clump's spines (a Clump
-layer grows its own spines from its density for now), brushing or drawing
-on a Groom Brushes layer in the Viewer, layer weights, and Explode. Guides
-and spines of layers aren't drawn in the Viewer yet.
+A typical stack: Generate Curves, Clump (with a sparse Generate Curves
+clump layer), Scraggle, Length.
+
+Not yet: brushing, planting or drawing on a Groom Brushes layer in the
+Viewer, layer weights, and Explode. Guides and spines of layers aren't
+drawn in the Viewer yet.
 
 ## Groom Brushes
 

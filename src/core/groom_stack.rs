@@ -4,15 +4,21 @@
 //! later be exploded into the graph. The node's second input, Skin, goes to
 //! the layers that take one (Groom Brushes). See `docs/dev/groom.md`.
 
+use crate::types::EvalResult;
 use crate::types::NodeType;
 
-/// One layer: its name, whether it runs, the operator it is.
+/// One layer: its name, whether it runs, the operator it is; for an
+/// operator with a second input (Generate Curves' guides, Clump's clump
+/// curves), the sub-layers that make it, and whether they're shown.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct StackLayer {
     pub name: String,
     pub on: bool,
     pub node: Box<NodeType>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sub: Vec<StackLayer>,
+    pub open: bool,
 }
 
 impl Default for StackLayer {
@@ -23,17 +29,23 @@ impl Default for StackLayer {
             node: Box::new(NodeType::GroomBrushes {
                 session: Default::default(),
             }),
+            sub: Vec::new(),
+            open: true,
         }
     }
 }
 
-/// The stack: its layers, first run first; the one shown in the panel.
+/// Where a layer is: its place in the stack, and its place among that
+/// layer's sub-layers when it is one.
+pub type At = (usize, Option<usize>);
+
+/// The stack: its layers, first run first; the one selected.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct GroomStack {
     pub layers: Vec<StackLayer>,
     #[serde(skip)]
-    pub selected: Option<usize>,
+    pub selected: Option<At>,
 }
 
 /// The operators a layer can be, with their names.
@@ -90,58 +102,152 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
     ]
 }
 
+/// What an operator's sub-layers make, for its second input: "guides" or
+/// "clump"; none when it takes no curves there.
+pub fn sub_kind(node: &NodeType) -> Option<&'static str> {
+    match node {
+        NodeType::GenerateCurves { .. } => Some("guides"),
+        NodeType::Clump { .. } => Some("clump"),
+        _ => None,
+    }
+}
+
 impl GroomStack {
-    /// A layer of `kind` added at the bottom, named after it, and selected.
-    pub fn add(&mut self, kind: NodeType, label: &str) {
+    /// The layer at `at`.
+    pub fn get(&self, at: At) -> Option<&StackLayer> {
+        let l = self.layers.get(at.0)?;
+        match at.1 {
+            Some(j) => l.sub.get(j),
+            None => Some(l),
+        }
+    }
+
+    pub fn get_mut(&mut self, at: At) -> Option<&mut StackLayer> {
+        let l = self.layers.get_mut(at.0)?;
+        match at.1 {
+            Some(j) => l.sub.get_mut(j),
+            None => Some(l),
+        }
+    }
+
+    /// The list `at` sits in (the stack, or a layer's sub-layers), and its
+    /// place there.
+    fn level(&mut self, at: At) -> Option<(&mut Vec<StackLayer>, usize)> {
+        match at.1 {
+            Some(j) => Some((&mut self.layers.get_mut(at.0)?.sub, j)),
+            None => Some((&mut self.layers, at.0)),
+        }
+    }
+
+    fn unique(&self, label: &str) -> String {
+        let taken = |n: &str| {
+            self.layers
+                .iter()
+                .any(|l| l.name == n || l.sub.iter().any(|s| s.name == n))
+        };
         let mut k = 1;
-        while self.layers.iter().any(|l| l.name == format!("{label}{k}")) {
+        while taken(&format!("{label}{k}")) {
             k += 1;
         }
-        self.layers.push(StackLayer {
-            name: format!("{label}{k}"),
-            on: true,
-            node: Box::new(kind),
-        });
-        self.selected = Some(self.layers.len() - 1);
+        format!("{label}{k}")
     }
 
-    /// The layer at `i` moved one up (`up`) or down.
-    pub fn shift(&mut self, i: usize, up: bool) {
-        let j = if up { i.checked_sub(1) } else { Some(i + 1) };
-        if let Some(j) = j.filter(|j| *j < self.layers.len()) {
-            self.layers.swap(i, j);
-            if self.selected == Some(i) {
-                self.selected = Some(j);
-            } else if self.selected == Some(j) {
-                self.selected = Some(i);
+    /// A layer of `kind` added after the selected one, among its
+    /// sub-layers when a sub-layer is selected, else at the bottom; then
+    /// selected.
+    pub fn add(&mut self, kind: NodeType, label: &str) {
+        let layer = StackLayer {
+            name: self.unique(label),
+            node: Box::new(kind),
+            ..StackLayer::default()
+        };
+        let at = match self.selected.filter(|a| self.get(*a).is_some()) {
+            Some((i, Some(j))) => {
+                self.layers[i].sub.insert(j + 1, layer);
+                (i, Some(j + 1))
             }
+            Some((i, None)) => {
+                self.layers.insert(i + 1, layer);
+                (i + 1, None)
+            }
+            None => {
+                self.layers.push(layer);
+                (self.layers.len() - 1, None)
+            }
+        };
+        self.selected = Some(at);
+    }
+
+    /// A sub-layer for the layer at `i`'s second input, a Groom Brushes,
+    /// added at the bottom of its sub-layers; then selected.
+    pub fn add_sub(&mut self, i: usize) {
+        let name = self.unique("Groom Brushes");
+        if let Some(l) = self.layers.get_mut(i) {
+            l.sub.push(StackLayer {
+                name,
+                ..StackLayer::default()
+            });
+            l.open = true;
+            self.selected = Some((i, Some(l.sub.len() - 1)));
         }
     }
 
-    /// The layer at `i` taken out.
-    pub fn remove(&mut self, i: usize) {
-        if i < self.layers.len() {
-            self.layers.remove(i);
-            self.selected = match self.selected {
-                Some(s) if s == i => None,
-                Some(s) if s > i => Some(s - 1),
-                s => s,
-            };
+    /// The selected layer moved one up (`up`) or down, among its own list.
+    pub fn shift(&mut self, up: bool) {
+        let Some(at) = self.selected else {
+            return;
+        };
+        let Some((list, i)) = self.level(at) else {
+            return;
+        };
+        let j = if up { i.checked_sub(1) } else { Some(i + 1) };
+        if let Some(j) = j.filter(|j| *j < list.len()) {
+            list.swap(i, j);
+            self.selected = Some(match at.1 {
+                Some(_) => (at.0, Some(j)),
+                None => (j, None),
+            });
+        }
+    }
+
+    /// The selected layer taken out, with its sub-layers.
+    pub fn remove(&mut self) {
+        let Some(at) = self.selected.take() else {
+            return;
+        };
+        if let Some((list, i)) = self.level(at) {
+            if i < list.len() {
+                list.remove(i);
+            }
         }
     }
 }
 
-/// What a layer is given: what the layers above made, and the skin for
-/// those that take one.
-pub fn layer_inputs(
-    node: &NodeType,
-    cur: &crate::types::EvalResult,
-    skin: Option<&crate::types::EvalResult>,
-) -> Vec<crate::types::EvalResult> {
-    match node {
-        NodeType::GroomBrushes { .. } => std::iter::once(cur.clone()).chain(skin.cloned()).collect(),
-        _ => vec![cur.clone()],
+/// `layers` run top to bottom on `start`, those that are on. `skin` goes to
+/// the layers that take one (Groom Brushes); a layer's sub-layers are run
+/// on `skin` (or, without one, `base`, what came into the node) to make its
+/// second input. `eval` runs one operator on its inputs.
+pub fn run(
+    layers: &[StackLayer],
+    start: &EvalResult,
+    base: &EvalResult,
+    skin: Option<&EvalResult>,
+    eval: &mut dyn FnMut(&NodeType, &[EvalResult]) -> Option<EvalResult>,
+) -> EvalResult {
+    let mut cur = start.clone();
+    for l in layers.iter().filter(|l| l.on) {
+        let mut ins = vec![cur.clone()];
+        if matches!(*l.node, NodeType::GroomBrushes { .. }) {
+            ins.extend(skin.cloned());
+        } else if sub_kind(&l.node).is_some() && l.sub.iter().any(|s| s.on) {
+            let from = skin.unwrap_or(base);
+            ins.push(run(&l.sub, from, base, skin, eval));
+        }
+        if let Some(out) = eval(&l.node, &ins) {
+            cur = out;
+        }
     }
+    cur
 }
 
 #[cfg(test)]
@@ -155,15 +261,19 @@ mod tests {
             s.add(k, l);
         }
         assert_eq!(s.layers[0].name, "Generate Curves1");
-        assert_eq!(s.selected, Some(2));
-        s.shift(2, true);
+        assert_eq!(s.selected, Some((2, None)));
+        s.shift(true);
         assert_eq!(s.layers[1].name, "Clump1");
-        assert_eq!(s.selected, Some(1));
-        s.remove(0);
-        assert_eq!(s.selected, Some(0));
+        assert_eq!(s.selected, Some((1, None)));
+        s.add_sub(1);
+        assert_eq!(s.selected, Some((1, Some(0))));
+        assert_eq!(s.layers[1].sub[0].name, "Groom Brushes2");
+        s.selected = Some((0, None));
+        s.remove();
+        assert_eq!(s.layers.len(), 2);
         let text = serde_json::to_string(&NodeType::GroomStack { stack: s }).unwrap();
         assert!(text.contains("GroomStack"));
         let back: NodeType = serde_json::from_str(&text).unwrap();
-        assert!(matches!(back, NodeType::GroomStack { stack } if stack.layers.len() == 2));
+        assert!(matches!(back, NodeType::GroomStack { stack } if stack.layers[0].sub.len() == 1));
     }
 }

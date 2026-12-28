@@ -58,11 +58,15 @@ Agreed on 28/12/2026. One node, saved as `GroomStack`, shown as
 - **The layer list,** in its Parameters: each layer on or off, moved up or
   down, renamed, taken out; **Add Layer** offers the groom operators.
   Clicking a layer shows its own parameters below the list.
-- **Sub-layers for second inputs (to come):** an operator with a second
+- **Sub-layers for second inputs (done):** an operator with a second
   input (Generate Curves' Guide Curves, Clump's Clump Curves) gets an icon
   on its line ("add guides layer", "add clump layer") that adds a sub-layer:
   a small stack of its own, starting with one Groom Brushes. A sub-layer
-  belongs to one parent, so it can't be shared (accepted).
+  belongs to one parent, so it can't be shared (accepted). Sub-layers run
+  on the Skin input (or the node's first input) and are one level deep.
+- **The panel** follows XGen's Interactive Groom Editor: toolbar (Add
+  Layer; up, down, delete), the layers as a tree with an eye per line, the
+  selected layer's parameters below.
 - **Draw** is a tool in Groom Brushes, sharing Draw Curves' code (done); the
   Draw Curves node stays.
 - **The selected layer's Viewer tools (to come):** brushing, Draw and Plant
