@@ -34,6 +34,10 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Interactive Groom**: groom operators as a stack of layers in one
+  node, run top to bottom, each on or off, reordered, with its own
+  parameters shown when clicked. Sub-layers, brushing on a layer, weights
+  and Explode come next.
 - Groom Brushes has a **Draw** tool: drag on the skin to draw a curve
   there, root to tip, lifted off it by **Draw Lift**. It is kept on the
   active layer as a planted curve is.

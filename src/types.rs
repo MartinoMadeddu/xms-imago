@@ -472,6 +472,12 @@ pub enum NodeType {
         #[serde(flatten)]
         session: crate::core::groom_session::Session,
     },
+    /// Interactive Groom: groom operators as a stack of layers inside one
+    /// node, run top to bottom. See `core::groom_stack`.
+    GroomStack {
+        #[serde(flatten)]
+        stack: crate::core::groom_stack::GroomStack,
+    },
     /// Light linking as a table: a row per link, its lights and prims (paths,
     /// patterns, `%collection`) with Light and Shadow on, off or as they come
     /// in. Written as the lights' `lightLink` and `shadowLink` collections.
@@ -1548,6 +1554,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
         NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
         NodeType::GroomBrushes { .. } => crate::icons::HAND_GRABBING,
+        NodeType::GroomStack { .. } => crate::icons::STACK,
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Lift { .. } => crate::icons::ARROW_UP,
@@ -1672,6 +1679,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::PaintAttribute { .. } => "Paint Attribute",
         NodeType::GenerateCurves { .. } => "Generate Curves",
         NodeType::GroomBrushes { .. } => "Groom Brushes",
+        NodeType::GroomStack { .. } => "Interactive Groom",
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Lift { .. } => "Lift",

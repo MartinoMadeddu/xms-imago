@@ -873,7 +873,9 @@ impl NodeGraphState {
             NodeType::CompoundInput { name } => (vec![], vec![o(name)]),
             NodeType::CompoundOutput { name } => (vec![i(name)], vec![o(name)]),
             NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
-            NodeType::GroomBrushes { .. } => (vec![i("Scene"), i("Skin")], vec![o("Scene")]),
+            NodeType::GroomBrushes { .. } | NodeType::GroomStack { .. } => {
+                (vec![i("Scene"), i("Skin")], vec![o("Scene")])
+            }
             NodeType::Scraggle { .. }
             | NodeType::Frizz { .. }
             | NodeType::GroomMask { .. }

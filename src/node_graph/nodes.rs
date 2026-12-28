@@ -371,6 +371,17 @@ pub fn evaluate_node_type(
         NodeType::Variant { .. } => inputs.first().cloned(),
         // Without Primitive Locations: on the picked primitives, or every one.
         NodeType::GroomBrushes { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
+        // Interactive Groom: its layers that are on, top to bottom.
+        NodeType::GroomStack { stack } => inputs.first().map(|r| {
+            let mut cur = r.clone();
+            for l in stack.layers.iter().filter(|l| l.on) {
+                let ins = crate::core::groom_stack::layer_inputs(&l.node, &cur, inputs.get(1));
+                if let Some(out) = evaluate_node_type(&l.node, &ins, eval_subnet, 0) {
+                    cur = out;
+                }
+            }
+            cur
+        }),
         NodeType::Scraggle { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| {
                 crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {

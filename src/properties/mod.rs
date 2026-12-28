@@ -2,6 +2,7 @@ pub mod collections;
 pub mod edit_primitive;
 pub mod form;
 pub mod frames;
+pub mod groom_stack;
 pub mod interactive_edit_session;
 pub mod light;
 pub mod light_link;

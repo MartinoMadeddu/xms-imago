@@ -84,6 +84,27 @@ curves follow the skin if it is remodelled in place or deforms. They carry
 their roots' places and frames: wire the node into Generate Curves' Guide
 Curves, or into a Groom Brushes node to style them further.
 
+## Interactive Groom
+
+Interactive Groom holds groom operators as a stack of layers in one node,
+run top to bottom on what comes in. Wire a scene with the skin into its
+first input (and the skin alone into **Skin**, for Groom Brushes layers),
+then build the groom in its Parameters:
+
+- **Add Layer** adds Generate Curves, Groom Brushes, Clump, Scraggle, Frizz,
+  Lift, Length or Groom Mask at the bottom of the list.
+- Each layer has a checkbox to turn it **on or off**, arrows to move it **up
+  or down**, and a cross to take it out.
+- **Click a layer** to show its own parameters below the list, the same as
+  on the operator alone. Its name can be changed there.
+
+A typical stack: Generate Curves, Clump, Scraggle, Length.
+
+Not yet: sub-layers for Generate Curves' guides and Clump's spines (a Clump
+layer grows its own spines from its density for now), brushing or drawing
+on a Groom Brushes layer in the Viewer, layer weights, and Explode. Guides
+and spines of layers aren't drawn in the Viewer yet.
+
 ## Groom Brushes
 
 Curves styled by hand. Wire curves in (a Generate Curves, say), select the

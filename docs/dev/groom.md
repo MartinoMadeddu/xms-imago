@@ -38,30 +38,45 @@ Material. One
 short column per region (scalp, brows, lashes, body), merged before the
 material.
 
-### Interactive Interactive Groom
+### Groom Brushes
 
-As the Interactive Edit Session, interactive while used and procedural after.
+The node first planned as Interactive Groom, renamed: curves styled by hand
+in the Viewer, in layers of offsets kept by each curve's root (Comb,
+Length, Cut, Smooth, Lift, Delete, Plant, Draw, Snake, Snake Comb). See
+`core::groom_session` and the user docs. Saved graphs with
+`InteractiveGroom` or `GroomSession` open as Groom Brushes.
 
-- **Its curves:** planted by its own Plant brush (on the skin, by the
-  painted density or freely), brought in on its input, or both.
-- **Brushes,** on the shared brush of [Paint](paint.md): Comb, Length, Cut,
-  Smooth, Lift (puff), Clump, Twist, Plant, Delete; radius, strength, a
-  falloff curve, Mirror X, on the surface. They act on all curves, the
-  selected ones, or those inside a painted mask.
-- **Layers** of strokes, listed in its Parameters as the Interactive Edit
-  Session's steps: each can be turned off, weighted, reordered and keyed.
-  **Freeze** merges them into one; **Explode** makes each a Sculpt Layer
-  operator in the graph.
-- **A layer keeps offsets, not curves:** each curve's change relative to its
-  root, in the skin's local frame at that root, by curve ID. A change
-  upstream (more density, a repainted map, an animated skin) shows through,
-  and the styling stays on the curves that remain.
-- **Curves that are new** (added upstream) have no strokes. As an option,
-  they take those of their nearest neighbours at rest, so raising the
-  density does not leave unbrushed curves among brushed ones.
-- **No effects stack inside it.** Procedural effects are Groom Modify's.
-- **Its data** is a file beside the graph, as Paint's, so the graph stays
-  light.
+### Interactive Groom (the container)
+
+Agreed on 28/12/2026. One node, saved as `GroomStack`, shown as
+"Interactive Groom": the XGen layer-stack way of working, kept procedural.
+
+- **Its layers are real operators,** each a `NodeType` stored inside it
+  (`core::groom_stack`), with the same parameters as on its own. They run
+  top to bottom on what comes in; the node's Skin input goes to the layers
+  that take one (Groom Brushes).
+- **The layer list,** in its Parameters: each layer on or off, moved up or
+  down, renamed, taken out; **Add Layer** offers the groom operators.
+  Clicking a layer shows its own parameters below the list.
+- **Sub-layers for second inputs (to come):** an operator with a second
+  input (Generate Curves' Guide Curves, Clump's Clump Curves) gets an icon
+  on its line ("add guides layer", "add clump layer") that adds a sub-layer:
+  a small stack of its own, starting with one Groom Brushes. A sub-layer
+  belongs to one parent, so it can't be shared (accepted).
+- **Draw** is a tool in Groom Brushes, sharing Draw Curves' code (done); the
+  Draw Curves node stays.
+- **The selected layer's Viewer tools (to come):** brushing, Draw and Plant
+  work on the selected layer as on the node alone.
+- **Weights (to come),** and Groom Brushes as a sculpt layer anywhere in the
+  stack.
+- **Explode (to come):** the layers made real nodes in the graph, wired as
+  the stack ran them.
+- **ICE grooming** (a Yeti-like node-based groom) is being thought about
+  separately and is not part of this.
+
+Order: Draw in Groom Brushes; the container running one chain with the
+skin wired in; sub-layers; the selected layer's Viewer tools; weights;
+Explode.
 
 ### Generate Curves
 
