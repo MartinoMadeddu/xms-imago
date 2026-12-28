@@ -188,11 +188,15 @@ along it; the root stays.
 | **Variance** | Each clump's tightness varied at random, by up to this share |
 
 **Show Spines** (Clump's tab, on to start with) draws the spines it clumps
-around, wired in or grown and curled as its Shape has them, while it is
-selected: each in its clump's own colour, flat and three pixels wide, so
+around, wired in or grown and curled as its Shape has them, while it is in
+the network displayed (it, or a node it feeds, has the display flag) and
+the Viewer's **Show > Guides & Spines** is on: each in its clump's own
+colour, flat and three pixels wide, so
 they stand out among the hair that hides them where it is in front, as
-XGen draws guides. Generate Curves' **Show Guides** draws its guide curves
-in yellow the same way. Neither is saved, nor changes what the operator
+XGen draws guides. They are drawn where the operator used them: operators
+after it that move the hair leave them where they were. Generate Curves'
+**Show Guides** draws its guide curves in yellow the same way. Turn either
+off to hide one operator's among several. Neither is saved, nor changes what the operator
 makes. The Viewer's Attributes show `clumpId` in the same colours: each
 hair its clump's.
 

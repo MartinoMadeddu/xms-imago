@@ -40,7 +40,8 @@ version's heading when you tag it.
   as places on the skin, so the curves follow it. Its Prims Location picks
   the skins it draws on.
 - Show Guides on Generate Curves and Show Spines on Clump, on to start
-  with: while the operator is selected, the Viewer draws the guides
+  with: while the operator is in the network displayed (and Show > Guides
+  & Spines is on), the Viewer draws the guides
   (yellow) or the clumps' spines, wired in or grown (each its clump's own
   colour), flat and wider than the hair, among it. The Viewer's Attributes
   colour `clumpId` the same: each hair its clump's colour.

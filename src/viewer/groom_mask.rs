@@ -98,21 +98,45 @@ impl Viewer {
         Some(colours)
     }
 
-    /// What the selected groom operator works from, while its toggle is on:
-    /// Generate Curves' guides (Show Guides, yellow), Clump's spines (Show
-    /// Spines, each its clump's colour). Drawn among the hair, wider and
+    /// What the groom operators of the network displayed work from, each
+    /// while its toggle is on (and the Viewer's Show > Guides & Spines):
+    /// Generate Curves' guides wired in (Show Guides, yellow), Clump's
+    /// spines, wired in or grown (Show Spines, each its clump's colour).
+    /// Drawn where the operator used them, among the hair, wider and
     /// brighter than it, as XGen draws guides.
     pub(super) fn aux_curves(&mut self, input: &ViewerInput) -> Option<AuxCurves> {
         let graph = &*input.graph;
-        let n = graph
-            .selected_node
-            .and_then(|id| graph.nodes.iter().find(|n| n.id == id))?;
-        let guides = match &n.node_type {
-            NodeType::GenerateCurves { settings } if settings.show_guides => true,
-            NodeType::Clump { settings } if settings.show_spines => false,
-            _ => return None,
-        };
-        let key = graph.cook_key(n.id, 0).map(|k| k ^ (guides as u64) << 63);
+        // The network displayed: the display node and all that feeds it.
+        let mut shown = vec![];
+        let mut seen = std::collections::HashSet::new();
+        let mut todo: Vec<crate::types::NodeId> = graph.view_flag.into_iter().collect();
+        while let Some(id) = todo.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let Some(n) = graph.nodes.iter().find(|n| n.id == id) else {
+                continue;
+            };
+            todo.extend(n.inputs.iter().filter_map(|i| i.connected_output.map(|(src, _)| src)));
+            if n.bypassed {
+                continue;
+            }
+            match &n.node_type {
+                NodeType::GenerateCurves { settings } if settings.show_guides => shown.push(n),
+                NodeType::Clump { settings } if settings.show_spines => shown.push(n),
+                _ => {}
+            }
+        }
+        if shown.is_empty() {
+            return None;
+        }
+        shown.sort_by_key(|n| n.id.0);
+        let mut key = Some(0x6775_6964u64);
+        for n in &shown {
+            key = key
+                .zip(graph.cook_key(n.id, 0))
+                .map(|(a, b)| a.rotate_left(7) ^ b ^ (n.id.0 as u64));
+        }
         if key.is_none() || key != self.mask_lines.aux_key {
             let pass = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
                 input
@@ -121,29 +145,31 @@ impl Viewer {
                     .map(|sg| sg.evaluate(mesh, t))
                     .unwrap_or_else(|| mesh.clone())
             };
-            let eval = |k: usize| {
-                n.inputs
-                    .get(k)
-                    .and_then(|i| i.connected_output)
-                    .and_then(|(src, out)| graph.eval_node_out(src, out, &mut Default::default(), &pass))
-            };
             // Each curve with its colour: guides yellow, spines their
             // clump's own.
-            let curves: Vec<([f32; 4], Vec<[f32; 3]>)> = match &n.node_type {
-                NodeType::GenerateCurves { .. } => match eval(1) {
-                    Some(EvalResult::Named(ps)) => ps
-                        .iter()
-                        .flat_map(|p| {
-                            let g = crate::core::paint::geo_of(p);
-                            let m = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
-                            let mut cs = vec![];
-                            if let Topology::Curves { counts, .. } = &g.topology {
+            let mut curves: Vec<([f32; 4], Vec<[f32; 3]>)> = vec![];
+            for n in &shown {
+                let eval = |k: usize| {
+                    n.inputs
+                        .get(k)
+                        .and_then(|i| i.connected_output)
+                        .and_then(|(src, out)| graph.eval_node_out(src, out, &mut Default::default(), &pass))
+                };
+                match &n.node_type {
+                    NodeType::GenerateCurves { .. } => {
+                        if let Some(EvalResult::Named(ps)) = eval(1) {
+                            for p in &ps {
+                                let g = crate::core::paint::geo_of(p);
+                                let m = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+                                let Topology::Curves { counts, .. } = &g.topology else {
+                                    continue;
+                                };
                                 let pts = g.points();
                                 let mut first = 0usize;
                                 for &c in counts.iter() {
                                     let r = first..(first + c as usize).min(pts.len());
                                     first += c as usize;
-                                    cs.push((
+                                    curves.push((
                                         [1.0, 0.75, 0.05, 1.0],
                                         pts[r]
                                             .iter()
@@ -152,30 +178,28 @@ impl Viewer {
                                     ));
                                 }
                             }
-                            cs
-                        })
-                        .collect(),
-                    _ => vec![],
-                },
-                NodeType::Clump { settings } => {
-                    let first = eval(0);
-                    let locs = crate::core::collections::resolved_in(&n.locations, first.as_ref());
-                    let first = match first {
-                        Some(r) if crate::core::locations::is_set(&locs) => {
-                            Some(crate::core::locations::target(&r, &locs))
                         }
-                        other => other,
-                    };
-                    match first {
-                        Some(r) => crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings)
-                            .into_iter()
-                            .map(|(id, c)| (crate::core::groom_clump::clump_colour(id), c))
-                            .collect(),
-                        None => vec![],
                     }
+                    NodeType::Clump { settings } => {
+                        let first = eval(0);
+                        let locs = crate::core::collections::resolved_in(&n.locations, first.as_ref());
+                        let first = match first {
+                            Some(r) if crate::core::locations::is_set(&locs) => {
+                                Some(crate::core::locations::target(&r, &locs))
+                            }
+                            other => other,
+                        };
+                        if let Some(r) = first {
+                            curves.extend(
+                                crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings)
+                                    .into_iter()
+                                    .map(|(id, c)| (crate::core::groom_clump::clump_colour(id), c)),
+                            );
+                        }
+                    }
+                    _ => {}
                 }
-                _ => vec![],
-            };
+            }
             let mut mesh = crate::types::MeshData {
                 curve_basis: xms_geo::CurveBasis::Linear,
                 ..Default::default()
