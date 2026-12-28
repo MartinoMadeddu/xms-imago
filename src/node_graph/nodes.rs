@@ -370,7 +370,7 @@ pub fn evaluate_node_type(
         // Cooked by `NodeGraphState::cook` (`core::variant`).
         NodeType::Variant { .. } => inputs.first().cloned(),
         // Without Primitive Locations: on the picked primitives, or every one.
-        NodeType::InteractiveGroom { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
+        NodeType::GroomBrushes { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
         NodeType::Scraggle { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| {
                 crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {

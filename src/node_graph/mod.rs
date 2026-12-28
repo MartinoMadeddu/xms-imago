@@ -873,7 +873,7 @@ impl NodeGraphState {
             NodeType::CompoundInput { name } => (vec![], vec![o(name)]),
             NodeType::CompoundOutput { name } => (vec![i(name)], vec![o(name)]),
             NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
-            NodeType::InteractiveGroom { .. } => (vec![i("Scene"), i("Skin")], vec![o("Scene")]),
+            NodeType::GroomBrushes { .. } => (vec![i("Scene"), i("Skin")], vec![o("Scene")]),
             NodeType::Scraggle { .. }
             | NodeType::Frizz { .. }
             | NodeType::GroomMask { .. }
@@ -2103,8 +2103,8 @@ impl NodeGraphState {
             // Which landmark is selected changes only the Viewer.
             NodeType::WrapLandmarks { settings } => ("WrapLandmarks", settings.key()).hash(&mut h),
             // The brush changes only the Viewer.
-            NodeType::InteractiveGroom { session } => (
-                "InteractiveGroom",
+            NodeType::GroomBrushes { session } => (
+                "GroomBrushes",
                 serde_json::to_string(&(&session.layers, &session.made)).ok()?,
             )
                 .hash(&mut h),

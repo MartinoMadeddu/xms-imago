@@ -467,8 +467,8 @@ pub enum NodeType {
     /// Curves brushed in the Viewer (comb, length, cut, smooth, lift,
     /// delete), kept as layers of offsets by each curve's root, so changes
     /// upstream show through. See `core::groom_session`.
-    #[serde(alias = "GroomSession")]
-    InteractiveGroom {
+    #[serde(alias = "GroomSession", alias = "InteractiveGroom")]
+    GroomBrushes {
         #[serde(flatten)]
         session: crate::core::groom_session::Session,
     },
@@ -1547,7 +1547,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::LightLinker { .. } => crate::icons::FLASHLIGHT,
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
         NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
-        NodeType::InteractiveGroom { .. } => crate::icons::HAND_GRABBING,
+        NodeType::GroomBrushes { .. } => crate::icons::HAND_GRABBING,
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Lift { .. } => crate::icons::ARROW_UP,
@@ -1671,7 +1671,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::LightLinker { .. } => "Light Linker",
         NodeType::PaintAttribute { .. } => "Paint Attribute",
         NodeType::GenerateCurves { .. } => "Generate Curves",
-        NodeType::InteractiveGroom { .. } => "Interactive Groom",
+        NodeType::GroomBrushes { .. } => "Groom Brushes",
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Lift { .. } => "Lift",

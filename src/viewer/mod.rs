@@ -456,7 +456,7 @@ impl Viewer {
             // A Paint operator selected: the left button is the brush's.
             let brushing = self.paint(ui.ctx(), rect, &view, &mut input, free, &mut overlay);
             let free = free && !brushing;
-            // A Interactive Groom selected: the left button is its brush's.
+            // A Groom Brushes selected: the left button is its brush's.
             let grooming = self.groom(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !grooming;
             // A Draw Curves selected: the left button draws.
@@ -1479,7 +1479,7 @@ fn select_makers(input: &mut ViewerInput, prims: &[crate::types::Prim]) {
             matches!(
                 n.node_type,
                 NodeType::PaintAttribute { .. }
-                    | NodeType::InteractiveGroom { .. }
+                    | NodeType::GroomBrushes { .. }
                     | NodeType::EditPoly { .. }
                     | NodeType::UvEdit { .. }
                     | NodeType::Wrap { .. }

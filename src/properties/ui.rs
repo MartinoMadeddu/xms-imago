@@ -1606,7 +1606,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 });
             }
         }
-        NodeType::InteractiveGroom { session: s } => {
+        NodeType::GroomBrushes { session: s } => {
             use crate::core::groom_session::{Layer, Tool};
             let tools: Vec<(Tool, &str)> = Tool::ALL.iter().map(|t| (*t, t.name())).collect();
             group(ui, "Brush", Some("Drag over the curves in the Viewer while this node is selected. As Paint's: B turns the brush on, Q, W, E or R off; B held and a drag left or right sizes it; [ and ] too"), |f| {

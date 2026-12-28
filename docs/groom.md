@@ -2,14 +2,14 @@
 
 Hair, fur and grass as curves grown on a skin. Being built: see
 [Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Draw Curves, Generate Curves, Interactive Groom, Clump, Scraggle, Length, Lift, Frizz and Groom Mask.
+operators: Draw Curves, Generate Curves, Groom Brushes, Clump, Scraggle, Length, Lift, Frizz and Groom Mask.
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
 Guides loads the 314 guide curves of a Houdini groom, and Style_Guides, a
-Interactive Groom, styles them. Hair, a Generate Curves, grows about 20,000
+Groom Brushes, styles them. Hair, a Generate Curves, grows about 20,000
 curves where the density allows, shaped by the styled guides. Touch_Up, a
-second Interactive Groom, brushes the hair itself.
+second Groom Brushes node, brushes the hair itself.
 
 ## Generate Curves
 
@@ -82,9 +82,9 @@ when it picks none). **Undo Last** and **Clear** take curves away; each stroke i
 the history. A stroke is kept as places on the skin, not positions, so the
 curves follow the skin if it is remodelled in place or deforms. They carry
 their roots' places and frames: wire the node into Generate Curves' Guide
-Curves, or into an Interactive Groom to style them further.
+Curves, or into a Groom Brushes node to style them further.
 
-## Interactive Groom
+## Groom Brushes
 
 Curves styled by hand. Wire curves in (a Generate Curves, say), select the
 node, and drag over the curves in the Viewer. The brush is a circle on the

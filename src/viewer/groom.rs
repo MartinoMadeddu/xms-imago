@@ -1,5 +1,5 @@
-//! The Interactive Groom's brush in the Viewer (`core::groom_session`): while a
-//! Interactive Groom node is selected, the left button drags its tool over the
+//! Groom Brushes' brush in the Viewer (`core::groom_session`): while a
+//! Groom Brushes node is selected, the left button drags its tool over the
 //! curves coming in, as they are styled. Each frame of a stroke writes the
 //! node again (the Viewer shows it at once); the history keeps the stroke as
 //! one step. The brush is a circle on the screen, and reaches the curves
@@ -73,7 +73,7 @@ const HIGHLIGHT: egui::Color32 = egui::Color32::from_rgb(0xFF, 0xA0, 0x30);
 /// The Viewer's grooming state.
 #[derive(Default)]
 pub struct State {
-    /// The Interactive Groom selected last.
+    /// The Groom Brushes selected last.
     node: Option<NodeId>,
     /// Sizing the brush (B and a drag): where the drag began, the radius
     /// then, and the ring's centre.
@@ -91,7 +91,7 @@ fn selected(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, Sessio
     let id = graph.selected_node?;
     let n = graph.nodes.iter().find(|n| n.id == id)?;
     match &n.node_type {
-        NodeType::InteractiveGroom { session } if !n.bypassed => Some((id, session.clone())),
+        NodeType::GroomBrushes { session } if !n.bypassed => Some((id, session.clone())),
         _ => None,
     }
 }
@@ -178,7 +178,7 @@ impl Viewer {
         self.groom.key = key;
     }
 
-    /// The brush: true while a Interactive Groom node is selected (the left
+    /// The brush: true while a Groom Brushes node is selected (the left
     /// button is the brush's then, not selection's).
     pub(super) fn groom(
         &mut self,
@@ -224,7 +224,7 @@ impl Viewer {
         ));
         let set_radius = |input: &mut ViewerInput, r: f32| {
             if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let NodeType::InteractiveGroom { session } = &mut n.node_type {
+                if let NodeType::GroomBrushes { session } = &mut n.node_type {
                     session.brush.radius = r;
                 }
             }
@@ -353,7 +353,7 @@ impl Viewer {
             gs::keep_stroke(&mut next, &moved, &s.deleted);
             next.brush = b;
             if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let NodeType::InteractiveGroom { session } = &mut n.node_type {
+                if let NodeType::GroomBrushes { session } = &mut n.node_type {
                     *session = next;
                 }
             }
@@ -488,7 +488,7 @@ impl Viewer {
             .collect();
         let dir = |v: V3| m.transform_vector3(Vec3::from(v)).normalize_or_zero().to_array();
         if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-            if let NodeType::InteractiveGroom { session } = &mut n.node_type {
+            if let NodeType::GroomBrushes { session } = &mut n.node_type {
                 if let Some((p, s)) = made {
                     session.made.insert(p, s);
                 }
@@ -510,7 +510,7 @@ impl Viewer {
     /// A stroke ended: named in the history (it is one step there).
     fn end_stroke(&mut self, input: &mut ViewerInput, s: Stroke) {
         if let Some(n) = input.graph.nodes.iter().find(|n| n.id == s.node) {
-            if let NodeType::InteractiveGroom { session } = &n.node_type {
+            if let NodeType::GroomBrushes { session } = &n.node_type {
                 crate::history::note_edit(format!("{}: {}", n.name, session.brush.tool.name()));
             }
         }
