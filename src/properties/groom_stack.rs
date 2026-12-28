@@ -14,6 +14,18 @@ const TAB: f32 = 30.0;
 /// Rows the tree has room for, even empty.
 const SHOWN: usize = 5;
 
+/// The tree's colours: dark, with light text, as the fields you type in
+/// when dark fields are on (`theme::dark_fields`); else the theme's.
+fn ink(ui: &egui::Ui) -> (egui::Color32, egui::Color32, egui::Color32) {
+    use super::form::ink;
+    if crate::theme::dark_fields() {
+        (ink::FIELD(), ink::FIELD_HOVER(), ink::FIELD_TEXT())
+    } else {
+        let v = ui.visuals();
+        (v.extreme_bg_color, v.widgets.hovered.weak_bg_fill, v.text_color())
+    }
+}
+
 /// What a row asked for.
 enum Ask {
     Select(At),
@@ -53,7 +65,7 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
     // The tree.
     let v = ui.visuals().clone();
     egui::Frame::new()
-        .fill(v.extreme_bg_color)
+        .fill(ink(ui).0)
         .stroke(v.widgets.noninteractive.bg_stroke)
         .inner_margin(egui::Margin::same(2))
         .show(ui, |ui| {
@@ -61,9 +73,10 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
             ui.spacing_mut().item_spacing.y = 0.0;
             ui.horizontal(|ui| {
                 ui.add_space(4.0);
-                ui.label(egui::RichText::new(icons::EYE).weak());
+                let weak = ink(ui).2.gamma_multiply(0.6);
+                ui.label(egui::RichText::new(icons::EYE).color(weak));
                 ui.add_space(INDENT);
-                ui.label(egui::RichText::new("Name").weak());
+                ui.label(egui::RichText::new("Name").color(weak));
             });
             ui.separator();
             let mut lines = 0;
@@ -86,7 +99,7 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
                     egui::Align2::CENTER_CENTER,
                     "No layers yet: Add Layer",
                     egui::FontId::proportional(13.0),
-                    v.weak_text_color(),
+                    ink(ui).2.gamma_multiply(0.6),
                 );
             }
             if resp.clicked() {
@@ -135,17 +148,14 @@ fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option
     };
     let selected = s.selected == Some(at);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ROW), egui::Sense::click());
+    let (_, hover, plain) = ink(ui);
     let v = ui.visuals();
     if selected {
         ui.painter().rect_filled(rect, 2.0, v.selection.bg_fill);
     } else if resp.hovered() {
-        ui.painter().rect_filled(rect, 2.0, v.widgets.hovered.weak_bg_fill);
+        ui.painter().rect_filled(rect, 2.0, hover);
     }
-    let text = if selected {
-        v.selection.stroke.color
-    } else {
-        v.text_color()
-    };
+    let text = if selected { v.selection.stroke.color } else { plain };
     let dim = if l.on { text } else { text.gamma_multiply(0.4) };
     if resp.clicked() {
         *ask = Some(Ask::Select(at));

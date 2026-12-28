@@ -93,7 +93,10 @@ pub fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) 
 /// (tangent, normal, bitangent), resampled to as many points as the curves
 /// grown, evenly by length.
 pub struct Guides {
-    shapes: Vec<Vec<V3>>,
+    /// Each guide's points less its root, in the skin's space.
+    shapes: Vec<Vec<glam::Vec3>>,
+    /// The skin's normal at each guide's root.
+    normals: Vec<glam::Vec3>,
     tree: xms_ice::spatial::KdPointTree,
 }
 
@@ -170,53 +173,105 @@ impl Guides {
             .map(|n| n.to_array())
             .collect();
         let places = xms_ice::closest_places(skin, &roots);
+        let up = glam::Vec3::Y;
+        let guide_normals = places
+            .iter()
+            .map(|place| {
+                place
+                    .and_then(|(f, uv)| roots::root_frame(skin, skin.points(), &normals, f, uv))
+                    .map_or(up, |fr| glam::Vec3::from(fr[1]))
+            })
+            .collect();
         let shapes = lines
             .iter()
-            .zip(&places)
-            .map(|(line, place)| {
-                let frame = place
-                    .and_then(|(f, uv)| roots::root_frame(skin, skin.points(), &normals, f, uv))
-                    .unwrap_or([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
+            .map(|line| {
+                let root = glam::Vec3::from(line[0]);
                 resample(line, points)
                     .iter()
-                    .map(|p| {
-                        let d = sub3(*p, line[0]);
-                        [dot3(d, frame[0]), dot3(d, frame[1]), dot3(d, frame[2])]
-                    })
+                    .map(|p| glam::Vec3::from(*p) - root)
                     .collect()
             })
             .collect();
         let tree = xms_ice::spatial::KdPointTree::build(&roots);
-        Some(Guides { shapes, tree })
+        Some(Guides {
+            shapes,
+            normals: guide_normals,
+            tree,
+        })
     }
 
-    /// The shape a curve rooted at `at` takes, relative to its root's frame:
-    /// its `count` nearest guides' (within `radius`), blended by the inverse
-    /// of their roots' distance squared. `None`: no guide near enough.
-    pub fn blend(&self, at: V3, count: usize, radius: f32, near: &mut Vec<(u32, f32)>) -> Option<Vec<V3>> {
-        self.tree.near(at, count.max(1), radius, near);
+    /// The shape a curve rooted at `at` takes, relative to its root's
+    /// `frame` (tangent, normal, bitangent): its `count` nearest guides'
+    /// (within `radius`), blended. `None`: no guide near enough.
+    ///
+    /// Each guide is turned the least that takes its root's normal to this
+    /// root's, so its flow is kept across the skin whatever the polygons'
+    /// own directions. The weights fall to nothing at the next guide out
+    /// (Shepard's, by Franke and Little), so a curve doesn't jump as the
+    /// nearest guides change. Each segment then takes the blended length of
+    /// the guides', so guides pointing apart don't make short curves.
+    pub fn blend(
+        &self,
+        at: V3,
+        frame: [V3; 3],
+        count: usize,
+        radius: f32,
+        near: &mut Vec<(u32, f32)>,
+    ) -> Option<Vec<V3>> {
+        let count = count.max(1);
+        self.tree.near(at, count + 1, radius, near);
         if near.is_empty() {
             return None;
         }
+        let far = near.iter().map(|n| n.1).fold(0.0f32, f32::max);
+        let open = near.len() <= count;
+        let mut weights: Vec<(usize, f32)> = near
+            .iter()
+            .map(|&(i, d)| {
+                let w = if near.len() == 1 {
+                    1.0
+                } else if d <= 1e-6 {
+                    1e12
+                } else if open {
+                    // Fewer guides than asked for: none to fall off towards.
+                    1.0 / (d * d)
+                } else {
+                    let w = (far - d).max(0.0) / (far * d);
+                    w * w
+                };
+                (i as usize, w)
+            })
+            .filter(|(_, w)| *w > 0.0)
+            .collect();
+        let total: f32 = weights.iter().map(|w| w.1).sum();
+        if total <= 0.0 {
+            // All as far as the next: alike.
+            weights = near.iter().map(|&(i, _)| (i as usize, 1.0)).collect();
+        }
+        let total: f32 = weights.iter().map(|w| w.1).sum();
+        let n_here = glam::Vec3::from(frame[1]).normalize_or(glam::Vec3::Y);
         let n = self.shapes[0].len();
-        let mut out = vec![[0.0f32; 3]; n];
-        let mut total = 0.0f32;
-        for &(i, d) in near.iter() {
-            // A guide right at the root decides alone.
-            let w = 1.0 / (d * d).max(1e-10);
-            total += w;
-            for (o, p) in out.iter_mut().zip(&self.shapes[i as usize]) {
-                for a in 0..3 {
-                    o[a] += p[a] * w;
+        let mut out = vec![glam::Vec3::ZERO; n];
+        let mut lens = vec![0.0f32; n];
+        for &(i, w) in &weights {
+            let w = w / total;
+            let turn = glam::Quat::from_rotation_arc(self.normals[i].normalize_or(glam::Vec3::Y), n_here);
+            let shape = &self.shapes[i];
+            for k in 0..n.min(shape.len()) {
+                out[k] += turn * shape[k] * w;
+                if k > 0 {
+                    lens[k] += (shape[k] - shape[k - 1]).length() * w;
                 }
             }
         }
-        for o in out.iter_mut() {
-            for a in o.iter_mut() {
-                *a /= total;
-            }
+        // Each segment its blended length, its blended direction kept.
+        let mut pts = vec![glam::Vec3::ZERO; n];
+        for k in 1..n {
+            let d = (out[k] - out[k - 1]).normalize_or(n_here);
+            pts[k] = pts[k - 1] + d * lens[k];
         }
-        Some(out)
+        let [t, nn, b] = frame.map(glam::Vec3::from);
+        Some(pts.iter().map(|p| [p.dot(t), p.dot(nn), p.dot(b)]).collect())
     }
 }
 
@@ -246,7 +301,7 @@ pub fn plant(
     ]);
     let [t, nn, b] = frame;
     let mut near = Vec::with_capacity(8);
-    if let Some(shape) = guides.and_then(|g| g.blend(at, count, 0.0, &mut near)) {
+    if let Some(shape) = guides.and_then(|g| g.blend(at, frame, count, 0.0, &mut near)) {
         let pts = shape
             .iter()
             .map(|o| {
@@ -300,13 +355,14 @@ pub fn grow_guided(skin: &Geo, g: &Generate, guides: Option<&Guides>) -> Option<
     let mut near = Vec::with_capacity(8);
     for r in &found {
         let at = roots::position(skin, points, r.face, r.uv).unwrap_or_default();
-        let shape = guides.and_then(|gs| gs.blend(at, g.guides as usize, g.radius, &mut near));
+        let frame = roots::root_frame(skin, points, &normals, r.face, r.uv).unwrap_or([
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ]);
+        let shape = guides.and_then(|gs| gs.blend(at, frame, g.guides as usize, g.radius, &mut near));
         if let Some(shape) = shape {
-            let [t, nn, b] = roots::root_frame(skin, points, &normals, r.face, r.uv).unwrap_or([
-                [1.0, 0.0, 0.0],
-                [0.0, 1.0, 0.0],
-                [0.0, 0.0, 1.0],
-            ]);
+            let [t, nn, b] = frame;
             let scale = g.length * length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
             pts.extend(shape.iter().map(|o| {
                 let o = [o[0] * scale, o[1] * scale, o[2] * scale];

@@ -34,6 +34,12 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Generate Curves blends guides cleanly: a guide's flow no longer turns at
+  random from polygon to polygon (its shape is carried by the skin's normal
+  alone), curves no longer jump where the nearest guides change, and
+  blended curves keep the guides' length.
+- Interactive Groom's layer tree is dark with light text, as the fields
+  you type in, when dark fields are on.
 - Interactive Groom: the Viewer's brushes work on the selected Groom
   Brushes layer or sub-layer, and its guides and spines are drawn as the
   operator nodes'. The tree has room for five lines and a deeper indent

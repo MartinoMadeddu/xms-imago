@@ -41,9 +41,13 @@ With nothing on **Guide Curves**, the second input, the curves grow straight
 along the skin's normals. With curves wired in there (the guides: another
 Generate Curves', an Alembic groom, any curves), each new curve takes the
 shape of the **Guides** nearest its root, within **Radius** (0: any
-distance), blended by distance. Each guide's shape is taken relative to the
-skin's frame where it grows and rebuilt in the new curve's, so hair turns
-with the head rather than all pointing one way. **Length** is then a
+distance), blended by distance. Each guide is turned the least that takes
+the skin's normal at its root to the normal at the new curve's root, so
+hair turns with the head and keeps the guides' flow, whatever way the
+skin's polygons happen to run. The blend fades each guide out smoothly
+before the next guide takes over, so curves don't jump where the nearest
+guides change, and each segment keeps the guides' length, so guides that
+point apart don't blend into short curves. **Length** is then a
 multiplier of the guides' lengths (1: as the guides), and the Length Map
 still scales it. A curve with no guide within Radius grows along the normal.
 
