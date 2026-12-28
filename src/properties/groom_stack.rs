@@ -9,6 +9,10 @@ use crate::icons;
 
 const ROW: f32 = 22.0;
 const INDENT: f32 = 18.0;
+/// How far a sub-layer's line starts right of its layer's: a tab.
+const TAB: f32 = 30.0;
+/// Rows the tree has room for, even empty.
+const SHOWN: usize = 5;
 
 /// What a row asked for.
 enum Ask {
@@ -16,6 +20,7 @@ enum Ask {
     Toggle(At),
     Fold(usize),
     AddSub(usize),
+    Deselect,
 }
 
 pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
@@ -61,19 +66,31 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
                 ui.label(egui::RichText::new("Name").weak());
             });
             ui.separator();
-            if s.layers.is_empty() {
-                ui.add_space(6.0);
-                ui.vertical_centered(|ui| ui.weak("No layers yet: Add Layer"));
-                ui.add_space(6.0);
-            }
+            let mut lines = 0;
             for i in 0..s.layers.len() {
-                let l = &s.layers[i];
                 row(ui, s, (i, None), 0, &mut ask);
-                if l.open {
+                lines += 1;
+                if s.layers[i].open {
                     for j in 0..s.layers[i].sub.len() {
                         row(ui, s, (i, Some(j)), 1, &mut ask);
+                        lines += 1;
                     }
                 }
+            }
+            // Room for SHOWN rows; a click there selects nothing.
+            let rest = (SHOWN.saturating_sub(lines) as f32 * ROW).max(ROW * 0.5);
+            let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), rest), egui::Sense::click());
+            if s.layers.is_empty() {
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "No layers yet: Add Layer",
+                    egui::FontId::proportional(13.0),
+                    v.weak_text_color(),
+                );
+            }
+            if resp.clicked() {
+                ask = Some(Ask::Deselect);
             }
         });
     match ask {
@@ -85,6 +102,7 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
         }
         Some(Ask::Fold(i)) => s.layers[i].open = !s.layers[i].open,
         Some(Ask::AddSub(i)) => s.add_sub(i),
+        Some(Ask::Deselect) => s.selected = None,
         None => {}
     }
     // The selected layer's parameters.
@@ -149,8 +167,9 @@ fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option
     // Tree lines for a sub-layer, a fold arrow for a layer with sub-layers.
     let x = ui.cursor().min.x;
     if depth > 0 {
-        let stroke = egui::Stroke::new(1.0, text.gamma_multiply(0.35));
-        let mid = x + INDENT * 0.5;
+        // Under the layer's icon, then a tab in.
+        let stroke = egui::Stroke::new(1.0, text.gamma_multiply(0.45));
+        let mid = x + INDENT + 12.0;
         let last = at.1.is_some_and(|j| j + 1 == s.layers[at.0].sub.len());
         let bottom = if last { rect.center().y } else { rect.bottom() };
         ui.painter()
@@ -158,11 +177,11 @@ fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option
         ui.painter().line_segment(
             [
                 egui::pos2(mid, rect.center().y),
-                egui::pos2(x + INDENT, rect.center().y),
+                egui::pos2(mid + TAB - 14.0, rect.center().y),
             ],
             stroke,
         );
-        ui.add_space(INDENT + 2.0);
+        ui.add_space(INDENT + TAB);
     } else if !l.sub.is_empty() {
         let caret = if l.open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
         if ui
@@ -178,7 +197,14 @@ fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option
     } else {
         ui.add_space(INDENT + 4.0);
     }
-    ui.label(egui::RichText::new(format!("{}  {}", crate::types::node_type_icon(&l.node), l.name)).color(dim));
+    // Not selectable text, so a click on the name selects the layer.
+    ui.add(
+        egui::Label::new(
+            egui::RichText::new(format!("{}  {}", crate::types::node_type_icon(&l.node), l.name)).color(dim),
+        )
+        .selectable(false)
+        .sense(egui::Sense::empty()),
+    );
     if depth == 0 {
         if let Some(kind) = sub_kind(&l.node) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -1476,14 +1476,14 @@ fn select_makers(input: &mut ViewerInput, prims: &[crate::types::Prim]) {
         .selected_node
         .and_then(|id| input.graph.nodes.iter().find(|n| n.id == id))
         .is_some_and(|n| {
-            matches!(
-                n.node_type,
-                NodeType::PaintAttribute { .. }
-                    | NodeType::GroomBrushes { .. }
-                    | NodeType::EditPoly { .. }
-                    | NodeType::UvEdit { .. }
-                    | NodeType::Wrap { .. }
-            )
+            crate::core::groom_stack::brushes(&n.node_type).is_some()
+                || matches!(
+                    n.node_type,
+                    NodeType::PaintAttribute { .. }
+                        | NodeType::EditPoly { .. }
+                        | NodeType::UvEdit { .. }
+                        | NodeType::Wrap { .. }
+                )
         });
     if tool {
         return;

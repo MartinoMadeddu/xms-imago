@@ -5,6 +5,78 @@
 //! the layers that take one (Groom Brushes). See `docs/dev/groom.md`.
 
 use crate::types::EvalResult;
+
+use crate::core::groom_session::Session;
+
+/// The Groom Brushes a node brushes in the Viewer: a Groom Brushes node's
+/// own, or an Interactive Groom's selected layer when it is one.
+pub fn brushes(t: &NodeType) -> Option<&Session> {
+    match t {
+        NodeType::GroomBrushes { session } => Some(session),
+        NodeType::GroomStack { stack } => match stack.selected.and_then(|a| stack.get(a)).map(|l| &*l.node) {
+            Some(NodeType::GroomBrushes { session }) => Some(session),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+pub fn brushes_mut(t: &mut NodeType) -> Option<&mut Session> {
+    match t {
+        NodeType::GroomBrushes { session } => Some(session),
+        NodeType::GroomStack { stack } => {
+            let at = stack.selected?;
+            match stack.get_mut(at).map(|l| &mut *l.node) {
+                Some(NodeType::GroomBrushes { session }) => Some(session),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// What comes into the layer at `at`: the layers above it run on `scene`,
+/// or, for a sub-layer, the sub-layers above it run on `skin` (or `scene`).
+pub fn input_of(
+    stack: &GroomStack,
+    at: At,
+    scene: &EvalResult,
+    skin: Option<&EvalResult>,
+    eval: &mut dyn FnMut(&NodeType, &[EvalResult]) -> Option<EvalResult>,
+) -> EvalResult {
+    let n = at.0.min(stack.layers.len());
+    match at.1 {
+        None => run(&stack.layers[..n], scene, scene, skin, eval),
+        Some(j) => {
+            let sub = stack
+                .layers
+                .get(at.0)
+                .map(|l| &l.sub[..j.min(l.sub.len())])
+                .unwrap_or(&[]);
+            run(sub, skin.unwrap_or(scene), scene, skin, eval)
+        }
+    }
+}
+
+/// A key for what comes into the layer at `at`: the layers it depends on.
+pub fn key_before(stack: &GroomStack, at: At) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    at.hash(&mut h);
+    let n = at.0.min(stack.layers.len());
+    let text = match at.1 {
+        None => serde_json::to_string(&stack.layers[..n]),
+        Some(j) => serde_json::to_string(
+            stack
+                .layers
+                .get(at.0)
+                .map(|l| &l.sub[..j.min(l.sub.len())])
+                .unwrap_or(&[]),
+        ),
+    };
+    text.unwrap_or_default().hash(&mut h);
+    h.finish()
+}
 use crate::types::NodeType;
 
 /// One layer: its name, whether it runs, the operator it is; for an

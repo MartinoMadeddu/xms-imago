@@ -69,7 +69,7 @@ Agreed on 28/12/2026. One node, saved as `GroomStack`, shown as
   selected layer's parameters below.
 - **Draw** is a tool in Groom Brushes, sharing Draw Curves' code (done); the
   Draw Curves node stays.
-- **The selected layer's Viewer tools (to come):** brushing, Draw and Plant
+- **The selected layer's Viewer tools (done):** brushing, Draw and Plant
   work on the selected layer as on the node alone.
 - **Weights (to come),** and Groom Brushes as a sculpt layer anywhere in the
   stack.

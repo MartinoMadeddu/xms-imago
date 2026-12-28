@@ -115,9 +115,18 @@ own spines and Generate Curves grows straight curves.
 A typical stack: Generate Curves, Clump (with a sparse Generate Curves
 clump layer), Scraggle, Length.
 
-Not yet: brushing, planting or drawing on a Groom Brushes layer in the
-Viewer, layer weights, and Explode. Guides and spines of layers aren't
-drawn in the Viewer yet.
+**Brushing a layer.** Select a Groom Brushes layer (or sub-layer) with the
+Interactive Groom node selected, and the Viewer's brushes work on it as on
+a Groom Brushes node: comb, plant, draw, snake and the rest, on the curves
+the layers above it make. In a guides or clump sub-layer, Plant and Draw
+make the guides or spines by hand. Like the operator nodes, a Generate
+Curves layer draws its guides (yellow) and a Clump layer its spines
+(cyan) while their Show Guides or Show Spines is on.
+
+The tree has room for five lines; clicking its empty part selects no
+layer, so Add Layer adds at the bottom of the stack.
+
+Not yet: layer weights, and Explode.
 
 ## Groom Brushes
 

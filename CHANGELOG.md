@@ -34,6 +34,10 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Interactive Groom: the Viewer's brushes work on the selected Groom
+  Brushes layer or sub-layer, and its guides and spines are drawn as the
+  operator nodes'. The tree has room for five lines and a deeper indent
+  for sub-layers, and any layer can be selected by clicking its name.
 - Interactive Groom's layers are shown as a tree, as in XGen's Interactive
   Groom Editor, and Generate Curves and Clump layers take **sub-layers**
   (guides, clump spines) made by a stack of their own.

@@ -130,6 +130,9 @@ impl Viewer {
             match &n.node_type {
                 NodeType::GenerateCurves { settings } if settings.show_guides => shown.push(n),
                 NodeType::Clump { settings } if settings.show_spines => shown.push(n),
+                NodeType::GroomStack { stack } if stack.layers.iter().any(|l| l.on && aux_layer(&l.node)) => {
+                    shown.push(n)
+                }
                 _ => {}
             }
         }
@@ -162,6 +165,55 @@ impl Viewer {
                         .and_then(|(src, out)| graph.eval_node_out(src, out, &mut Default::default(), &pass))
                 };
                 match &n.node_type {
+                    // Interactive Groom: its Generate Curves layers' guides
+                    // and Clump layers' spines, made by their sub-layers.
+                    NodeType::GroomStack { stack } => {
+                        let skin = eval(1);
+                        let Some(scene) = eval(0).or_else(|| skin.clone()) else {
+                            continue;
+                        };
+                        let mut run = |t: &NodeType, i: &[EvalResult]| {
+                            crate::node_graph::nodes::evaluate_node_type(t, i, &pass, 0)
+                        };
+                        for (i, l) in stack
+                            .layers
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, l)| l.on && aux_layer(&l.node))
+                        {
+                            let made = l.sub.iter().any(|s| s.on).then(|| {
+                                crate::core::groom_stack::run(
+                                    &l.sub,
+                                    skin.as_ref().unwrap_or(&scene),
+                                    &scene,
+                                    skin.as_ref(),
+                                    &mut run,
+                                )
+                            });
+                            match &*l.node {
+                                NodeType::GenerateCurves { .. } => {
+                                    if let Some(r) = &made {
+                                        curves.extend(curves_of(r).into_iter().map(|c| (GUIDE, c)));
+                                    }
+                                }
+                                NodeType::Clump { settings } => {
+                                    let into = crate::core::groom_stack::input_of(
+                                        stack,
+                                        (i, None),
+                                        &scene,
+                                        skin.as_ref(),
+                                        &mut run,
+                                    );
+                                    curves.extend(
+                                        crate::core::groom_clump::shown_spines(&into, made.as_ref(), settings)
+                                            .into_iter()
+                                            .map(|(_, c)| (SPINE, c)),
+                                    );
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
                     NodeType::GenerateCurves { .. } => {
                         if let Some(EvalResult::Named(ps)) = eval(1) {
                             for p in &ps {
@@ -228,4 +280,45 @@ impl Viewer {
         }
         self.mask_lines.aux.clone()
     }
+}
+
+/// Guides yellow.
+const GUIDE: [f32; 4] = [1.0, 0.75, 0.05, 1.0];
+
+/// An Interactive Groom layer drawn by aux_curves: Generate Curves with
+/// Show Guides, Clump with Show Spines.
+fn aux_layer(t: &NodeType) -> bool {
+    match t {
+        NodeType::GenerateCurves { settings } => settings.show_guides,
+        NodeType::Clump { settings } => settings.show_spines,
+        _ => false,
+    }
+}
+
+/// Each curve of `r`'s curves prims, its points in the world.
+fn curves_of(r: &EvalResult) -> Vec<Vec<[f32; 3]>> {
+    let EvalResult::Named(ps) = r else {
+        return vec![];
+    };
+    let mut out = vec![];
+    for p in ps {
+        let g = crate::core::paint::geo_of(p);
+        let m = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+        let Topology::Curves { counts, .. } = &g.topology else {
+            continue;
+        };
+        let pts = g.points();
+        let mut first = 0usize;
+        for &c in counts.iter() {
+            let r = first..(first + c as usize).min(pts.len());
+            first += c as usize;
+            out.push(
+                pts[r]
+                    .iter()
+                    .map(|q| m.transform_point3(glam::Vec3::from(*q)).to_array())
+                    .collect(),
+            );
+        }
+    }
+    out
 }

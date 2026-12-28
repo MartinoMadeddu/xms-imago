@@ -95,10 +95,10 @@ pub struct State {
 fn selected(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, Session)> {
     let id = graph.selected_node?;
     let n = graph.nodes.iter().find(|n| n.id == id)?;
-    match &n.node_type {
-        NodeType::GroomBrushes { session } if !n.bypassed => Some((id, session.clone())),
-        _ => None,
+    if n.bypassed {
+        return None;
     }
+    crate::core::groom_stack::brushes(&n.node_type).map(|s| (id, s.clone()))
 }
 
 /// Each segment's direction kept, its length set to `lens`'s, root first.
@@ -128,6 +128,13 @@ impl Viewer {
         // either input (the second, Skin, for skins alone).
         let wired: Vec<(NodeId, usize)> = n.inputs.iter().take(2).filter_map(|i| i.connected_output).collect();
         let mut key = Some((id.0 as u64).rotate_left(40));
+        let layer = match &n.node_type {
+            NodeType::GroomStack { stack } => stack.selected.map(|at| (stack.clone(), at)),
+            _ => None,
+        };
+        if let Some((stack, at)) = &layer {
+            key = key.map(|k| k ^ crate::core::groom_stack::key_before(stack, *at));
+        }
         for (k, &(src, out)) in wired.iter().enumerate() {
             key = key
                 .zip(graph.cook_key(src, out))
@@ -157,8 +164,24 @@ impl Viewer {
             .enumerate()
             .filter_map(|(k, i)| i.connected_output.map(|c| (k, c)))
             .collect();
-        for &(k, (src, out)) in &each {
-            let prims = match graph.eval_node_out(src, out, &mut Default::default(), &pass) {
+        let mut ins: Vec<(usize, Option<EvalResult>)> = each
+            .iter()
+            .map(|&(k, (src, out))| (k, graph.eval_node_out(src, out, &mut Default::default(), &pass)))
+            .collect();
+        // An Interactive Groom's layer: what the layers above it make.
+        if let Some((stack, at)) = &layer {
+            let scene = ins.iter().find(|(k, _)| *k == 0).and_then(|(_, r)| r.clone());
+            let skin = ins.iter().find(|(k, _)| *k == 1).and_then(|(_, r)| r.clone());
+            if let Some(scene) = scene.or_else(|| skin.clone()) {
+                let into = crate::core::groom_stack::input_of(stack, *at, &scene, skin.as_ref(), &mut |t, i| {
+                    crate::node_graph::nodes::evaluate_node_type(t, i, &pass, 0)
+                });
+                ins.retain(|(k, _)| *k != 0);
+                ins.insert(0, (0, Some(into)));
+            }
+        }
+        for (k, r) in ins {
+            let prims = match r {
                 Some(EvalResult::Named(p)) => p,
                 _ => vec![],
             };
@@ -229,7 +252,7 @@ impl Viewer {
         ));
         let set_radius = |input: &mut ViewerInput, r: f32| {
             if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let NodeType::GroomBrushes { session } = &mut n.node_type {
+                if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
                     session.brush.radius = r;
                 }
             }
@@ -365,7 +388,7 @@ impl Viewer {
             gs::keep_stroke(&mut next, &moved, &s.deleted);
             next.brush = b;
             if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let NodeType::GroomBrushes { session } = &mut n.node_type {
+                if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
                     *session = next;
                 }
             }
@@ -488,7 +511,7 @@ impl Viewer {
             .collect();
         let dir = |v: V3| m.transform_vector3(Vec3::from(v)).normalize_or_zero().to_array();
         if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-            if let NodeType::GroomBrushes { session } = &mut n.node_type {
+            if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
                 if let Some((p, s)) = made {
                     session.made.insert(p, s);
                 }
@@ -639,7 +662,7 @@ impl Viewer {
     /// A stroke ended: named in the history (it is one step there).
     fn end_stroke(&mut self, input: &mut ViewerInput, s: Stroke) {
         if let Some(n) = input.graph.nodes.iter().find(|n| n.id == s.node) {
-            if let NodeType::GroomBrushes { session } = &n.node_type {
+            if let Some(session) = crate::core::groom_stack::brushes(&n.node_type) {
                 crate::history::note_edit(format!("{}: {}", n.name, session.brush.tool.name()));
             }
         }
