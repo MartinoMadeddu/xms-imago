@@ -33,7 +33,11 @@ version's heading when you tag it.
 - **Draw Curves**, in the Groom category: curves drawn by hand on a skin in
   the Viewer, root to tip, lifted off it (Lift, Points, Width; Undo Last,
   Clear): quick flow curves for Generate Curves' guides. Strokes are kept
-  as places on the skin, so the curves follow it.
+  as places on the skin, so the curves follow it. Its Prims Location picks
+  the skins it draws on.
+- Show Guides on Generate Curves and Show Spines on Clump: while the
+  operator is selected, the Viewer draws the guides (yellow) or the clumps'
+  spines, wired in or grown (cyan), over everything.
 - **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
   at their widths, turned to the camera, at least a pixel wide, lit as hair
   (along the tangent, rounder across, darker at the root), in the shaded

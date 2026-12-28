@@ -411,6 +411,8 @@ impl Viewer {
             // A Paint operator selected: the left button is the brush's.
             let brushing = self.paint(ui.ctx(), rect, &view, &mut input, free, &mut overlay);
             let free = free && !brushing;
+            // A Generate Curves or Clump selected, showing what it works from.
+            self.aux_lines(&input, &mut overlay);
             // A Interactive Groom selected: the left button is its brush's.
             let grooming = self.groom(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !grooming;

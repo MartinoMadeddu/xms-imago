@@ -17,6 +17,10 @@ use super::{Viewer, ViewerInput};
 pub struct State {
     key: Option<u64>,
     colours: Option<StrandColours>,
+    /// Show Guides and Show Spines: the lines, and the key they were made
+    /// at.
+    aux_key: Option<u64>,
+    aux: Vec<f32>,
 }
 
 /// The operator's mask, when it shows it.
@@ -79,10 +83,94 @@ impl Viewer {
             prims,
             key: key.unwrap_or(0) | 1,
         };
-        self.mask_lines = State {
-            key,
-            colours: Some(colours.clone()),
-        };
+        self.mask_lines.key = key;
+        self.mask_lines.colours = Some(colours.clone());
         Some(colours)
+    }
+
+    /// What the selected groom operator works from, drawn over everything
+    /// while its toggle is on: Generate Curves' guides (Show Guides, yellow),
+    /// Clump's spines (Show Spines, cyan).
+    pub(super) fn aux_lines(&mut self, input: &ViewerInput, overlay: &mut super::edit::Overlay) {
+        let graph = &*input.graph;
+        let Some(n) = graph
+            .selected_node
+            .and_then(|id| graph.nodes.iter().find(|n| n.id == id))
+        else {
+            return;
+        };
+        let (guides, colour) = match &n.node_type {
+            NodeType::GenerateCurves { settings } if settings.show_guides => (true, [1.0, 0.75, 0.05, 1.0]),
+            NodeType::Clump { settings } if settings.show_spines => (false, [0.1, 0.85, 1.0, 1.0]),
+            _ => return,
+        };
+        let key = graph.cook_key(n.id, 0).map(|k| k ^ (guides as u64) << 63);
+        if key.is_none() || key != self.mask_lines.aux_key {
+            let pass = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {
+                input
+                    .subnets
+                    .get(sid)
+                    .map(|sg| sg.evaluate(mesh, t))
+                    .unwrap_or_else(|| mesh.clone())
+            };
+            let eval = |k: usize| {
+                n.inputs
+                    .get(k)
+                    .and_then(|i| i.connected_output)
+                    .and_then(|(src, out)| graph.eval_node_out(src, out, &mut Default::default(), &pass))
+            };
+            let curves: Vec<Vec<[f32; 3]>> = match &n.node_type {
+                NodeType::GenerateCurves { .. } => match eval(1) {
+                    Some(EvalResult::Named(ps)) => ps
+                        .iter()
+                        .flat_map(|p| {
+                            let g = crate::core::paint::geo_of(p);
+                            let m = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+                            let mut cs = vec![];
+                            if let Topology::Curves { counts, .. } = &g.topology {
+                                let pts = g.points();
+                                let mut first = 0usize;
+                                for &c in counts.iter() {
+                                    let r = first..(first + c as usize).min(pts.len());
+                                    first += c as usize;
+                                    cs.push(
+                                        pts[r]
+                                            .iter()
+                                            .map(|q| m.transform_point3(glam::Vec3::from(*q)).to_array())
+                                            .collect(),
+                                    );
+                                }
+                            }
+                            cs
+                        })
+                        .collect(),
+                    _ => vec![],
+                },
+                NodeType::Clump { settings } => {
+                    let first = eval(0);
+                    let locs = crate::core::collections::resolved_in(&n.locations, first.as_ref());
+                    let first = match first {
+                        Some(r) if crate::core::locations::is_set(&locs) => {
+                            Some(crate::core::locations::target(&r, &locs))
+                        }
+                        other => other,
+                    };
+                    match first {
+                        Some(r) => crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings),
+                        None => vec![],
+                    }
+                }
+                _ => vec![],
+            };
+            let mut lines = vec![];
+            for c in &curves {
+                for w in c.windows(2) {
+                    super::edit::line(&mut lines, glam::Vec3::from(w[0]), glam::Vec3::from(w[1]), colour);
+                }
+            }
+            self.mask_lines.aux_key = key;
+            self.mask_lines.aux = lines;
+        }
+        overlay.top.extend_from_slice(&self.mask_lines.aux);
     }
 }

@@ -41,7 +41,7 @@ impl Default for DrawCurves {
     fn default() -> Self {
         DrawCurves {
             location: "guides".into(),
-            lift: 0.3,
+            lift: 0.1,
             points: 8,
             width: 0.01,
             strokes: vec![],

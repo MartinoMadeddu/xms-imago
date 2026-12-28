@@ -49,6 +49,11 @@ pub struct Clump {
     pub density: String,
     /// The Masking tab.
     pub mask: crate::core::groom_mask::Mask,
+    /// Show Spines: the Viewer draws the clumps' spines (wired in or grown,
+    /// curled) while this operator is selected. Not saved, and changes
+    /// nothing it makes.
+    #[serde(skip)]
+    pub show_spines: bool,
 }
 
 /// A clump's shape (Clump's Shape tab): its spine curled, its hairs
@@ -102,6 +107,7 @@ impl Default for Clump {
             count: 200,
             density: String::new(),
             mask: Default::default(),
+            show_spines: false,
         }
     }
 }
@@ -354,6 +360,51 @@ pub fn grown(geo: &Geo, world: Mat4, skin: &Prim, c: &Clump) -> Option<Spines> {
     })
 }
 
+/// The spines Clump clumps around, in the world: per curves prim it acts on,
+/// the wired ones or those grown on its skin, curled as its Shape has them.
+pub fn shown_spines(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Vec<Vec<V3>> {
+    let spine_prims: Vec<(Geo, Mat4)> = match spines {
+        Some(EvalResult::Named(ps)) => ps
+            .iter()
+            .map(|q| {
+                let m = q.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
+                (crate::core::paint::geo_of(q), m)
+            })
+            .filter(|(g, _)| matches!(g.topology, Topology::Curves { .. }))
+            .collect(),
+        _ => vec![],
+    };
+    let EvalResult::Named(prims) = input else {
+        return vec![];
+    };
+    let any_picked = prims.iter().any(|p| p.picked);
+    let mut out = vec![];
+    for p in prims.iter().filter(|p| !any_picked || p.picked) {
+        let geo = crate::core::paint::geo_of(p);
+        if !matches!(geo.topology, Topology::Curves { .. }) {
+            continue;
+        }
+        let world = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
+        let spines = if spine_prims.is_empty() {
+            crate::core::groom::skin_of(p, &geo, prims).and_then(|skin| grown(&geo, world, skin, c))
+        } else {
+            Spines::new(&spine_prims, world)
+        };
+        if let Some(s) = spines.map(|s| s.curled(&c.shape, c.seed)) {
+            out.extend(s.curves.into_iter().map(|cv| {
+                cv.iter()
+                    .map(|q| world.transform_point3(Vec3::from(*q)).to_array())
+                    .collect()
+            }));
+        }
+        // Wired spines are the same for every prim: once is enough.
+        if !spine_prims.is_empty() {
+            break;
+        }
+    }
+    out
+}
+
 /// The scene with its curves clumped around the curves of `spines` (the
 /// picked ones when its Prims Location picks some). No spines wired in:
 /// around spines grown on the hair's skin (`grown`).
@@ -559,5 +610,25 @@ mod tests {
         let same: Vec<usize> = (0..ids.len()).filter(|&k| ids[k] == first).collect();
         assert!(same.len() > 1);
         assert!(tip(same[0]).distance(tip(same[1])) < 1e-4);
+    }
+
+    /// Show Spines shows the wired spines once, in the world; with none
+    /// wired, those grown on the skin, as many as Count about.
+    #[test]
+    fn spines_shown() {
+        use crate::core::geo_mesh::GeoMesh;
+        let hair = curves(&[0.0, 0.5]);
+        let scene = EvalResult::Named(vec![Prim {
+            geo: Some(Arc::new(hair.clone())),
+            ..Prim::new("/a/hair".into(), hair.to_mesh())
+        }]);
+        let spine = curves(&[0.25]);
+        let wired = EvalResult::Named(vec![Prim {
+            geo: Some(Arc::new(spine.clone())),
+            ..Prim::new("/a/spines".into(), spine.to_mesh())
+        }]);
+        let shown = shown_spines(&scene, Some(&wired), &Clump::default());
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0][0], [0.25, 0.0, 0.0]);
     }
 }

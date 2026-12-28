@@ -32,6 +32,7 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::DeleteAttribute { .. }
             | NodeType::Normals { .. }
             | NodeType::GenerateCurves { .. }
+            | NodeType::DrawCurves { .. }
             | NodeType::InteractiveGroom { .. }
             | NodeType::Scraggle { .. }
             | NodeType::Frizz { .. }

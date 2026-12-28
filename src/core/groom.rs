@@ -41,6 +41,10 @@ pub struct Generate {
     /// Guided: only guides whose roots are this close (0: any distance). A
     /// curve with none so close grows along the normal.
     pub radius: f32,
+    /// Show Guides: the Viewer draws the guide curves wired in while this
+    /// operator is selected. Not saved, and changes nothing it makes.
+    #[serde(skip)]
+    pub show_guides: bool,
 }
 
 impl Default for Generate {
@@ -57,6 +61,7 @@ impl Default for Generate {
             seed: 1,
             guides: 3,
             radius: 0.0,
+            show_guides: false,
         }
     }
 }

@@ -53,7 +53,14 @@ impl Viewer {
             self.draw_curves.key = None;
             return;
         };
-        let key = graph.cook_key(src, out);
+        // What comes in, and which skins its Prims Location picks.
+        let picks = serde_json::to_string(&n.locations).unwrap_or_default();
+        let key = graph.cook_key(src, out).map(|k| {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            (k, &picks).hash(&mut h);
+            h.finish()
+        });
         if key.is_some() && key == self.draw_curves.key {
             return;
         }
@@ -64,12 +71,20 @@ impl Viewer {
                 .map(|sg| sg.evaluate(mesh, t))
                 .unwrap_or_else(|| mesh.clone())
         };
-        let prims = match graph.eval_node_out(src, out, &mut Default::default(), &pass) {
+        let came = graph.eval_node_out(src, out, &mut Default::default(), &pass);
+        let locs = crate::core::collections::resolved_in(&n.locations, came.as_ref());
+        let came = match came {
+            Some(r) if crate::core::locations::is_set(&locs) => Some(crate::core::locations::target(&r, &locs)),
+            other => other,
+        };
+        let prims = match came {
             Some(EvalResult::Named(p)) => p,
             _ => vec![],
         };
+        let any_picked = prims.iter().any(|p| p.picked);
         self.draw_curves.skins = prims
             .into_iter()
+            .filter(|p| !any_picked || p.picked)
             .filter(|p| !p.mesh.indices.is_empty())
             .filter_map(|p| {
                 let geo = crate::core::paint::geo_of(&p);

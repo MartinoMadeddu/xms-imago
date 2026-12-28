@@ -71,11 +71,12 @@ skin under it.
 | Setting | Is |
 |---|---|
 | **Primitive Location** | Where the curves go: a name beside the skin (`guides`), or a path |
-| **Lift** | How far they rise off the skin: 0 lying on it, 1 at 45 degrees |
+| **Lift** | How far they rise off the skin: 0 lying on it, 1 at 45 degrees (0.1 to start) |
 | **Points** | Points along each curve, evenly spaced, the root first |
 | **Width** | Their width |
 
-**Undo Last** and **Clear** take curves away; each stroke is also a step of
+Its **Prims Location** tab picks the skins it draws on (all meshes coming in
+when it picks none). **Undo Last** and **Clear** take curves away; each stroke is also a step of
 the history. A stroke is kept as places on the skin, not positions, so the
 curves follow the skin if it is remodelled in place or deforms. They carry
 their roots' places and frames: wire the node into Generate Curves' Guide
@@ -185,6 +186,11 @@ along it; the root stays.
 | **Preserve Length** | Each segment keeps its length: hairs reach towards the spine, not stretched onto it |
 | **Stray** | The share of hairs left out of their clump |
 | **Variance** | Each clump's tightness varied at random, by up to this share |
+
+**Show Spines** (Clump's tab) draws the spines it clumps around, wired in or
+grown and curled as its Shape has them, in cyan over everything, while it
+is selected; Generate Curves' **Show Guides** draws its guide curves in
+yellow the same way. Neither is saved, nor changes what the operator makes.
 
 Each hair is given its clump's number, `clumpId` (-1 when left alone), for
 shading or later operators.
