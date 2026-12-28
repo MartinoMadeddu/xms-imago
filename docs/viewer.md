@@ -13,7 +13,7 @@ as a movie.
 | **?** (top left) | Shows the navigation keys of your style. See [Viewer navigation](navigation.md) |
 | **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded**, **Curve Shading** and **Points** |
 | **Camera** | **Perspective** (the Viewer's own camera), or a camera of the scene to look through |
-| **Movie** | [Export Movie](#export-movie) |
+| **Show** | What this Viewer shows: **Meshes**, **Bones**, **Curves**, **Guides & Spines** and **Lights**; **All** shows everything. What is hidden is not picked either |
 | **Viewport / Arnold / Rray** (top right) | Draw the scene, or render it live with Arnold or Rray. See [Rendering in the Viewer](image-viewer.md#rendering-in-the-viewer) |
 
 Hidden Lines is the shading every time Imago starts. Each Viewer tab has its
@@ -152,15 +152,17 @@ the image. Give a 3D operator the View flag to return to the scene.
 
 ## Export Movie
 
-The **Movie** menu writes the timeline's frames, as the Viewer shows them, to
-an MP4. It needs [ffmpeg](https://ffmpeg.org) on your `PATH`.
+**File > Export Movie**, or **Export Movie** on the timeline's right-click
+menu, writes the timeline's frames, as the Viewer shows them, to an MP4. It
+needs [ffmpeg](https://ffmpeg.org) on your `PATH`.
 
 1. Choose a **Codec** (H.264 or H.265), a **Size** (the Viewer's, or 1280,
    1920 or 3840 wide) and a **Quality**.
 2. Click **Export Movie…** and choose where to save.
 
 Frames go through the camera you're looking through and the Viewer's colour
-view. **Stop** keeps the frames written so far.
+view. While a movie is made, the Viewer's bar shows how far it has got;
+**Stop** there keeps the frames written so far.
 
 ## Overlays
 

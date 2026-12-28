@@ -605,6 +605,8 @@ pub struct Inputs<'a> {
     /// Curves an operator works from (guides, clump spines): bright flat
     /// ribbons a few pixels wide.
     pub aux: Option<&'a super::groom_mask::AuxCurves>,
+    /// What the Viewer's Show menu shows.
+    pub show: super::Show,
 }
 
 /// Curves coloured point by point, by prim path: linear colours, one per
@@ -670,7 +672,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
 
     // Skeletons at the playhead, over everything: bones from joint to
     // joint, a small tripod at each root, a ball at each joint.
-    for clip in graph.display_clips() {
+    for clip in graph.display_clips().into_iter().filter(|_| input.show.bones) {
         skeleton(&mut s.top, &clip, input.time);
     }
 
@@ -679,7 +681,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
         let c = linear_f([0.55, 0.62, 0.7]);
         [c[0], c[1], c[2], 1.0]
     };
-    for clip in graph.display_clips() {
+    for clip in graph.display_clips().into_iter().filter(|_| input.show.bones) {
         let Some(skin) = &clip.skin else { continue };
         let (pos, nrm) = skin.deformed(&clip.world_pose(clip.index_at(input.time)));
         let mut md = MeshData {
@@ -874,6 +876,8 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 .filter(|p| !crate::core::properties::invisible(p))
                 // A point instancer is drawn by its prototypes, at its points.
                 .filter(|p| p.instancing.is_none())
+                // What the Viewer's Show menu hides.
+                .filter(|p| input.show.prim(p))
                 // A material is worn, not drawn; a camera is drawn above; a render
                 // prim is not drawn.
                 .filter(|p| p.is_geometry())

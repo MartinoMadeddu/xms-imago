@@ -495,3 +495,48 @@ mod tests {
         assert_eq!(with_extension(Path::new("a/b.MP4")), PathBuf::from("a/b.MP4"));
     }
 }
+
+/// Export Movie asked for (from the File menu or the timeline): the save
+/// dialog opens on the next frame.
+static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether Export Movie was asked for since the last call.
+pub fn take_asked() -> bool {
+    ASKED.swap(false, Ordering::Relaxed)
+}
+
+/// Export Movie's menu: the codec, size and quality (kept between
+/// sessions), and Export Movie… (the timeline's frames as seen in the
+/// Viewer, through the camera looked through).
+pub fn menu(ui: &mut egui::Ui) {
+    let mut m = Settings::load();
+    let before = m;
+    ui.weak("Codec");
+    for c in Codec::ALL {
+        ui.radio_value(&mut m.codec, c, c.label());
+    }
+    ui.separator();
+    ui.weak("Size");
+    for z in Size::ALL {
+        ui.radio_value(&mut m.size, z, z.label());
+    }
+    ui.separator();
+    ui.weak("Quality");
+    for q in Quality::ALL {
+        ui.radio_value(&mut m.quality, q, q.label());
+    }
+    ui.separator();
+    let busy = progress().is_some();
+    if ui
+        .add_enabled(!busy, egui::Button::new("Export Movie…"))
+        .on_hover_text("The timeline's frames as seen in the Viewer, as an MP4 (H.264 or H.265), by ffmpeg")
+        .on_disabled_hover_text("A movie is being made: stop it in the Viewer's bar first")
+        .clicked()
+    {
+        ASKED.store(true, Ordering::Relaxed);
+        ui.close();
+    }
+    if m != before {
+        m.save();
+    }
+}

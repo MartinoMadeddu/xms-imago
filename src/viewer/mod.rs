@@ -46,6 +46,40 @@ fn label(renderer: &str) -> &'static str {
     }
 }
 
+/// What a Viewer shows (its Show menu). Lights are its own `lights_hidden`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Show {
+    pub meshes: bool,
+    pub bones: bool,
+    pub curves: bool,
+    /// Guides wired into Generate Curves, spines of Clump.
+    pub guides: bool,
+}
+
+impl Default for Show {
+    fn default() -> Self {
+        Show {
+            meshes: true,
+            bones: true,
+            curves: true,
+            guides: true,
+        }
+    }
+}
+
+impl Show {
+    /// Whether a prim is shown: its curves when Curves is on, its surface
+    /// when Meshes is.
+    pub fn prim(&self, p: &crate::types::Prim) -> bool {
+        let curves = !p.mesh.curve_counts.is_empty();
+        if curves {
+            self.curves
+        } else {
+            self.meshes || p.mesh.indices.is_empty()
+        }
+    }
+}
+
 /// What the Viewer reads, and the playback it can toggle (Houdini's Space).
 pub struct ViewerInput<'a> {
     /// Mutable: Edit Poly's picking and manipulators write to its node.
@@ -190,7 +224,9 @@ pub struct Viewer {
     snap_showing: Option<usize>,
     /// The lights not drawn (the 💡 button; drawn to start with), in the
     /// scene or over a render; not picked then either.
-    lights_hidden: bool,
+    pub lights_hidden: bool,
+    /// What this Viewer shows (its Show menu); what is hidden is not picked.
+    pub show: Show,
 }
 
 impl Viewer {
@@ -328,7 +364,11 @@ impl Viewer {
                 ^ hash_of(&self.isolate.join("\n")).rotate_left(24)
                 ^ painting.as_ref().map(|p| p.key).unwrap_or(0).rotate_left(4)
                 ^ masking.as_ref().map(|m| m.key).unwrap_or(0).rotate_left(36)
-                ^ aux.as_ref().map(|a| a.key).unwrap_or(0).rotate_left(44),
+                ^ aux.as_ref().map(|a| a.key).unwrap_or(0).rotate_left(44)
+                ^ (self.show.meshes as u64) << 1
+                ^ (self.show.bones as u64) << 2
+                ^ (self.show.curves as u64) << 3
+                ^ (self.show.guides as u64) << 5,
         );
         if self.built != Some(key) {
             self.built = Some(key);
@@ -341,7 +381,8 @@ impl Viewer {
                 isolate: &self.isolate,
                 paint: painting.as_ref(),
                 strands: masking.as_ref(),
-                aux: aux.as_ref(),
+                aux: aux.as_ref().filter(|_| self.show.guides),
+                show: self.show,
             };
             self.scene = Arc::new(scene::build(&inputs, &mut self.cache, self.generation));
         }
@@ -742,10 +783,11 @@ impl Viewer {
             Some(crate::types::EvalResult::Named(p)) => p,
             _ => vec![],
         };
-        // Lights not drawn are not picked
+        // Lights not drawn are not picked, nor what the Show menu hides.
         if self.lights_hidden {
             prims.retain(|p| p.light.is_none());
         }
+        prims.retain(|p| p.light.is_some() || self.show.prim(p));
         let origin = Vec2::new(rect.min.x, rect.min.y);
         let boxed = |start: egui::Pos2, end: egui::Pos2| start.distance(end) > 4.0;
         if let (Some(start), Some(now), true) = (self.press, pos, down) {

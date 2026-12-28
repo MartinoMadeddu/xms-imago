@@ -30,6 +30,10 @@ version's heading when you tag it.
   them (Twist, Variance). With nothing wired into Clump Curves, clumps grow
   on the hair's skin (Count, Density), each spine the mean of the hairs
   rooted nearest it.
+- The Viewer's **Show** menu: Meshes, Bones, Curves, Guides & Spines and
+  Lights, each Viewer its own; All shows everything; what is hidden is not
+  picked. Export Movie moved to File > Export Movie and the timeline's
+  right-click menu, where its Movie menu was.
 - **Draw Curves**, in the Groom category: curves drawn by hand on a skin in
   the Viewer, root to tip, lifted off it (Lift, Points, Width; Undo Last,
   Clear): quick flow curves for Generate Curves' guides. Strokes are kept

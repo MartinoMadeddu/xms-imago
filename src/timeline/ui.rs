@@ -140,18 +140,20 @@ fn key_ticks(
     drag.is_some()
 }
 
-/// Right-click on the track: key or unkey the selected operator here.
+/// Right-click on the track: key or unkey the selected operator here, and
+/// Export Movie.
 fn key_menu(resp: &egui::Response, graph: &mut NodeGraphState) {
-    let Some(id) = graph.selected_node else { return };
-    let Some(frame) = graph
-        .nodes
-        .iter()
-        .find(|n| n.id == id)
-        .map(|n| graph.node_frame(n).round())
-    else {
-        return;
-    };
+    let keyed = graph.selected_node.and_then(|id| {
+        graph
+            .nodes
+            .iter()
+            .find(|n| n.id == id)
+            .map(|n| (id, graph.node_frame(n).round()))
+    });
     resp.context_menu(|ui| {
+        crate::menus::menu(ui, "Export Movie", crate::viewer::movie::menu);
+        let Some((id, frame)) = keyed else { return };
+        ui.separator();
         if ui.button(format!("Key all at frame {frame} (S)")).clicked() {
             graph.key_all(id);
             ui.close();
