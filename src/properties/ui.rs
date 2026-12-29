@@ -1433,6 +1433,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         | NodeType::DrawCurves { .. }
         | NodeType::Length { .. }
         | NodeType::Lift { .. }
+        | NodeType::Collide { .. }
         | NodeType::GroomMask { .. }
         | NodeType::Clump { .. }
         | NodeType::Frizz { .. }
@@ -5865,6 +5866,27 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
             } else {
                 group(ui, "Lift", Some("Each curve turned rigidly about its root, its length and shape kept, by its root's normal (rootNormal; up when it has none)"), |f| {
                     f.slider("Lift", Some("Degrees: positive towards the skin's normal (stopping upright), negative towards the skin (stopping flat). The Masking tab scales it per curve"), &mut s.degrees, -90.0..=90.0, "°");
+                });
+            }
+        }
+        NodeType::Collide { settings: s } => {
+            let tab_id = ui.id().with("collide_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(
+                ui,
+                "collide_tabs",
+                &[("Collide", None), ("Masking", Some("Where hair is kept out of the skin, and how much"))],
+                &mut open,
+            );
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                group(ui, "Collide", Some("Hair kept out of its skin: each point closer than Offset, or inside, is pushed out along the way away from the skin, using a grid of distances to the skin made once and kept (as Houdini's push by VDB)"), |f| {
+                    f.slider("Offset", Some("How far off the skin hair must stay"), &mut s.offset, 0.0..=0.2, "");
+                    f.slider("Follow", Some("How much of a point's push the rest of the hair takes on: 0 only that point moves, 1 all beyond it moves with it, so the hair bends over the skin rather than kinking"), &mut s.follow, 0.0..=1.0, "");
+                    f.slider_u32("Resolution", Some("The distance grid's cells along the skin's longest side: more follows the skin closer, and takes longer to make (once per skin)"), &mut s.resolution, 16..=256, "");
+                    f.toggle("Preserve Length", Some("Each hair brought back to its length after, trimmed or extended along itself"), &mut s.preserve_length);
                 });
             }
         }

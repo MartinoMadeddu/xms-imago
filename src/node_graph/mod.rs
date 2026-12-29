@@ -881,6 +881,7 @@ impl NodeGraphState {
             | NodeType::Frizz { .. }
             | NodeType::GroomMask { .. }
             | NodeType::Lift { .. }
+            | NodeType::Collide { .. }
             | NodeType::Length { .. } => (vec![i("Scene")], vec![o("Scene")]),
             NodeType::Clump { .. } => (vec![i("Scene"), i("Clump Curves")], vec![o("Scene")]),
             NodeType::DrawCurves { .. } => (vec![i("Skin")], vec![o("Scene")]),

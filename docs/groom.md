@@ -98,7 +98,7 @@ Groom Editor: a toolbar, the layers as a tree, and the selected layer's
 parameters below.
 
 - **Add Layer** adds Generate Curves, Groom Brushes, Clump, Scraggle, Frizz,
-  Lift, Length or Groom Mask after the selected layer (or at the bottom).
+  Lift, Length, Collide or Groom Mask after the selected layer (or at the bottom).
 - The **arrows** and **bin** on the right of the toolbar move the selected
   layer up or down, or delete it.
 - The **eye** on each line shows or hides the layer: hidden layers are
@@ -281,6 +281,26 @@ paler cyan, so the levels read apart.
 
 Generate Spines has **Within** too, for spines you make yourself. Display
 Attribute colours every `clumpId…` level at random per clump.
+
+## Collide
+
+Hair kept out of its skin, as Houdini's push by VDB. Collide makes a grid
+of distances to the skin (inside negative, outside positive) once and
+keeps it while the skin is unchanged; each hair point closer than
+**Offset**, or inside, is pushed out the way away from the skin. The root
+stays.
+
+| Parameter | What it does |
+|---|---|
+| **Offset** | How far off the skin hair must stay |
+| **Follow** | How much of a point's push the rest of the hair takes on: 0 moves only that point, 1 moves all beyond it, so the hair bends over the skin rather than kinking |
+| **Resolution** | The grid's cells along the skin's longest side: more follows the skin closer and takes longer to make (once per skin) |
+| **Preserve Length** | Each hair brought back to its length after |
+
+The skin is found as Clump finds it (`groomSkin`, else the mesh beside the
+curves). Put it late, after Clump and Scraggle, to bring back hair they
+pulled under the skin. It has a Masking tab, and is an Interactive Groom
+layer too.
 
 ## Generate Spines
 

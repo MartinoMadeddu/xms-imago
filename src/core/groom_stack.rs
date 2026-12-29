@@ -218,6 +218,12 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
             "Length",
         ),
         (
+            NodeType::Collide {
+                settings: Default::default(),
+            },
+            "Collide",
+        ),
+        (
             NodeType::GroomMask {
                 settings: Default::default(),
             },

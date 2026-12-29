@@ -34,6 +34,9 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Collide**: hair kept out of its skin, using a grid of distances to
+  the skin made once and kept (as Houdini's push by VDB), the rest of each
+  hair following its push and its length kept.
 - Interactive Groom keeps each layer's result: changing a layer runs only
   it and the layers below it, and the Viewer (spines, guides, brushing,
   Visualise Mask) reuses what the stack already made.

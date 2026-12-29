@@ -334,6 +334,22 @@ pub fn length_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Length) -> Geo 
     })
 }
 
+/// Where each curve of `geo` starts among its points.
+pub fn curve_starts(geo: &Geo) -> Vec<usize> {
+    let Topology::Curves { counts, .. } = &geo.topology else {
+        return vec![];
+    };
+    let mut first = 0usize;
+    counts
+        .iter()
+        .map(|&n| {
+            let s = first;
+            first += n as usize;
+            s
+        })
+        .collect()
+}
+
 /// Each curve's normal at its root: its `rootNormal`, else up.
 pub fn root_normals(geo: &Geo) -> Vec<V3> {
     let n = geo.count(Context::Face);

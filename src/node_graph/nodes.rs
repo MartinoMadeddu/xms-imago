@@ -391,6 +391,11 @@ pub fn evaluate_node_type(
         NodeType::Length { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_fx::length_curves(g, p, ps, settings))
         }),
+        NodeType::Collide { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                crate::core::groom_collide::collide_curves(g, p, ps, settings)
+            })
+        }),
         NodeType::Lift { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_fx::lift_curves(g, p, ps, settings))
         }),
