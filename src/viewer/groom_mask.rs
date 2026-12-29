@@ -181,15 +181,12 @@ impl Viewer {
                             .enumerate()
                             .filter(|(_, l)| l.on && aux_layer(&l.node))
                         {
-                            let made = l.sub.iter().any(|s| s.on).then(|| {
-                                crate::core::groom_stack::run(
-                                    &l.sub,
-                                    skin.as_ref().unwrap_or(&scene),
-                                    &scene,
-                                    skin.as_ref(),
-                                    &mut run,
-                                )
-                            });
+                            // What comes into the layer, and its second
+                            // input as its sub-layers make it.
+                            let into =
+                                crate::core::groom_stack::input_of(stack, (i, None), &scene, skin.as_ref(), &mut run);
+                            let made =
+                                crate::core::groom_stack::second_input(l, &into, &scene, skin.as_ref(), &mut run);
                             match &*l.node {
                                 NodeType::GenerateCurves { .. } => {
                                     if let Some(r) = &made {
@@ -197,13 +194,6 @@ impl Viewer {
                                     }
                                 }
                                 NodeType::Clump { settings } => {
-                                    let into = crate::core::groom_stack::input_of(
-                                        stack,
-                                        (i, None),
-                                        &scene,
-                                        skin.as_ref(),
-                                        &mut run,
-                                    );
                                     curves.extend(
                                         crate::core::groom_clump::shown_spines(&into, made.as_ref(), settings)
                                             .into_iter()

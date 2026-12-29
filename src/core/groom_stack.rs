@@ -35,6 +35,38 @@ pub fn brushes_mut(t: &mut NodeType) -> Option<&mut Session> {
     }
 }
 
+/// Where the layer `l`'s sub-layers start, given `cur`, what comes into
+/// it: the spines it would grow (a Clump layer with Spines (grown) on), or
+/// `skin` (or `base`). `None`: from nothing, its sub-layers none.
+pub fn sub_start(l: &StackLayer, cur: &EvalResult, base: &EvalResult, skin: Option<&EvalResult>) -> Option<EvalResult> {
+    match &*l.node {
+        NodeType::Clump { settings } if l.grown => Some(crate::core::groom::generate_spines(
+            cur,
+            &crate::core::groom_clump::spine_settings(settings),
+        )),
+        _ if sub_kind(&l.node).is_some() => Some(skin.unwrap_or(base).clone()),
+        _ => None,
+    }
+}
+
+/// The layer `l`'s second input, made by its sub-layers run from where
+/// they start (`sub_start`). `None` when none run: Clump then grows its own
+/// spines (the same as Spines (grown) alone), Generate Curves grows
+/// straight.
+pub fn second_input(
+    l: &StackLayer,
+    cur: &EvalResult,
+    base: &EvalResult,
+    skin: Option<&EvalResult>,
+    eval: &mut dyn FnMut(&NodeType, &[EvalResult]) -> Option<EvalResult>,
+) -> Option<EvalResult> {
+    if !l.sub.iter().any(|s| s.on) {
+        return None;
+    }
+    let from = sub_start(l, cur, base, skin)?;
+    Some(run(&l.sub, &from, base, skin, eval))
+}
+
 /// What comes into the layer at `at`: the layers above it run on `scene`,
 /// or, for a sub-layer, the sub-layers above it run on `skin` (or `scene`).
 pub fn input_of(
@@ -48,12 +80,12 @@ pub fn input_of(
     match at.1 {
         None => run(&stack.layers[..n], scene, scene, skin, eval),
         Some(j) => {
-            let sub = stack
-                .layers
-                .get(at.0)
-                .map(|l| &l.sub[..j.min(l.sub.len())])
-                .unwrap_or(&[]);
-            run(sub, skin.unwrap_or(scene), scene, skin, eval)
+            let Some(l) = stack.layers.get(at.0) else {
+                return scene.clone();
+            };
+            let cur = run(&stack.layers[..n], scene, scene, skin, eval);
+            let from = sub_start(l, &cur, scene, skin).unwrap_or_else(|| skin.unwrap_or(scene).clone());
+            run(&l.sub[..j.min(l.sub.len())], &from, scene, skin, eval)
         }
     }
 }
@@ -66,13 +98,15 @@ pub fn key_before(stack: &GroomStack, at: At) -> u64 {
     let n = at.0.min(stack.layers.len());
     let text = match at.1 {
         None => serde_json::to_string(&stack.layers[..n]),
-        Some(j) => serde_json::to_string(
+        // The layers above the parent, the parent (its Clump settings and
+        // Spines (grown)), its sub-layers above.
+        Some(j) => serde_json::to_string(&(
+            &stack.layers[..n],
             stack
                 .layers
                 .get(at.0)
-                .map(|l| &l.sub[..j.min(l.sub.len())])
-                .unwrap_or(&[]),
-        ),
+                .map(|l| (&l.node, l.grown, &l.sub[..j.min(l.sub.len())])),
+        )),
     };
     text.unwrap_or_default().hash(&mut h);
     h.finish()
@@ -91,6 +125,10 @@ pub struct StackLayer {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sub: Vec<StackLayer>,
     pub open: bool,
+    /// A Clump layer's Spines (grown) line: on, its sub-layers start from
+    /// the spines Clump would grow (Generate Spines on the hair coming in,
+    /// by the Clump's Count, Density and Seed); off, from the skin.
+    pub grown: bool,
 }
 
 impl Default for StackLayer {
@@ -103,6 +141,7 @@ impl Default for StackLayer {
             }),
             sub: Vec::new(),
             open: true,
+            grown: true,
         }
     }
 }
@@ -311,9 +350,8 @@ pub fn run(
         let mut ins = vec![cur.clone()];
         if matches!(*l.node, NodeType::GroomBrushes { .. }) {
             ins.extend(skin.cloned());
-        } else if sub_kind(&l.node).is_some() && l.sub.iter().any(|s| s.on) {
-            let from = skin.unwrap_or(base);
-            ins.push(run(&l.sub, from, base, skin, eval));
+        } else if let Some(second) = second_input(l, &cur, base, skin, eval) {
+            ins.push(second);
         }
         if let Some(out) = eval(&l.node, &ins) {
             cur = out;

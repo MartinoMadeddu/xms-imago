@@ -33,6 +33,68 @@ enum Ask {
     Fold(usize),
     AddSub(usize),
     Deselect,
+    Grown(usize),
+}
+
+fn is_clump(t: &crate::types::NodeType) -> bool {
+    matches!(t, crate::types::NodeType::Clump { .. })
+}
+
+/// A Clump layer's fixed first sub-line, Spines (grown): its eye turns it
+/// on (the sub-layers work on the spines Clump grows) or off (they start
+/// from the skin). It has no parameters of its own: they are the Clump's
+/// Count, Density and Seed.
+fn grown_row(ui: &mut egui::Ui, s: &GroomStack, i: usize, ask: &mut Option<Ask>) {
+    let l = &s.layers[i];
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ROW), egui::Sense::hover());
+    let (_, _, plain) = ink(ui);
+    let dim = if l.grown {
+        plain.gamma_multiply(0.85)
+    } else {
+        plain.gamma_multiply(0.4)
+    };
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(rect.shrink2(egui::vec2(4.0, 0.0)))
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    let ui = &mut child;
+    let eye = if l.grown { icons::EYE } else { icons::EYE_SLASH };
+    if ui
+        .add(egui::Button::new(egui::RichText::new(eye).color(dim)).frame(false))
+        .on_hover_text("On: the sub-layers below work on the spines this Clump grows (by its Count, Density and Seed). Off: they start from the skin, for spines planted or drawn by hand")
+        .clicked()
+    {
+        *ask = Some(Ask::Grown(i));
+    }
+    let x = ui.cursor().min.x;
+    let stroke = egui::Stroke::new(1.0, plain.gamma_multiply(0.45));
+    let mid = x + INDENT + 12.0;
+    let bottom = if l.sub.is_empty() {
+        rect.center().y
+    } else {
+        rect.bottom()
+    };
+    ui.painter()
+        .line_segment([egui::pos2(mid, rect.top()), egui::pos2(mid, bottom)], stroke);
+    ui.painter().line_segment(
+        [
+            egui::pos2(mid, rect.center().y),
+            egui::pos2(mid + TAB - 14.0, rect.center().y),
+        ],
+        stroke,
+    );
+    ui.add_space(INDENT + TAB);
+    ui.add(
+        egui::Label::new(
+            egui::RichText::new(format!("{}  Spines (grown)", icons::GIT_FORK))
+                .italics()
+                .color(dim),
+        )
+        .selectable(false)
+        .sense(egui::Sense::empty()),
+    );
+    resp.on_hover_text("The spines this Clump grows: its Count, Density and Seed set them");
 }
 
 pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
@@ -84,6 +146,10 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
                 row(ui, s, (i, None), 0, &mut ask);
                 lines += 1;
                 if s.layers[i].open {
+                    if is_clump(&s.layers[i].node) {
+                        grown_row(ui, s, i, &mut ask);
+                        lines += 1;
+                    }
                     for j in 0..s.layers[i].sub.len() {
                         row(ui, s, (i, Some(j)), 1, &mut ask);
                         lines += 1;
@@ -115,6 +181,7 @@ pub fn rows(ui: &mut egui::Ui, s: &mut GroomStack) {
         }
         Some(Ask::Fold(i)) => s.layers[i].open = !s.layers[i].open,
         Some(Ask::AddSub(i)) => s.add_sub(i),
+        Some(Ask::Grown(i)) => s.layers[i].grown = !s.layers[i].grown,
         Some(Ask::Deselect) => s.selected = None,
         None => {}
     }
@@ -192,7 +259,7 @@ fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option
             stroke,
         );
         ui.add_space(INDENT + TAB);
-    } else if !l.sub.is_empty() {
+    } else if !l.sub.is_empty() || is_clump(&l.node) {
         let caret = if l.open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
         if ui
             .add(
@@ -220,7 +287,7 @@ fn row(ui: &mut egui::Ui, s: &GroomStack, at: At, depth: usize, ask: &mut Option
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let tip = match kind {
                     "guides" => "Add a guides layer: a Groom Brushes sub-layer whose curves feed this layer's Guide Curves. Plant, Draw or add Generate Curves among them",
-                    _ => "Add a clump layer: a Groom Brushes sub-layer whose curves are this layer's clump spines. Plant, Draw or add Generate Curves among them",
+                    _ => "Add a clump layer: a Groom Brushes sub-layer, after Spines (grown): comb the grown spines, or plant and draw more. Add Lift, Length or Scraggle among them the same way",
                 };
                 if ui
                     .add(egui::Button::new(egui::RichText::new(format!("{} {kind}", icons::TREE_STRUCTURE)).small().color(text)).frame(false))

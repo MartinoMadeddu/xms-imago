@@ -112,7 +112,13 @@ that adds a sub-layer, a Groom Brushes, shown indented under the layer.
 The sub-layers run on the skin (the Skin input, or the node's first input
 without one) and their curves go to the layer's second input. Add any
 operator among them by selecting a sub-layer first: a sparse Generate
-Curves under Clump, say, gives it its spines. The arrow on the layer's
+Curves under Clump, say, gives it its spines.
+
+A Clump layer's sub-layers always start with a **Spines (grown)** line:
+the spines the Clump grows itself, by its own Count, Density and Seed. The
+sub-layers below it work on those spines, so a Lift there lifts the
+clumps and a Groom Brushes combs them. Turn its eye off to start the
+sub-layers from the skin instead, for spines planted or drawn by hand. The arrow on the layer's
 line folds them away. With no sub-layers, or none shown, Clump grows its
 own spines and Generate Curves grows straight curves.
 
