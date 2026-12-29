@@ -322,7 +322,8 @@ layer too.
 
 Clump spines grown from the hair: Generate Curves set for spines, the hair
 coming in taking the place of its guides. Each spine's root is planted on
-the hair's skin (**Count**, **Density**, **Seed**) and its shape is the
+the hair's skin (**Count**, **Density**, **Seed**), only where the hair is:
+within **Reach** of the hair's roots, Count counting spines there and its shape is the
 blend of the **Hairs Blended** hairs rooted nearest it, so spines flow as
 the hair does. **Points** 0 gives them as many points as the hair.
 
@@ -344,7 +345,9 @@ skin: **Count** of them where the skin's **Density** attribute allows
 (evenly when empty), each the blend of the hairs rooted nearest it, so
 they flow as the hair does. The skin is the one Generate Curves grew the
 hair on (it records it on the curves, `groomSkin`), else the mesh beside
-them. To change the spines (comb, lift, trim them), make them with
+them. They grow only where the hair is, and a clump's Radius beyond it,
+so hair grown on part of the skin (by a density) gets clumps there only,
+Count counting them there. To change the spines (comb, lift, trim them), make them with
 **Generate Spines** instead and wire it into Clump Curves: with the same
 Count, Density and Seed it makes exactly the spines Clump grows itself. Each hair joins the spine whose root is nearest its
 own, and each of its points is pulled towards the spine's point as far

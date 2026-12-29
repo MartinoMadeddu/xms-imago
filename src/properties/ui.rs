@@ -5676,6 +5676,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 f.slider("Length", Some("A multiplier of the hairs' lengths (1: as the hair)"), &mut g.length, 0.0..=3.0, "");
                 f.slider_u32("Seed", Some("Where the spines' roots fall"), &mut g.seed, 0..=1000, "");
                 f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
+                f.slider("Reach", Some("Spines grow only where the hair is, and this far beyond its roots; Count then counts spines there, not over the whole skin. 0: over the whole skin"), &mut g.reach, 0.0..=1.0, "");
             })
         }
         NodeType::GenerateCurves { settings: g } => {

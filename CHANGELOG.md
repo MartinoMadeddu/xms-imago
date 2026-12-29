@@ -34,6 +34,8 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Grown clump spines (Clump's own, and Generate Spines with its new
+  **Reach**) grow only where the hair is, Count counting them there.
 - **Bend**: curves curled smoothly towards the skin (or away), where along
   them set by a profile, lengths kept.
 - Clump strays follow their clump loosely (**Stray Pull**) instead of
