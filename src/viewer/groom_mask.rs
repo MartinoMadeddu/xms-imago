@@ -54,7 +54,7 @@ fn shown(n: &NodeType) -> Option<&Mask> {
 /// Spines by clump level: big clumps blue, the second level green, the
 /// third purple, full width for the first and half for the rest (the
 /// alpha is the width's share; see `vs_ribbon`).
-const SPINE: [f32; 4] = [0.15, 0.5, 1.0, 1.0];
+const SPINE: [f32; 4] = [0.0, 0.04, 0.9, 1.0];
 const SPINE_2: [f32; 4] = [0.2, 0.9, 0.35, 0.5];
 const SPINE_3: [f32; 4] = [0.75, 0.4, 1.0, 0.5];
 

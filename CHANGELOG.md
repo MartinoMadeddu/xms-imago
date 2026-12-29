@@ -34,8 +34,8 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
-- Clump spines are drawn by level: blue, then green and purple at half
-  width. Preserve Length is off to start with.
+- Clump spines are drawn by level: a deep saturated blue, then green and
+  purple at half width. Preserve Length is off to start with.
 - Bend turns each segment towards the skin in its own plane, so hairs side
   by side bend alike, without the tips fanning or twisting.
 - Viewer: hair thinner than a pixel covers only its share of the pixel,
