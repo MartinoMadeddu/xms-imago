@@ -82,6 +82,47 @@ Order: Draw in Groom Brushes; the container running one chain with the
 skin wired in; sub-layers; the selected layer's Viewer tools; weights;
 Explode.
 
+### Grooming as an ICE graph
+
+Agreed on 29/12/2026. Grooming moves onto ICE, so users can build their
+own groom tools and nodes with it.
+
+- **One implementation, two faces.** Each groom operator's maths stays
+  once in Rust (`core::groom_*`, on all cores) and is shown both as a scene
+  operator and as an orange ICE node (Generate Curves, Generate Spines,
+  Groom Brushes, Clump, Scraggle, Frizz, Lift, Bend, Length, Collide,
+  Groom Mask). Neither is a copy of the other.
+- **Step 1, groom nodes in ICE (Object context):** each is an Execute,
+  run in order by the Execution Ports on the curves the graph runs on, as
+  Set Data is. Skin from a Get Reference; Guides and Spines as strands
+  inputs; each numeric parameter a port that takes a wire (unwired: the
+  panel's value). Ramps, Shape and the **Masking tab stay** on the node.
+  Every groom node gets a **Blend** (0 to 1, wireable): how much of its
+  change is kept (the old step 7's weights). Each step's result is kept
+  between runs, as Interactive Groom (Layers) keeps its layers', so a
+  late change runs only that step and those after.
+- **Step 2, Interactive Groom on ICE:** the node holds an ICE graph
+  (Object context). Its layer tree is a view: a line per Execute port in
+  order, the eye on or off, up and down reorder the ports, sub-layers the
+  nodes wired into second inputs (Spines (grown) included). Viewer tools
+  follow the selected node. Old scenes convert on load.
+- **Step 3, the Groom Session panel:** the same graph, in ICE's look
+  (mockup: Imago groom session graph, second artboard).
+- **Step 4, Explode, with a choice:** as one ICE operator (the same
+  graph), or as scene operators (one node per step, sub-layers as their
+  own chains into second inputs; wired values become an ICE operator
+  before the node that reads them, writing an attribute). A test checks
+  all three give the same curves.
+- **Step 5, curve points in Face context:** ICE on curves in Face context
+  reads and writes the curve's points as an ordered array, with intrinsics
+  (root, root normal, position along, length), for per-curve tools written
+  in ICE. Slower than the built-in operators (ICE interprets per curve);
+  the built-in ones keep their speed.
+- **Speed:** a groom node calls the same Rust as its scene operator; ICE's
+  own cost in Object context is a few calls per prim.
+- **The first Interactive Groom is kept** as **Interactive Groom
+  (Layers)** (`NodeType::GroomStack`), unchanged, in case it's wanted back.
+
 ### Clump spines and sub-clumps
 
 Agreed on 29/12/2026.

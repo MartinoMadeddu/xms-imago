@@ -1700,7 +1700,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::GenerateCurves { .. } => "Generate Curves",
         NodeType::GenerateSpines { .. } => "Generate Spines",
         NodeType::GroomBrushes { .. } => "Groom Brushes",
-        NodeType::GroomStack { .. } => "Interactive Groom",
+        NodeType::GroomStack { .. } => "Interactive Groom (Layers)",
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Lift { .. } => "Lift",

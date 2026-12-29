@@ -1272,3 +1272,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 29/12/2026: viewer: thin hair picks its samples at random per fragment (fs_ribbon sample_mask via hair_mask; alpha to coverage off) so overlapping hairs accumulate; floor 0.15. (Claude)
 - 29/12/2026: groom: spine colours by clump level (clump_level; SPINE blue, SPINE_2 green, SPINE_3 purple, half width via vertex alpha in vs_ribbon); Clump preserve_length default false; bend() per segment towards -normal in its own plane, capped at pointing straight there. (Claude)
 - 29/12/2026: viewer: level 1 spines a deeper, saturated blue (SPINE [0, 0.04, 0.9]). (Claude)
+- 29/12/2026: groom: plan for grooming as an ICE graph recorded in docs/dev/groom.md; GroomStack shown as Interactive Groom (Layers), kept unchanged. (Claude)

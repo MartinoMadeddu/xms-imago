@@ -88,9 +88,9 @@ curves follow the skin if it is remodelled in place or deforms. They carry
 their roots' places and frames: wire the node into Generate Curves' Guide
 Curves, or into a Groom Brushes node to style them further.
 
-## Interactive Groom
+## Interactive Groom (Layers)
 
-Interactive Groom holds groom operators as a stack of layers in one node,
+Interactive Groom (Layers), the first Interactive Groom, holds groom operators as a stack of layers in one node,
 run top to bottom on what comes in. Wire a scene with the skin into its
 first input (and the skin alone into **Skin**, for Groom Brushes layers),
 then build the groom in its Parameters. They look like XGen's Interactive
