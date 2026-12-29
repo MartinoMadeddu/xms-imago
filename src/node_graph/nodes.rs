@@ -404,6 +404,9 @@ pub fn evaluate_node_type(
                 })
             })
         }),
+        NodeType::GenerateSpines { settings } => {
+            inputs.first().map(|r| crate::core::groom::generate_spines(r, settings))
+        }
         NodeType::GenerateCurves { settings } => inputs
             .first()
             .map(|r| crate::core::groom::generate(r, inputs.get(1), settings)),

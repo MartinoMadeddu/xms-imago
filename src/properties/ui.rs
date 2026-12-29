@@ -1428,6 +1428,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             resolution,
         } => super::paint::rows(ui, channels, active, data, resolution),
         t @ (NodeType::GenerateCurves { .. }
+        | NodeType::GenerateSpines { .. }
         | NodeType::Scraggle { .. }
         | NodeType::DrawCurves { .. }
         | NodeType::Length { .. }
@@ -5663,6 +5664,17 @@ fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
 /// A groom operator's rows (also an Interactive Groom layer's).
 pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
     match t {
+        NodeType::GenerateSpines { settings: g } => {
+            group(ui, "Generate Spines", Some("Clump spines grown on the hair's skin, each the blend of the hairs rooted nearest it (Generate Curves' code, the hair as its guides). Out come the scene's meshes and the spines, not the hair: wire them into Clump's Clump Curves, the hair into its first input"), |f| {
+                f.text("Primitive Location", Some("Where each skin's spines go: a path, or a name alone, beside the skin"), &mut g.location, "spines");
+                f.slider_u32("Count", Some("About how many spines, so clumps, on each skin, spread by area (and the density)"), &mut g.count, 1..=5000, "");
+                f.text("Density", Some("A float attribute on the skin, 0 to 1: where clumps grow. Empty: evenly"), &mut g.density, "evenly");
+                f.slider_u32("Hairs Blended", Some("How many of the hairs nearest each spine's root its shape blends, smoothly by distance"), &mut g.guides, 1..=64, "");
+                f.slider_u32("Points", Some("Points along each spine. 0: as many as the hair's longest"), &mut g.points, 0..=64, "");
+                f.slider("Length", Some("A multiplier of the hairs' lengths (1: as the hair)"), &mut g.length, 0.0..=3.0, "");
+                f.slider_u32("Seed", Some("Where the spines' roots fall"), &mut g.seed, 0..=1000, "");
+            })
+        }
         NodeType::GenerateCurves { settings: g } => {
             let tab_id = ui.id().with("generate_tab");
             let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);

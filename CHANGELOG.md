@@ -34,6 +34,9 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Generate Spines**: clump spines grown from the hair, to comb, lift or
+  trim before wiring into Clump's Clump Curves. Clump grows its own spines
+  with the same code, so the two match.
 - Generate Curves blends guides cleanly: a guide's flow no longer turns at
   random from polygon to polygon (its shape is carried by the skin's normal
   alone), curves no longer jump where the nearest guides change, and

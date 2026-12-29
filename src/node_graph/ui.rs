@@ -1982,6 +1982,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         ]),
         (crate::icons::GRAINS, "Groom", vec![
             (NodeType::DrawCurves { settings: Default::default() }, "Curves drawn by hand on a skin in the Viewer, root to tip, lifted off it: quick flow curves to wire into Generate Curves' Guide Curves"),
+            (NodeType::GenerateSpines { settings: crate::core::groom::spines_preset() }, "Clump spines grown from the hair coming in, each the blend of the hairs nearest its root, as Generate Curves blends guides: comb, lift or trim them, then wire them into Clump's Clump Curves"),
             (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, or shaped by the curves wired into Guide Curves; each keeps its root on the skin"),
             (NodeType::GroomStack { stack: Default::default() }, "Groom operators as a stack of layers in one node, run top to bottom: each on or off, reordered, with its own parameters; add Generate Curves, Groom Brushes, Clump, Scraggle and the rest from Add Layer"),
             (NodeType::GroomBrushes { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),

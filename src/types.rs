@@ -421,6 +421,13 @@ pub enum NodeType {
         #[serde(flatten)]
         settings: crate::core::groom::Generate,
     },
+    /// Clump spines grown from the hair coming in: Generate Curves' code,
+    /// set for spines (`core::groom::spines_preset`), the hair taking the
+    /// guides' place. See `core::groom::generate_spines`.
+    GenerateSpines {
+        #[serde(flatten)]
+        settings: crate::core::groom::Generate,
+    },
     /// Broad smooth noise on curves, breaking up their flow. See
     /// `core::groom_fx`.
     Scraggle {
@@ -1553,6 +1560,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::LightLinker { .. } => crate::icons::FLASHLIGHT,
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
         NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
+        NodeType::GenerateSpines { .. } => crate::icons::GIT_FORK,
         NodeType::GroomBrushes { .. } => crate::icons::HAND_GRABBING,
         NodeType::GroomStack { .. } => crate::icons::STACK,
         NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
@@ -1678,6 +1686,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::LightLinker { .. } => "Light Linker",
         NodeType::PaintAttribute { .. } => "Paint Attribute",
         NodeType::GenerateCurves { .. } => "Generate Curves",
+        NodeType::GenerateSpines { .. } => "Generate Spines",
         NodeType::GroomBrushes { .. } => "Groom Brushes",
         NodeType::GroomStack { .. } => "Interactive Groom",
         NodeType::Scraggle { .. } => "Scraggle",

@@ -485,6 +485,103 @@ pub fn generate(input: &EvalResult, guides: Option<&EvalResult>, g: &Generate) -
     EvalResult::Named(out)
 }
 
+/// Generate Spines' defaults: Generate Curves set to make clump spines,
+/// each blended from the hairs nearest its root.
+pub fn spines_preset() -> Generate {
+    Generate {
+        location: "spines".into(),
+        count: 50,
+        guides: SPINE_BLEND,
+        points: 0,
+        width: 0.0,
+        ..Generate::default()
+    }
+}
+
+/// How many hairs each grown spine blends, by default.
+pub const SPINE_BLEND: u32 = 8;
+
+/// Spines on `skin` (at `skin_world`), shaped by the hair `hair` (at
+/// `hair_world`) as Generate Curves shapes curves by its guides: by `g`'s
+/// Count, Density, Seed, Guides (the hairs blended per spine) and Radius.
+/// Points 0: as many as the hair's longest. In the skin's space, with ids
+/// and roots as Generate Curves' curves.
+pub fn spines(hair: &Geo, hair_world: glam::Mat4, skin: &Geo, skin_world: glam::Mat4, g: &Generate) -> Option<Geo> {
+    let n = if g.points >= 2 {
+        g.points as usize
+    } else {
+        match &hair.topology {
+            Topology::Curves { counts, .. } => counts.iter().copied().max().unwrap_or(2).max(2) as usize,
+            _ => return None,
+        }
+    };
+    let guides = Guides::new(&[(hair.clone(), hair_world)], skin, skin_world, n)?;
+    grow_guided(
+        skin,
+        &Generate {
+            points: n as u32,
+            ..g.clone()
+        },
+        Some(&guides),
+    )
+}
+
+/// Generate Spines: the scene with the curves picked (by Prims Location;
+/// else every curves prim) taken out as the hair, and in their place spines
+/// grown from each on its skin, at `g.location` beside it. Wire it into
+/// Clump's Clump Curves (the hair goes to Clump's first input).
+pub fn generate_spines(input: &EvalResult, g: &Generate) -> EvalResult {
+    let EvalResult::Named(prims) = input else {
+        return input.clone();
+    };
+    let is_curves = |p: &Prim| !p.mesh.curve_counts.is_empty();
+    let any_picked = prims.iter().any(|p| p.picked && is_curves(p));
+    let hair: Vec<&Prim> = prims
+        .iter()
+        .filter(|p| is_curves(p) && (!any_picked || p.picked))
+        .collect();
+    let mut taken: std::collections::HashSet<String> = prims.iter().map(|p| p.path.clone()).collect();
+    let mut out: Vec<Prim> = prims
+        .iter()
+        .filter(|p| !hair.iter().any(|h| h.path == p.path))
+        .cloned()
+        .collect();
+    for h in hair {
+        let geo = crate::core::paint::geo_of(h);
+        let Some(skin) = skin_of(h, &geo, prims) else {
+            continue;
+        };
+        let skin_geo = crate::core::paint::geo_of(skin);
+        let at = |p: &Prim| p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+        let Some(mut curves) = spines(&geo, at(h), &skin_geo, at(skin), g) else {
+            continue;
+        };
+        curves.set(
+            Context::Object,
+            GROOM_SKIN,
+            Attr::new(Column::Token(Arc::new(vec![skin.path.as_str().into()])), Role::None),
+        );
+        let parent = skin.path.rsplit_once('/').map(|(a, _)| a).unwrap_or("");
+        let wanted = if g.location.starts_with('/') {
+            g.location.trim_end_matches('/').to_string()
+        } else {
+            format!("{parent}/{}", g.location.trim_matches('/'))
+        };
+        let mut path = wanted.clone();
+        let mut k = 1;
+        while !taken.insert(path.clone()) {
+            path = format!("{wanted}_{k}");
+            k += 1;
+        }
+        out.push(Prim {
+            place: skin.place.clone(),
+            geo: Some(Arc::new(curves.clone())),
+            ..Prim::new(path, curves.to_mesh())
+        });
+    }
+    EvalResult::Named(out)
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;

@@ -82,6 +82,30 @@ Order: Draw in Groom Brushes; the container running one chain with the
 skin wired in; sub-layers; the selected layer's Viewer tools; weights;
 Explode.
 
+### Clump spines and sub-clumps
+
+Agreed on 29/12/2026.
+
+- **Generate Spines** is Generate Curves' code with spine defaults
+  (`groom::spines_preset`), the hair taking the guides' place. Clump grows
+  its own spines with the same code (`groom_clump::spine_settings`), so
+  Clump alone and Clump fed by an unmodified Generate Spines match
+  (test `grown_spines_match_generate_spines`).
+- **In Interactive Groom,** a Clump layer's sub-layers start with a fixed
+  **Spines (grown)** line: Generate Spines on the hair coming into the
+  layer, by the Clump's Count, Density and Seed. Eye on: the sub-layers
+  modify the grown spines. Eye off: they start from the skin (hand-made
+  spines).
+- **Spine ids** come from their roots' places, as Generate Curves', so
+  combing spines survives a change of Count.
+- **Sub-clumps:** each level is a Clump, big first. Clump gets **ID
+  Attribute** (default `clumpId`) and **Within** (the level above's id
+  attribute): each hair joins only spines of its own parent clump, and
+  Generate Spines (and Clump's own growing) gives every parent clump at
+  least one spine. A Clump layer added below another in Interactive Groom
+  defaults to the next level (`clumpId2` within `clumpId`, and so on).
+  Lower levels' spines are drawn paler.
+
 ### Generate Curves
 
 One operator for planting and for interpolating: what it does follows what

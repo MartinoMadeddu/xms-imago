@@ -300,90 +300,26 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
     out
 }
 
+/// What Clump grows its spines with when none are wired in: Generate
+/// Spines' code, by its own Count, Density and Seed. The same settings make
+/// Interactive Groom's Spines (grown) line, so the two always match.
+pub fn spine_settings(c: &Clump) -> crate::core::groom::Generate {
+    crate::core::groom::Generate {
+        count: c.count,
+        density: c.density.clone(),
+        seed: c.seed ^ 0xC1A5,
+        ..crate::core::groom::spines_preset()
+    }
+}
+
 /// With no spines wired in: spines grown on the skin the hair `geo` (at
-/// `world`) grew on, `c.count` of them by `c.density`, each the mean of the
-/// hairs rooted nearest it (those with as many points as the nearest), so
+/// `world`) grew on, as Generate Spines grows them (`spine_settings`), so
 /// they flow as the hair does. In the hair's space.
 pub fn grown(geo: &Geo, world: Mat4, skin: &Prim, c: &Clump) -> Option<Spines> {
-    let Topology::Curves { counts, .. } = &geo.topology else {
-        return None;
-    };
     let skin_geo = crate::core::paint::geo_of(skin);
-    let density = crate::core::groom::reader(&skin_geo, &c.density);
-    let found = xms_geo::roots::roots(&skin_geo, c.count as usize, c.seed ^ 0xC1A5, |f, uv| {
-        density.as_ref().map_or(1.0, |d| d(f, uv))
-    });
-    if found.is_empty() {
-        return None;
-    }
     let skin_world = skin.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
-    let to_hair = world.inverse() * skin_world;
-    // The hairs, by their roots.
-    let pts = geo.points();
-    let mut ranges = Vec::with_capacity(counts.len());
-    let mut first = 0usize;
-    for &n in counts.iter() {
-        ranges.push(first..(first + n as usize).min(pts.len()));
-        first += n as usize;
-    }
-    let ranges: Vec<_> = ranges.into_iter().filter(|r| r.len() >= 2).collect();
-    if ranges.is_empty() {
-        return None;
-    }
-    let roots: Vec<V3> = ranges.iter().map(|r| pts[r.start]).collect();
-    let tree = xms_ice::spatial::KdPointTree::build(&roots);
-    let normals: Vec<V3> = crate::core::paint::skin_normals(&skin_geo, skin_geo.points())
-        .iter()
-        .map(|n| n.to_array())
-        .collect();
-    let mut near = Vec::with_capacity(4);
-    let mut curves = vec![];
-    let mut ups = vec![];
-    for r in &found {
-        let Some(at) = xms_geo::roots::position(&skin_geo, skin_geo.points(), r.face, r.uv) else {
-            continue;
-        };
-        let at = to_hair.transform_point3(Vec3::from(at)).to_array();
-        tree.near(at, 4, 0.0, &mut near);
-        let Some(&(first, _)) = near.first() else { continue };
-        let n = ranges[first as usize].len();
-        let chosen: Vec<_> = near.iter().filter(|(i, _)| ranges[*i as usize].len() == n).collect();
-        let mut spine = vec![[0.0f32; 3]; n];
-        for (i, _) in &chosen {
-            let rr = &ranges[*i as usize];
-            for k in 0..n {
-                for a in 0..3 {
-                    spine[k][a] += pts[rr.start + k][a] / chosen.len() as f32;
-                }
-            }
-        }
-        // Rooted where the clump grows.
-        let shift = [at[0] - spine[0][0], at[1] - spine[0][1], at[2] - spine[0][2]];
-        for p in spine.iter_mut() {
-            for a in 0..3 {
-                p[a] += shift[a];
-            }
-        }
-        curves.push(spine);
-        // The skin's normal there.
-        let nn = xms_geo::roots::root_frame(&skin_geo, skin_geo.points(), &normals, r.face, r.uv)
-            .map_or([0.0, 1.0, 0.0], |f| f[1]);
-        ups.push(
-            to_hair
-                .transform_vector3(Vec3::from(nn))
-                .normalize_or(Vec3::Y)
-                .to_array(),
-        );
-    }
-    if curves.is_empty() {
-        return None;
-    }
-    let spine_roots: Vec<V3> = curves.iter().map(|c| c[0]).collect();
-    Some(Spines {
-        tree: xms_ice::spatial::KdPointTree::build(&spine_roots),
-        curves,
-        normals: ups,
-    })
+    let s = crate::core::groom::spines(geo, world, &skin_geo, skin_world, &spine_settings(c))?;
+    Spines::new(&[(s, skin_world)], world)
 }
 
 /// The spines Clump clumps around, in the world: per curves prim it acts on,
@@ -662,5 +598,56 @@ mod tests {
         assert_eq!(shown[0].0, 0);
         assert_ne!(clump_colour(0), clump_colour(1));
         assert_eq!(clump_colour(3), clump_colour(3));
+    }
+
+    /// Clump growing its own spines and Clump fed by Generate Spines with
+    /// the same Count, Density and Seed make the same hair.
+    #[test]
+    fn grown_spines_match_generate_spines() {
+        use crate::core::geo_mesh::GeoMesh;
+        let skin = crate::core::groom::tests::grid(4);
+        let g = crate::core::groom::Generate {
+            count: 300,
+            points: 6,
+            ..Default::default()
+        };
+        let hair = crate::core::groom::grow_guided(&skin, &g, None).unwrap();
+        let scene = EvalResult::Named(vec![
+            Prim {
+                geo: Some(Arc::new(skin.clone())),
+                ..Prim::new("/a/skin".into(), skin.to_mesh())
+            },
+            Prim {
+                geo: Some(Arc::new(hair.clone())),
+                ..Prim::new("/a/hair".into(), hair.to_mesh())
+            },
+        ]);
+        let c = Clump {
+            count: 12,
+            tightness: 0.8,
+            ..Clump::default()
+        };
+        let alone = apply(&scene, None, &c);
+        let spines = crate::core::groom::generate_spines(&scene, &spine_settings(&c));
+        let fed = apply(&scene, Some(&spines), &c);
+        let pts = |r: &EvalResult| match r {
+            EvalResult::Named(ps) => ps
+                .iter()
+                .find(|p| p.path == "/a/hair")
+                .unwrap()
+                .geo
+                .as_ref()
+                .unwrap()
+                .points()
+                .to_vec(),
+            _ => panic!(),
+        };
+        let (a, b) = (pts(&alone), pts(&fed));
+        assert_eq!(a.len(), b.len());
+        for (p, q) in a.iter().zip(&b) {
+            for k in 0..3 {
+                assert!((p[k] - q[k]).abs() < 1e-4, "{p:?} {q:?}");
+            }
+        }
     }
 }

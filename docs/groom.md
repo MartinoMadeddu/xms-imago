@@ -247,16 +247,35 @@ Scraggle's.
 **Frizzy** is the share of curves frizzed: 1 all of them, 0.1 one in ten
 for flyaways. Each curve's frizz is its own, by its `id`, and stays with it.
 
+## Generate Spines
+
+Clump spines grown from the hair: Generate Curves set for spines, the hair
+coming in taking the place of its guides. Each spine's root is planted on
+the hair's skin (**Count**, **Density**, **Seed**) and its shape is the
+blend of the **Hairs Blended** hairs rooted nearest it, so spines flow as
+the hair does. **Points** 0 gives them as many points as the hair.
+
+Out come the scene's meshes and the spines, not the hair. Put operators
+after it to change the spines (Groom Brushes to comb them, Lift, Length,
+Scraggle) and wire the result into Clump's **Clump Curves**, with the hair
+into Clump's first input:
+
+```
+Generate Curves ──┬──────────────────────────────► Clump
+                  └─► Generate Spines ─► Lift ─► (Clump Curves)
+```
+
 ## Clump
 
 Hairs pulled together around spines: the curves wired into its second
 input, **Clump Curves**, or, with none wired in, spines grown on the hair's
 skin: **Count** of them where the skin's **Density** attribute allows
-(evenly when empty), each the mean of the hairs rooted nearest it, so they
-flow as the hair does. The skin is the one Generate Curves grew the hair on
-(it records it on the curves, `groomSkin`), else the mesh beside them. A Generate Curves with a low count, fed from the
-same guides as the hair, makes spines that flow as the hair does (the pig's
-head example does this). Each hair joins the spine whose root is nearest its
+(evenly when empty), each the blend of the hairs rooted nearest it, so
+they flow as the hair does. The skin is the one Generate Curves grew the
+hair on (it records it on the curves, `groomSkin`), else the mesh beside
+them. To change the spines (comb, lift, trim them), make them with
+**Generate Spines** instead and wire it into Clump Curves: with the same
+Count, Density and Seed it makes exactly the spines Clump grows itself. Each hair joins the spine whose root is nearest its
 own, and each of its points is pulled towards the spine's point as far
 along it; the root stays.
 
