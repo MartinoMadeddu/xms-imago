@@ -76,12 +76,30 @@ impl Viewer {
         let graph = &*input.graph;
         let id = graph.selected_node?;
         let n = graph.nodes.iter().find(|n| n.id == id)?;
-        let mask = shown(&n.node_type)?;
+        // An Interactive Groom: its selected layer's mask, on what the
+        // layers above it make.
+        let layer = match &n.node_type {
+            NodeType::GroomStack { stack } => {
+                let at = stack.selected?;
+                Some((stack, at, stack.get(at)?))
+            }
+            _ => None,
+        };
+        let mask = match layer {
+            Some((_, _, l)) => shown(&l.node)?,
+            None => shown(&n.node_type)?,
+        };
         let (src, out) = n.inputs.first().and_then(|i| i.connected_output)?;
         let key = graph
             .cook_key(id, 0)
             .zip(graph.cook_key(src, out))
-            .map(|(a, b)| a ^ b.rotate_left(17) ^ 0x6D61_736B);
+            .map(|(a, b)| a ^ b.rotate_left(17) ^ 0x6D61_736B)
+            .map(|k| match layer {
+                Some((stack, at, _)) => {
+                    k ^ crate::core::groom_stack::key_before(stack, at).rotate_left(29) ^ at.0 as u64
+                }
+                None => k,
+            });
         if key.is_some() && key == self.mask_lines.key {
             return self.mask_lines.colours.clone();
         }
@@ -92,7 +110,25 @@ impl Viewer {
                 .map(|sg| sg.evaluate(mesh, t))
                 .unwrap_or_else(|| mesh.clone())
         };
-        let before = match graph.eval_node_out(src, out, &mut Default::default(), &pass) {
+        let came = graph.eval_node_out(src, out, &mut Default::default(), &pass);
+        let came = match (layer, came) {
+            (Some((stack, at, _)), Some(scene)) => {
+                let skin = n
+                    .inputs
+                    .get(1)
+                    .and_then(|i| i.connected_output)
+                    .and_then(|(s, o)| graph.eval_node_out(s, o, &mut Default::default(), &pass));
+                Some(crate::core::groom_stack::input_of(
+                    stack,
+                    at,
+                    &scene,
+                    skin.as_ref(),
+                    &mut |t, i| crate::node_graph::nodes::evaluate_node_type(t, i, &pass, 0),
+                ))
+            }
+            (_, came) => came,
+        };
+        let before = match came {
             Some(EvalResult::Named(p)) => p,
             _ => vec![],
         };
@@ -153,9 +189,18 @@ impl Viewer {
         shown.sort_by_key(|n| n.id.0);
         let mut key = Some(0x6775_6964u64);
         for n in &shown {
+            // An Interactive Groom's layers' Show Guides and Show Spines,
+            // which its cook key doesn't see (they aren't saved).
+            let shows = match &n.node_type {
+                NodeType::GroomStack { stack } => stack
+                    .layers
+                    .iter()
+                    .fold(1u64, |b, l| b.rotate_left(1) ^ (l.on && aux_layer(&l.node)) as u64),
+                _ => 0,
+            };
             key = key
                 .zip(graph.cook_key(n.id, 0))
-                .map(|(a, b)| a.rotate_left(7) ^ b ^ (n.id.0 as u64));
+                .map(|(a, b)| a.rotate_left(7) ^ b ^ (n.id.0 as u64) ^ shows.rotate_left(41));
         }
         if key.is_none() || key != self.mask_lines.aux_key {
             let pass = |sid: crate::types::IceGraphId, mesh: &crate::core::geo::Geo, t: &[crate::ice::Reference]| {

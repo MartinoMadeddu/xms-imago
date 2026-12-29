@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology};
-use crate::core::groom_fx::{along, each_curve, hash01, keep_lengths, ramp, ramp_at};
+use crate::core::groom_fx::{along, each_curve, hash01, ramp, ramp_at};
 use crate::types::{EvalResult, Prim};
 use glam::{Mat4, Vec3};
 use xms_ice::ramp::Ramp;
@@ -127,7 +127,7 @@ impl Default for Shape {
 impl Default for Clump {
     fn default() -> Self {
         Clump {
-            tightness: 0.8,
+            tightness: 1.0,
             profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
             radius: 0.1,
             radius_only: false,
@@ -361,8 +361,16 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
                 *p = (g + tan * along_t + n * on + b * ob).to_array();
             }
         }
+        // Preserve Length: the clumped curve's own shape, trimmed or
+        // extended along it to the hair's length. (Re-laying each segment
+        // at its old length, from the root, made the tips crumple where
+        // the clump bunches points together.)
         if c.preserve_length {
-            keep_lengths(pts, &lens);
+            let was: f32 = lens.iter().sum();
+            let now = along(pts).1;
+            if now > 1e-9 {
+                crate::core::groom_fx::lengthen(pts, was / now, crate::core::groom_fx::LengthMode::TrimExtend);
+            }
         }
     });
     let name = if c.id_attribute.is_empty() {

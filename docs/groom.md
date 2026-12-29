@@ -319,7 +319,7 @@ along it; the root stays.
 | **Tightness** | How far each point goes towards its spine: 0 not at all, 1 onto it |
 | **Profile** | Tightness along each hair, root to tip (by default loose at the root, tight at the tip) |
 | **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
-| **Preserve Length** | Each segment keeps its length: hairs reach towards the spine, not stretched onto it |
+| **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one |
 | **Stray** | The share of hairs left out of their clump |
 | **Variance** | Each clump's tightness varied at random, by up to this share |
 

@@ -1262,3 +1262,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 29/12/2026: groom: Interactive Groom Spines (grown) (StackLayer.grown; groom_stack sub_start, second_input used by run, input_of and aux; tree grown_row). (Claude)
 - 29/12/2026: groom: sub-clumps (Clump id_attribute, within; Spines groups and nearest_in, within(); Generate within and missing_parents; grow_guided split into roots_of and grow_at; Display Attribute colours clumpId*); test sub_clumps_stay_within. (Claude)
 - 29/12/2026: groom: Interactive Groom sub-clump defaults (GroomStack::add sets id_attribute and within below other Clumps; test clumps_below_clumps_are_sub_levels); paler SPINE_SUB for Clumps with Within. (Claude)
+- 29/12/2026: groom: Clump tightness default 1.0; Preserve Length via lengthen(TrimExtend) to the hair's length instead of keep_lengths; Visualise Mask for the selected Interactive Groom layer (input_of); aux key includes stack layers' show toggles. (Claude)

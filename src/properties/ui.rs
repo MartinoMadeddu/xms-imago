@@ -5960,7 +5960,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     f.ramp("Profile", Some("Tightness along each hair, times Tightness: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
                     f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
                     f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
-                    f.toggle("Preserve Length", Some("Each segment keeps its length: hairs reach towards the spine as far as they can, not stretched onto it"), &mut s.preserve_length);
+                    f.toggle("Preserve Length", Some("Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length"), &mut s.preserve_length);
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
                     f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the mean of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
