@@ -50,6 +50,17 @@ fn shown(n: &NodeType) -> Option<&Mask> {
 /// Clump's spines, one colour for all (cyan; guides are yellow). Each
 /// clump's own colour is its `clumpId`'s, in the Viewer's Attributes.
 const SPINE: [f32; 4] = [0.05, 0.75, 1.0, 1.0];
+/// Spines of a sub-clump level (a Clump with Within set): paler.
+const SPINE_SUB: [f32; 4] = [0.55, 0.9, 1.0, 1.0];
+
+/// A Clump's spines' colour: its level's.
+fn spine_colour(c: &crate::core::groom_clump::Clump) -> [f32; 4] {
+    if c.within.is_empty() {
+        SPINE
+    } else {
+        SPINE_SUB
+    }
+}
 
 /// Black (0) to orange (1), linear.
 fn colour(v: f32) -> [f32; 4] {
@@ -197,7 +208,7 @@ impl Viewer {
                                     curves.extend(
                                         crate::core::groom_clump::shown_spines(&into, made.as_ref(), settings)
                                             .into_iter()
-                                            .map(|(_, c)| (SPINE, c)),
+                                            .map(|(_, c)| (spine_colour(settings), c)),
                                     );
                                 }
                                 _ => {}
@@ -241,7 +252,7 @@ impl Viewer {
                             curves.extend(
                                 crate::core::groom_clump::shown_spines(&r, eval(1).as_ref(), settings)
                                     .into_iter()
-                                    .map(|(_, c)| (SPINE, c)),
+                                    .map(|(_, c)| (spine_colour(settings), c)),
                             );
                         }
                     }

@@ -274,6 +274,11 @@ read), set on the smaller Clump:
   clump at least one sub-clump. A hair in a big clump with no spine of its
   own is left alone.
 
+In Interactive Groom, a Clump layer added below other Clump layers sets
+this up itself: the second gets `clumpId2` within `clumpId`, the third
+`clumpId3` within `clumpId2`. Spines of these lower levels are drawn a
+paler cyan, so the levels read apart.
+
 Generate Spines has **Within** too, for spines you make yourself. Display
 Attribute colours every `clumpId…` level at random per clump.
 

@@ -266,7 +266,31 @@ impl GroomStack {
     /// A layer of `kind` added after the selected one, among its
     /// sub-layers when a sub-layer is selected, else at the bottom; then
     /// selected.
-    pub fn add(&mut self, kind: NodeType, label: &str) {
+    pub fn add(&mut self, mut kind: NodeType, label: &str) {
+        // A Clump below other Clumps: the next sub-clump level, within the
+        // last of them.
+        if let NodeType::Clump { settings } = &mut kind {
+            let (list, upto): (&[StackLayer], usize) = match self.selected.filter(|a| self.get(*a).is_some()) {
+                Some((i, Some(j))) => (&self.layers[i].sub, j + 1),
+                Some((i, None)) => (&self.layers, i + 1),
+                None => (&self.layers, self.layers.len()),
+            };
+            let above: Vec<&crate::core::groom_clump::Clump> = list[..upto]
+                .iter()
+                .filter_map(|l| match &*l.node {
+                    NodeType::Clump { settings } => Some(settings),
+                    _ => None,
+                })
+                .collect();
+            if let Some(last) = above.last() {
+                settings.within = if last.id_attribute.is_empty() {
+                    crate::core::groom_clump::CLUMP_ID.into()
+                } else {
+                    last.id_attribute.clone()
+                };
+                settings.id_attribute = format!("{}{}", crate::core::groom_clump::CLUMP_ID, above.len() + 1);
+            }
+        }
         let layer = StackLayer {
             name: self.unique(label),
             node: Box::new(kind),
@@ -385,5 +409,25 @@ mod tests {
         assert!(text.contains("GroomStack"));
         let back: NodeType = serde_json::from_str(&text).unwrap();
         assert!(matches!(back, NodeType::GroomStack { stack } if stack.layers[0].sub.len() == 1));
+    }
+
+    #[test]
+    fn clumps_below_clumps_are_sub_levels() {
+        let mut s = GroomStack::default();
+        for _ in 0..3 {
+            s.add(
+                NodeType::Clump {
+                    settings: Default::default(),
+                },
+                "Clump",
+            );
+        }
+        let c = |i: usize| match &*s.layers[i].node {
+            NodeType::Clump { settings } => (settings.id_attribute.clone(), settings.within.clone()),
+            _ => panic!(),
+        };
+        assert_eq!(c(0), ("clumpId".into(), String::new()));
+        assert_eq!(c(1), ("clumpId2".into(), "clumpId".into()));
+        assert_eq!(c(2), ("clumpId3".into(), "clumpId2".into()));
     }
 }
