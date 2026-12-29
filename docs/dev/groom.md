@@ -106,6 +106,14 @@ Agreed on 29/12/2026.
   defaults to the next level (`clumpId2` within `clumpId`, and so on).
   Lower levels' spines are drawn paler.
 
+### Speed
+
+Groom operators run per curve on all cores (`groom_fx::each_curve`, and
+`each_curve_with` when a curve gives something back, as Clump's clump;
+`grow_at` and `Guides::new` on rayon). A closure given to them must be
+`Fn + Sync`: per-curve scratch (kd-tree query buffers) lives inside it or
+in `map_init`.
+
 ### Generate Curves
 
 One operator for planting and for interpolating: what it does follows what

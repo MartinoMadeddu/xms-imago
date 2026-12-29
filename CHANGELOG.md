@@ -34,6 +34,8 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Groom operators run on all the machine's cores: Generate Curves (and
+  Generate Spines), Clump, Scraggle, Frizz, Lift and Length.
 - Clump: Tightness starts at 1, and Preserve Length no longer crumples
   the tips: the clumped curve is trimmed or extended along itself to the
   hair's length, rather than each segment re-laid from the root.

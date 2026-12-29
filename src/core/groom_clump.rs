@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology};
-use crate::core::groom_fx::{along, each_curve, hash01, ramp, ramp_at};
+use crate::core::groom_fx::{along, each_curve_with, hash01, ramp, ramp_at};
 use crate::types::{EvalResult, Prim};
 use glam::{Mat4, Vec3};
 use xms_ice::ramp::Ramp;
@@ -303,8 +303,7 @@ fn at_length(pts: &[V3], t: &[f32], at: f32) -> V3 {
 /// Clump on a curves geometry, around `spines` (in its space).
 pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
     let along_spines: Vec<Vec<f32>> = spines.curves.iter().map(|s| along(s).0).collect();
-    let mut ids = vec![-1; geo.count(Context::Face)];
-    let mut near = Vec::with_capacity(1);
+    let count = geo.count(Context::Face);
     let parents: Option<Vec<i32>> = (!c.within.is_empty())
         .then(|| {
             geo.attr(Context::Face, &c.within)
@@ -312,17 +311,18 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
                 .map(|v| v.to_vec())
         })
         .flatten();
-    let mut out = each_curve(geo, |pts, _, curve, id| {
+    // Each curve's clump; none for those it leaves alone.
+    let (mut out, got) = each_curve_with(geo, |pts, _, curve, id| -> Option<i32> {
+        let mut near = Vec::with_capacity(1);
         let parent = parents.as_ref().map(|p| p.get(curve).copied().unwrap_or(-1));
         let Some((s, d)) = spines.nearest_in(pts[0], parent, &mut near) else {
-            return;
+            return None;
         };
         if c.radius_only && d > c.radius {
-            return;
+            return None;
         }
-        ids[curve] = s as i32;
         if hash01(id, c.seed ^ 0x57) < c.stray {
-            return;
+            return Some(s as i32);
         }
         let tight = c.tightness * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1));
         let lens: Vec<f32> = pts
@@ -372,7 +372,10 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
                 crate::core::groom_fx::lengthen(pts, was / now, crate::core::groom_fx::LengthMode::TrimExtend);
             }
         }
+        Some(s as i32)
     });
+    let mut ids: Vec<i32> = got.into_iter().map(|g| g.unwrap_or(-1)).collect();
+    ids.resize(count, -1);
     let name = if c.id_attribute.is_empty() {
         CLUMP_ID
     } else {

@@ -345,7 +345,7 @@ pub fn root_normals(geo: &Geo) -> Vec<V3> {
 
 /// Curves lifted by `degrees`, each curve's times `amount` (its mask at its
 /// root, say).
-pub fn lifted(geo: &Geo, degrees: f32, amount: impl Fn(usize, usize) -> f32) -> Geo {
+pub fn lifted(geo: &Geo, degrees: f32, amount: impl Fn(usize, usize) -> f32 + Sync) -> Geo {
     let normals = root_normals(geo);
     let mut first = 0usize;
     let starts: Vec<usize> = match &geo.topology {
@@ -375,9 +375,20 @@ pub fn lift_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Lift) -> Geo {
 
 /// `geo`'s curves, each changed by `f` (its points, its frames along it,
 /// its number and its random id); the root put back where it was.
-pub fn each_curve(geo: &Geo, mut f: impl FnMut(&mut [V3], &[[V3; 3]], usize, u32)) -> Geo {
+pub fn each_curve(geo: &Geo, f: impl Fn(&mut [V3], &[[V3; 3]], usize, u32) + Sync) -> Geo {
+    each_curve_with(geo, |pts, fr, c, id| f(pts, fr, c, id)).0
+}
+
+/// `each_curve`, `f` also giving something back for each curve (its clump,
+/// say): the curves' in order, `T::default()` for those too short to run.
+/// The curves run at once, on all the machine's cores.
+pub fn each_curve_with<T: Send + Default + Clone>(
+    geo: &Geo,
+    f: impl Fn(&mut [V3], &[[V3; 3]], usize, u32) -> T + Sync,
+) -> (Geo, Vec<T>) {
+    use rayon::prelude::*;
     let Topology::Curves { counts, .. } = &geo.topology else {
-        return geo.clone();
+        return (geo.clone(), vec![]);
     };
     let frames = xms_geo::roots::frames_along(geo).unwrap_or_default();
     let ids = geo
@@ -385,18 +396,32 @@ pub fn each_curve(geo: &Geo, mut f: impl FnMut(&mut [V3], &[[V3; 3]], usize, u32
         .and_then(|a| a.column.ints())
         .map(|v| v.to_vec());
     let mut pts = geo.points().to_vec();
+    // Each curve's own points, to work on apart.
+    let mut curves: Vec<(usize, usize, &mut [V3])> = Vec::with_capacity(counts.len());
+    let mut rest: &mut [V3] = &mut pts;
     let mut first = 0usize;
     for (c, &n) in counts.iter().enumerate() {
-        let r = first..(first + n as usize).min(pts.len());
-        first += n as usize;
-        if r.len() < 2 {
-            continue;
-        }
-        let id = ids.as_ref().and_then(|v| v.get(c)).map_or(c as u32, |&i| i as u32);
-        let root = pts[r.start];
-        let fr = frames.get(r.clone()).unwrap_or(&[]);
-        f(&mut pts[r.clone()], fr, c, id);
-        pts[r.start] = root;
+        let n = (n as usize).min(rest.len());
+        let (here, after) = std::mem::take(&mut rest).split_at_mut(n);
+        rest = after;
+        curves.push((c, first, here));
+        first += n;
+    }
+    let mut out_t = vec![T::default(); counts.len()];
+    let got: Vec<(usize, T)> = curves
+        .into_par_iter()
+        .filter(|(_, _, p)| p.len() >= 2)
+        .map(|(c, start, p)| {
+            let id = ids.as_ref().and_then(|v| v.get(c)).map_or(c as u32, |&i| i as u32);
+            let root = p[0];
+            let fr = frames.get(start..start + p.len()).unwrap_or(&[]);
+            let t = f(p, fr, c, id);
+            p[0] = root;
+            (c, t)
+        })
+        .collect();
+    for (c, t) in got {
+        out_t[c] = t;
     }
     let mut out = geo.clone();
     out.set(
@@ -404,7 +429,7 @@ pub fn each_curve(geo: &Geo, mut f: impl FnMut(&mut [V3], &[[V3; 3]], usize, u32
         POINTS,
         Attr::new(Column::Vec3(Arc::new(pts)), Role::Point),
     );
-    out
+    (out, out_t)
 }
 
 /// The scene with `f` run on each curves prim (given the prim and the

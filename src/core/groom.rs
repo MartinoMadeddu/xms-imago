@@ -74,7 +74,7 @@ impl Default for Generate {
 
 /// A float attribute of `geo` read at a place: its Mesh Colors there, else
 /// its point values blended as the place is. `None` when it has neither.
-pub fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) -> f32 + 'a>> {
+pub fn reader<'a>(geo: &'a Geo, name: &str) -> Option<Box<dyn Fn(u32, [f32; 2]) -> f32 + Send + Sync + 'a>> {
     if name.is_empty() {
         return None;
     }
@@ -180,8 +180,9 @@ impl Guides {
             .collect();
         let places = xms_ice::closest_places(skin, &roots);
         let up = glam::Vec3::Y;
+        use rayon::prelude::*;
         let guide_normals = places
-            .iter()
+            .par_iter()
             .map(|place| {
                 place
                     .and_then(|(f, uv)| roots::root_frame(skin, skin.points(), &normals, f, uv))
@@ -189,7 +190,7 @@ impl Guides {
             })
             .collect();
         let shapes = lines
-            .iter()
+            .par_iter()
             .map(|line| {
                 let root = glam::Vec3::from(line[0]);
                 resample(line, points)
@@ -370,38 +371,49 @@ pub fn grow_at(skin: &Geo, g: &Generate, guides: Option<&Guides>, found: Vec<Roo
         .map(|n| n.to_array())
         .collect();
     let n = g.points.max(2) as usize;
-    let mut pts = Vec::with_capacity(found.len() * n);
-    let mut near = Vec::with_capacity(8);
-    for r in &found {
-        let at = roots::position(skin, points, r.face, r.uv).unwrap_or_default();
-        let frame = roots::root_frame(skin, points, &normals, r.face, r.uv).unwrap_or([
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.0, 1.0],
-        ]);
-        let shape = guides.and_then(|gs| gs.blend(at, frame, g.guides as usize, g.radius, &mut near));
-        if let Some(shape) = shape {
-            let [t, nn, b] = frame;
-            let scale = g.length * length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
-            pts.extend(shape.iter().map(|o| {
-                let o = [o[0] * scale, o[1] * scale, o[2] * scale];
-                [
-                    at[0] + t[0] * o[0] + nn[0] * o[1] + b[0] * o[2],
-                    at[1] + t[1] * o[0] + nn[1] * o[1] + b[1] * o[2],
-                    at[2] + t[2] * o[0] + nn[2] * o[1] + b[2] * o[2],
-                ]
-            }));
-            continue;
-        }
-        let up = roots::position(skin, &normals, r.face, r.uv).unwrap_or([0.0, 1.0, 0.0]);
-        let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt().max(1e-12);
-        let scale = length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
-        let step = g.length * scale / (n - 1) as f32 / l;
-        pts.extend((0..n).map(|k| {
-            let s = step * k as f32;
-            [at[0] + up[0] * s, at[1] + up[1] * s, at[2] + up[2] * s]
-        }));
-    }
+    // Each root's curve, at once on all the machine's cores.
+    use rayon::prelude::*;
+    let each: Vec<Vec<V3>> = found
+        .par_iter()
+        .map_init(
+            || Vec::with_capacity(8),
+            |near, r| {
+                let at = roots::position(skin, points, r.face, r.uv).unwrap_or_default();
+                let frame = roots::root_frame(skin, points, &normals, r.face, r.uv).unwrap_or([
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ]);
+                let shape = guides.and_then(|gs| gs.blend(at, frame, g.guides as usize, g.radius, near));
+                if let Some(shape) = shape {
+                    let [t, nn, b] = frame;
+                    let scale = g.length * length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
+                    return shape
+                        .iter()
+                        .map(|o| {
+                            let o = [o[0] * scale, o[1] * scale, o[2] * scale];
+                            [
+                                at[0] + t[0] * o[0] + nn[0] * o[1] + b[0] * o[2],
+                                at[1] + t[1] * o[0] + nn[1] * o[1] + b[1] * o[2],
+                                at[2] + t[2] * o[0] + nn[2] * o[1] + b[2] * o[2],
+                            ]
+                        })
+                        .collect();
+                }
+                let up = roots::position(skin, &normals, r.face, r.uv).unwrap_or([0.0, 1.0, 0.0]);
+                let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt().max(1e-12);
+                let scale = length_map.as_ref().map_or(1.0, |m| m(r.face, r.uv).max(0.0));
+                let step = g.length * scale / (n - 1) as f32 / l;
+                (0..n)
+                    .map(|k| {
+                        let s = step * k as f32;
+                        [at[0] + up[0] * s, at[1] + up[1] * s, at[2] + up[2] * s]
+                    })
+                    .collect()
+            },
+        )
+        .collect();
+    let pts: Vec<V3> = each.into_iter().flatten().collect();
     let mut curves = Geo::from_points(pts);
     curves.topology = Topology::curves(
         vec![n as u32; found.len()],
