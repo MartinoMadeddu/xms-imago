@@ -114,6 +114,14 @@ Groom operators run per curve on all cores (`groom_fx::each_curve`, and
 `Fn + Sync`: per-curve scratch (kd-tree query buffers) lives inside it or
 in `map_init`.
 
+Interactive Groom keeps each layer's output (`groom_stack::cache`, 24 at
+most, most recent first). A layer's key chains what came into the stack
+(`fingerprint`: prim paths, places, picks, the identity of their shared
+geometry with its size and end points), the skin, and the serde of every
+layer down to it, so a change runs only that layer and those below. The
+node graph's cook cache hands on the same shared geometry while upstream
+is unchanged, which is what makes the fingerprint hold.
+
 ### Generate Curves
 
 One operator for planting and for interpolating: what it does follows what

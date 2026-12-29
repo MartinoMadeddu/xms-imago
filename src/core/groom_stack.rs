@@ -40,10 +40,23 @@ pub fn brushes_mut(t: &mut NodeType) -> Option<&mut Session> {
 /// `skin` (or `base`). `None`: from nothing, its sub-layers none.
 pub fn sub_start(l: &StackLayer, cur: &EvalResult, base: &EvalResult, skin: Option<&EvalResult>) -> Option<EvalResult> {
     match &*l.node {
-        NodeType::Clump { settings } if l.grown => Some(crate::core::groom::generate_spines(
-            cur,
-            &crate::core::groom_clump::spine_settings(settings),
-        )),
+        NodeType::Clump { settings } if l.grown => {
+            // Kept as the layers are, so the sub-layers below find theirs.
+            let g = crate::core::groom_clump::spine_settings(settings);
+            let key = {
+                use std::hash::{Hash, Hasher};
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                (0x5917_E5u64, fingerprint(cur)).hash(&mut h);
+                serde_json::to_vec(&g).unwrap_or_default().hash(&mut h);
+                h.finish()
+            };
+            if let Some(r) = cache::get(key) {
+                return Some(r);
+            }
+            let r = crate::core::groom::generate_spines(cur, &g);
+            cache::put(key, &r);
+            Some(r)
+        }
         _ if sub_kind(&l.node).is_some() => Some(skin.unwrap_or(base).clone()),
         _ => None,
     }
@@ -370,7 +383,16 @@ pub fn run(
     eval: &mut dyn FnMut(&NodeType, &[EvalResult]) -> Option<EvalResult>,
 ) -> EvalResult {
     let mut cur = start.clone();
+    // Each layer's output is kept (`cache`), by what it was made from: what
+    // came in, the skin, and every layer down to it. Changing a layer runs
+    // only it and those below; the Viewer asking again runs none.
+    let mut key = fingerprint(start) ^ fingerprint_opt(skin).rotate_left(21) ^ fingerprint(base).rotate_left(43);
     for l in layers.iter().filter(|l| l.on) {
+        key = layer_key(key, l);
+        if let Some(out) = cache::get(key) {
+            cur = out;
+            continue;
+        }
         let mut ins = vec![cur.clone()];
         if matches!(*l.node, NodeType::GroomBrushes { .. }) {
             ins.extend(skin.cloned());
@@ -380,8 +402,85 @@ pub fn run(
         if let Some(out) = eval(&l.node, &ins) {
             cur = out;
         }
+        cache::put(key, &cur);
     }
     cur
+}
+
+/// A key for a layer run after what `before` stands for.
+fn layer_key(before: u64, l: &StackLayer) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    before.hash(&mut h);
+    serde_json::to_vec(l).unwrap_or_default().hash(&mut h);
+    h.finish()
+}
+
+/// What a scene is, cheaply: its prims' paths, places, picks and their
+/// geometry's identity (the shared data a cooked node hands on unchanged),
+/// with its size and first and last points, so data made anew is told
+/// apart from the old.
+pub fn fingerprint(r: &EvalResult) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    if let EvalResult::Named(prims) = r {
+        prims.len().hash(&mut h);
+        for p in prims {
+            p.path.hash(&mut h);
+            p.picked.hash(&mut h);
+            for m in p.place.matrices() {
+                for v in m.to_cols_array() {
+                    v.to_bits().hash(&mut h);
+                }
+            }
+            (std::sync::Arc::as_ptr(&p.mesh) as usize).hash(&mut h);
+            if let Some(g) = &p.geo {
+                (std::sync::Arc::as_ptr(g) as usize).hash(&mut h);
+                let pts = g.points();
+                pts.len().hash(&mut h);
+                for q in pts.first().iter().chain(pts.last().iter()) {
+                    for v in q.iter() {
+                        v.to_bits().hash(&mut h);
+                    }
+                }
+            }
+        }
+    } else {
+        std::mem::discriminant(r).hash(&mut h);
+    }
+    h.finish()
+}
+
+fn fingerprint_opt(r: Option<&EvalResult>) -> u64 {
+    r.map_or(0x5EED, fingerprint)
+}
+
+/// The layers' outputs kept, the most recent first, a few dozen at most.
+mod cache {
+    use crate::types::EvalResult;
+    use std::sync::Mutex;
+
+    /// How many layer outputs are kept.
+    const KEPT: usize = 24;
+
+    static KEPT_OUT: Mutex<Vec<(u64, EvalResult)>> = Mutex::new(Vec::new());
+
+    pub fn get(key: u64) -> Option<EvalResult> {
+        let mut kept = KEPT_OUT.lock().ok()?;
+        let i = kept.iter().position(|(k, _)| *k == key)?;
+        let e = kept.remove(i);
+        let out = e.1.clone();
+        kept.insert(0, e);
+        Some(out)
+    }
+
+    pub fn put(key: u64, r: &EvalResult) {
+        if let Ok(mut kept) = KEPT_OUT.lock() {
+            kept.retain(|(k, _)| *k != key);
+            kept.insert(0, (key, r.clone()));
+            kept.truncate(KEPT);
+        }
+    }
 }
 
 #[cfg(test)]

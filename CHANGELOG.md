@@ -34,6 +34,9 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Interactive Groom keeps each layer's result: changing a layer runs only
+  it and the layers below it, and the Viewer (spines, guides, brushing,
+  Visualise Mask) reuses what the stack already made.
 - Groom operators run on all the machine's cores: Generate Curves (and
   Generate Spines), Clump, Scraggle, Frizz, Lift and Length.
 - Clump: Tightness starts at 1, and Preserve Length no longer crumples
