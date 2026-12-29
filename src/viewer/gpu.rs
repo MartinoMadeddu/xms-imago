@@ -344,14 +344,20 @@ impl ViewerGpu {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &LINE_ATTRS,
         })];
-        let pipeline_with = |label: &str,
+        // `coverage`: the fragment's alpha says how much of each pixel it
+        // covers (alpha to coverage, over the samples), not how see-through
+        // it is: hair thinner than a pixel, drawn without sorting. Its
+        // alpha isn't written.
+        let pipeline_full = |label: &str,
                              layout: &wgpu::PipelineLayout,
                              vs: &str,
                              fs: &str,
                              buffers: &[Option<wgpu::VertexBufferLayout>],
                              topology,
                              write_depth: bool,
-                             compare: wgpu::CompareFunction| {
+                             compare: wgpu::CompareFunction,
+                             coverage: bool| {
+            let coverage = coverage && SAMPLES > 1;
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
@@ -367,8 +373,12 @@ impl ViewerGpu {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: PICTURE,
-                        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
+                        blend: (!coverage).then_some(wgpu::BlendState::ALPHA_BLENDING),
+                        write_mask: if coverage {
+                            wgpu::ColorWrites::COLOR
+                        } else {
+                            wgpu::ColorWrites::ALL
+                        },
                     })],
                 }),
                 primitive: wgpu::PrimitiveState {
@@ -387,11 +397,21 @@ impl ViewerGpu {
                 multisample: wgpu::MultisampleState {
                     count: SAMPLES,
                     mask: !0,
-                    alpha_to_coverage_enabled: false,
+                    alpha_to_coverage_enabled: coverage,
                 },
                 multiview_mask: None,
                 cache: None,
             })
+        };
+        let pipeline_with = |label: &str,
+                             layout: &wgpu::PipelineLayout,
+                             vs: &str,
+                             fs: &str,
+                             buffers: &[Option<wgpu::VertexBufferLayout>],
+                             topology,
+                             write_depth: bool,
+                             compare: wgpu::CompareFunction| {
+            pipeline_full(label, layout, vs, fs, buffers, topology, write_depth, compare, false)
         };
         let pipeline = |label: &str,
                         layout: &wgpu::PipelineLayout,
@@ -473,13 +493,15 @@ impl ViewerGpu {
             wgpu::PrimitiveTopology::LineList,
             true,
         );
-        let ribbons = pipeline(
+        let ribbons = pipeline_full(
             "viewer ribbons",
             &layout,
             "vs_ribbon",
             "fs_ribbon",
             &mesh_buffers,
             wgpu::PrimitiveTopology::TriangleList,
+            true,
+            wgpu::CompareFunction::GreaterEqual,
             true,
         );
         let edges = pipeline(

@@ -237,6 +237,9 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
     across = normalize(across);
     let side = sign(v.uv.x);
     var half = (abs(v.uv.x) - 1.0) * length(m[0].xyz);
+    // Hair thinner than a pixel is drawn a pixel wide covering only its
+    // share of it (alpha to coverage): the share, 1 for wider.
+    var cover = 1.0;
     // A pixel wide at least: how many pixels a unit across makes here.
     let c0 = view.view_proj * vec4<f32>(world, 1.0);
     let c1 = view.view_proj * vec4<f32>(world + across, 1.0);
@@ -245,6 +248,9 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
         // At least a pixel wide; flat ones (shade.w, guides and spines)
         // that many pixels.
         let least = select(0.5, 0.5 * v.shade.w, v.shade.w > 0.0);
+        if v.shade.w <= 0.0 {
+            cover = clamp(2.0 * half * px, 0.08, 1.0);
+        }
         half = max(half, least / max(px, 1e-6));
     }
     let p = world + across * side * half;
@@ -256,6 +262,10 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
     o.flags = v.flags;
     o.uv = vec2<f32>(side, v.uv.y);
     o.shade = v.shade;
+    // Hair (shade.w 0): its pixel share, as shade.w below 0.
+    if v.shade.w <= 0.0 {
+        o.shade.w = -cover;
+    }
     return o;
 }
 
@@ -281,5 +291,7 @@ fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
     let root = mix(1.0 - i.shade.z, 1.0, smoothstep(0.0, 0.6, i.uv.y));
     let base = i.colour.rgb;
     let lit = base * (0.2 + 0.8 * diffuse * (0.55 + 0.45 * round)) * root + vec3<f32>(i.shade.x * spec * round);
-    return vec4<f32>(lit, 1.0);
+    // How much of the pixel it covers (alpha to coverage).
+    let cover = select(1.0, -i.shade.w, i.shade.w < 0.0);
+    return vec4<f32>(lit, cover);
 }

@@ -1268,3 +1268,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 29/12/2026: groom: Collide (core::groom_collide: Sdf built from closest_places on a grid, signed by the skin normal, trilinear, gradient for the push; kept per skin; collide() with Follow carry; NodeType::Collide wired, layer kind; groom_fx::curve_starts); test hair_comes_out_of_the_skin. (Claude)
 - 29/12/2026: groom: Bend (groom_fx Bend, bend, bend_curves; NodeType::Bend wired, layer kind; test bend_curls_towards_the_skin); Clump stray_pull (strays pulled loosely, unshaped). (Claude)
 - 29/12/2026: groom: spines only where the hair is (Generate.reach; groom::where_hair filters roots by distance to hair roots and rescales Count; Clump uses its radius as reach). (Claude)
+- 29/12/2026: viewer: sub-pixel hair (vs_ribbon passes pixel coverage as negative shade.w; fs_ribbon outputs it as alpha; ribbons pipeline via pipeline_full with alpha_to_coverage, no blend, colour-only writes). (Claude)

@@ -34,6 +34,8 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Viewer: hair thinner than a pixel covers only its share of the pixel
+  (alpha to coverage), so fine hair looks as light as it is.
 - Grown clump spines (Clump's own, and Generate Spines with its new
   **Reach**) grow only where the hair is, Count counting them there.
 - **Bend**: curves curled smoothly towards the skin (or away), where along
