@@ -98,7 +98,7 @@ Groom Editor: a toolbar, the layers as a tree, and the selected layer's
 parameters below.
 
 - **Add Layer** adds Generate Curves, Groom Brushes, Clump, Scraggle, Frizz,
-  Lift, Length, Collide or Groom Mask after the selected layer (or at the bottom).
+  Lift, Bend, Length, Collide or Groom Mask after the selected layer (or at the bottom).
 - The **arrows** and **bin** on the right of the toolbar move the selected
   layer up or down, or delete it.
 - The **eye** on each line shows or hides the layer: hidden layers are
@@ -235,6 +235,22 @@ Curves made longer or shorter, their roots kept, and their number of points.
 
 Its **Masking** tab scales each curve's change by the mask at its root.
 
+## Bend
+
+Curves curled smoothly towards the skin, as hair bends under its weight:
+each segment is turned a little more than the one before, about the line
+square to the skin's normal and the curve, so the curve curves rather than
+tilting. Lift turns a whole curve rigidly; Bend curls it.
+
+| Parameter | What it does |
+|---|---|
+| **Bend** | Degrees the tip turns in all: positive towards the skin, negative away |
+| **Profile** | How much of the bend is done by each place along the curve, root left, tip right. The straight ramp bends evenly; keep it low then rising to bend only the ends |
+| **Variance**, **Seed** | Each curve's bend varied at random |
+
+Lengths are kept. A strong bend can take hair into the skin: put Collide
+after it. It has a Masking tab, and is an Interactive Groom layer too.
+
 ## Lift
 
 Curves turned rigidly about their roots, their lengths and shapes kept:
@@ -340,7 +356,8 @@ along it; the root stays.
 | **Profile** | Tightness along each hair, root to tip (by default loose at the root, tight at the tip) |
 | **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
 | **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one |
-| **Stray** | The share of hairs left out of their clump |
+| **Stray** | The share of hairs left out of their clump: strays aren't shaped, and follow it only loosely |
+| **Stray Pull** | How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it). Low leaves strays loose among the clumps; 0 leaves them where they were |
 | **Variance** | Each clump's tightness varied at random, by up to this share |
 
 **Show Spines** (Clump's tab, on to start with) draws the spines it clumps

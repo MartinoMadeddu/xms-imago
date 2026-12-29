@@ -7,6 +7,8 @@
 
 use std::sync::Arc;
 
+use glam::Vec3;
+
 use crate::core::geo::{Attr, Column, Context, Geo, Role, Topology, POINTS};
 use crate::core::geo_mesh::GeoMesh;
 use crate::types::{EvalResult, Prim};
@@ -381,6 +383,92 @@ pub fn lifted(geo: &Geo, degrees: f32, amount: impl Fn(usize, usize) -> f32 + Sy
     })
 }
 
+/// Bend: curves curled smoothly towards the skin (or away), each segment
+/// turned a little more than the one before, as a hair bends under its
+/// weight; where along it the bend happens set by a profile.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Bend {
+    /// Degrees the tip turns in all: positive towards the skin, negative
+    /// away from it.
+    pub degrees: f32,
+    /// How much of the bend is done by each place along the curve, root at
+    /// 0, tip at 1, from 0 to 1: a straight ramp bends evenly.
+    pub profile: Ramp<f32>,
+    /// Each curve's bend varied at random by up to this share.
+    pub variance: f32,
+    pub seed: u32,
+    /// The Masking tab: each curve's bend times the mask at its root.
+    pub mask: crate::core::groom_mask::Mask,
+}
+
+impl Default for Bend {
+    fn default() -> Self {
+        Bend {
+            degrees: 45.0,
+            profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
+            variance: 0.0,
+            seed: 1,
+            mask: Default::default(),
+        }
+    }
+}
+
+/// One curve bent by `degrees` towards the skin (`normal` at its root),
+/// `done[k]` (0 to 1) of the bend done by point `k`: each segment turned
+/// about the line square to the normal and the curve, by its share; the
+/// lengths kept. A curve standing along the normal bends along `tangent`.
+pub fn bend(pts: &mut [V3], normal: V3, tangent: V3, degrees: f32, done: &[f32]) {
+    if pts.len() < 2 || degrees == 0.0 {
+        return;
+    }
+    let n = Vec3::from(normal).normalize_or(Vec3::Y);
+    let d = Vec3::from(pts[pts.len() - 1]) - Vec3::from(pts[0]);
+    let flat = d - n * d.dot(n);
+    let flat = if flat.length_squared() > 1e-12 {
+        flat
+    } else {
+        Vec3::from(tangent) - n * Vec3::from(tangent).dot(n)
+    };
+    // Turning about n × d by a positive angle takes d towards -n.
+    let axis = n.cross(flat).normalize_or(n.any_orthonormal_vector());
+    let segs: Vec<Vec3> = pts.windows(2).map(|w| Vec3::from(w[1]) - Vec3::from(w[0])).collect();
+    let mut at = Vec3::from(pts[0]);
+    for (k, s) in segs.iter().enumerate() {
+        let share = done.get(k + 1).copied().unwrap_or(1.0);
+        let turn = glam::Quat::from_axis_angle(axis, (degrees * share).to_radians());
+        at += turn * *s;
+        pts[k + 1] = at.to_array();
+    }
+}
+
+/// Bend on the curves of `geo` (prim `prim` among `prims`), masked.
+pub fn bend_curves(geo: &Geo, prim: &Prim, prims: &[Prim], b: &Bend) -> Geo {
+    let mask = crate::core::groom_mask::values(&b.mask, geo, prim, prims);
+    let normals = root_normals(geo);
+    let tangents: Vec<V3> = geo
+        .attr(Context::Face, xms_geo::roots::ROOT_TANGENT)
+        .and_then(|a| a.column.vec3s())
+        .map(|v| v.to_vec())
+        .unwrap_or_default();
+    let starts = curve_starts(geo);
+    each_curve(geo, |pts, _, c, id| {
+        let m = mask
+            .as_ref()
+            .map_or(1.0, |m| starts.get(c).and_then(|s| m.get(*s)).copied().unwrap_or(1.0));
+        let vary = 1.0 - b.variance.clamp(0.0, 1.0) * hash01(id, b.seed ^ 0xBE);
+        let (t, _) = along(pts);
+        let done = ramp_at(&b.profile, &t);
+        bend(
+            pts,
+            normals.get(c).copied().unwrap_or([0.0, 1.0, 0.0]),
+            tangents.get(c).copied().unwrap_or([1.0, 0.0, 0.0]),
+            b.degrees * m * vary,
+            &done,
+        );
+    })
+}
+
 /// Lift on the curves of `geo` (prim `prim` among `prims`), masked.
 pub fn lift_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Lift) -> Geo {
     let mask = crate::core::groom_mask::values(&l.mask, geo, prim, prims);
@@ -658,5 +746,25 @@ mod tests {
         // curve as drawn.
         assert!((e[2][0] - 2.0).abs() < 1e-4 && (e[2][1] - 1.0).abs() < 1e-4, "{e:?}");
         assert_eq!(e[0], [0.0; 3]);
+    }
+
+    /// Bend turns the tip by the degrees asked, towards the skin, and keeps
+    /// the curve's length.
+    #[test]
+    fn bend_curls_towards_the_skin() {
+        let mut pts: Vec<V3> = (0..5).map(|k| [0.0, k as f32 * 0.25, 0.0]).collect();
+        let done = [0.0, 0.25, 0.5, 0.75, 1.0];
+        bend(&mut pts, [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], 90.0, &done);
+        let last = Vec3::from(pts[4]) - Vec3::from(pts[3]);
+        assert!(
+            last.normalize().dot(Vec3::Y).abs() < 1e-3,
+            "tip square to the normal: {last:?}"
+        );
+        let length: f32 = pts
+            .windows(2)
+            .map(|w| Vec3::from(w[1]).distance(Vec3::from(w[0])))
+            .sum();
+        assert!((length - 1.0).abs() < 1e-4);
+        assert!(pts[4][1] < 1.0);
     }
 }

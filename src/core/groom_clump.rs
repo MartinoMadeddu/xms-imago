@@ -62,6 +62,9 @@ pub struct Clump {
     pub preserve_length: bool,
     /// The share of hairs left out of their clump (strays).
     pub stray: f32,
+    /// How much a stray still follows its clump, as a share of the others'
+    /// pull (varied per stray, from half of it to all of it).
+    pub stray_pull: f32,
     /// Each clump's tightness varied at random by up to this share.
     pub variance: f32,
     pub seed: u32,
@@ -140,6 +143,7 @@ impl Default for Clump {
             density: String::new(),
             mask: Default::default(),
             id_attribute: CLUMP_ID.into(),
+            stray_pull: 0.3,
             within: String::new(),
             show_spines: true,
         }
@@ -321,10 +325,15 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
         if c.radius_only && d > c.radius {
             return None;
         }
-        if hash01(id, c.seed ^ 0x57) < c.stray {
-            return Some(s as i32);
-        }
-        let tight = c.tightness * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1));
+        // A stray follows its clump loosely (Stray Pull), unshaped, so it
+        // sits among the hairs around it rather than where it was before.
+        let stray = hash01(id, c.seed ^ 0x57) < c.stray;
+        let loose = if stray {
+            c.stray_pull.clamp(0.0, 1.0) * (0.5 + 0.5 * hash01(id, c.seed ^ 0x5A))
+        } else {
+            1.0
+        };
+        let tight = loose * c.tightness * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1));
         let lens: Vec<f32> = pts
             .windows(2)
             .map(|w| Vec3::from(w[1]).distance(Vec3::from(w[0])))
@@ -333,7 +342,7 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
         let w = ramp_at(&c.profile, &t);
         let (spine, st) = (&spines.curves[s], &along_spines[s]);
         let sh = &c.shape;
-        let shaped = sh.flatness > 0.0 || sh.twist != 0.0;
+        let shaped = !stray && (sh.flatness > 0.0 || sh.twist != 0.0);
         let flat = if shaped { ramp_at(&sh.flat_profile, &t) } else { vec![] };
         let vary = 1.0 - sh.variance * hash01(s as u32, c.seed ^ 0x2D);
         // The skin's normal at the spine's root: the clump flattens along it.

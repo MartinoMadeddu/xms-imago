@@ -1434,6 +1434,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         | NodeType::Length { .. }
         | NodeType::Lift { .. }
         | NodeType::Collide { .. }
+        | NodeType::Bend { .. }
         | NodeType::GroomMask { .. }
         | NodeType::Clump { .. }
         | NodeType::Frizz { .. }
@@ -5869,6 +5870,27 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 });
             }
         }
+        NodeType::Bend { settings: s } => {
+            let tab_id = ui.id().with("bend_tab");
+            let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
+            form::tabs(
+                ui,
+                "bend_tabs",
+                &[("Bend", None), ("Masking", Some("Where curves bend, and how much"))],
+                &mut open,
+            );
+            ui.data_mut(|d| d.insert_temp(tab_id, open));
+            if open == 1 {
+                mask_tab(ui, &mut s.mask);
+            } else {
+                group(ui, "Bend", Some("Each curve curled smoothly towards the skin (or away), each segment turned a little more than the one before, as a hair bends under its weight; lengths kept. Unlike Lift, which turns the whole curve rigidly, Bend curves it"), |f| {
+                    f.slider("Bend", Some("Degrees the tip turns in all: positive towards the skin, negative away from it. The Masking tab scales it per curve"), &mut s.degrees, -180.0..=180.0, "°");
+                    f.ramp("Profile", Some("How much of the bend is done by each place along the curve: the root at the left, the tip at the right. A straight ramp bends evenly; low at first and rising late bends only the ends"), &mut s.profile);
+                    f.slider("Variance", Some("Each curve's bend varied at random by up to this share"), &mut s.variance, 0.0..=1.0, "");
+                    f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+                });
+            }
+        }
         NodeType::Collide { settings: s } => {
             let tab_id = ui.id().with("collide_tab");
             let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
@@ -5984,6 +6006,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
                     f.toggle("Preserve Length", Some("Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length"), &mut s.preserve_length);
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
+                    f.slider("Stray Pull", Some("How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it): low leaves strays loose among the clumps, 0 leaves them where they were"), &mut s.stray_pull, 0.0..=1.0, "");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
                     f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the mean of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
                     f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");

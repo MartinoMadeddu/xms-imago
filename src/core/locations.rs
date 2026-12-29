@@ -39,6 +39,7 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::Frizz { .. }
             | NodeType::Lift { .. }
             | NodeType::Collide { .. }
+            | NodeType::Bend { .. }
             | NodeType::Length { .. }
             | NodeType::Clump { .. }
             | NodeType::GroomMask { .. }

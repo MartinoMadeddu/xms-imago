@@ -481,6 +481,11 @@ pub enum NodeType {
     },
     /// Interactive Groom: groom operators as a stack of layers inside one
     /// node, run top to bottom. See `core::groom_stack`.
+    /// Bend: curves curled smoothly towards the skin. See `core::groom_fx`.
+    Bend {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Bend,
+    },
     /// Collide: hair kept out of its skin. See `core::groom_collide`.
     Collide {
         #[serde(flatten)]
@@ -1572,6 +1577,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Frizz { .. } => crate::icons::LIGHTNING,
         NodeType::Lift { .. } => crate::icons::ARROW_UP,
         NodeType::Collide { .. } => crate::icons::SPHERE,
+        NodeType::Bend { .. } => crate::icons::ARROW_BEND_DOWN_RIGHT,
         NodeType::Length { .. } => crate::icons::ARROWS_OUT_LINE_HORIZONTAL,
         NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
         NodeType::DrawCurves { .. } => crate::icons::PENCIL_SIMPLE,
@@ -1699,6 +1705,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Lift { .. } => "Lift",
         NodeType::Collide { .. } => "Collide",
+        NodeType::Bend { .. } => "Bend",
         NodeType::Length { .. } => "Length",
         NodeType::Clump { .. } => "Clump",
         NodeType::DrawCurves { .. } => "Draw Curves",

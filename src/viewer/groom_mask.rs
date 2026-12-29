@@ -42,6 +42,7 @@ fn shown(n: &NodeType) -> Option<&Mask> {
         NodeType::GroomMask { settings } => &settings.mask,
         NodeType::Lift { settings } => &settings.mask,
         NodeType::Collide { settings } => &settings.mask,
+        NodeType::Bend { settings } => &settings.mask,
         NodeType::Length { settings } => &settings.mask,
         _ => return None,
     };

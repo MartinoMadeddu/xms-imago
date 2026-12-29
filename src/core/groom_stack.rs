@@ -218,6 +218,12 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
             "Length",
         ),
         (
+            NodeType::Bend {
+                settings: Default::default(),
+            },
+            "Bend",
+        ),
+        (
             NodeType::Collide {
                 settings: Default::default(),
             },

@@ -1266,3 +1266,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 29/12/2026: groom: multi-core (groom_fx each_curve on rayon, each_curve_with returning a value per curve for Clump's ids; grow_at and Guides::new on par_iter; reader Send + Sync). (Claude)
 - 29/12/2026: groom: Interactive Groom layer cache (groom_stack::run keys each layer by fingerprint of its input, skin and base chained with each layer's serde; grown spines cached likewise; 24 results kept, most recent first). (Claude)
 - 29/12/2026: groom: Collide (core::groom_collide: Sdf built from closest_places on a grid, signed by the skin normal, trilinear, gradient for the push; kept per skin; collide() with Follow carry; NodeType::Collide wired, layer kind; groom_fx::curve_starts); test hair_comes_out_of_the_skin. (Claude)
+- 29/12/2026: groom: Bend (groom_fx Bend, bend, bend_curves; NodeType::Bend wired, layer kind; test bend_curls_towards_the_skin); Clump stray_pull (strays pulled loosely, unshaped). (Claude)
