@@ -11,9 +11,9 @@ as a movie.
 | Where | Holds |
 |---|---|
 | **?** (top left) | Shows the navigation keys of your style. See [Viewer navigation](navigation.md) |
-| **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded** and **Points** |
+| **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded**, **Curve Shading** and **Points** |
 | **Camera** | **Perspective** (the Viewer's own camera), or a camera of the scene to look through |
-| **Movie** | [Export Movie](#export-movie) |
+| **Show** | What this Viewer shows: **Meshes**, **Bones**, **Curves**, **Guides & Spines** and **Lights**; **All** shows everything. What is hidden is not picked either |
 | **Viewport / Arnold / Rray** (top right) | Draw the scene, or render it live with Arnold or Rray. See [Rendering in the Viewer](image-viewer.md#rendering-in-the-viewer) |
 
 Hidden Lines is the shading every time Imago starts. Each Viewer tab has its
@@ -103,6 +103,18 @@ Edit Session for a camera from a file.
 
 ## Showing attributes
 
+**Curve Shading** draws curves as ribbons at their widths, turned to the
+camera. Hair thinner than a pixel is drawn a pixel wide but covering only
+its share of it (a hair a third of a pixel wide covers about a third),
+which parts of the pixel picked at random, so hairs overlapping far away
+add up as real hair does: a groom keeps its volume as you zoom out, while
+fine hair up close looks as light as it is. The
+ribbons are lit as hair: bright where the light is square to them, a
+highlight along them, rounder across, darker towards the root. It works in Shaded, Textured and Random ID; Hidden Lines and Wireframe
+draw curves as lines. Settings > Viewer can start it on, and sets how it
+lights hair: **Hair Colour**, **Highlight**, **Highlight Width** and **Root
+Darkening**, seen at once.
+
 Click **A** to open the **Attributes** box. Tick **Show attributes**, click
 **+ Attribute**, and type a name or pick one from the list, intrinsics
 included.
@@ -114,6 +126,10 @@ included.
 | 2D vector (UVs) | Red for u, green for v |
 | 3D vector, normal | A line from each element, scaled by **×** |
 | Integer, text, list | A label on each element |
+
+A colour on curves (a float's through its ramp, a colour, UVs) colours them
+along their length: point by point, or a whole curve by its per-curve value.
+Points are coloured as dots.
 
 **On** chooses the selected prims (the default) or all. The list is saved
 with the graph; **Show attributes** is off when Imago starts.
@@ -140,18 +156,21 @@ the image. Give a 3D operator the View flag to return to the scene.
 
 ## Export Movie
 
-The **Movie** menu writes the timeline's frames, as the Viewer shows them, to
-an MP4. It needs [ffmpeg](https://ffmpeg.org) on your `PATH`.
+**File > Export Movie**, or **Export Movie** on the timeline's right-click
+menu, writes the timeline's frames, as the Viewer shows them, to an MP4. It
+needs [ffmpeg](https://ffmpeg.org) on your `PATH`.
 
 1. Choose a **Codec** (H.264 or H.265), a **Size** (the Viewer's, or 1280,
    1920 or 3840 wide) and a **Quality**.
 2. Click **Export Movie…** and choose where to save.
 
 Frames go through the camera you're looking through and the Viewer's colour
-view. **Stop** keeps the frames written so far.
+view. While a movie is made, the Viewer's bar shows how far it has got;
+**Stop** there keeps the frames written so far.
 
 ## Overlays
 
 **File > Settings > Viewer > Overlays** shows information at the Viewer's top
 right: frame rate, memory, the camera, the selection's size, and how a live
-render is going. See [Settings](settings.md).
+render is going; and **Origin**, "0,0,0" at the world's origin (drawn over
+everything, so off to start). See [Settings](settings.md).

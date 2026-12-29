@@ -218,3 +218,115 @@ fn fs_point(i: PointOut) -> @location(0) vec4<f32> {
     }
     return i.colour;
 }
+
+// Curves as ribbons (Curve Shading): each point of a curve twice, one each
+// side, its tangent where the normal goes, in the first UV its side times
+// one plus its half width, in the second its place along the curve (0 root,
+// 1 tip). Turned to the eye here, at least a pixel wide.
+@vertex
+fn vs_ribbon(v: MeshIn) -> MeshOut {
+    let m = mat4x4<f32>(v.m0, v.m1, v.m2, v.m3);
+    let world = (m * vec4<f32>(v.pos, 1.0)).xyz;
+    let t_len = length((m * vec4<f32>(v.nrm, 0.0)).xyz);
+    let t = select(vec3<f32>(0.0, 1.0, 0.0), (m * vec4<f32>(v.nrm, 0.0)).xyz / t_len, t_len > 1e-8);
+    let to_eye = normalize(view.eye.xyz - world);
+    var across = cross(t, to_eye);
+    if length(across) < 1e-6 {
+        across = cross(t, vec3<f32>(0.0, 1.0, 0.0));
+    }
+    across = normalize(across);
+    let side = sign(v.uv.x);
+    var half = (abs(v.uv.x) - 1.0) * length(m[0].xyz);
+    // Hair thinner than a pixel is drawn a pixel wide covering only its
+    // share of it (alpha to coverage): the share, 1 for wider.
+    var cover = 1.0;
+    // A pixel wide at least: how many pixels a unit across makes here.
+    let c0 = view.view_proj * vec4<f32>(world, 1.0);
+    let c1 = view.view_proj * vec4<f32>(world + across, 1.0);
+    if c0.w > 1e-6 && c1.w > 1e-6 {
+        let px = length((c1.xy / c1.w - c0.xy / c0.w) * view.viewport.xy * 0.5);
+        // At least a pixel wide; flat ones (shade.w, guides and spines)
+        // that many pixels.
+        // (Guides and spines: their colour's alpha, from the vertices, the
+        // share of that width: lower clump levels' spines are thinner.)
+        let least = select(0.5, 0.5 * v.shade.w * select(1.0, v.vcol.a, v.vcol.a > 0.0), v.shade.w > 0.0);
+        if v.shade.w <= 0.0 {
+            // Never quite gone: a lone far hair still shows a little.
+            cover = clamp(2.0 * half * px, 0.15, 1.0);
+        }
+        half = max(half, least / max(px, 1e-6));
+    }
+    let p = world + across * side * half;
+    var o: MeshOut;
+    o.clip = view.view_proj * vec4<f32>(p, 1.0);
+    o.world = p;
+    o.nrm = t;
+    o.colour = v.colour * v.vcol;
+    o.flags = v.flags;
+    o.uv = vec2<f32>(side, v.uv.y);
+    o.shade = v.shade;
+    // Hair (shade.w 0): its pixel share, as shade.w below 0.
+    if v.shade.w <= 0.0 {
+        o.shade.w = -cover;
+    }
+    return o;
+}
+
+// Hair lit along its tangent (Kajiya-Kay: bright where the light is square
+// to the strand, a highlight where the half-way vector is), rounder across
+// the ribbon, darker towards the root. The shade: x the highlight's
+// strength, y its power (broad when low), z how much darker at the root.
+struct RibbonOut {
+    @location(0) colour: vec4<f32>,
+    @builtin(sample_mask) mask: u32,
+};
+
+// A number from 0 to 1, from three.
+fn hash3(p: vec3<f32>) -> f32 {
+    let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
+    let r = q + dot(q, q.yzx + 33.33);
+    return fract((r.x + r.y) * r.z);
+}
+
+// Hair thinner than a pixel covers its share of the pixel's samples (of
+// SAMPLES, 4), which samples picked at random for each fragment, so hairs
+// overlapping in a pixel fill different ones and add up as real hair does
+// when far away, rather than all covering the same.
+fn hair_mask(cover: f32, at: vec4<f32>, world: vec3<f32>) -> u32 {
+    let a = hash3(vec3<f32>(at.xy, world.x * 97.0 + world.y * 61.0 + world.z * 37.0));
+    let b = hash3(vec3<f32>(at.yx * 1.37, world.z * 53.0 - world.x * 29.0));
+    let n = u32(clamp(floor(cover * 4.0 + a), 0.0, 4.0));
+    let all = (1u << n) - 1u;
+    let turn = u32(b * 4.0) & 3u;
+    return ((all << turn) | (all >> (4u - turn))) & 15u;
+}
+
+@fragment
+fn fs_ribbon(i: MeshOut) -> RibbonOut {
+    var o: RibbonOut;
+    o.mask = 0xFFFFFFFFu;
+    // Flat: guides and spines, in their colour.
+    if i.shade.w > 0.0 {
+        o.colour = vec4<f32>(i.colour.rgb, 1.0);
+        return o;
+    }
+    let t = normalize(i.nrm);
+    let to_eye = normalize(view.eye.xyz - i.world);
+    let light = normalize(vec3<f32>(0.4, 0.8, 0.45));
+    let tl = dot(t, light);
+    let diffuse = sqrt(max(1.0 - tl * tl, 0.0));
+    let half_way = normalize(light + to_eye);
+    let th = dot(t, half_way);
+    let spec = pow(sqrt(max(1.0 - th * th, 0.0)), max(i.shade.y, 1.0));
+    let round = sqrt(max(1.0 - i.uv.x * i.uv.x, 0.0));
+    let root = mix(1.0 - i.shade.z, 1.0, smoothstep(0.0, 0.6, i.uv.y));
+    let base = i.colour.rgb;
+    let lit = base * (0.2 + 0.8 * diffuse * (0.55 + 0.45 * round)) * root + vec3<f32>(i.shade.x * spec * round);
+    // How much of the pixel it covers.
+    let cover = select(1.0, -i.shade.w, i.shade.w < 0.0);
+    o.colour = vec4<f32>(lit, 1.0);
+    if cover < 1.0 {
+        o.mask = hair_mask(cover, i.clip, i.world);
+    }
+    return o;
+}

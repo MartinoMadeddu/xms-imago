@@ -101,6 +101,7 @@ struct Draw {
     instances: Vec<(usize, u64, u32)>,
     blend: bool,
     edges: bool,
+    ribbon: bool,
     material: Option<usize>,
 }
 
@@ -183,6 +184,8 @@ pub struct ViewerGpu {
     blended: wgpu::RenderPipeline,
     lines: wgpu::RenderPipeline,
     edges: wgpu::RenderPipeline,
+    /// Curves as ribbons turned to the eye, lit as hair (Curve Shading).
+    ribbons: wgpu::RenderPipeline,
     /// Lines on their surface (a little towards the camera), and lines over
     /// everything.
     raised: wgpu::RenderPipeline,
@@ -341,14 +344,20 @@ impl ViewerGpu {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &LINE_ATTRS,
         })];
-        let pipeline_with = |label: &str,
+        // `coverage`: the fragment says which of each pixel's samples it
+        // covers (fs_ribbon's sample_mask), not how see-through it is: hair
+        // thinner than a pixel, drawn without sorting. No blending; its
+        // alpha isn't written.
+        let pipeline_full = |label: &str,
                              layout: &wgpu::PipelineLayout,
                              vs: &str,
                              fs: &str,
                              buffers: &[Option<wgpu::VertexBufferLayout>],
                              topology,
                              write_depth: bool,
-                             compare: wgpu::CompareFunction| {
+                             compare: wgpu::CompareFunction,
+                             coverage: bool| {
+            let coverage = coverage && SAMPLES > 1;
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
@@ -364,8 +373,12 @@ impl ViewerGpu {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: PICTURE,
-                        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
+                        blend: (!coverage).then_some(wgpu::BlendState::ALPHA_BLENDING),
+                        write_mask: if coverage {
+                            wgpu::ColorWrites::COLOR
+                        } else {
+                            wgpu::ColorWrites::ALL
+                        },
                     })],
                 }),
                 primitive: wgpu::PrimitiveState {
@@ -384,11 +397,22 @@ impl ViewerGpu {
                 multisample: wgpu::MultisampleState {
                     count: SAMPLES,
                     mask: !0,
+                    // The shader picks the samples itself (sample_mask).
                     alpha_to_coverage_enabled: false,
                 },
                 multiview_mask: None,
                 cache: None,
             })
+        };
+        let pipeline_with = |label: &str,
+                             layout: &wgpu::PipelineLayout,
+                             vs: &str,
+                             fs: &str,
+                             buffers: &[Option<wgpu::VertexBufferLayout>],
+                             topology,
+                             write_depth: bool,
+                             compare: wgpu::CompareFunction| {
+            pipeline_full(label, layout, vs, fs, buffers, topology, write_depth, compare, false)
         };
         let pipeline = |label: &str,
                         layout: &wgpu::PipelineLayout,
@@ -468,6 +492,17 @@ impl ViewerGpu {
             "fs_line",
             &line_buffers,
             wgpu::PrimitiveTopology::LineList,
+            true,
+        );
+        let ribbons = pipeline_full(
+            "viewer ribbons",
+            &layout,
+            "vs_ribbon",
+            "fs_ribbon",
+            &mesh_buffers,
+            wgpu::PrimitiveTopology::TriangleList,
+            true,
+            wgpu::CompareFunction::GreaterEqual,
             true,
         );
         let edges = pipeline(
@@ -615,6 +650,7 @@ impl ViewerGpu {
             blended,
             lines,
             edges,
+            ribbons,
             raised,
             on_top,
             top_buffer: vec![],
@@ -1070,6 +1106,7 @@ impl ViewerGpu {
                 instances,
                 blend: d.blend,
                 edges: d.edges,
+                ribbon: d.ribbon,
                 material: d.material,
             });
         }
@@ -1136,7 +1173,11 @@ impl ViewerGpu {
         // Surfaces, their edges, lines (grid, boxes, curves), then what is
         // see-through.
         pass.set_pipeline(&self.opaque);
-        for d in self.draws.iter().filter(|d| !d.blend && !d.edges) {
+        for d in self.draws.iter().filter(|d| !d.blend && !d.edges && !d.ribbon) {
+            self.draw_mesh(&mut pass, d);
+        }
+        pass.set_pipeline(&self.ribbons);
+        for d in self.draws.iter().filter(|d| d.ribbon) {
             self.draw_mesh(&mut pass, d);
         }
         pass.set_pipeline(&self.edges);
@@ -1150,7 +1191,7 @@ impl ViewerGpu {
         }
         self.raised_lines(&mut pass);
         pass.set_pipeline(&self.blended);
-        for d in self.draws.iter().filter(|d| d.blend && !d.edges) {
+        for d in self.draws.iter().filter(|d| d.blend && !d.edges && !d.ribbon) {
             self.draw_mesh(&mut pass, d);
         }
         self.top_lines(&mut pass);

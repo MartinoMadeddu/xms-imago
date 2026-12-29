@@ -414,6 +414,87 @@ pub enum NodeType {
         #[serde(default)]
         resolution: crate::core::paint::Resolution,
     },
+    /// Curves grown on the skins coming in (the picked meshes, or every
+    /// one), each carrying its root, shaped by the curves on its second
+    /// input, Guide Curves, when there are some. See `core::groom`.
+    GenerateCurves {
+        #[serde(flatten)]
+        settings: crate::core::groom::Generate,
+    },
+    /// Clump spines grown from the hair coming in: Generate Curves' code,
+    /// set for spines (`core::groom::spines_preset`), the hair taking the
+    /// guides' place. See `core::groom::generate_spines`.
+    GenerateSpines {
+        #[serde(flatten)]
+        settings: crate::core::groom::Generate,
+    },
+    /// Broad smooth noise on curves, breaking up their flow. See
+    /// `core::groom_fx`.
+    Scraggle {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Scraggle,
+    },
+    /// Curves drawn by hand on a skin in the Viewer, root to tip, lifted off
+    /// it: quick flow curves to guide Generate Curves. See
+    /// `core::draw_curves`.
+    DrawCurves {
+        #[serde(flatten)]
+        settings: crate::core::draw_curves::DrawCurves,
+    },
+    /// Hairs pulled together around the spines wired into its Clump Curves.
+    /// See `core::groom_clump`.
+    Clump {
+        #[serde(flatten)]
+        settings: crate::core::groom_clump::Clump,
+    },
+    /// A mask made once (painted maps, noise, a ramp along the curves, a
+    /// random share) and written on the curves by name, for other
+    /// operators' masks to read. See `core::groom_mask`.
+    GroomMask {
+        #[serde(flatten)]
+        settings: crate::core::groom_mask::GroomMask,
+    },
+    /// Curves turned rigidly about their roots, towards the skin's normal or
+    /// away. See `core::groom_fx::lift`.
+    Lift {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Lift,
+    },
+    /// Curves made longer or shorter: scaled, or trimmed and extended. See
+    /// `core::groom_fx::lengthen`.
+    Length {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Length,
+    },
+    /// Fine fast jitter along curves. See `core::groom_fx`.
+    Frizz {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Frizz,
+    },
+    /// Curves brushed in the Viewer (comb, length, cut, smooth, lift,
+    /// delete), kept as layers of offsets by each curve's root, so changes
+    /// upstream show through. See `core::groom_session`.
+    #[serde(alias = "GroomSession", alias = "InteractiveGroom")]
+    GroomBrushes {
+        #[serde(flatten)]
+        session: crate::core::groom_session::Session,
+    },
+    /// Interactive Groom: groom operators as a stack of layers inside one
+    /// node, run top to bottom. See `core::groom_stack`.
+    /// Bend: curves curled smoothly towards the skin. See `core::groom_fx`.
+    Bend {
+        #[serde(flatten)]
+        settings: crate::core::groom_fx::Bend,
+    },
+    /// Collide: hair kept out of its skin. See `core::groom_collide`.
+    Collide {
+        #[serde(flatten)]
+        settings: crate::core::groom_collide::Collide,
+    },
+    GroomStack {
+        #[serde(flatten)]
+        stack: crate::core::groom_stack::GroomStack,
+    },
     /// Light linking as a table: a row per link, its lights and prims (paths,
     /// patterns, `%collection`) with Light and Shadow on, off or as they come
     /// in. Written as the lights' `lightLink` and `shadowLink` collections.
@@ -1488,6 +1569,19 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::Collection { .. } => crate::icons::SELECTION_ALL,
         NodeType::LightLinker { .. } => crate::icons::FLASHLIGHT,
         NodeType::PaintAttribute { .. } => crate::icons::PAINT_BRUSH,
+        NodeType::GenerateCurves { .. } => crate::icons::GRAINS,
+        NodeType::GenerateSpines { .. } => crate::icons::GIT_FORK,
+        NodeType::GroomBrushes { .. } => crate::icons::HAND_GRABBING,
+        NodeType::GroomStack { .. } => crate::icons::STACK,
+        NodeType::Scraggle { .. } => crate::icons::WAVE_SINE,
+        NodeType::Frizz { .. } => crate::icons::LIGHTNING,
+        NodeType::Lift { .. } => crate::icons::ARROW_UP,
+        NodeType::Collide { .. } => crate::icons::SPHERE,
+        NodeType::Bend { .. } => crate::icons::ARROW_BEND_DOWN_RIGHT,
+        NodeType::Length { .. } => crate::icons::ARROWS_OUT_LINE_HORIZONTAL,
+        NodeType::Clump { .. } => crate::icons::CIRCLES_THREE,
+        NodeType::DrawCurves { .. } => crate::icons::PENCIL_SIMPLE,
+        NodeType::GroomMask { .. } => crate::icons::CIRCLE_HALF,
         NodeType::Variant { .. } => crate::icons::GIT_FORK,
         NodeType::Material { .. } => crate::icons::PALETTE,
         NodeType::MaterialX { .. } => crate::icons::SWATCHES,
@@ -1603,6 +1697,19 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::Collection { .. } => "Collection",
         NodeType::LightLinker { .. } => "Light Linker",
         NodeType::PaintAttribute { .. } => "Paint Attribute",
+        NodeType::GenerateCurves { .. } => "Generate Curves",
+        NodeType::GenerateSpines { .. } => "Generate Spines",
+        NodeType::GroomBrushes { .. } => "Groom Brushes",
+        NodeType::GroomStack { .. } => "Interactive Groom",
+        NodeType::Scraggle { .. } => "Scraggle",
+        NodeType::Frizz { .. } => "Frizz",
+        NodeType::Lift { .. } => "Lift",
+        NodeType::Collide { .. } => "Collide",
+        NodeType::Bend { .. } => "Bend",
+        NodeType::Length { .. } => "Length",
+        NodeType::Clump { .. } => "Clump",
+        NodeType::DrawCurves { .. } => "Draw Curves",
+        NodeType::GroomMask { .. } => "Groom Mask",
         NodeType::Variant { .. } => "Variant",
         NodeType::Material { .. } => "Material",
         NodeType::MaterialX { .. } => "MaterialX",

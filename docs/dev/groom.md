@@ -1,10 +1,11 @@
 # Groom (plan)
 
-**Planned work for the future: nothing here is built yet.** Written 27
+**Being built,** on the `core/groom` branch, in the order below. Written 27
 November 2026 from Martino's brief and the workshop that followed (two
 mockups, XGen Interactive Groom, Softimage's Hair and ICE strands, Houdini's
-groom). It is the direction to take after [Paint](paint.md) and the bases
-listed under "Before it starts".
+groom); updated 23 December 2026: one Generate Curves operator in place of
+Hair Generate and Plant Curves, the foundation first, the deformer left to
+Martino.
 
 ## The aim
 
@@ -15,64 +16,134 @@ ICE where a TD wants the wiring.
 
 ## Curves are curves
 
-There are no "guides" and no "hair": every groom is BasisCurves, and what
-a set of curves does depends on the input it is wired into. Four hundred
-styled curves wired into Hair Generate's Guides input guide; the same curves
-wired into a Clump effect are the clump centres; 200,000 generated curves
-can be brushed as directly as 400. A brush works on any curves.
+There are no "guides" and no "hair": every groom is BasisCurves, and what a set
+of curves does depends on the input it is wired into. Four hundred styled curves
+wired into Generate Curves' Guide Curves input guide; the same curves wired into
+a Clump effect are the clump centres; 200,000 generated curves can be brushed as
+directly as 400. A brush works on any curves.
 
 ## The operators
 
 | Operator | What it does | Built as |
 |---|---|---|
 | **Paint** | the maps on the skin: density, length, clump, masks ([Paint](paint.md)) | native operator, its own file |
-| **Interactive Groom Session** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
-| **Hair Generate** | grows curves on the skin from the painted density, shaped by guide curves | native operator (it makes curves) |
+| **Generate Curves** | grows curves on the skin from the painted density: shaped by guide curves when some are wired in, else along the normals or a painted direction | native operator (it makes curves) |
+| **Interactive Interactive Groom** | plants curves and brushes them, in layers; owns its data | native operator (it keeps data) |
 | **Groom Modify** | the procedural effects, in order, in one pass over the points | one operator holding an ICE graph of compounds |
-| **Plant Curves** | curves planted from a density map, alone | native operator |
 
-A head reads: Skin, Paint, Interactive Groom Session (plant and style), Hair
-Generate, Groom Modify, Interactive Groom Session (touch-up), Material. One
+A head reads: Skin, Paint, Generate Curves (the guides, grown along the
+normals), Interactive Interactive Groom (style them), Generate Curves (the full
+groom, guided by them), Groom Modify, Interactive Interactive Groom (touch-up),
+Material. One
 short column per region (scalp, brows, lashes, body), merged before the
 material.
 
-### Interactive Groom Session
+### Groom Brushes
 
-As the Interactive Edit Session, interactive while used and procedural after.
+The node first planned as Interactive Groom, renamed: curves styled by hand
+in the Viewer, in layers of offsets kept by each curve's root (Comb,
+Length, Cut, Smooth, Lift, Delete, Plant, Draw, Snake, Snake Comb). See
+`core::groom_session` and the user docs. Saved graphs with
+`InteractiveGroom` or `GroomSession` open as Groom Brushes.
 
-- **Its curves:** planted by its own Plant brush (on the skin, by the
-  painted density or freely), brought in on its input, or both.
-- **Brushes,** on the shared brush of [Paint](paint.md): Comb, Length, Cut,
-  Smooth, Lift (puff), Clump, Twist, Plant, Delete; radius, strength, a
-  falloff curve, Mirror X, on the surface. They act on all curves, the
-  selected ones, or those inside a painted mask.
-- **Layers** of strokes, listed in its Parameters as the Interactive Edit
-  Session's steps: each can be turned off, weighted, reordered and keyed.
-  **Freeze** merges them into one; **Explode** makes each a Sculpt Layer
-  operator in the graph.
-- **A layer keeps offsets, not curves:** each curve's change relative to its
-  root, in the skin's local frame at that root, by curve ID. A change
-  upstream (more density, a repainted map, an animated skin) shows through,
-  and the styling stays on the curves that remain.
-- **Curves that are new** (added upstream) have no strokes. As an option,
-  they take those of their nearest neighbours at rest, so raising the
-  density does not leave unbrushed curves among brushed ones.
-- **No effects stack inside it.** Procedural effects are Groom Modify's.
-- **Its data** is a file beside the graph, as Paint's, so the graph stays
-  light.
+### Interactive Groom (the container)
 
-### Hair Generate
+Agreed on 28/12/2026. One node, saved as `GroomStack`, shown as
+"Interactive Groom": the XGen layer-stack way of working, kept procedural.
 
-- **Inputs:** the skin (its main input, with its painted maps) and Guides
-  (any curves); more as they come (a part mask, an exclusion).
-- **Parameters:** count, or a density with the painted map; length and width
-  by map; how curves follow the guides (nearest N, weighted by distance,
-  within a radius, across a part only where the mask allows); points per
+- **Its layers are real operators,** each a `NodeType` stored inside it
+  (`core::groom_stack`), with the same parameters as on its own. They run
+  top to bottom on what comes in; the node's Skin input goes to the layers
+  that take one (Groom Brushes).
+- **The layer list,** in its Parameters: each layer on or off, moved up or
+  down, renamed, taken out; **Add Layer** offers the groom operators.
+  Clicking a layer shows its own parameters below the list.
+- **Sub-layers for second inputs (done):** an operator with a second
+  input (Generate Curves' Guide Curves, Clump's Clump Curves) gets an icon
+  on its line ("add guides layer", "add clump layer") that adds a sub-layer:
+  a small stack of its own, starting with one Groom Brushes. A sub-layer
+  belongs to one parent, so it can't be shared (accepted). Sub-layers run
+  on the Skin input (or the node's first input) and are one level deep.
+- **The panel** follows XGen's Interactive Groom Editor: toolbar (Add
+  Layer; up, down, delete), the layers as a tree with an eye per line, the
+  selected layer's parameters below.
+- **Draw** is a tool in Groom Brushes, sharing Draw Curves' code (done); the
+  Draw Curves node stays.
+- **The selected layer's Viewer tools (done):** brushing, Draw and Plant
+  work on the selected layer as on the node alone.
+- **Weights (to come),** and Groom Brushes as a sculpt layer anywhere in the
+  stack.
+- **Explode (to come):** the layers made real nodes in the graph, wired as
+  the stack ran them.
+- **ICE grooming** (a Yeti-like node-based groom) is being thought about
+  separately and is not part of this.
+
+Order: Draw in Groom Brushes; the container running one chain with the
+skin wired in; sub-layers; the selected layer's Viewer tools; weights;
+Explode.
+
+### Clump spines and sub-clumps
+
+Agreed on 29/12/2026.
+
+- **Generate Spines** is Generate Curves' code with spine defaults
+  (`groom::spines_preset`), the hair taking the guides' place. Clump grows
+  its own spines with the same code (`groom_clump::spine_settings`), so
+  Clump alone and Clump fed by an unmodified Generate Spines match
+  (test `grown_spines_match_generate_spines`).
+- **In Interactive Groom,** a Clump layer's sub-layers start with a fixed
+  **Spines (grown)** line: Generate Spines on the hair coming into the
+  layer, by the Clump's Count, Density and Seed. Eye on: the sub-layers
+  modify the grown spines. Eye off: they start from the skin (hand-made
+  spines).
+- **Spine ids** come from their roots' places, as Generate Curves', so
+  combing spines survives a change of Count.
+- **Sub-clumps:** each level is a Clump, big first. Clump gets **ID
+  Attribute** (default `clumpId`) and **Within** (the level above's id
+  attribute): each hair joins only spines of its own parent clump, and
+  Generate Spines (and Clump's own growing) gives every parent clump at
+  least one spine. A Clump layer added below another in Interactive Groom
+  defaults to the next level (`clumpId2` within `clumpId`, and so on).
+  Lower levels' spines are drawn paler.
+
+### Speed
+
+Groom operators run per curve on all cores (`groom_fx::each_curve`, and
+`each_curve_with` when a curve gives something back, as Clump's clump;
+`grow_at` and `Guides::new` on rayon). A closure given to them must be
+`Fn + Sync`: per-curve scratch (kd-tree query buffers) lives inside it or
+in `map_init`.
+
+Interactive Groom keeps each layer's output (`groom_stack::cache`, 24 at
+most, most recent first). A layer's key chains what came into the stack
+(`fingerprint`: prim paths, places, picks, the identity of their shared
+geometry with its size and end points), the skin, and the serde of every
+layer down to it, so a change runs only that layer and those below. The
+node graph's cook cache hands on the same shared geometry while upstream
+is unchanged, which is what makes the fingerprint hold.
+
+### Generate Curves
+
+One operator for planting and for interpolating: what it does follows what
+is wired in.
+
+- **Inputs:** the skin (its main input, with its painted maps) and Guide
+  Curves (any curves); more as they come (a part mask, an exclusion).
+- **Guide Curves wired in:** each new curve takes its shape from the guides
+  near its root (nearest N, weighted by distance, within a radius, across a
+  part only where the mask allows).
+- **Nothing wired in:** each curve grows straight from its root, along the
+  skin's normal there, or a painted direction when one is chosen.
+- **Parameters:** count, or a density with the painted map (Mesh Colors or
+  points, read where each root lands); length and width by map; points per
   curve; seed.
+- **On each curve:** its stable ID, its root's place on the skin (face and
+  Param UV) and the frame there, for the brushes, the effects and the
+  deformer.
 - **Stable IDs (a hard rule):** each curve's ID comes from where its root sits
   on the skin, not its order. Changing the count keeps the IDs of the roots that
   stay; added roots get new ones; removed roots take their strokes with them.
-  Without this, a touch-up Interactive Groom Session after it would put every
+  Without this, a touch-up Interactive Interactive Groom after it would put every
   stroke on the wrong curve.
 
 ### Groom Modify
@@ -98,43 +169,70 @@ Nothing below the session re-cooks during a stroke.
 
 ## Animation
 
-Curves are bound to rest places on the skin (a face and its barycentric
-place) and follow it as it deforms, with a frame along each curve so a
-twist or a lift turns with the skin.
+Curves are bound to rest places on the skin (a face and its Param UV) and
+follow it as it deforms, with a frame along each curve so a twist or a lift
+turns with the skin. The deformer is Martino's work (the "Hair deformed by
+skin" examples do it today); the groom gives it the root places and frames
+it needs.
 
 ## In USD and in renders
 
 The groom goes to USD as BasisCurves with widths and the attributes the effects
 leave (for shading: root and tip colour, a random per curve), and to Arnold as
-curves. Interactive Groom Sessions' and Paint's files stay beside the graph;
+curves. Interactive Interactive Grooms' and Paint's files stay beside the graph;
 only what they made reaches USD.
 
 ## Before it starts
 
-- **[Paint](paint.md)** with its shared brush: hit, falloff, symmetry,
-  strokes, undo, colours in the Viewer.
-- **ICE, along curves:** each point's nearest curve and a place along it
-  (for Clump); a frame along a curve (for Curl and Twist); neighbours along
-  a curve ([ICE](../ice.md), Not yet).
-- **ICE that makes geometry** (curves and points), later: then Hair Generate
-  can be a compound too, and TDs can write their own generators.
+- **Done:** [Paint](paint.md) with its shared brush, and Mesh Colors read at
+  any place on the skin (also through a reference input): the read at a
+  curve's root.
+- **Done:** each point's nearest curve and a place along it, curves measured
+  as drawn.
+- **Done:** roots on the skin that keep their key, the skin's frame at a
+  root, frames along a curve from it (`xms_geo::roots`;
+  `intrinsic:frameNormal` and `intrinsic:frameBitangent` in ICE), and what a
+  curve keeps of its root (`rootPolygon`, `rootIndex`, `rootParamUV`, `id`,
+  `rootNormal`, `rootTangent`).
+- **Not yet:** neighbours along a curve; a brush on curves.
+- **Later:** ICE that makes curves (Add Points makes points): then Generate
+  Curves can be a compound too, and TDs can write their own generators.
 
 ## Order to do it in
 
-1. Interactive Groom Session: planting and the brushes on curves, layers with
-   offsets by ID, Explode and Freeze, its file.
-2. Hair Generate with stable IDs and guide interpolation.
-3. Groom Modify and the first effects: Clump, Frizz, Cut, Length, Noise.
-4. Binding to an animated skin.
-5. The touch-up case: brushing generated curves, strokes carried to new
-   curves by their neighbours.
-6. More effects, and a GPU preview while brushing if it is needed.
+Each step is several small patches.
+
+0. **Done:** **Foundation:** each curve's root place on the skin (face and Param UV)
+   and a stable ID from it: the face and the root's place in that face's own
+   sequence of candidates, so raising the density adds IDs and keeps those
+   there (as Scatter on Surface does with Mesh Colors). A frame at each root
+   from the skin, and a parallel-transport frame along each curve, in
+   `xms-geo`. Both readable in ICE.
+1. **Done:** **Generate Curves, planting:** nothing wired into Guide Curves:
+   curves grown from the painted density along the normals; length by map,
+   width, points per curve, seed; IDs, root places and frames on each curve.
+   Left: a painted direction, width by map.
+2. **Done:** **Generate Curves, guided:** guide curves wired in, each shape
+   taken in the skin's frame at its root and blended (nearest N, by the
+   inverse of distance squared, within a radius), rebuilt in each new curve's
+   root frame; Length a multiplier then. Left: a part mask.
+3. **Started:** **Interactive Interactive Groom:** the brush on curves (Comb,
+   Length, Cut, Smooth, Lift, Delete; `core::groom_session`,
+   `viewer/groom.rs`), layers of offsets by key with Freeze. Left: Plant,
+   Explode, its file beside the graph (kept in the node for now), only the
+   curves in front, then Clump and Twist, and new curves taking their
+   neighbours' strokes (the touch-up case).
+4. **Groom Modify** and the first effects: Clump, Frizz, Cut, Length, Noise;
+   then more.
+5. **Speed:** a light preview while brushing, a GPU preview if needed.
+
+The deformer on an animated skin is Martino's, alongside.
 
 ## Left out for now
 
 - **Simulation.**
 - **Cards and feathers** from the same tools.
-- **An effects stack inside the Interactive Groom Session:** Groom Modify is
+- **An effects stack inside the Interactive Interactive Groom:** Groom Modify is
   where effects go.
 
 ## References

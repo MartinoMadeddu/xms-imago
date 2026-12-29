@@ -61,6 +61,7 @@ sits under it.
 - [Wrap](wrap.md): fitting a clean mesh onto a scan
 - [UV](uv.md): unwrapping, islands, the UV Editor
 - [Paint](paint.md): painting attributes on geometry
+- [Groom](groom.md): curves grown on a skin (being built)
 
 ## Procedural: ICE
 

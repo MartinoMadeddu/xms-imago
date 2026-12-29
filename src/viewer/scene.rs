@@ -34,6 +34,8 @@ pub enum Kind {
     /// Curves and points, as lines: one GPU mesh drawn at every copy, like the
     /// edges, so a groom is held once however often it is placed.
     Strands,
+    /// Curves as ribbons turned to the camera when drawn (Curve Shading).
+    Ribbons,
 }
 
 impl Geometry {
@@ -47,6 +49,7 @@ impl Geometry {
             vertices.push(white);
         };
         match kind {
+            Kind::Ribbons => return Geometry::ribbons(md, None),
             Kind::Strands => {
                 let (points, pairs) = crate::strands::lines(md);
                 for p in &points {
@@ -101,6 +104,42 @@ impl Geometry {
 }
 
 impl Geometry {
+    /// Curves as ribbons (`strands::ribbons`): per vertex its position, its
+    /// tangent where the normal goes, its side and half width in the first
+    /// UV (side times one plus the half width), its place along the curve
+    /// in the second, its colour. The vertex shader turns them to the eye.
+    pub fn ribbons(md: &MeshData, colours: Option<&[[f32; 4]]>) -> Geometry {
+        let r = crate::strands::ribbons(md, colours);
+        let mut vertices = Vec::with_capacity(r.pos.len() * 9);
+        for i in 0..r.pos.len() {
+            let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+            vertices.extend_from_slice(&r.pos[i]);
+            vertices.extend_from_slice(&r.tangent[i]);
+            vertices.extend_from_slice(&[side * (1.0 + r.half[i]), r.along[i]]);
+            vertices.push(super::attributes::packed(r.colour[i]));
+        }
+        Geometry {
+            vertices,
+            indices: r.triangles,
+        }
+    }
+
+    /// Curves drawn as lines coloured point by point (`colours`, linear,
+    /// one per control point; `strands::coloured_lines`).
+    pub fn coloured_strands(md: &MeshData, colours: &[[f32; 4]]) -> Geometry {
+        let (points, pairs, cols) = crate::strands::coloured_lines(md, colours);
+        let mut vertices = Vec::with_capacity(points.len() * 9);
+        for (p, c) in points.iter().zip(&cols) {
+            vertices.extend_from_slice(p);
+            vertices.extend_from_slice(&[0.0, 1.0, 0.0, 0.0, 0.0]);
+            vertices.push(super::attributes::packed(*c));
+        }
+        Geometry {
+            vertices,
+            indices: pairs,
+        }
+    }
+
     /// A mesh's surface coloured corner by corner (`corners`, linear, one per
     /// corner of `geo`'s polygons): each polygon a fan of triangles, a vertex
     /// per triangle corner, smooth normals.
@@ -177,6 +216,8 @@ pub struct MeshDraw {
     pub blend: bool,
     /// The mesh's polygon edges, as lines.
     pub edges: bool,
+    /// Curves as ribbons (Curve Shading), turned to the eye when drawn.
+    pub ribbon: bool,
     /// Its textures: an index into `Scene::materials`.
     pub material: Option<usize>,
 }
@@ -510,6 +551,9 @@ type Shade = [f32; 4];
 
 /// No highlight, nothing see-through: what all but a material's surface get.
 const PLAIN: Shade = [1.0, 0.0, 0.0, 0.0];
+/// A ribbon drawn flat in its colour, unlit, at least this many pixels
+/// across (in w): guides and spines among hair.
+const AUX: Shade = [0.0, 0.0, 0.0, 3.0];
 
 fn push_instance_shaded(out: &mut Vec<f32>, m: &Mat4, colour: [f32; 4], flags: [f32; 4], shade: Shade) {
     out.extend_from_slice(&m.to_cols_array());
@@ -555,6 +599,22 @@ pub struct Inputs<'a> {
     pub isolate: &'a [String],
     /// A Paint operator's channel, coloured on the prims it painted.
     pub paint: Option<&'a super::paint::PaintShow>,
+    /// Curves coloured point by point (Visualise Mask, say), in place of
+    /// their own colour.
+    pub strands: Option<&'a StrandColours>,
+    /// Curves an operator works from (guides, clump spines): bright flat
+    /// ribbons a few pixels wide.
+    pub aux: Option<&'a super::groom_mask::AuxCurves>,
+    /// What the Viewer's Show menu shows.
+    pub show: super::Show,
+}
+
+/// Curves coloured point by point, by prim path: linear colours, one per
+/// control point. `key` changes whenever they do.
+#[derive(Clone, Default)]
+pub struct StrandColours {
+    pub prims: std::collections::HashMap<String, Arc<Vec<[f32; 4]>>>,
+    pub key: u64,
 }
 
 pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scene {
@@ -612,7 +672,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
 
     // Skeletons at the playhead, over everything: bones from joint to
     // joint, a small tripod at each root, a ball at each joint.
-    for clip in graph.display_clips() {
+    for clip in graph.display_clips().into_iter().filter(|_| input.show.bones) {
         skeleton(&mut s.top, &clip, input.time);
     }
 
@@ -621,7 +681,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
         let c = linear_f([0.55, 0.62, 0.7]);
         [c[0], c[1], c[2], 1.0]
     };
-    for clip in graph.display_clips() {
+    for clip in graph.display_clips().into_iter().filter(|_| input.show.bones) {
         let Some(skin) = &clip.skin else { continue };
         let (pos, nrm) = skin.deformed(&clip.world_pose(clip.index_at(input.time)));
         let mut md = MeshData {
@@ -642,6 +702,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             instances: inst,
             blend: false,
             edges: false,
+            ribbon: false,
             material: None,
         });
     }
@@ -657,6 +718,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             instances: inst,
             blend: true,
             edges: false,
+            ribbon: false,
             material: None,
         });
     }
@@ -814,6 +876,8 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 .filter(|p| !crate::core::properties::invisible(p))
                 // A point instancer is drawn by its prototypes, at its points.
                 .filter(|p| p.instancing.is_none())
+                // What the Viewer's Show menu hides.
+                .filter(|p| input.show.prim(p))
                 // A material is worn, not drawn; a camera is drawn above; a render
                 // prim is not drawn.
                 .filter(|p| p.is_geometry())
@@ -863,6 +927,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                                     instances: inst,
                                     blend: false,
                                     edges: false,
+                                    ribbon: false,
                                     material: None,
                                 });
                             }
@@ -885,7 +950,15 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
             // colour a mesh draw it in their colours, in place of its own
             // (not in Wireframe, which draws no surface).
             let surfaces = mode != DisplayMode::Wireframe;
-            let mut coloured = shown_attributes(&mut s, &prims, &modes, input.hierarchy.selected_set(), surfaces);
+            let mut attribute_strands = std::collections::HashMap::new();
+            let mut coloured = shown_attributes(
+                &mut s,
+                &prims,
+                &modes,
+                input.hierarchy.selected_set(),
+                surfaces,
+                &mut attribute_strands,
+            );
             if let Some(show) = input.paint.filter(|_| surfaces) {
                 coloured.extend(painted(&mut s, &prims, &modes, show));
             }
@@ -991,8 +1064,46 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                 };
                 let is_selected = !selected.is_empty()
                     && super::attributes::in_scope(super::attributes::Scope::Selected, &p.path, selected);
-                // Curves and points, as lines, at every copy.
-                if crate::strands::has_strands(&p.mesh) {
+                // Curves coloured point by point: drawn in those colours.
+                // (Visualise Mask's first, else the attribute shown.)
+                let strand_colours = input
+                    .strands
+                    .and_then(|s| s.prims.get(&p.path))
+                    .or_else(|| attribute_strands.get(&p.path))
+                    .filter(|c| c.len() == p.mesh.curve_points.len() && !p.mesh.curve_counts.is_empty());
+                let hair = crate::viewport::display::hair_look();
+                let as_ribbons = crate::viewport::display::curve_shading()
+                    && !matches!(mode, DisplayMode::HiddenLine | DisplayMode::Wireframe)
+                    && !p.mesh.curve_counts.is_empty();
+                if let Some(colours) = strand_colours {
+                    let mut instances = vec![];
+                    let identity = [Mat4::IDENTITY];
+                    let places: &[Mat4] = if p.place.is_placed() {
+                        p.place.matrices()
+                    } else {
+                        &identity
+                    };
+                    for m in places {
+                        if as_ribbons {
+                            push_instance_shaded(&mut instances, m, [1.0; 4], [1.0, 0.0, 0.0, 0.0], hair.shade());
+                        } else {
+                            push_instance(&mut instances, m, [1.0; 4], false);
+                        }
+                    }
+                    s.meshes.push(MeshDraw {
+                        geometry: Arc::new(if as_ribbons {
+                            Geometry::ribbons(&p.mesh, Some(colours))
+                        } else {
+                            Geometry::coloured_strands(&p.mesh, colours)
+                        }),
+                        instances,
+                        blend: false,
+                        edges: !as_ribbons,
+                        ribbon: as_ribbons,
+                        material: None,
+                    });
+                } else if crate::strands::has_strands(&p.mesh) {
+                    // Curves and points, as lines, at every copy.
                     let c = match look {
                         _ if is_selected => selected_ink,
                         Some(l) => {
@@ -1004,7 +1115,21 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             [c[0], c[1], c[2], 1.0]
                         }
                     };
-                    add(Kind::Strands, c, [0.0; 4], PLAIN, 0, None, false);
+                    if as_ribbons {
+                        // The hair's colour (Settings > Viewer), its look's,
+                        // or the selection's.
+                        let c = match look {
+                            _ if is_selected => selected_ink,
+                            Some(_) => c,
+                            None => {
+                                let h = linear_f(hair.colour);
+                                [h[0], h[1], h[2], 1.0]
+                            }
+                        };
+                        add(Kind::Ribbons, c, [1.0, 0.0, 0.0, 0.0], hair.shade(), 0, None, false);
+                    } else {
+                        add(Kind::Strands, c, [0.0; 4], PLAIN, 0, None, false);
+                    }
                 }
                 if p.mesh.vertices.is_empty() {
                     continue;
@@ -1096,11 +1221,26 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                     instances,
                     blend: key.blend,
                     edges: matches!(key.kind, Kind::Edges | Kind::Strands),
+                    ribbon: key.kind == Kind::Ribbons,
                     material,
                 });
             }
             drawable.note(format!("{} made again, the rest kept", cache.1 - made_before));
             drop(drawable);
+            // Guides and spines shown by the operator selected: flat, bright,
+            // a few pixels wide, among the rest.
+            if let Some(a) = input.aux {
+                let mut instances = vec![];
+                push_instance_shaded(&mut instances, &Mat4::IDENTITY, [1.0; 4], [1.0, 0.0, 0.0, 0.0], AUX);
+                s.meshes.push(MeshDraw {
+                    geometry: Arc::new(Geometry::ribbons(&a.mesh, Some(&a.colours))),
+                    instances,
+                    blend: false,
+                    edges: false,
+                    ribbon: true,
+                    material: None,
+                });
+            }
             for (geometry, instances) in [(unit_box(), boxes), (unit_axes(), axes)] {
                 if !instances.is_empty() {
                     s.meshes.push(MeshDraw {
@@ -1108,6 +1248,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         instances,
                         blend: false,
                         edges: true,
+                        ribbon: false,
                         material: None,
                     });
                 }
@@ -1140,6 +1281,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                         instances: inst,
                         blend: false,
                         edges: true,
+                        ribbon: false,
                         material: None,
                     });
                 }
@@ -1158,6 +1300,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             instances: inst,
                             blend: false,
                             edges: true,
+                            ribbon: false,
                             material: None,
                         });
                     }
@@ -1183,6 +1326,7 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
                             instances: inst,
                             blend,
                             edges: false,
+                            ribbon: false,
                             material: None,
                         });
                     }
@@ -1206,6 +1350,7 @@ fn shown_attributes(
     modes: &[crate::types::DrawMode],
     selected: &std::collections::HashSet<String>,
     surfaces: bool,
+    strands: &mut std::collections::HashMap<String, Arc<Vec<[f32; 4]>>>,
 ) -> std::collections::HashSet<String> {
     use super::attributes as at;
     use crate::core::geo_mesh::GeoMesh;
@@ -1268,10 +1413,14 @@ fn shown_attributes(
                     instances,
                     blend: false,
                     edges: false,
+                    ribbon: false,
                     material: None,
                 });
                 coloured.insert(p.path.clone());
             }
+        }
+        if let Some(c) = d.strands {
+            strands.insert(p.path.clone(), Arc::new(c));
         }
         s.dots.extend(d.dots);
         s.lines.extend(d.lines);
@@ -1378,6 +1527,7 @@ fn painted(
             instances,
             blend: false,
             edges: false,
+            ribbon: false,
             material: None,
         });
         done.insert(p.path.clone());
@@ -1529,6 +1679,7 @@ fn ghosts(
                 instances: inst,
                 blend: false,
                 edges: true,
+                ribbon: false,
                 material: None,
             });
         };

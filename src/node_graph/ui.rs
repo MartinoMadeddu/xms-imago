@@ -1733,7 +1733,7 @@ fn draw_node(
 }
 
 /// The palette node bodies take, by add-menu category.
-const CATEGORY_COLOURS: [(&str, [u8; 3]); 12] = [
+const CATEGORY_COLOURS: [(&str, [u8; 3]); 13] = [
     // The pastel palette at 80%, one colour per category.
     ("Create", [0xAE, 0xC0, 0x96]),     // light green   (#DAF0BB)
     ("Modify", [0x96, 0xA2, 0xC0]),     // light blue    (#BCCAF0)
@@ -1747,6 +1747,7 @@ const CATEGORY_COLOURS: [(&str, [u8; 3]); 12] = [
     ("Lights", [0xC0, 0xB8, 0x78]),     // pale yellow   (#F0E696)
     ("Image", [0xC0, 0xA8, 0x8A]),      // apricot       (#F0D2AC)
     ("Paint", [0xC0, 0x82, 0xC0]),      // orchid        (#F0A2F0)
+    ("Groom", [0xA8, 0x80, 0x6C]),      // warm brown    (#D2A087)
 ];
 
 /// The ICE node's own colour, whatever its category: the teal of Softimage's
@@ -1978,6 +1979,21 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
         ]),
         (crate::icons::PAINT_BRUSH, "Paint", vec![
             (NodeType::paint(), "Values painted on the prims' points in the Viewer, a point attribute per channel: a float (density, weights) or an ID (biomes, variants). Read by ICE, written to USD as primvars"),
+        ]),
+        (crate::icons::GRAINS, "Groom", vec![
+            (NodeType::DrawCurves { settings: Default::default() }, "Curves drawn by hand on a skin in the Viewer, root to tip, lifted off it: quick flow curves to wire into Generate Curves' Guide Curves"),
+            (NodeType::GenerateSpines { settings: crate::core::groom::spines_preset() }, "Clump spines grown from the hair coming in, each the blend of the hairs nearest its root, as Generate Curves blends guides: comb, lift or trim them, then wire them into Clump's Clump Curves"),
+            (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, or shaped by the curves wired into Guide Curves; each keeps its root on the skin"),
+            (NodeType::GroomStack { stack: Default::default() }, "Groom operators as a stack of layers in one node, run top to bottom: each on or off, reordered, with its own parameters; add Generate Curves, Groom Brushes, Clump, Scraggle and the rest from Add Layer"),
+            (NodeType::GroomBrushes { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
+            (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),
+            (NodeType::Frizz { settings: Default::default() }, "Fine fast jitter along curves, square to them: frizz, static, broken ends; on all curves or a share of them, more towards the tips"),
+            (NodeType::Bend { settings: Default::default() }, "Curves curled smoothly towards the skin (or away), each segment turned a little more than the one before, as hair bends under its weight; where along them set by a profile; lengths kept; masked by painted maps, noise or a random share"),
+            (NodeType::Collide { settings: Default::default() }, "Hair kept out of its skin, as Houdini's push by VDB: points closer than Offset are pushed out, the rest of the hair following so it bends over the skin, its length kept; masked by painted maps, noise or a random share"),
+            (NodeType::Lift { settings: Default::default() }, "Curves turned rigidly about their roots: up towards the skin's normal (stopping upright) or down towards the skin (stopping flat), their lengths kept; masked by painted maps, noise or a random share"),
+            (NodeType::Length { settings: Default::default() }, "Curves made longer or shorter: scaled about their roots, or trimmed and extended at their tips; by a multiplier, varied per curve between a min and a max; masked by painted maps, noise or a random share"),
+            (NodeType::Clump { settings: Default::default() }, "Hairs pulled together around spines, the curves wired into Clump Curves: tighter towards the tips by a ramp, strays left out, each clump a little different"),
+            (NodeType::GroomMask { settings: Default::default() }, "A mask made once and written on the curves by name (mask, say): from painted maps, a noise, a ramp along the curves, a random share; other operators' Masking tabs read it as an Attribute"),
         ]),
         (crate::icons::FILM_SLATE, "Render", vec![
             (NodeType::RenderCommons { scene: Default::default() }, "The RenderSettings prim: camera, resolution, overscan, motion blur, depth of field, purposes; and the RenderProduct, the image file it makes"),

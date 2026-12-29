@@ -868,33 +868,59 @@ impl Surface {
 /// Each point's normal in the world: its polygons' normals, weighted by their
 /// area. Up (+Y) where it has none (points, curves).
 pub fn point_normals(geo: &Geo, world: &[[f32; 3]]) -> Vec<Vec3> {
-    let mut n = vec![Vec3::ZERO; world.len()];
-    if let Topology::Mesh { counts, indices, .. } = &geo.topology {
-        let mut at = 0usize;
-        for &c in counts.iter() {
-            let c = c as usize;
-            let corners = &indices[at..at + c];
-            at += c;
-            if c < 3 {
-                continue;
-            }
-            // Newell's normal: the polygon's area times its normal.
-            let mut f = Vec3::ZERO;
-            for k in 0..c {
-                let a = Vec3::from(world[corners[k] as usize]);
-                let b = Vec3::from(world[corners[(k + 1) % c] as usize]);
-                f += Vec3::new(
-                    (a.y - b.y) * (a.z + b.z),
-                    (a.z - b.z) * (a.x + b.x),
-                    (a.x - b.x) * (a.y + b.y),
-                );
-            }
-            for &i in corners {
-                n[i as usize] += f;
-            }
+    // The one way Imago makes a mesh's normals (`xms_geo::frames`, as the
+    // Normals node's), its orientation honored, at these positions.
+    let Topology::Mesh {
+        counts,
+        indices,
+        left_handed,
+        ..
+    } = &geo.topology
+    else {
+        return vec![Vec3::Y; world.len()];
+    };
+    let polygons = xms_geo::frames::Polygons {
+        points: world,
+        counts,
+        indices,
+        left_handed: *left_handed,
+    };
+    polygons
+        .point_normals(xms_geo::frames::Weighting::Area)
+        .into_iter()
+        .map(|n| Vec3::from(n).try_normalize().unwrap_or(Vec3::Y))
+        .collect()
+}
+
+/// A skin's normals per point, for growing curves from it: its own
+/// (`normals` per point, as a Normals node makes them, or per corner,
+/// averaged), else made from its polygons (`point_normals`).
+pub fn skin_normals(geo: &Geo, points: &[[f32; 3]]) -> Vec<Vec3> {
+    use crate::core::geo::{Context, NORMALS};
+    if let Some(a) = geo.attr(Context::Point, NORMALS).filter(|a| a.indices.is_none()) {
+        if let Some(v) = a.column.vec3s().filter(|v| v.len() == points.len()) {
+            return v
+                .iter()
+                .map(|n| Vec3::from(*n).try_normalize().unwrap_or(Vec3::Y))
+                .collect();
         }
     }
-    n.into_iter().map(|v| v.try_normalize().unwrap_or(Vec3::Y)).collect()
+    if let (Some(a), Topology::Mesh { indices, .. }) = (geo.attr(Context::Corner, NORMALS), &geo.topology) {
+        if let Some(v) = a.column.vec3s() {
+            let mut n = vec![Vec3::ZERO; points.len()];
+            for (corner, &p) in indices.iter().enumerate() {
+                let at = a
+                    .indices
+                    .as_ref()
+                    .map_or(corner, |ix| ix.get(corner).copied().unwrap_or(0) as usize);
+                if let (Some(slot), Some(c)) = (n.get_mut(p as usize), v.get(at)) {
+                    *slot += Vec3::from(*c);
+                }
+            }
+            return n.into_iter().map(|v| v.try_normalize().unwrap_or(Vec3::Y)).collect();
+        }
+    }
+    point_normals(geo, points)
 }
 
 /// How much a point at `d` from the centre of a brush of radius `r` is

@@ -14,7 +14,15 @@ pub mod collections;
 /// Command lines run on the system (Render Command): tokens, running in the
 /// background, output and progress.
 pub mod command;
+pub mod draw_curves;
 pub mod edit_primitive;
+pub mod groom;
+pub mod groom_clump;
+pub mod groom_collide;
+pub mod groom_fx;
+pub mod groom_mask;
+pub mod groom_session;
+pub mod groom_stack;
 pub mod human;
 pub mod human_ik;
 /// Image files for Load Image: sequences, reading, colour spaces.

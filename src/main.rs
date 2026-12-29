@@ -941,6 +941,8 @@ pub(crate) fn draw_ui(
                                 ui.separator();
                                 let mut wire = viewport::display::wire_over();
                                 if ui.checkbox(&mut wire, "Wireframe on Shaded").on_hover_text("The polygons' edges over the surfaces, in Shaded and Textured").changed() { viewport::display::set_wire_over(wire); }
+                                let mut ribbons = viewport::display::curve_shading();
+                                if ui.checkbox(&mut ribbons, "Curve Shading").on_hover_text("Curves drawn as ribbons at their widths, lit as hair (in Shaded, Textured and Random ID); off, as lines").changed() { viewport::display::set_curve_shading(ribbons); }
                                 let mut points = viewport::display::points();
                                 if ui.checkbox(&mut points, "Points").on_hover_text("Every point as a dot, hidden behind what is in front").changed() { viewport::display::set_points(points); }
                             }).response.on_hover_text("How meshes are drawn");
@@ -974,33 +976,26 @@ pub(crate) fn draw_ui(
                                     }
                                 }
                                 None => {
-                                    let mut m = viewer::movie::Settings::load();
-                                    let before = m;
-                                    crate::menus::menu(ui, format!("Movie {}", crate::icons::CARET_DOWN), |ui| {
-                                        ui.weak("Codec");
-                                        for c in viewer::movie::Codec::ALL {
-                                            ui.radio_value(&mut m.codec, c, c.label());
+                                    // Show: what this Viewer draws (and picks).
+                                    let show = &mut v.show;
+                                    let mut lights = !v.lights_hidden;
+                                    crate::menus::menu(ui, format!("Show {}", crate::icons::CARET_DOWN), |ui| {
+                                        if ui.button("All").on_hover_text("Show everything").clicked() {
+                                            *show = viewer::Show::default();
+                                            lights = true;
                                         }
                                         ui.separator();
-                                        ui.weak("Size");
-                                        for z in viewer::movie::Size::ALL {
-                                            ui.radio_value(&mut m.size, z, z.label());
-                                        }
-                                        ui.separator();
-                                        ui.weak("Quality");
-                                        for q in viewer::movie::Quality::ALL {
-                                            ui.radio_value(&mut m.quality, q, q.label());
-                                        }
-                                        ui.separator();
-                                        if ui.button("Export Movie…").clicked() {
-                                            browser.open(BrowseTarget::ExportMovie, BrowseMode::Save, "Export movie", &["mp4"], "movie.mp4");
-                                            ui.close();
-                                        }
-                                    }).response.on_hover_text("Export Movie: the timeline's frames as seen in the Viewer, as an MP4 (H.264 or H.265), by ffmpeg");
-                                    if m != before {
-                                        m.save();
-                                    }
+                                        ui.checkbox(&mut show.meshes, "Meshes").on_hover_text("Polygon meshes (not the bones' skins)");
+                                        ui.checkbox(&mut show.bones, "Bones").on_hover_text("Skeletons, and the meshes bound to them");
+                                        ui.checkbox(&mut show.curves, "Curves").on_hover_text("Curves: hair, guides, any curves of the scene");
+                                        ui.checkbox(&mut show.guides, "Guides & Spines").on_hover_text("The guides wired into a Generate Curves and the spines a Clump clumps around, in the network displayed");
+                                        ui.checkbox(&mut lights, "Lights").on_hover_text("Lights, in the scene and over a render (as the light bulb at the Viewer's left)");
+                                    }).response.on_hover_text("What this Viewer shows: what is hidden is not picked either");
+                                    v.lights_hidden = !lights;
                                 }
+                            }
+                            if viewer::movie::take_asked() {
+                                browser.open(BrowseTarget::ExportMovie, BrowseMode::Save, "Export movie", &["mp4"], "movie.mp4");
                             }
                             let loading = viewport::textures::pending();
                             if loading > 0 {
@@ -2675,6 +2670,7 @@ fn file_menu(ui: &mut egui::Ui, recent: &recent::Recent, file: &GraphFile) -> Op
                 ui.close();
             }
         });
+        crate::menus::menu(ui, "Export Movie", crate::viewer::movie::menu);
         ui.separator();
         if menu_item(ui, "Quit", &format!("{CMD}+Q")) {
             c = Some(FileCommand::Quit);

@@ -27,7 +27,7 @@ the graph. Imago itself always works in Y-up metres. See
 
 | Tab | Holds |
 |---|---|
-| **General** | The shading and Show all geometry a new Viewer starts with, your [navigation style](navigation.md) and zoom direction, **Textures** and **Playback** (below), and the colour View and Display: the Image Viewer's, or the Viewer's own (see [Colour](colour.md)) |
+| **General** | The shading, Curve Shading and Show all geometry a new Viewer starts with, Curve Shading's hair colour, highlight and root darkening, your [navigation style](navigation.md) and zoom direction, **Textures** and **Playback** (below), and the colour View and Display: the Image Viewer's, or the Viewer's own (see [Colour](colour.md)) |
 | **Overlays** | Information shown at the Viewer's top right: **FPS**, **Memory** (and what the scene's textures take on the GPU), **Camera**, **Selection** and **Render** |
 | **Renderers** | Each renderer's **Viewport Render Settings**: what it renders the Viewer with when the scene has no Render Settings of its own |
 

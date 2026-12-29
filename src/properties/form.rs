@@ -555,6 +555,29 @@ impl<'a> Rows<'a> {
     }
 
     /// Buttons in the value column.
+    /// A float ramp (`crate::ramp::float_ramp`): a value along 0 to 1 (root
+    /// to tip, say), its keys on a small curve. True when changed.
+    pub fn ramp(&mut self, label: &str, hint: Option<&str>, ramp: &mut crate::ramp::Ramp<f32>) -> bool {
+        use crate::ramp::{float_ramp, Interp, Limits};
+        kind(|| ("Ramp".into(), String::new()));
+        let limits = Limits {
+            interps: &[
+                Interp::Step,
+                Interp::Linear,
+                Interp::Smooth,
+                Interp::Cubic,
+                Interp::MonotoneCubic,
+            ],
+            min_keys: 1,
+            max_keys: 64,
+            alpha: false,
+        };
+        self.row(label, hint, |ui| {
+            let id = ui.id().with(("form_ramp", label));
+            float_ramp(ui, id, ramp, (0.0, 1.0), &limits)
+        })
+    }
+
     pub fn buttons<R>(&mut self, label: &str, hint: Option<&str>, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
         kind(|| ("Buttons".into(), String::new()));
         self.row(label, hint, |ui| ui.horizontal_wrapped(add).inner)

@@ -370,6 +370,54 @@ pub fn evaluate_node_type(
         // Cooked by `NodeGraphState::cook` (`core::variant`).
         NodeType::Variant { .. } => inputs.first().cloned(),
         // Without Primitive Locations: on the picked primitives, or every one.
+        NodeType::GroomBrushes { session } => inputs.first().map(|r| crate::core::groom_session::apply(r, session)),
+        // Interactive Groom: its layers that are on, top to bottom.
+        NodeType::GroomStack { stack } => inputs.first().map(|r| {
+            crate::core::groom_stack::run(&stack.layers, r, r, inputs.get(1), &mut |t, ins| {
+                evaluate_node_type(t, ins, eval_subnet, 0)
+            })
+        }),
+        NodeType::Scraggle { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {
+                    crate::core::groom_fx::scraggle(g, settings)
+                })
+            })
+        }),
+        NodeType::DrawCurves { settings } => inputs.first().map(|r| crate::core::draw_curves::apply(r, settings)),
+        NodeType::GroomMask { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_mask::write(g, p, ps, settings))
+        }),
+        NodeType::Length { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_fx::length_curves(g, p, ps, settings))
+        }),
+        NodeType::Bend { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_fx::bend_curves(g, p, ps, settings))
+        }),
+        NodeType::Collide { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                crate::core::groom_collide::collide_curves(g, p, ps, settings)
+            })
+        }),
+        NodeType::Lift { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| crate::core::groom_fx::lift_curves(g, p, ps, settings))
+        }),
+        NodeType::Clump { settings } => inputs
+            .first()
+            .map(|r| crate::core::groom_clump::apply(r, inputs.get(1), settings)),
+        NodeType::Frizz { settings } => inputs.first().map(|r| {
+            crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {
+                    crate::core::groom_fx::frizz(g, settings)
+                })
+            })
+        }),
+        NodeType::GenerateSpines { settings } => {
+            inputs.first().map(|r| crate::core::groom::generate_spines(r, settings))
+        }
+        NodeType::GenerateCurves { settings } => inputs
+            .first()
+            .map(|r| crate::core::groom::generate(r, inputs.get(1), settings)),
         NodeType::SetAttribute { rows } => inputs
             .first()
             .map(|r| crate::core::set_attribute::set_attributes(r, rows, &[])),

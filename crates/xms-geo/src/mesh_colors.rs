@@ -483,7 +483,7 @@ fn put(out: &mut Vec<(usize, f32)>, cell: &[(Smp, f32)]) {
 
 /// The weights of face `f`'s corners at a place on it, as the places define
 /// them (see the module's notes).
-fn corner_weights(n: u32, uv: [f32; 2], out: &mut Vec<(u32, f32)>) {
+pub(crate) fn corner_weights(n: u32, uv: [f32; 2], out: &mut Vec<(u32, f32)>) {
     out.clear();
     let (u, v) = (uv[0].clamp(0.0, 1.0), uv[1].clamp(0.0, 1.0));
     match n {

@@ -74,6 +74,67 @@ pub fn put_mode(m: DisplayMode) {
 /// none), and every point as a dot, as Houdini's Display Points does. Off
 /// whenever Imago starts, as the mode is.
 static WIRE_OVER: AtomicBool = AtomicBool::new(false);
+/// Curve Shading: curves drawn as ribbons at their widths, lit as hair, in
+/// the shaded modes (not Hidden Lines or Wireframe, which draw lines). Off
+/// unless Settings > Viewer starts it on.
+static CURVE_SHADING: AtomicBool = AtomicBool::new(false);
+
+/// How Curve Shading lights hair (Settings > Viewer, kept between sessions).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HairLook {
+    /// The hair's colour, as picked (sRGB).
+    pub colour: [f32; 3],
+    /// The highlight along the strands: 0 none, 1 bright.
+    pub highlight: f32,
+    /// How broad the highlight is: 0 a thin line, 1 broad.
+    pub highlight_width: f32,
+    /// How much darker towards the root: 0 not at all, 1 black at the root.
+    pub root_darkening: f32,
+}
+
+impl Default for HairLook {
+    fn default() -> Self {
+        HairLook {
+            colour: [0.62, 0.55, 0.47],
+            highlight: 0.25,
+            highlight_width: 0.3,
+            root_darkening: 0.45,
+        }
+    }
+}
+
+impl HairLook {
+    /// The shader's: highlight strength, its power, root darkening.
+    pub fn shade(&self) -> [f32; 4] {
+        let power = 300.0 * (1.0 - self.highlight_width.clamp(0.0, 1.0)).powi(2) + 6.0;
+        [self.highlight.max(0.0), power, self.root_darkening.clamp(0.0, 1.0), 0.0]
+    }
+}
+
+static HAIR: std::sync::Mutex<Option<HairLook>> = std::sync::Mutex::new(None);
+static HAIR_REVISION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn hair_look() -> HairLook {
+    HAIR.lock().ok().and_then(|g| *g).unwrap_or_default()
+}
+
+pub fn set_hair_look(h: HairLook) {
+    if let Ok(mut g) = HAIR.lock() {
+        if *g == Some(h) {
+            return;
+        }
+        *g = Some(h);
+    }
+    HAIR_REVISION.fetch_add(1, Ordering::Relaxed);
+}
+
+pub fn curve_shading() -> bool {
+    CURVE_SHADING.load(Ordering::Relaxed)
+}
+
+pub fn set_curve_shading(on: bool) {
+    CURVE_SHADING.store(on, Ordering::Relaxed);
+}
 static POINTS: AtomicBool = AtomicBool::new(false);
 
 pub fn wire_over() -> bool {
@@ -95,7 +156,11 @@ pub fn set_points(on: bool) {
 /// What the Viewer draws by, for knowing when to draw the scene again: the
 /// mode and what is drawn over it.
 pub fn key() -> u64 {
-    mode().code() as u64 | (wire_over() as u64) << 8 | (points() as u64) << 9
+    mode().code() as u64
+        | (wire_over() as u64) << 8
+        | (points() as u64) << 9
+        | (curve_shading() as u64) << 10
+        | HAIR_REVISION.load(Ordering::Relaxed) << 11
 }
 
 /// The edges to draw for a mesh, as pairs of vertex indices: the sides of its

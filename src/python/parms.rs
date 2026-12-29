@@ -354,6 +354,18 @@ pub fn table(t: &NodeType) -> Vec<Parm> {
         NodeType::Defocus { .. } => vec![p("size", "Size", "size"), p("aspect", "Aspect", "aspect")],
         NodeType::Invert { .. } => vec![p("channels", "Channels", "channels")],
         NodeType::Premultiply { .. } => vec![p("undo", "Unpremultiply", "undo")],
+        NodeType::GenerateCurves { .. } => vec![
+            p("location", "Primitive Location", "location"),
+            p("count", "Count", "count"),
+            p("density", "Density", "density"),
+            p("length", "Length", "length"),
+            p("length_map", "Length Map", "length_map"),
+            p("width", "Width", "width"),
+            p("points", "Points", "points"),
+            p("seed", "Seed", "seed"),
+            p("guides", "Guides", "guides"),
+            p("radius", "Radius", "radius"),
+        ],
         _ => vec![],
     }
 }

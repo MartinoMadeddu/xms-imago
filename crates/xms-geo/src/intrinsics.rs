@@ -9,6 +9,8 @@
 //! | Point  | `intrinsic:curveu`           | Float | curves         | how far along its curve as drawn: 0 to 1 |
 //! | Point  | `intrinsic:faceIndices`      | Int list | mesh, curves | the faces the point is on |
 //! | Point  | `intrinsic:tangent`          | Vec3  | mesh, curves   | along U of the texture coordinates (else the edges); along the curve |
+//! | Point  | `intrinsic:frameNormal`      | Vec3  | curves         | the curve's frame there: carried from its root without spinning |
+//! | Point  | `intrinsic:frameBitangent`   | Vec3  | curves         | the third of the frame, square to the curve and the frame's normal |
 //! | Face   | `intrinsic:faceIndex`        | Int   | mesh, curves   | the face's own number |
 //! | Face   | `intrinsic:corners`          | Int   | mesh, curves   | its corners (a curve's control points) |
 //! | Face   | `intrinsic:firstCorner`      | Int   | mesh, curves   | its first corner: the others follow it |
@@ -137,6 +139,8 @@ pub const ALL: &[Intrinsic] = &[
     numbering(of(In(Point), "intrinsic:ptIndex", Kind::Int, On::All, "The point's own number."), Point),
     of(In(Point), "intrinsic:curveu", Kind::Float, On::Curves, "How far along its curve the point is, by length along the curve as drawn: 0 at its first point, 1 at its last (on a closed curve, the way back to the first point counts)."),
     gathering(of(In(Point), "intrinsic:faceIndices", Kind::Int, On::MeshAndCurves, "The faces the point is on, as a list."), Face, "intrinsic:faceIndex"),
+    of(In(Point), "intrinsic:frameNormal", Kind::Vec3, On::Curves, "The normal of the curve's frame at the point: started from the curve's rootNormal (the skin's normal where it grows) or else up, carried along the curve without spinning about it (rotation-minimising). With the tangent along the curve and frameBitangent, what a twist, a curl or an offset turns with."),
+    of(In(Point), "intrinsic:frameBitangent", Kind::Vec3, On::Curves, "The third axis of the curve's frame at the point, square to the curve and to frameNormal."),
     of(In(Point), TANGENT, Kind::Vec3, On::MeshAndCurves, "The point's tangent: on a mesh along U of its texture coordinates (st, else any), along its edges with none, square to its normals; on a curve along it."),
     numbering(of(In(Face), "intrinsic:faceIndex", Kind::Int, On::MeshAndCurves, "The face's own number (a polygon's or a curve's)."), Face),
     of(In(Face), "intrinsic:corners", Kind::Int, On::MeshAndCurves, "How many corners the face has: a curve's are its control points."),
@@ -260,6 +264,12 @@ pub fn column(geo: &Geo, ctx: Context, name: &str, world: Option<[f64; 16]>) -> 
         (Point | Corner, TANGENT) => geo
             .made_tangents(ctx, super::frames::TangentsFrom::Uv, "", super::frames::Weighting::Area)
             .map(|(t, ..)| t.column),
+        (Point, "intrinsic:frameNormal") => {
+            super::roots::frames_along(geo).map(|f| Column::Vec3(Arc::new(f.iter().map(|x| x[1]).collect())))
+        }
+        (Point, "intrinsic:frameBitangent") => {
+            super::roots::frames_along(geo).map(|f| Column::Vec3(Arc::new(f.iter().map(|x| x[2]).collect())))
+        }
         (Point, "intrinsic:curveu") => {
             let mut u = Vec::with_capacity(pts.len());
             each_curve(geo, |_, along| u.extend(along));

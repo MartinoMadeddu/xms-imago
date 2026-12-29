@@ -8,6 +8,159 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Added
+- The groom's foundation (`xms_geo::roots`): roots on a skin by a painted
+  density that keep their place and key (polygon and its candidate there) as
+  the count or the paint changes, the skin's frame at a root, and
+  rotation-minimising frames along a curve, and what a curve keeps of its
+  root (`rootPolygon`, `rootIndex`, `rootParamUV`, `id`, `rootNormal`,
+  `rootTangent`). Not used by an operator yet; see `docs/dev/groom.md`.
+- **Generate Curves**, in a new Groom category: about Count curves grown on
+  each skin (the picked meshes, or every one) where a painted Density
+  allows, straight along its normals, Length by map, Width, Points, Seed;
+  each keeps its root. With curves on its second input, Guide Curves, each
+  new curve takes the blended shape of the nearest guides (Guides, Radius),
+  turned with the skin, Length a multiplier of theirs.
+- **Clump**, in the Groom category: hairs pulled together around the curves
+  wired into its Clump Curves input, each joining the spine whose root is
+  nearest (Tightness, a Profile ramp, Clump Radius Only with Radius,
+  Preserve Length, Stray, Variance); each hair is given `clumpId`. Its
+  Shape tab curls the spines (Curl Radius, Frequency, Profile), flattens
+  the clumps along the skin's normal (Flatness, Flat Profile) and twists
+  them (Twist, Variance). With nothing wired into Clump Curves, clumps grow
+  on the hair's skin (Count, Density), each spine the mean of the hairs
+  rooted nearest it.
+- The Viewer's **Show** menu: Meshes, Bones, Curves, Guides & Spines and
+  Lights, each Viewer its own; All shows everything; what is hidden is not
+  picked. Export Movie moved to File > Export Movie and the timeline's
+  right-click menu, where its Movie menu was.
+- Clump spines are drawn by level: a deep saturated blue, then green and
+  purple at half width. Preserve Length is off to start with.
+- Bend turns each segment towards the skin in its own plane, so hairs side
+  by side bend alike, without the tips fanning or twisting.
+- Viewer: hair thinner than a pixel covers only its share of the pixel,
+  the parts picked at random so overlapping hairs add up: fine hair looks
+  as light as it is up close, and a groom keeps its volume far away.
+- Grown clump spines (Clump's own, and Generate Spines with its new
+  **Reach**) grow only where the hair is, Count counting them there.
+- **Bend**: curves curled smoothly towards the skin (or away), where along
+  them set by a profile, lengths kept.
+- Clump strays follow their clump loosely (**Stray Pull**) instead of
+  staying where they were, so they sit smoothly among the clumped hair.
+- **Collide**: hair kept out of its skin, using a grid of distances to
+  the skin made once and kept (as Houdini's push by VDB), the rest of each
+  hair following its push and its length kept.
+- Interactive Groom keeps each layer's result: changing a layer runs only
+  it and the layers below it, and the Viewer (spines, guides, brushing,
+  Visualise Mask) reuses what the stack already made.
+- Groom operators run on all the machine's cores: Generate Curves (and
+  Generate Spines), Clump, Scraggle, Frizz, Lift and Length.
+- Clump: Tightness starts at 1, and Preserve Length no longer crumples
+  the tips: the clumped curve is trimmed or extended along itself to the
+  hair's length, rather than each segment re-laid from the root.
+- Interactive Groom: Visualise Mask works on the selected layer, and a
+  layer's Show Guides or Show Spines turned off hides them in the Viewer.
+- Interactive Groom: a Clump layer added below another is set up as the
+  next sub-clump level, and sub-clump spines are drawn paler.
+- Sub-clumps: Clump has **ID Attribute** (`clumpId`, `clumpId2`…) and
+  **Within** (the level above's), so smaller clumps stay inside bigger
+  ones; Generate Spines has Within too.
+- Interactive Groom: a Clump layer's sub-layers start from its grown
+  spines (a **Spines (grown)** line, its eye to turn it off), so Lift,
+  Length or Groom Brushes there change the clumps Clump makes.
+- **Generate Spines**: clump spines grown from the hair, to comb, lift or
+  trim before wiring into Clump's Clump Curves. Clump grows its own spines
+  with the same code, so the two match.
+- Generate Curves blends guides cleanly: a guide's flow no longer turns at
+  random from polygon to polygon (its shape is carried by the skin's normal
+  alone), curves no longer jump where the nearest guides change, and
+  blended curves keep the guides' length.
+- Interactive Groom's layer tree is dark with light text, as the fields
+  you type in, when dark fields are on.
+- Interactive Groom: the Viewer's brushes work on the selected Groom
+  Brushes layer or sub-layer, and its guides and spines are drawn as the
+  operator nodes'. The tree has room for five lines and a deeper indent
+  for sub-layers, and any layer can be selected by clicking its name.
+- Interactive Groom's layers are shown as a tree, as in XGen's Interactive
+  Groom Editor, and Generate Curves and Clump layers take **sub-layers**
+  (guides, clump spines) made by a stack of their own.
+- **Interactive Groom**: groom operators as a stack of layers in one
+  node, run top to bottom, each on or off, reordered, with its own
+  parameters shown when clicked. Sub-layers, brushing on a layer, weights
+  and Explode come next.
+- Groom Brushes has a **Draw** tool: drag on the skin to draw a curve
+  there, root to tip, lifted off it by **Draw Lift**. It is kept on the
+  active layer as a planted curve is.
+- Interactive Groom is now **Groom Brushes**: the same node, renamed to
+  make room for an Interactive Groom that holds a whole groom as layers.
+  Graphs saved with it open as Groom Brushes.
+- **Length**, in the Groom category: curves longer or shorter, scaled about
+  their roots or trimmed and extended at their tips (Mode), by a
+  Multiplier, varied per curve between Min and Max (Variance); with a
+  Masking tab.
+- **Lift**, in the Groom category: curves turned rigidly about their roots
+  by degrees, towards the skin's normal (stopping upright) or towards the
+  skin (stopping flat), lengths kept; with a Masking tab.
+- **Draw Curves**, in the Groom category: curves drawn by hand on a skin in
+  the Viewer, root to tip, lifted off it (Lift, Points, Width; Undo Last,
+  Clear): quick flow curves for Generate Curves' guides. Strokes are kept
+  as places on the skin, so the curves follow it. Its Prims Location picks
+  the skins it draws on. Its Lift is in degrees and turns each curve
+  rigidly about its root (its length kept), scaled by its Masking tab.
+- Show Guides on Generate Curves and Show Spines on Clump, on to start
+  with: while the operator is in the network displayed (and Show > Guides
+  & Spines is on), the Viewer draws the guides (yellow) or the clumps'
+  spines, wired in or grown (cyan), flat and wider than the hair, among it.
+  The Viewer's Attributes colour `clumpId` with a colour per clump.
+- The Viewer's "0,0,0" at the origin is an overlay to turn on (Settings >
+  Viewer > Overlays > Origin): it was drawn over everything.
+- **Curve Shading**, in the Viewer's Shading menu: curves drawn as ribbons
+  at their widths, turned to the camera, at least a pixel wide, lit as hair
+  (along the tangent, rounder across, darker at the root), in the shaded
+  modes. Settings > Viewer can start it on, and sets its Hair Colour,
+  Highlight, Highlight Width and Root Darkening.
+- A Masking tab on Clump, Scraggle and Frizz: layers of sources (a float
+  attribute on the curves or painted on their skin and read at each root,
+  a noise, a ramp along the curves, a random share), combined (Multiply,
+  Add, Subtract, Max, Min), each inverted and weakened at will; the
+  operator then acts by that much at each point. Visualise Mask colours
+  the curves in the Viewer by it, black to orange, while the operator is
+  selected: the Viewer can now colour curves point by point. The Viewer's
+  Attributes colour curves along their length too, not as dots. **Groom Mask** makes a mask once and writes it on the curves by
+  name, for other operators' Masking tabs to read.
+- Generate Curves' Look tab: Width and a Width Profile ramp along each
+  curve, by default thinning to the tip. Its curves record the skin they
+  grew on (`groomSkin`). The pig's
+  head example clumps its hair around 300 spines grown from the same guides.
+- **Scraggle** and **Frizz**, in the Groom category: a broad smooth noise
+  that breaks up the flow (Amount, Frequency, Correlation, Profile,
+  Preserve Length), and a fine jitter along each curve (Amount, Frequency,
+  Profile, Frizzy for a share of curves). A Profile is a ramp along each
+  curve, root to tip: operators' Parameters can now have ramps, with the
+  widget ICE and MaterialX use. Roots stay; each curve's
+  randomness follows its id. The pig's head example uses both.
+- **Interactive Groom**, in the Groom category: curves styled by hand in the
+  Viewer while it is selected, with Comb, Length, Cut, Smooth, Lift and
+  Delete; B turns the brush on and Q off, B and a drag sizes it, as
+  Paint's. Plant plants a curve where a skin is clicked (the scene's
+  meshes, or a second input, Skin): along its normal (Plant Length, Plant
+  Points), or shaped as the curves around it (Plant Shape Blend); with no
+  curves coming in, into a curves prim of its own beside the skin. Snake
+  grabs one curve by a point and moves it as a snake under water: its root
+  stays and its segments keep their lengths; pushed in it coils, pulled
+  away it straightens; a small ring for its cursor, the point it grabs and
+  its curve lit. Snake Comb does it to every curve in the brush, less
+  towards its edge. Groom operators are a warm brown in the graph. Older graphs' Groom Session nodes open as it. Strokes are kept in layers (On,
+  Weight, Add Layer, Clear, Freeze) as offsets in each curve's root frame,
+  by its root, so more curves or a changed skin upstream keep the styling.
+  A stroke is one step of the history.
+- The example **Groom: Hair on the pig's head**: a painted scalp, the
+  guides of a Houdini groom styled in a Interactive Groom, about 20,000 curves
+  grown by Generate Curves shaped by them, and a Interactive Groom to touch the
+  hair up.
+- `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
+  point's frame along its curve, from its root's normal, without spinning.
+
 ## [0.6.12] - 2026-12-23
 
 ### Changed
@@ -79,6 +232,11 @@ version's heading when you tag it.
   1.96.
 
 ### Fixed
+- Generate Curves and Interactive Groom's Plant grew curves into a
+  left-handed skin (as from Alembic), not out of it, and Paint's brush faced
+  into it: their normals ignored the mesh's orientation. They are now made
+  by the code the Normals node uses, which honors it, and a skin's own `normals` (from a Normals node, say) are used when it has
+  them.
 - A search on curves (Closest Point on Surface, Get Data at a place) could
   hang the first time a curve was read from several threads at once.
 - Sliders in the Parameters (the Grid's Rows, Columns and Size, and every
@@ -1101,7 +1259,7 @@ Reformat) and unique operator and ICE node names.
 ### Changed
 
 - Edit Session is now Interactive Edit Session (old files still open), and
-  the planned Groom Session Interactive Groom Session: sessions of edits
+  the planned Interactive Groom Interactive Interactive Groom: sessions of edits
   made by hand are called interactive.
 
 ### Fixed

@@ -31,6 +31,18 @@ pub fn takes_locations(t: &NodeType) -> bool {
             | NodeType::Duplicate { .. }
             | NodeType::DeleteAttribute { .. }
             | NodeType::Normals { .. }
+            | NodeType::GenerateCurves { .. }
+            | NodeType::GenerateSpines { .. }
+            | NodeType::DrawCurves { .. }
+            | NodeType::GroomBrushes { .. }
+            | NodeType::Scraggle { .. }
+            | NodeType::Frizz { .. }
+            | NodeType::Lift { .. }
+            | NodeType::Collide { .. }
+            | NodeType::Bend { .. }
+            | NodeType::Length { .. }
+            | NodeType::Clump { .. }
+            | NodeType::GroomMask { .. }
             | NodeType::Tangents { .. }
             | NodeType::RenameAttribute { .. }
             | NodeType::MaterialBinding { .. }

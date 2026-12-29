@@ -872,6 +872,20 @@ impl NodeGraphState {
             ),
             NodeType::CompoundInput { name } => (vec![], vec![o(name)]),
             NodeType::CompoundOutput { name } => (vec![i(name)], vec![o(name)]),
+            NodeType::GenerateCurves { .. } => (vec![i("Skin"), i("Guide Curves")], vec![o("Scene")]),
+            NodeType::GenerateSpines { .. } => (vec![i("Hair")], vec![o("Spines")]),
+            NodeType::GroomBrushes { .. } | NodeType::GroomStack { .. } => {
+                (vec![i("Scene"), i("Skin")], vec![o("Scene")])
+            }
+            NodeType::Scraggle { .. }
+            | NodeType::Frizz { .. }
+            | NodeType::GroomMask { .. }
+            | NodeType::Lift { .. }
+            | NodeType::Collide { .. }
+            | NodeType::Bend { .. }
+            | NodeType::Length { .. } => (vec![i("Scene")], vec![o("Scene")]),
+            NodeType::Clump { .. } => (vec![i("Scene"), i("Clump Curves")], vec![o("Scene")]),
+            NodeType::DrawCurves { .. } => (vec![i("Skin")], vec![o("Scene")]),
             NodeType::MaterialBinding { inputs, .. } => (
                 std::iter::once(i("Scene"))
                     .chain((1..=(*inputs).max(1)).map(|k| InputSocket {
@@ -2093,6 +2107,12 @@ impl NodeGraphState {
             NodeType::EditPoly { ops, .. } => ("EditPoly", serde_json::to_string(ops).ok()?).hash(&mut h),
             // Which landmark is selected changes only the Viewer.
             NodeType::WrapLandmarks { settings } => ("WrapLandmarks", settings.key()).hash(&mut h),
+            // The brush changes only the Viewer.
+            NodeType::GroomBrushes { session } => (
+                "GroomBrushes",
+                serde_json::to_string(&(&session.layers, &session.made)).ok()?,
+            )
+                .hash(&mut h),
             // Text with variables reads what they are: its name for $OPNAME
             // (the others change the revision).
             other => {

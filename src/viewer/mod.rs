@@ -12,9 +12,12 @@
 pub mod attributes;
 pub(crate) mod camera;
 pub mod camera_tool;
+mod draw_curves;
 mod edit;
 pub mod gizmo;
 pub(crate) mod gpu;
+mod groom;
+mod groom_mask;
 pub mod info;
 pub mod landmarks;
 pub mod light_tool;
@@ -40,6 +43,40 @@ fn label(renderer: &str) -> &'static str {
     match renderer {
         "rray" => "Rray",
         _ => "Arnold",
+    }
+}
+
+/// What a Viewer shows (its Show menu). Lights are its own `lights_hidden`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Show {
+    pub meshes: bool,
+    pub bones: bool,
+    pub curves: bool,
+    /// Guides wired into Generate Curves, spines of Clump.
+    pub guides: bool,
+}
+
+impl Default for Show {
+    fn default() -> Self {
+        Show {
+            meshes: true,
+            bones: true,
+            curves: true,
+            guides: true,
+        }
+    }
+}
+
+impl Show {
+    /// Whether a prim is shown: its curves when Curves is on, its surface
+    /// when Meshes is.
+    pub fn prim(&self, p: &crate::types::Prim) -> bool {
+        let curves = !p.mesh.curve_counts.is_empty();
+        if curves {
+            self.curves
+        } else {
+            self.meshes || p.mesh.indices.is_empty()
+        }
     }
 }
 
@@ -141,6 +178,9 @@ pub struct Viewer {
     frame_request: Option<bool>,
     /// Painting with a Paint operator selected.
     paint: paint::State,
+    groom: groom::State,
+    draw_curves: draw_curves::State,
+    mask_lines: groom_mask::State,
     /// The Light tool, with one light selected.
     light: light_tool::State,
     /// The Camera tool, with one camera selected.
@@ -184,7 +224,9 @@ pub struct Viewer {
     snap_showing: Option<usize>,
     /// The lights not drawn (the 💡 button; drawn to start with), in the
     /// scene or over a render; not picked then either.
-    lights_hidden: bool,
+    pub lights_hidden: bool,
+    /// What this Viewer shows (its Show menu); what is hidden is not picked.
+    pub show: Show,
 }
 
 impl Viewer {
@@ -300,6 +342,11 @@ impl Viewer {
         // The scene again only when what it is made from changed.
         // The selected Paint operator's channel, coloured.
         let painting = paint::show(input.graph, self.paint.stroke.as_ref());
+        // A groom operator selected with Visualise Mask on: its curves
+        // coloured by its mask.
+        let masking = self.mask_colours(&input);
+        // A Generate Curves or Clump selected, showing what it works from.
+        let aux = self.aux_curves(&input);
         let key = (
             input.revision,
             input.playback.time.to_bits(),
@@ -315,7 +362,13 @@ impl Viewer {
             crate::viewport::display::key()
                 ^ (self.looked.as_deref().map(hash_of).unwrap_or(0) << 8)
                 ^ hash_of(&self.isolate.join("\n")).rotate_left(24)
-                ^ painting.as_ref().map(|p| p.key).unwrap_or(0).rotate_left(4),
+                ^ painting.as_ref().map(|p| p.key).unwrap_or(0).rotate_left(4)
+                ^ masking.as_ref().map(|m| m.key).unwrap_or(0).rotate_left(36)
+                ^ aux.as_ref().map(|a| a.key).unwrap_or(0).rotate_left(44)
+                ^ (self.show.meshes as u64) << 1
+                ^ (self.show.bones as u64) << 2
+                ^ (self.show.curves as u64) << 3
+                ^ (self.show.guides as u64) << 5,
         );
         if self.built != Some(key) {
             self.built = Some(key);
@@ -327,6 +380,9 @@ impl Viewer {
                 time: input.playback.time,
                 isolate: &self.isolate,
                 paint: painting.as_ref(),
+                strands: masking.as_ref(),
+                aux: aux.as_ref().filter(|_| self.show.guides),
+                show: self.show,
             };
             self.scene = Arc::new(scene::build(&inputs, &mut self.cache, self.generation));
         }
@@ -400,6 +456,12 @@ impl Viewer {
             // A Paint operator selected: the left button is the brush's.
             let brushing = self.paint(ui.ctx(), rect, &view, &mut input, free, &mut overlay);
             let free = free && !brushing;
+            // A Groom Brushes selected: the left button is its brush's.
+            let grooming = self.groom(ui.ctx(), rect, &view, &mut input, free);
+            let free = free && !grooming;
+            // A Draw Curves selected: the left button draws.
+            let drawing = self.draw_curves(ui.ctx(), rect, &view, &mut input, free);
+            let free = free && !drawing;
             // A light placed by a click: the left button is the Light tool's.
             let placing = self.light_tool(ui.ctx(), rect, &view, &mut input, free);
             let free = free && !placing;
@@ -495,7 +557,9 @@ impl Viewer {
             rect,
             gpu::ViewerPaint(frame),
         ));
-        self.origin_label(ui, rect, view_proj);
+        if info::shown().origin {
+            self.origin_label(ui, rect, view_proj);
+        }
         self.draw_camera_tool(ui, rect, view_proj);
         self.draw_landmarks(ui, rect);
         let labels_note = attributes::draw_labels(
@@ -721,10 +785,11 @@ impl Viewer {
             Some(crate::types::EvalResult::Named(p)) => p,
             _ => vec![],
         };
-        // Lights not drawn are not picked
+        // Lights not drawn are not picked, nor what the Show menu hides.
         if self.lights_hidden {
             prims.retain(|p| p.light.is_none());
         }
+        prims.retain(|p| p.light.is_some() || self.show.prim(p));
         let origin = Vec2::new(rect.min.x, rect.min.y);
         let boxed = |start: egui::Pos2, end: egui::Pos2| start.distance(end) > 4.0;
         if let (Some(start), Some(now), true) = (self.press, pos, down) {
@@ -1411,13 +1476,14 @@ fn select_makers(input: &mut ViewerInput, prims: &[crate::types::Prim]) {
         .selected_node
         .and_then(|id| input.graph.nodes.iter().find(|n| n.id == id))
         .is_some_and(|n| {
-            matches!(
-                n.node_type,
-                NodeType::PaintAttribute { .. }
-                    | NodeType::EditPoly { .. }
-                    | NodeType::UvEdit { .. }
-                    | NodeType::Wrap { .. }
-            )
+            crate::core::groom_stack::brushes(&n.node_type).is_some()
+                || matches!(
+                    n.node_type,
+                    NodeType::PaintAttribute { .. }
+                        | NodeType::EditPoly { .. }
+                        | NodeType::UvEdit { .. }
+                        | NodeType::Wrap { .. }
+                )
         });
     if tool {
         return;
