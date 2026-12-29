@@ -415,29 +415,42 @@ impl Default for Bend {
 }
 
 /// One curve bent by `degrees` towards the skin (`normal` at its root),
-/// `done[k]` (0 to 1) of the bend done by point `k`: each segment turned
-/// about the line square to the normal and the curve, by its share; the
-/// lengths kept. A curve standing along the normal bends along `tangent`.
+/// `done[k]` (0 to 1) of the bend done by segment `k`'s end: each segment
+/// turned towards the skin (along -normal; away for negative degrees) in
+/// the plane of itself and the normal, by its share, stopping when it points
+/// straight there; the lengths kept. As each segment turns in its own
+/// plane, hairs side by side (a clump's, a curl's) bend alike, with no
+/// twist. A segment along the normal turns along `tangent`.
 pub fn bend(pts: &mut [V3], normal: V3, tangent: V3, degrees: f32, done: &[f32]) {
     if pts.len() < 2 || degrees == 0.0 {
         return;
     }
     let n = Vec3::from(normal).normalize_or(Vec3::Y);
-    let d = Vec3::from(pts[pts.len() - 1]) - Vec3::from(pts[0]);
-    let flat = d - n * d.dot(n);
-    let flat = if flat.length_squared() > 1e-12 {
-        flat
-    } else {
-        Vec3::from(tangent) - n * Vec3::from(tangent).dot(n)
+    let to = if degrees > 0.0 { -n } else { n };
+    let side = {
+        let t = Vec3::from(tangent);
+        (t - n * t.dot(n)).normalize_or(n.any_orthonormal_vector())
     };
-    // Turning about n × d by a positive angle takes d towards -n.
-    let axis = n.cross(flat).normalize_or(n.any_orthonormal_vector());
     let segs: Vec<Vec3> = pts.windows(2).map(|w| Vec3::from(w[1]) - Vec3::from(w[0])).collect();
     let mut at = Vec3::from(pts[0]);
     for (k, s) in segs.iter().enumerate() {
+        let len = s.length();
+        if len <= 1e-12 {
+            pts[k + 1] = at.to_array();
+            continue;
+        }
+        let d = *s / len;
         let share = done.get(k + 1).copied().unwrap_or(1.0);
-        let turn = glam::Quat::from_axis_angle(axis, (degrees * share).to_radians());
-        at += turn * *s;
+        let want = (degrees.abs() * share).to_radians();
+        // How far it is from pointing at the skin, and about what to turn.
+        let left = d.dot(to).clamp(-1.0, 1.0).acos();
+        let mut axis = d.cross(to);
+        if axis.length_squared() < 1e-10 {
+            // Along the normal: turn towards the tangent's side first.
+            axis = d.cross(side);
+        }
+        let turn = glam::Quat::from_axis_angle(axis.normalize_or(Vec3::X), want.min(left));
+        at += turn * d * len;
         pts[k + 1] = at.to_array();
     }
 }

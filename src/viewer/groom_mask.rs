@@ -51,16 +51,30 @@ fn shown(n: &NodeType) -> Option<&Mask> {
 
 /// Clump's spines, one colour for all (cyan; guides are yellow). Each
 /// clump's own colour is its `clumpId`'s, in the Viewer's Attributes.
-const SPINE: [f32; 4] = [0.05, 0.75, 1.0, 1.0];
-/// Spines of a sub-clump level (a Clump with Within set): paler.
-const SPINE_SUB: [f32; 4] = [0.55, 0.9, 1.0, 1.0];
+/// Spines by clump level: big clumps blue, the second level green, the
+/// third purple, full width for the first and half for the rest (the
+/// alpha is the width's share; see `vs_ribbon`).
+const SPINE: [f32; 4] = [0.15, 0.5, 1.0, 1.0];
+const SPINE_2: [f32; 4] = [0.2, 0.9, 0.35, 0.5];
+const SPINE_3: [f32; 4] = [0.75, 0.4, 1.0, 0.5];
+
+/// A Clump's level: 1 with no Within, else one more than the level it is
+/// within (`clumpId` 1, `clumpId2` 2…).
+fn clump_level(c: &crate::core::groom_clump::Clump) -> u32 {
+    if c.within.is_empty() {
+        return 1;
+    }
+    let digits: String = c.within.chars().rev().take_while(|ch| ch.is_ascii_digit()).collect();
+    let above = digits.chars().rev().collect::<String>().parse::<u32>().unwrap_or(1);
+    above + 1
+}
 
 /// A Clump's spines' colour: its level's.
 fn spine_colour(c: &crate::core::groom_clump::Clump) -> [f32; 4] {
-    if c.within.is_empty() {
-        SPINE
-    } else {
-        SPINE_SUB
+    match clump_level(c) {
+        1 => SPINE,
+        2 => SPINE_2,
+        _ => SPINE_3,
     }
 }
 

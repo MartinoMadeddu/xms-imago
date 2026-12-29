@@ -247,7 +247,9 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
         let px = length((c1.xy / c1.w - c0.xy / c0.w) * view.viewport.xy * 0.5);
         // At least a pixel wide; flat ones (shade.w, guides and spines)
         // that many pixels.
-        let least = select(0.5, 0.5 * v.shade.w, v.shade.w > 0.0);
+        // (Guides and spines: their colour's alpha, from the vertices, the
+        // share of that width: lower clump levels' spines are thinner.)
+        let least = select(0.5, 0.5 * v.shade.w * select(1.0, v.vcol.a, v.vcol.a > 0.0), v.shade.w > 0.0);
         if v.shade.w <= 0.0 {
             // Never quite gone: a lone far hair still shows a little.
             cover = clamp(2.0 * half * px, 0.15, 1.0);

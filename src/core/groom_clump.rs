@@ -134,7 +134,7 @@ impl Default for Clump {
             profile: ramp(&[(0.0, 0.0), (1.0, 1.0)]),
             radius: 0.1,
             radius_only: false,
-            preserve_length: true,
+            preserve_length: false,
             stray: 0.0,
             variance: 0.2,
             seed: 1,

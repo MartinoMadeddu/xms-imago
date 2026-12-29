@@ -131,7 +131,7 @@ a Groom Brushes node: comb, plant, draw, snake and the rest, on the curves
 the layers above it make. In a guides or clump sub-layer, Plant and Draw
 make the guides or spines by hand. Like the operator nodes, a Generate
 Curves layer draws its guides (yellow) and a Clump layer its spines
-(cyan) while their Show Guides or Show Spines is on.
+(blue, green or purple by level) while their Show Guides or Show Spines is on.
 
 The tree has room for five lines; clicking its empty part selects no
 layer, so Add Layer adds at the bottom of the stack.
@@ -238,9 +238,10 @@ Its **Masking** tab scales each curve's change by the mask at its root.
 ## Bend
 
 Curves curled smoothly towards the skin, as hair bends under its weight:
-each segment is turned a little more than the one before, about the line
-square to the skin's normal and the curve, so the curve curves rather than
-tilting. Lift turns a whole curve rigidly; Bend curls it.
+each segment is turned towards the skin a little more than the one
+before, in the plane of itself and the skin's normal, and stops if it
+points straight at the skin. As each segment turns in its own plane,
+hairs side by side (a clump's, a curl's) bend alike, without twisting. Lift turns a whole curve rigidly; Bend curls it.
 
 | Parameter | What it does |
 |---|---|
@@ -292,8 +293,9 @@ read), set on the smaller Clump:
 
 In Interactive Groom, a Clump layer added below other Clump layers sets
 this up itself: the second gets `clumpId2` within `clumpId`, the third
-`clumpId3` within `clumpId2`. Spines of these lower levels are drawn a
-paler cyan, so the levels read apart.
+`clumpId3` within `clumpId2`. Spines are drawn by level: big clumps
+blue, the second level green at half width, the third purple at half
+width, so the levels read apart.
 
 Generate Spines has **Within** too, for spines you make yourself. Display
 Attribute colours every `clumpId…` level at random per clump.
@@ -358,13 +360,14 @@ along it; the root stays.
 | **Tightness** | How far each point goes towards its spine: 0 not at all, 1 onto it |
 | **Profile** | Tightness along each hair, root to tip (by default loose at the root, tight at the tip) |
 | **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
-| **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one |
+| **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one. Off to start with: it can twist the tips, and is being reworked |
 | **Stray** | The share of hairs left out of their clump: strays aren't shaped, and follow it only loosely |
 | **Stray Pull** | How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it). Low leaves strays loose among the clumps; 0 leaves them where they were |
 | **Variance** | Each clump's tightness varied at random, by up to this share |
 
 **Show Spines** (Clump's tab, on to start with) draws the spines it clumps
-around, wired in or grown and curled as its Shape has them, in cyan, while
+around, wired in or grown and curled as its Shape has them, blue (green, then
+purple, for sub-clump levels), while
 it is in the network displayed (it, or a node it feeds, has the display
 flag) and the Viewer's **Show > Guides & Spines** is on. They are flat and
 three pixels wide, so they stand out among the hair that hides them where
