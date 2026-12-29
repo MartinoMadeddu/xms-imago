@@ -5673,6 +5673,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 f.slider_u32("Points", Some("Points along each spine. 0: as many as the hair's longest"), &mut g.points, 0..=64, "");
                 f.slider("Length", Some("A multiplier of the hairs' lengths (1: as the hair)"), &mut g.length, 0.0..=3.0, "");
                 f.slider_u32("Seed", Some("Where the spines' roots fall"), &mut g.seed, 0..=1000, "");
+                f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
             })
         }
         NodeType::GenerateCurves { settings: g } => {
@@ -5965,6 +5966,8 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the mean of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
                     f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");
                     f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
+                    f.text("ID Attribute", Some("The int attribute each hair's clump number is written to: clumpId, or clumpId2, clumpId3… for sub-clump levels. Display Attribute colours any clumpId… at random per clump"), &mut s.id_attribute, "clumpId");
+                    f.text("Within", Some("Sub-clumps: the ID Attribute of the Clump above (clumpId, say). Each hair joins only spines in its own clump there, so sub-clumps never straddle two clumps; grown spines give each of those clumps at least one. Empty: none"), &mut s.within, "none");
                 })
             }
         }

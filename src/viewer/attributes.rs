@@ -494,7 +494,8 @@ pub fn drawn(
     let mesh = matches!(geo.topology, Topology::Mesh { .. });
     for (s, r) in shown.iter().zip(ranges) {
         let Some(f) = find(geo, &s.name) else { continue };
-        let look = if s.name == crate::core::groom_clump::CLUMP_ID {
+        // clumpId and its sub-clump levels (clumpId2, clumpId3…).
+        let look = if s.name.starts_with(crate::core::groom_clump::CLUMP_ID) {
             Look::Clump
         } else {
             f.look()

@@ -34,6 +34,9 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Sub-clumps: Clump has **ID Attribute** (`clumpId`, `clumpId2`…) and
+  **Within** (the level above's), so smaller clumps stay inside bigger
+  ones; Generate Spines has Within too.
 - Interactive Groom: a Clump layer's sub-layers start from its grown
   spines (a **Spines (grown)** line, its eye to turn it off), so Lift,
   Length or Groom Brushes there change the clumps Clump makes.

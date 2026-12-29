@@ -75,6 +75,12 @@ pub struct Clump {
     pub density: String,
     /// The Masking tab.
     pub mask: crate::core::groom_mask::Mask,
+    /// The int attribute each hair's clump number is written to.
+    pub id_attribute: String,
+    /// Sub-clumps: the clump id attribute of the level above. Each hair
+    /// joins only spines in its own clump there, and grown spines give each
+    /// of those clumps at least one. Empty: none.
+    pub within: String,
     /// Show Spines: the Viewer draws the clumps' spines (wired in or grown,
     /// curled) while this operator is selected. Not saved, and changes
     /// nothing it makes.
@@ -133,6 +139,8 @@ impl Default for Clump {
             count: 200,
             density: String::new(),
             mask: Default::default(),
+            id_attribute: CLUMP_ID.into(),
+            within: String::new(),
             show_spines: true,
         }
     }
@@ -144,6 +152,9 @@ pub struct Spines {
     /// The skin's normal at each spine's root (its `rootNormal`, else up).
     normals: Vec<V3>,
     tree: xms_ice::spatial::KdPointTree,
+    /// Within: each clump of the level above, its spines (their numbers) and
+    /// a tree of their roots.
+    groups: std::collections::HashMap<i32, (Vec<usize>, xms_ice::spatial::KdPointTree)>,
 }
 
 impl Spines {
@@ -187,6 +198,7 @@ impl Spines {
             tree: xms_ice::spatial::KdPointTree::build(&roots),
             curves,
             normals,
+            groups: Default::default(),
         })
     }
 
@@ -220,6 +232,59 @@ impl Spines {
         self.tree.near(root, 1, 0.0, near);
         near.first().map(|&(i, d)| (i as usize, d))
     }
+
+    /// The spine nearest `root` in the clump `parent` of the level above,
+    /// when grouped (`within`); else the nearest of all.
+    fn nearest_in(&self, root: V3, parent: Option<i32>, near: &mut Vec<(u32, f32)>) -> Option<(usize, f32)> {
+        match parent.and_then(|p| self.groups.get(&p)) {
+            Some((ids, tree)) => {
+                tree.near(root, 1, 0.0, near);
+                near.first().map(|&(i, d)| (ids[i as usize], d))
+            }
+            None if parent.is_some() && !self.groups.is_empty() => None,
+            None => self.nearest(root, near),
+        }
+    }
+
+    /// Within: each spine put in the clump of the level above of the hair
+    /// rooted nearest its root (`geo`'s curves, their `within` attribute).
+    pub fn within(mut self, geo: &Geo, within: &str) -> Spines {
+        let (Some(parents), Topology::Curves { counts, .. }) = (
+            geo.attr(Context::Face, within).and_then(|a| a.column.ints()),
+            &geo.topology,
+        ) else {
+            return self;
+        };
+        let pts = geo.points();
+        let mut first = 0usize;
+        let mut roots = Vec::with_capacity(counts.len());
+        for &n in counts.iter() {
+            roots.push(pts.get(first).copied().unwrap_or_default());
+            first += n as usize;
+        }
+        if roots.is_empty() {
+            return self;
+        }
+        let tree = xms_ice::spatial::KdPointTree::build(&roots);
+        let mut near = Vec::with_capacity(1);
+        let mut by: std::collections::HashMap<i32, Vec<usize>> = Default::default();
+        for (s, c) in self.curves.iter().enumerate() {
+            tree.near(c[0], 1, 0.0, &mut near);
+            if let Some(&(i, _)) = near.first() {
+                by.entry(parents.get(i as usize).copied().unwrap_or(-1))
+                    .or_default()
+                    .push(s);
+            }
+        }
+        self.groups = by
+            .into_iter()
+            .map(|(p, ids)| {
+                let r: Vec<V3> = ids.iter().map(|&s| self.curves[s][0]).collect();
+                (p, (ids, xms_ice::spatial::KdPointTree::build(&r)))
+            })
+            .collect();
+        self
+    }
 }
 
 /// A curve's point at `t` (0 to 1) of its length.
@@ -240,8 +305,16 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
     let along_spines: Vec<Vec<f32>> = spines.curves.iter().map(|s| along(s).0).collect();
     let mut ids = vec![-1; geo.count(Context::Face)];
     let mut near = Vec::with_capacity(1);
+    let parents: Option<Vec<i32>> = (!c.within.is_empty())
+        .then(|| {
+            geo.attr(Context::Face, &c.within)
+                .and_then(|a| a.column.ints())
+                .map(|v| v.to_vec())
+        })
+        .flatten();
     let mut out = each_curve(geo, |pts, _, curve, id| {
-        let Some((s, d)) = spines.nearest(pts[0], &mut near) else {
+        let parent = parents.as_ref().map(|p| p.get(curve).copied().unwrap_or(-1));
+        let Some((s, d)) = spines.nearest_in(pts[0], parent, &mut near) else {
             return;
         };
         if c.radius_only && d > c.radius {
@@ -292,11 +365,12 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
             keep_lengths(pts, &lens);
         }
     });
-    out.set(
-        Context::Face,
-        CLUMP_ID,
-        Attr::new(Column::Int(Arc::new(ids)), Role::None),
-    );
+    let name = if c.id_attribute.is_empty() {
+        CLUMP_ID
+    } else {
+        c.id_attribute.as_str()
+    };
+    out.set(Context::Face, name, Attr::new(Column::Int(Arc::new(ids)), Role::None));
     out
 }
 
@@ -308,6 +382,7 @@ pub fn spine_settings(c: &Clump) -> crate::core::groom::Generate {
         count: c.count,
         density: c.density.clone(),
         seed: c.seed ^ 0xC1A5,
+        within: c.within.clone(),
         ..crate::core::groom::spines_preset()
     }
 }
@@ -410,6 +485,11 @@ pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Eval
                     return p.clone();
                 };
                 let spines = spines.curled(&c.shape, c.seed);
+                let spines = if c.within.is_empty() {
+                    spines
+                } else {
+                    spines.within(&geo, &c.within)
+                };
                 let out = crate::core::groom_mask::masked(&geo, p, prims, &c.mask, c.preserve_length, |g| {
                     clump(g, &spines, c)
                 });
@@ -649,5 +729,40 @@ mod tests {
                 assert!((p[k] - q[k]).abs() < 1e-4, "{p:?} {q:?}");
             }
         }
+    }
+
+    /// Within: a hair joins only spines in its own clump of the level
+    /// above; with none there, it is left alone.
+    #[test]
+    fn sub_clumps_stay_within() {
+        let mut hair = curves(&[0.0, 0.1, 0.2, 1.0, 1.1, 1.2]);
+        hair.set(
+            Context::Face,
+            "clumpId",
+            Attr::new(Column::Int(Arc::new(vec![0, 0, 0, 1, 1, 1])), Role::None),
+        );
+        // Both spines rooted nearest hairs of clump 0.
+        let spines = Spines::new(&[(curves(&[0.15, 0.55]), Mat4::IDENTITY)], Mat4::IDENTITY).unwrap();
+        let free = Clump {
+            id_attribute: "clumpId2".into(),
+            ..Clump::default()
+        };
+        let ids = |g: &Geo| {
+            g.attr(Context::Face, "clumpId2")
+                .unwrap()
+                .column
+                .ints()
+                .unwrap()
+                .to_vec()
+        };
+        assert_eq!(ids(&clump(&hair, &spines, &free))[3], 1, "free: the nearest spine");
+        let held = Clump {
+            within: "clumpId".into(),
+            ..free
+        };
+        let spines = spines.within(&hair, "clumpId");
+        let got = ids(&clump(&hair, &spines, &held));
+        assert_eq!(got[3], -1, "within: no spine of clump 1");
+        assert_eq!(got[2], 0);
     }
 }

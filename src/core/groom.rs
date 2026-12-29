@@ -41,6 +41,11 @@ pub struct Generate {
     /// Guided: only guides whose roots are this close (0: any distance). A
     /// curve with none so close grows along the normal.
     pub radius: f32,
+    /// Generate Spines: an int attribute on the hair (a clump id of the
+    /// level above, as `clumpId`): every clump it names gets at least one
+    /// spine. Empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub within: String,
     /// Show Guides: the Viewer draws the guide curves wired in while this
     /// operator is selected. Not saved, and changes nothing it makes.
     #[serde(skip)]
@@ -61,6 +66,7 @@ impl Default for Generate {
             seed: 1,
             guides: 3,
             radius: 0.0,
+            within: String::new(),
             show_guides: true,
         }
     }
@@ -340,11 +346,24 @@ pub fn grow_guided(skin: &Geo, g: &Generate, guides: Option<&Guides>) -> Option<
     if !matches!(skin.topology, Topology::Mesh { .. }) {
         return None;
     }
+    grow_at(skin, g, guides, roots_of(skin, g))
+}
+
+/// Where Generate Curves plants its roots on `skin`: about Count, by the
+/// Density, by the Seed.
+pub fn roots_of(skin: &Geo, g: &Generate) -> Vec<Root> {
     let density = reader(skin, &g.density);
-    let length_map = reader(skin, &g.length_map);
-    let found: Vec<Root> = roots::roots(skin, g.count as usize, g.seed, |f, uv| {
+    roots::roots(skin, g.count as usize, g.seed, |f, uv| {
         density.as_ref().map_or(1.0, |d| d(f, uv))
-    });
+    })
+}
+
+/// Curves grown on `skin` at the roots `found`, as `grow_guided` grows them.
+pub fn grow_at(skin: &Geo, g: &Generate, guides: Option<&Guides>, found: Vec<Root>) -> Option<Geo> {
+    if !matches!(skin.topology, Topology::Mesh { .. }) {
+        return None;
+    }
+    let length_map = reader(skin, &g.length_map);
     let points = skin.points();
     let normals: Vec<V3> = crate::core::paint::skin_normals(skin, points)
         .iter()
@@ -516,14 +535,98 @@ pub fn spines(hair: &Geo, hair_world: glam::Mat4, skin: &Geo, skin_world: glam::
         }
     };
     let guides = Guides::new(&[(hair.clone(), hair_world)], skin, skin_world, n)?;
-    grow_guided(
+    let mut found = roots_of(skin, g);
+    if !g.within.is_empty() {
+        found.extend(missing_parents(
+            hair,
+            skin_world.inverse() * hair_world,
+            skin,
+            &found,
+            &g.within,
+        ));
+    }
+    grow_at(
         skin,
         &Generate {
             points: n as u32,
             ..g.clone()
         },
         Some(&guides),
+        found,
     )
+}
+
+/// Within: for each clump of the level above (`within`, an int attribute on
+/// the hair's curves) that no root in `found` falls in, a root of its own,
+/// at the hair of that clump rooted nearest the clump's middle. A root
+/// falls in the clump of the hair rooted nearest it. `to_skin` takes the
+/// hair into the skin's space.
+fn missing_parents(hair: &Geo, to_skin: glam::Mat4, skin: &Geo, found: &[Root], within: &str) -> Vec<Root> {
+    let (Some(parents), Topology::Curves { counts, .. }) = (
+        hair.attr(Context::Face, within).and_then(|a| a.column.ints()),
+        &hair.topology,
+    ) else {
+        return vec![];
+    };
+    let pts = hair.points();
+    let mut first = 0usize;
+    let mut roots = Vec::with_capacity(counts.len());
+    for &n in counts.iter() {
+        roots.push(to_skin.transform_point3(glam::Vec3::from(pts.get(first).copied().unwrap_or_default())));
+        first += n as usize;
+    }
+    if roots.is_empty() {
+        return vec![];
+    }
+    let arr: Vec<V3> = roots.iter().map(|r| r.to_array()).collect();
+    let tree = xms_ice::spatial::KdPointTree::build(&arr);
+    let points = skin.points();
+    let mut covered = std::collections::HashSet::new();
+    let mut near = Vec::with_capacity(1);
+    for r in found {
+        if let Some(at) = roots::position(skin, points, r.face, r.uv) {
+            tree.near(at, 1, 0.0, &mut near);
+            if let Some(&(i, _)) = near.first() {
+                covered.insert(parents.get(i as usize).copied().unwrap_or(-1));
+            }
+        }
+    }
+    // Each clump not covered: its hairs' roots' middle, the hair nearest it.
+    let mut sums: std::collections::BTreeMap<i32, (glam::Vec3, u32)> = Default::default();
+    for (i, r) in roots.iter().enumerate() {
+        let p = parents.get(i).copied().unwrap_or(-1);
+        if p >= 0 && !covered.contains(&p) {
+            let e = sums.entry(p).or_insert((glam::Vec3::ZERO, 0));
+            e.0 += *r;
+            e.1 += 1;
+        }
+    }
+    let mut picks = vec![];
+    for (p, (sum, n)) in sums {
+        let mid = sum / n as f32;
+        let best = roots
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| parents.get(*i).copied() == Some(p))
+            .min_by(|a, b| a.1.distance_squared(mid).total_cmp(&b.1.distance_squared(mid)))
+            .map(|(_, r)| r.to_array());
+        if let Some(at) = best {
+            picks.push((p, at));
+        }
+    }
+    let at: Vec<V3> = picks.iter().map(|p| p.1).collect();
+    xms_ice::closest_places(skin, &at)
+        .into_iter()
+        .zip(&picks)
+        .filter_map(|(place, (p, _))| {
+            place.map(|(face, uv)| Root {
+                face,
+                // Apart from the planted roots' numbers there.
+                index: 0x0100_0000 | (*p as u32 & 0x00FF_FFFF),
+                uv,
+            })
+        })
+        .collect()
 }
 
 /// Generate Spines: the scene with the curves picked (by Prims Location;

@@ -253,6 +253,30 @@ Scraggle's.
 **Frizzy** is the share of curves frizzed: 1 all of them, 0.1 one in ten
 for flyaways. Each curve's frizz is its own, by its `id`, and stays with it.
 
+## Sub-clumps
+
+Hair usually clumps at two or three sizes: big clumps, smaller clumps
+within them, and smaller still. Each level is a Clump, big first:
+
+```
+Generate Curves → Clump (big) → Clump (medium) → Clump (small) → …
+```
+
+Each smaller level's spines grow from hair already pulled into the bigger
+clumps, so they follow them. To keep each sub-clump inside its clump (one
+straddling two blurs the gap between them, which is what makes clumping
+read), set on the smaller Clump:
+
+- **ID Attribute**: where its clump numbers go: `clumpId2` (the big level
+  keeps `clumpId`), `clumpId3` for a third.
+- **Within**: the level above's ID Attribute (`clumpId`). Each hair then
+  joins only spines in its own big clump, and grown spines give every big
+  clump at least one sub-clump. A hair in a big clump with no spine of its
+  own is left alone.
+
+Generate Spines has **Within** too, for spines you make yourself. Display
+Attribute colours every `clumpId…` level at random per clump.
+
 ## Generate Spines
 
 Clump spines grown from the hair: Generate Curves set for spines, the hair
