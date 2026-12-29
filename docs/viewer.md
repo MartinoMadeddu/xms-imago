@@ -105,8 +105,10 @@ Edit Session for a camera from a file.
 
 **Curve Shading** draws curves as ribbons at their widths, turned to the
 camera. Hair thinner than a pixel is drawn a pixel wide but covering only
-its share of it (a hair a third of a pixel wide covers about a third), so
-fine hair at a distance looks as light as it is rather than solid. The
+its share of it (a hair a third of a pixel wide covers about a third),
+which parts of the pixel picked at random, so hairs overlapping far away
+add up as real hair does: a groom keeps its volume as you zoom out, while
+fine hair up close looks as light as it is. The
 ribbons are lit as hair: bright where the light is square to them, a
 highlight along them, rounder across, darker towards the root. It works in Shaded, Textured and Random ID; Hidden Lines and Wireframe
 draw curves as lines. Settings > Viewer can start it on, and sets how it

@@ -344,9 +344,9 @@ impl ViewerGpu {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &LINE_ATTRS,
         })];
-        // `coverage`: the fragment's alpha says how much of each pixel it
-        // covers (alpha to coverage, over the samples), not how see-through
-        // it is: hair thinner than a pixel, drawn without sorting. Its
+        // `coverage`: the fragment says which of each pixel's samples it
+        // covers (fs_ribbon's sample_mask), not how see-through it is: hair
+        // thinner than a pixel, drawn without sorting. No blending; its
         // alpha isn't written.
         let pipeline_full = |label: &str,
                              layout: &wgpu::PipelineLayout,
@@ -397,7 +397,8 @@ impl ViewerGpu {
                 multisample: wgpu::MultisampleState {
                     count: SAMPLES,
                     mask: !0,
-                    alpha_to_coverage_enabled: coverage,
+                    // The shader picks the samples itself (sample_mask).
+                    alpha_to_coverage_enabled: false,
                 },
                 multiview_mask: None,
                 cache: None,

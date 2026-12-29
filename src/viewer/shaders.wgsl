@@ -249,7 +249,8 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
         // that many pixels.
         let least = select(0.5, 0.5 * v.shade.w, v.shade.w > 0.0);
         if v.shade.w <= 0.0 {
-            cover = clamp(2.0 * half * px, 0.08, 1.0);
+            // Never quite gone: a lone far hair still shows a little.
+            cover = clamp(2.0 * half * px, 0.15, 1.0);
         }
         half = max(half, least / max(px, 1e-6));
     }
@@ -273,11 +274,39 @@ fn vs_ribbon(v: MeshIn) -> MeshOut {
 // to the strand, a highlight where the half-way vector is), rounder across
 // the ribbon, darker towards the root. The shade: x the highlight's
 // strength, y its power (broad when low), z how much darker at the root.
+struct RibbonOut {
+    @location(0) colour: vec4<f32>,
+    @builtin(sample_mask) mask: u32,
+};
+
+// A number from 0 to 1, from three.
+fn hash3(p: vec3<f32>) -> f32 {
+    let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
+    let r = q + dot(q, q.yzx + 33.33);
+    return fract((r.x + r.y) * r.z);
+}
+
+// Hair thinner than a pixel covers its share of the pixel's samples (of
+// SAMPLES, 4), which samples picked at random for each fragment, so hairs
+// overlapping in a pixel fill different ones and add up as real hair does
+// when far away, rather than all covering the same.
+fn hair_mask(cover: f32, at: vec4<f32>, world: vec3<f32>) -> u32 {
+    let a = hash3(vec3<f32>(at.xy, world.x * 97.0 + world.y * 61.0 + world.z * 37.0));
+    let b = hash3(vec3<f32>(at.yx * 1.37, world.z * 53.0 - world.x * 29.0));
+    let n = u32(clamp(floor(cover * 4.0 + a), 0.0, 4.0));
+    let all = (1u << n) - 1u;
+    let turn = u32(b * 4.0) & 3u;
+    return ((all << turn) | (all >> (4u - turn))) & 15u;
+}
+
 @fragment
-fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
+fn fs_ribbon(i: MeshOut) -> RibbonOut {
+    var o: RibbonOut;
+    o.mask = 0xFFFFFFFFu;
     // Flat: guides and spines, in their colour.
     if i.shade.w > 0.0 {
-        return vec4<f32>(i.colour.rgb, 1.0);
+        o.colour = vec4<f32>(i.colour.rgb, 1.0);
+        return o;
     }
     let t = normalize(i.nrm);
     let to_eye = normalize(view.eye.xyz - i.world);
@@ -291,7 +320,11 @@ fn fs_ribbon(i: MeshOut) -> @location(0) vec4<f32> {
     let root = mix(1.0 - i.shade.z, 1.0, smoothstep(0.0, 0.6, i.uv.y));
     let base = i.colour.rgb;
     let lit = base * (0.2 + 0.8 * diffuse * (0.55 + 0.45 * round)) * root + vec3<f32>(i.shade.x * spec * round);
-    // How much of the pixel it covers (alpha to coverage).
+    // How much of the pixel it covers.
     let cover = select(1.0, -i.shade.w, i.shade.w < 0.0);
-    return vec4<f32>(lit, cover);
+    o.colour = vec4<f32>(lit, 1.0);
+    if cover < 1.0 {
+        o.mask = hair_mask(cover, i.clip, i.world);
+    }
+    return o;
 }
