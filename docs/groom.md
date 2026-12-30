@@ -117,9 +117,15 @@ Generate Curves layer.
 Parameters show the layers as a tree, as Interactive Groom (Layers) did,
 and editing the tree edits the graph:
 
-- **Add Layer** adds a groom node after the selected layer (or at the
-  bottom) and wires it in: Generate Curves first, then Clump, Scraggle,
-  Frizz, Lift, Bend, Length, Collide, Groom Mask.
+- **The toolbar** above the tree has a button per groom operator, each
+  adding it after the selected layer (or at the bottom) and wiring it in,
+  coloured by what it does: grey green for those that make curves
+  (Generate Curves, Groom Brushes), blue grey for those that shape them
+  (Clump, Scraggle, Frizz, Lift, Bend, Length), sand for utilities
+  (Collide, Groom Mask). Hover one for its name. Up, down and delete are
+  at its right. Open Session Window and Make Editable ICE Graph are under
+  the tree. The Parameters carry no description or spare parameters: the
+  layers are the node.
 - The **eye** turns a layer off: the groom passes by it.
 - The **arrows** reorder the layers; the **bin** deletes one (with its
   sub-layers).
@@ -132,7 +138,7 @@ and editing the tree edits the graph:
   50 guides grown where the layer's Density lets hair grow, its Length,
   Length Map and Points copied over. Clump's **clump** button offers the
   same two for its Spines: **Groom Brushes**, empty, to draw spines by
-  hand, or **Generate Spines**, the spines this Clump would grow. Select a sub-layer and Add Layer adds a node after it in that
+  hand, or **Generate Spines**, the spines this Clump would grow. Select a sub-layer and a toolbar button adds a node after it in that
   chain (a Lift, a Scraggle), so guides and spines are shaped before they
   are used. A sub-layer chain starts from the groom as it is at its layer.
 - Lines that aren't groom nodes (a Set Data wired into the ports in the

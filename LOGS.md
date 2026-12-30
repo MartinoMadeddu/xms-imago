@@ -1303,3 +1303,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: properties: paint_above/paint_for: PAINTED set before the panel, PAINT_REQUEST taken after it; a Paint_<attr> PaintAttribute inserted on the first input's wire, default 1. (Claude)
 - 30/12/2026: properties: Form::mapped row laid out horizontally (map and Paint buttons in line). (Claude)
 - 30/12/2026: ice: the bar's context word green (BAR_CONTEXT). (Claude)
+- 30/12/2026: groom: groom_graph toolbar (Family make/shape/utility, family_colours) replacing Add Layer; rows(ui, g, under) draws the session buttons under the tree; no description or spare_rows on Interactive Groom. (Claude)

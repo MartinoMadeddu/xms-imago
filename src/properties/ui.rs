@@ -163,8 +163,9 @@ pub fn draw_properties_panel(
             if let Some(sg) = groom.and_then(|sid| subnets.get_mut(sid)) {
                 ui.separator();
                 let mut editable = false;
+                super::groom_graph::rows(ui, sg, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button(format!("{} Open Interactive Session Graph Window", crate::icons::GRAPH))
+                    if ui.button(format!("{} Open Session Window", crate::icons::GRAPH))
                         .on_hover_text("Its groom as an ICE graph, in a window of its own: the layers as groom nodes wired into the Execution Ports. Changes there show in the layers, and the other way round")
                         .clicked()
                     {
@@ -181,7 +182,7 @@ pub fn draw_properties_panel(
                         .on_hover_text("Copy its groom into an ordinary ICE operator beside it, wired as it is and displayed: a graph yours to change as any (double-click goes inside). This Interactive Groom stays as it is")
                         .clicked();
                 });
-                super::groom_graph::rows(ui, sg);
+                });
                 if editable {
                     if let (Some(op), Some(sid)) = (graph.selected_node, groom) {
                         let told = make_editable_groom(graph, subnets, op, sid);
@@ -1536,7 +1537,7 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
         NodeType::Ice { params, snippet, groom, .. } => {
             io.snippet_here = *snippet;
             if *groom {
-                group(ui, "Interactive Groom", None, |f| { f.status(Status::Info, "Its layers below, on the skin wired in. Its ICE graph is in the Interactive Session pane (Window menu, or the button below)"); });
+                // Lean: its layers say what it is.
             } else if *snippet {
                 group(ui, "ISnippet", None, |f| { f.status(Status::Info, "One snippet, locked inside: its code is below. Make ICE Graph gives the nodes it runs as an ICreationEngine of their own"); });
             } else {
@@ -2075,7 +2076,10 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             resync |= f.text("Name", Some("The output port's name on the compound"), name, "Scene").changed();
         }),
     }
-    spare_rows(ui, node);
+    // Not on an Interactive Groom: its layers are its parameters.
+    if !matches!(node.node_type, NodeType::Ice { groom: true, .. }) {
+        spare_rows(ui, node);
+    }
     if explode {
         graph.explode_session(sel_id);
     }

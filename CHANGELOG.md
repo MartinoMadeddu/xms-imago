@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Interactive Groom's Parameters are leaner: a toolbar of operator
+  buttons (coloured: make, shape, utilities) in place of Add Layer, no
+  description or Spare Parameter, the session buttons under the tree.
 - A map's **Paint** button makes a Paint Attribute above the operator set
   to paint the map's attribute (1 where unpainted) and selects it; once
   there, the button is pink and selects it.

@@ -165,31 +165,112 @@ fn spot(g: &IceGraph, depth: u8) -> egui::Pos2 {
     egui::pos2(40.0 + depth as f32 * 240.0, low + 90.0)
 }
 
-pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
+/// The toolbar's families: what a groom operator does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Family {
+    Make,
+    Shape,
+    Utility,
+}
+
+/// A groom operator's family in the toolbar; None for those not on it.
+fn family(op: &NodeType) -> Option<Family> {
+    Some(match op {
+        NodeType::GenerateCurves { .. } | NodeType::GroomBrushes { .. } => Family::Make,
+        NodeType::Clump { .. }
+        | NodeType::Scraggle { .. }
+        | NodeType::Frizz { .. }
+        | NodeType::Lift { .. }
+        | NodeType::Bend { .. }
+        | NodeType::Length { .. } => Family::Shape,
+        NodeType::Collide { .. } | NodeType::GroomMask { .. } => Family::Utility,
+        _ => return None,
+    })
+}
+
+/// A family's button fill, rim and icon colour: the groom grey green for
+/// those that make curves, a blue grey for those that shape them, a sand
+/// for utilities.
+fn family_colours(f: Family) -> (egui::Color32, egui::Color32, egui::Color32) {
+    use egui::Color32 as C;
+    match f {
+        Family::Make => (
+            C::from_rgb(0x7F, 0x94, 0x83),
+            C::from_rgb(0x4E, 0x61, 0x53),
+            C::from_rgb(0x14, 0x20, 0x1A),
+        ),
+        Family::Shape => (
+            C::from_rgb(0x8C, 0x9A, 0xB0),
+            C::from_rgb(0x56, 0x63, 0x7A),
+            C::from_rgb(0x15, 0x1B, 0x26),
+        ),
+        Family::Utility => (
+            C::from_rgb(0xB0, 0x9A, 0x7F),
+            C::from_rgb(0x77, 0x63, 0x4B),
+            C::from_rgb(0x24, 0x1B, 0x10),
+        ),
+    }
+}
+
+/// The layer tree with its toolbar, `under` (the caller's buttons) beneath
+/// it, then the selected layer's parameters.
+pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::Ui)) {
     let mut ask = None;
     let selected = g.selected_node;
-    // Toolbar.
-    ui.horizontal(|ui| {
-        ui.menu_button(format!("{} Add Layer", icons::PLUS), |ui| {
-            for (op, _) in kinds() {
-                let label = crate::types::node_type_label(&op);
-                if ui.button(format!("{} {label}", crate::types::node_type_icon(&op))).clicked() {
-                    ask = Some(Ask::Add(op, label));
-                    ui.close();
-                }
+    // Toolbar: a button per groom operator, coloured by what it does
+    // (makes curves, shapes them, utilities), adding it after the selected
+    // layer; then up, down and delete. Generate Spines comes from a clump
+    // button.
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.0;
+        let mut last = None;
+        for (op, tip) in crate::core::groom_ice::kinds() {
+            let Some(family) = family(&op) else { continue };
+            if last.is_some_and(|f| f != family) {
+                ui.separator();
             }
-        })
-        .response
-        .on_hover_text("A groom node added after the selected layer (in its chain when a sub-layer is selected), or at the bottom, and wired in");
+            last = Some(family);
+            let (fill, rim, ink) = family_colours(family);
+            let label = crate::types::node_type_label(&op);
+            let b = egui::Button::new(
+                egui::RichText::new(crate::types::node_type_icon(&op))
+                    .size(22.0)
+                    .color(ink),
+            )
+            .min_size(egui::vec2(40.0, 40.0))
+            .fill(fill)
+            .stroke(egui::Stroke::new(1.0, rim))
+            .corner_radius(6.0);
+            if ui.add(b).on_hover_text(format!("{label}: {tip}")).clicked() {
+                ask = Some(Ask::Add(op, label));
+            }
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let some = selected.is_some_and(|s| lines(g).iter().any(|l| l.node == s));
-            if ui.add_enabled(some, egui::Button::new(icons::TRASH).frame(false)).on_hover_text("Delete the selected layer's node").clicked() {
+            let small = |t: &str| {
+                egui::Button::new(egui::RichText::new(t).size(17.0))
+                    .min_size(egui::vec2(32.0, 32.0))
+                    .corner_radius(6.0)
+            };
+            if ui
+                .add_enabled(some, small(icons::TRASH))
+                .on_hover_text("Delete the selected layer's node")
+                .clicked()
+            {
                 ask = selected.map(Ask::Delete);
             }
-            if ui.add_enabled(some, egui::Button::new(icons::ARROW_DOWN).frame(false)).on_hover_text("Move the selected layer down: it runs later").clicked() {
+            if ui
+                .add_enabled(some, small(icons::ARROW_DOWN))
+                .on_hover_text("Move the selected layer down: it runs later")
+                .clicked()
+            {
                 ask = selected.map(|s| Ask::Shift(s, false));
             }
-            if ui.add_enabled(some, egui::Button::new(icons::ARROW_UP).frame(false)).on_hover_text("Move the selected layer up: it runs earlier").clicked() {
+            if ui
+                .add_enabled(some, small(icons::ARROW_UP))
+                .on_hover_text("Move the selected layer up: it runs earlier")
+                .clicked()
+            {
                 ask = selected.map(|s| Ask::Shift(s, true));
             }
         });
@@ -305,7 +386,7 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
             let rest = (SHOWN.saturating_sub(all.len()) as f32 * ROW).max(ROW * 0.5);
             let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), rest), egui::Sense::click());
             if all.is_empty() {
-                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "No layers yet: Add Layer, Generate Curves first", egui::FontId::proportional(13.0), plain.gamma_multiply(0.6));
+                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "No layers yet: Generate Curves first (the green button above)", egui::FontId::proportional(13.0), plain.gamma_multiply(0.6));
             }
             if resp.clicked() {
                 ask = Some(Ask::Deselect);
@@ -317,6 +398,7 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
     if reshaped {
         crate::ice::ui::tidy(ui.ctx(), g);
     }
+    under(ui);
     // The selected layer's parameters.
     let Some(sel) = g.selected_node.filter(|s| all.iter().any(|l| l.node == *s)) else {
         return;
