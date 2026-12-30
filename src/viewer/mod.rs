@@ -17,6 +17,7 @@ mod edit;
 pub mod gizmo;
 pub(crate) mod gpu;
 mod groom;
+pub use groom::take_ice_sessions;
 mod groom_mask;
 pub mod info;
 pub mod landmarks;
@@ -1477,6 +1478,7 @@ fn select_makers(input: &mut ViewerInput, prims: &[crate::types::Prim]) {
         .and_then(|id| input.graph.nodes.iter().find(|n| n.id == id))
         .is_some_and(|n| {
             crate::core::groom_stack::brushes(&n.node_type).is_some()
+                || groom::ice_layer(input, n).is_some()
                 || matches!(
                     n.node_type,
                     NodeType::PaintAttribute { .. }

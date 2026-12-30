@@ -34,6 +34,11 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Interactive Groom: **Groom Brushes** is a layer, brushed in the Viewer
+  as the Groom Brushes node (plant, draw, comb, snake…), its strokes kept in
+  the groom's graph; a guides sub-layer starts as one, to plant guides by
+  hand. **Make Editable ICE Graph** now makes an ICE operator of its own
+  beside the Interactive Groom, which stays as it was.
 - Interactive Session windows are windows of their own, as Parameters
   windows: one per Interactive Groom, as many as wanted, nothing docked
   changing when one opens. Interactive Groom nodes are a darker shade of

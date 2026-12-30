@@ -41,6 +41,10 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
             "Grows the groom's curves on the skin the graph runs on, by count and density (Length wireable, a multiplier); the groom nodes after it work on them. At the end they are a curves prim at its Primitive Location; an Execute",
         ),
         (
+            NodeType::GroomBrushes { session: Default::default() },
+            "Curves styled by hand in the Viewer (select it, as a layer of an Interactive Groom, and brush): comb, plant, draw, snake and the rest, in layers of strokes; on the groom, or from nothing (plant or draw guides)",
+        ),
+        (
             NodeType::GenerateSpines { settings: crate::core::groom::spines_preset() },
             "Clump spines grown from the hair wired into its Strands (each the blend of the hairs nearest its root): wire its Strands out into a Clump's Spines, through Scraggle or Lift to change them",
         ),
@@ -114,9 +118,9 @@ pub struct Groom {
 }
 
 /// The skin's path while groom steps run.
-const SKIN: &str = "/groom/skin";
+pub const SKIN: &str = "/groom/skin";
 /// The curves' path while groom steps run.
-const CURVES: &str = "/groom/curves";
+pub const CURVES: &str = "/groom/curves";
 
 /// What a geometry is, cheaply: its sizes and every column's shared data.
 fn fingerprint(geo: &Geo) -> u64 {
@@ -140,6 +144,29 @@ fn fingerprint(geo: &Geo) -> u64 {
         }
     }
     h.finish()
+}
+
+thread_local! {
+    /// The groom node a run stops at (engine node), to give what reaches it
+    /// (`CAUGHT`): the Viewer's brushes on an Interactive Groom's layer.
+    static STOP: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    static CAUGHT: std::cell::RefCell<Option<Option<Groom>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The message a run stopped at `STOP` ends with: not an error.
+pub const STOPPED: &str = "\u{0}stopped";
+
+/// Stop the next run on this thread at engine node `node` (`take_caught`).
+pub fn stop_at(node: Option<usize>) {
+    STOP.with(|s| s.set(node));
+    CAUGHT.with(|c| *c.borrow_mut() = None);
+}
+
+/// What reached the node a run stopped at: `None` if it never ran there;
+/// `Some(None)` if nothing (no curves yet).
+pub fn take_caught() -> Option<Option<Groom>> {
+    STOP.with(|s| s.set(None));
+    CAUGHT.with(|c| c.borrow_mut().take())
 }
 
 /// The steps' curves kept, the most recent first.
@@ -232,6 +259,31 @@ pub fn step(
             Groom {
                 curves,
                 location: settings.location.clone(),
+                key,
+            }
+        }
+        // Groom Brushes with nothing before it: what it plants and draws.
+        NodeType::GroomBrushes { .. } if groom.is_none() => {
+            let made = crate::node_graph::nodes::evaluate_node_type(
+                op,
+                &[EvalResult::Named(vec![skin_prim])],
+                &|_, g, _| g.clone(),
+                0,
+            )
+            .ok_or("The groom node gave nothing back")?;
+            // Nothing planted yet: no curves, an empty groom.
+            let curves = curves_of(&made, SKIN).unwrap_or_else(|| {
+                let mut g = Geo::from_points(vec![]);
+                g.topology = crate::core::geo::Topology::curves(
+                    vec![],
+                    xms_geo::CurveBasis::Linear,
+                    xms_geo::CurveWrap::Nonperiodic,
+                );
+                g
+            });
+            Groom {
+                curves,
+                location: "curves".into(),
                 key,
             }
         }
@@ -436,8 +488,10 @@ fn node_step(
                 let g = match memo.get(from) {
                     Some(g) => g.clone(),
                     None => {
-                        // Its own Strands unwired: the groom as it is here.
-                        let brought = strands_in(c, *from, skin, on, memo, depth + 1)?.or(on.cloned());
+                        // Its own Strands unwired: the groom as it is here, for
+                        // spines; nothing, for guides (planted or grown anew).
+                        let base = if *name == "Guides" { None } else { on };
+                        let brought = strands_in(c, *from, skin, base, memo, depth + 1)?.or(base.cloned());
                         let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
                         memo.insert(*from, g.clone());
                         g
@@ -486,6 +540,11 @@ fn node_step(
         .position(|(n, _)| *n == "Strands")
         .map(|i| strands.remove(i).1);
     let on = if depth == 0 { on.cloned() } else { own.or(on.cloned()) };
+    // Asked to stop here: what reaches it, kept; the run goes no further.
+    if STOP.with(|s| s.get()) == Some(node) {
+        CAUGHT.with(|c| *c.borrow_mut() = Some(on));
+        return Err((node, STOPPED.into()));
+    }
     step(op, &values, &strands, skin, on.as_ref()).map_err(|m| (node, m))
 }
 
@@ -595,5 +654,14 @@ mod tests {
         assert_eq!(c.curves.points(), want.points());
         let kept = step(&clump, &[("Tightness", 1.0), ("Blend", 0.0)], &[], &skin, Some(&g)).unwrap();
         assert_eq!(kept.curves.points(), g.curves.points());
+        // Groom Brushes from nothing (a guides sub-layer): an empty groom,
+        // not an error; on the groom, the groom as it came (no strokes).
+        let brushes = NodeType::GroomBrushes {
+            session: Default::default(),
+        };
+        let empty = step(&brushes, &[], &[], &skin, None).unwrap();
+        assert_eq!(empty.curves.points().len(), 0);
+        let same = step(&brushes, &[("Blend", 1.0)], &[], &skin, Some(&g)).unwrap();
+        assert_eq!(same.curves.points(), g.curves.points());
     }
 }

@@ -171,17 +171,21 @@ pub fn draw_properties_panel(
                     }
                     editable = ui
                         .button(format!("{} Make Editable ICE Graph", crate::icons::LOCK))
-                        .on_hover_text("Turn this Interactive Groom into an ordinary ICE operator, its graph yours to change as any (double-click goes inside). Its layer tree goes; Undo brings it back")
+                        .on_hover_text("Copy its groom into an ordinary ICE operator beside it, wired as it is and displayed: a graph yours to change as any (double-click goes inside). This Interactive Groom stays as it is")
                         .clicked();
                 });
                 super::groom_graph::rows(ui, sg);
                 if editable {
-                    if let Some(n) = graph.selected_node.and_then(|id| graph.nodes.iter_mut().find(|n| n.id == id)) {
-                        if let NodeType::Ice { groom, .. } = &mut n.node_type {
-                            *groom = false;
-                            crate::history::note(format!("{}: Make Editable ICE Graph", n.name));
-                        }
+                    if let (Some(op), Some(sid)) = (graph.selected_node, groom) {
+                        let told = make_editable_groom(graph, subnets, op, sid);
+                        ui.data_mut(|d| d.insert_temp(egui::Id::new(("groom_told", op.0)), told));
                     }
+                }
+                if let Some(told) = graph
+                    .selected_node
+                    .and_then(|op| ui.data(|d| d.get_temp::<String>(egui::Id::new(("groom_told", op.0)))))
+                {
+                    ui.label(egui::RichText::new(told).weak());
                 }
             }
             // An ISnippet, its Parameters tab shown: its snippet's text,
@@ -221,6 +225,57 @@ pub fn draw_properties_panel(
 /// its inputs wired as the ISnippet's are: holding the nodes it runs
 /// (`snippet_nodes`), or with `compound`, the snippet as a compound
 /// (`snippet_as_compound`). What to tell.
+/// Interactive Groom `op` (its graph `sid`)'s graph copied into an ordinary
+/// ICE operator beside it, wired as it is, and displayed; the Interactive
+/// Groom left as it was. What to tell.
+fn make_editable_groom(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    op: crate::types::NodeId,
+    sid: crate::types::IceGraphId,
+) -> String {
+    let Some(node) = graph.nodes.iter().find(|n| n.id == op) else {
+        return "That Interactive Groom is gone".into();
+    };
+    let NodeType::Ice { references, params, .. } = &node.node_type else {
+        return "Not an Interactive Groom".into();
+    };
+    let (name, references, params, at) = (format!("{}_ice", node.name), *references, params.clone(), node.position);
+    let wires: Vec<(usize, (crate::types::NodeId, usize))> = node
+        .inputs
+        .iter()
+        .enumerate()
+        .filter_map(|(k, i)| i.connected_output.map(|w| (k, w)))
+        .collect();
+    let Some(mut copy) = subnets.get(sid).cloned() else {
+        return "Its graph is gone".into();
+    };
+    let new_sid = subnets.create_subnet(name.clone());
+    copy.id = new_sid;
+    copy.name = name.clone();
+    if let Some(slot) = subnets.get_mut(new_sid) {
+        *slot = copy;
+    }
+    let made = graph.add_node(
+        name.clone(),
+        NodeType::Ice {
+            id: new_sid,
+            name: name.clone(),
+            references,
+            params,
+            snippet: false,
+            groom: false,
+        },
+        at + egui::vec2(260.0, 0.0),
+    );
+    for (k, (from, out)) in wires {
+        graph.add_connection(from, out, made, k);
+    }
+    graph.view_flag = Some(made);
+    crate::history::note(format!("Make Editable ICE Graph: {name}"));
+    format!("{name}: its groom as an ICE graph of its own, beside it, wired as it is and displayed. Double-click it to go inside; the Interactive Groom is as it was")
+}
+
 fn make_ice_graph(
     graph: &mut NodeGraphState,
     subnets: &mut IceGraphStore,

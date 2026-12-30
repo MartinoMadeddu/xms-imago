@@ -40,6 +40,8 @@ thread_local! {
     /// The groom the groom nodes of the last graph run on this thread made,
     /// taken by the ICE operator as the points are (`take_groom`).
     static GROOM: std::cell::RefCell<Option<crate::core::groom_ice::Groom>> = const { std::cell::RefCell::new(None) };
+    /// A groom node the next run stops at (`groom_input`).
+    static STOP_NODE: std::cell::Cell<Option<NodeId>> = const { std::cell::Cell::new(None) };
     /// The values the ICE operator sets on its graph's Parameter nodes, by
     /// name (`set_params`), taken by `evaluate` as `SPACE` is.
     static PARAMS: std::cell::RefCell<std::collections::BTreeMap<String, serde_json::Value>> = std::cell::RefCell::new(std::collections::BTreeMap::new());
@@ -70,6 +72,16 @@ pub fn take_instances() -> Vec<(xms_ice::Instances, crate::types::DrawMode)> {
 
 /// The points the last graph run on this thread added, taken: empty until
 /// another runs.
+/// What reaches groom node `node` of graph `sg` run on `skin`: the curves it
+/// works on (`None` before any curves are grown, or if it isn't reached).
+/// For the Viewer's brushes on an Interactive Groom's layer.
+pub fn groom_input(sg: &IceGraph, node: NodeId, skin: &Geo) -> Option<crate::core::groom_ice::Groom> {
+    STOP_NODE.with(|s| s.set(Some(node)));
+    let _ = sg.evaluate(skin, &[]);
+    STOP_NODE.with(|s| s.set(None));
+    crate::core::groom_ice::take_caught().flatten()
+}
+
 pub fn take_groom() -> Option<crate::core::groom_ice::Groom> {
     GROOM.with(|g| g.borrow_mut().take())
 }
@@ -1977,6 +1989,10 @@ impl IceGraph {
             .collect();
         let grooms: HashMap<usize, crate::types::NodeType> = found.iter().map(|(k, t, _)| (*k, t.clone())).collect();
         let off: std::collections::HashSet<usize> = found.iter().filter(|f| !f.2).map(|f| f.0).collect();
+        // Stop at a node asked for (`groom_input`), by its place in the engine.
+        if let Some(stop) = STOP_NODE.with(|s| s.get()) {
+            crate::core::groom_ice::stop_at(ids.iter().position(|id| *id == stop));
+        }
         let result = if grooms.is_empty() {
             xms_ice::compile_with(&graph, input, references).map(|plan| {
                 let ran = xms_ice::run_in(&plan, input, space, &params, references);
@@ -2019,6 +2035,8 @@ impl IceGraph {
                 broke(vec![], String::new());
                 out
             }
+            // Stopped where asked (`groom_ice::stop_at`): not an error.
+            Err(e) if e.message == crate::core::groom_ice::STOPPED => input.clone(),
             Err(e) => {
                 // In a snippet: where in its text.
                 let message = match at.iter().find(|(n, _)| *n == e.node) {

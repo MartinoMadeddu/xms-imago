@@ -259,7 +259,7 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
                     if let Some(sock) = sub_socket(g, l.node) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let (word, tip) = match sock {
-                                "Guides" => ("guides", "Add a guides layer: a Generate Curves with a few curves feeding this one's Guides. Add Lift, Bend or Scraggle after it to shape them"),
+                                "Guides" => ("guides", "Add a guides layer: a Groom Brushes feeding this one's Guides: select it and Plant or Draw guides on the skin in the Viewer, then comb them. Add Lift, Bend or Scraggle after it, or a Generate Curves before, to shape them procedurally"),
                                 _ => ("clump", "Add a clump layer: Generate Spines, the spines this Clump would grow, feeding its Spines. Add Lift, Scraggle or Length after it to change them"),
                             };
                             if ui
@@ -402,13 +402,10 @@ fn act(g: &mut IceGraph, all: &[Line], ask: Option<Ask>) {
                         },
                         "Generate Spines",
                     ),
+                    // Guides: drawn or planted by hand, from nothing.
                     _ => (
-                        NodeType::GenerateCurves {
-                            settings: crate::core::groom::Generate {
-                                count: 20,
-                                location: "guides".into(),
-                                ..Default::default()
-                            },
+                        NodeType::GroomBrushes {
+                            session: Default::default(),
                         },
                         "Guides",
                     ),

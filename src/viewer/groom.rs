@@ -92,13 +92,79 @@ pub struct State {
     drawing: Option<(usize, Vec<Vec3>, Vec2)>,
 }
 
-fn selected(graph: &crate::node_graph::NodeGraphState) -> Option<(NodeId, Session)> {
-    let id = graph.selected_node?;
-    let n = graph.nodes.iter().find(|n| n.id == id)?;
+/// An Interactive Groom's layer brushed: its graph and its node there.
+type IceLayer = (crate::types::IceGraphId, NodeId);
+
+/// Sessions brushed on Interactive Groom layers, to be written into their
+/// graphs (the Viewer reads the graphs only): taken by the program after the
+/// Viewer, the same frame (`take_ice_sessions`).
+static ICE_SESSIONS: std::sync::Mutex<Vec<(crate::types::IceGraphId, NodeId, Session)>> =
+    std::sync::Mutex::new(Vec::new());
+
+pub fn take_ice_sessions() -> Vec<(crate::types::IceGraphId, NodeId, Session)> {
+    ICE_SESSIONS
+        .lock()
+        .map(|mut v| std::mem::take(&mut *v))
+        .unwrap_or_default()
+}
+
+/// The Interactive Groom layer brushed, if the operator `n` is an
+/// Interactive Groom whose selected layer is a Groom Brushes: its graph, its
+/// node, its session.
+pub(super) fn ice_layer(input: &ViewerInput, n: &crate::node_graph::GraphNode) -> Option<(IceLayer, Session)> {
+    let NodeType::Ice {
+        id: sid, groom: true, ..
+    } = n.node_type
+    else {
+        return None;
+    };
+    let sg = input.subnets.get(sid)?;
+    let sel = sg.selected_node?;
+    let node = sg.nodes.iter().find(|x| x.id == sel)?;
+    match &node.node_type {
+        crate::types::IceGraphNodeType::Groom { op, on: true } => match &*op.0 {
+            NodeType::GroomBrushes { session } => Some(((sid, sel), session.clone())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The operator brushed and its session: a Groom Brushes (or an Interactive
+/// Groom (Layers)' Groom Brushes layer), or an Interactive Groom whose
+/// selected layer is a Groom Brushes.
+fn selected(input: &ViewerInput) -> Option<(NodeId, Session)> {
+    let id = input.graph.selected_node?;
+    let n = input.graph.nodes.iter().find(|n| n.id == id)?;
     if n.bypassed {
         return None;
     }
-    crate::core::groom_stack::brushes(&n.node_type).map(|s| (id, s.clone()))
+    crate::core::groom_stack::brushes(&n.node_type)
+        .map(|s| (id, s.clone()))
+        .or_else(|| ice_layer(input, n).map(|(_, s)| (id, s)))
+}
+
+/// `f` on the session the operator `id` brushes (given its name), kept: in
+/// the operator, or for an Interactive Groom's layer, queued for its graph.
+fn edit_session(input: &mut ViewerInput, id: NodeId, f: impl FnOnce(&mut Session, &str)) {
+    let Some(n) = input.graph.nodes.iter().find(|n| n.id == id) else {
+        return;
+    };
+    if let Some(((sid, node), mut session)) = ice_layer(input, n) {
+        let name = n.name.clone();
+        f(&mut session, &name);
+        if let Ok(mut q) = ICE_SESSIONS.lock() {
+            q.retain(|(s, n, _)| !(*s == sid && *n == node));
+            q.push((sid, node, session));
+        }
+        return;
+    }
+    if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
+        let name = n.name.clone();
+        if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
+            f(session, &name);
+        }
+    }
 }
 
 /// Each segment's direction kept, its length set to `lens`'s, root first.
@@ -124,6 +190,15 @@ impl Viewer {
         let Some(n) = graph.nodes.iter().find(|n| n.id == id) else {
             return;
         };
+        // An Interactive Groom's layer: the curves reaching its node, on the
+        // skin coming in, named as its graph's groom steps name them.
+        if let NodeType::Ice {
+            id: sid, groom: true, ..
+        } = n.node_type
+        {
+            self.ice_targets(input, n, sid);
+            return;
+        }
         // Its curves, and the skins Plant plants on: the meshes coming in on
         // either input (the second, Skin, for skins alone).
         let wired: Vec<(NodeId, usize)> = n.inputs.iter().take(2).filter_map(|i| i.connected_output).collect();
@@ -206,6 +281,78 @@ impl Viewer {
         self.groom.key = key;
     }
 
+    /// `groom_targets` for an Interactive Groom (`n`, its graph `sid`): its
+    /// selected layer's curves as they reach it, and the skin it runs on.
+    fn ice_targets(&mut self, input: &ViewerInput, n: &crate::node_graph::GraphNode, sid: crate::types::IceGraphId) {
+        let graph = &*input.graph;
+        let (Some(sg), Some((src, out))) = (
+            input.subnets.get(sid),
+            n.inputs.first().and_then(|i| i.connected_output),
+        ) else {
+            self.groom.targets.clear();
+            self.groom.skins.clear();
+            self.groom.key = None;
+            return;
+        };
+        let Some(sel) = sg.selected_node else {
+            return;
+        };
+        // Its key: what comes in, and the graph but the brushed node itself
+        // (its strokes don't change what reaches it).
+        let key = graph.cook_key(src, out).map(|k| {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            (k, sel.0).hash(&mut h);
+            for x in sg.nodes.iter().filter(|x| x.id != sel) {
+                serde_json::to_vec(&x.node_type).unwrap_or_default().hash(&mut h);
+            }
+            for c in &sg.connections {
+                (c.from_node.0, c.from_output, c.to_node.0, c.to_input).hash(&mut h);
+            }
+            h.finish()
+        });
+        if key.is_some() && key == self.groom.key {
+            return;
+        }
+        let pass = |sid: crate::types::IceGraphId, mesh: &Geo, t: &[crate::ice::Reference]| {
+            input
+                .subnets
+                .get(sid)
+                .map(|sg| sg.evaluate(mesh, t))
+                .unwrap_or_else(|| mesh.clone())
+        };
+        let prims = match graph.eval_node_out(src, out, &mut Default::default(), &pass) {
+            Some(EvalResult::Named(p)) => p,
+            _ => vec![],
+        };
+        let any_picked = prims.iter().any(|p| p.picked && !p.mesh.indices.is_empty());
+        let (mut targets, mut skins) = (vec![], vec![]);
+        if let Some(p) = prims
+            .iter()
+            .find(|p| !p.mesh.indices.is_empty() && (!any_picked || p.picked))
+        {
+            let world = p.place.matrices().first().copied().unwrap_or(Mat4::IDENTITY);
+            let skin = crate::core::paint::geo_of(p);
+            if let Some(g) = crate::ice::groom_input(sg, sel, &skin) {
+                targets.push(Target {
+                    world,
+                    path: crate::core::groom_ice::CURVES.into(),
+                    mesh: Arc::new(crate::core::geo_mesh::GeoMesh::to_mesh_lean(&g.curves)),
+                    geo: Arc::new(g.curves),
+                });
+            }
+            skins.push(Target {
+                world,
+                path: crate::core::groom_ice::SKIN.into(),
+                geo: Arc::new(skin),
+                mesh: p.mesh.clone(),
+            });
+        }
+        self.groom.targets = targets;
+        self.groom.skins = skins;
+        self.groom.key = key;
+    }
+
     /// The brush: true while a Groom Brushes node is selected (the left
     /// button is the brush's then, not selection's).
     pub(super) fn groom(
@@ -216,7 +363,7 @@ impl Viewer {
         input: &mut ViewerInput,
         free: bool,
     ) -> bool {
-        let Some((id, session)) = selected(input.graph) else {
+        let Some((id, session)) = selected(input) else {
             self.groom.stroke = None;
             self.groom.node = None;
             return false;
@@ -251,11 +398,7 @@ impl Viewer {
             egui::Id::new("groom-brush"),
         ));
         let set_radius = |input: &mut ViewerInput, r: f32| {
-            if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
-                    session.brush.radius = r;
-                }
-            }
+            edit_session(input, id, |session, _| session.brush.radius = r);
         };
         // B held and the left button dragged: the radius, by the drag across.
         if let Some((x0, r0, at)) = self.groom.sizing {
@@ -387,11 +530,7 @@ impl Viewer {
             }
             gs::keep_stroke(&mut next, &moved, &s.deleted);
             next.brush = b;
-            if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-                if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
-                    *session = next;
-                }
-            }
+            edit_session(input, id, |session, _| *session = next);
         }
         self.groom.stroke = Some(s);
         true
@@ -510,24 +649,22 @@ impl Viewer {
             .map(|p| m.transform_point3(Vec3::from(*p)).to_array())
             .collect();
         let dir = |v: V3| m.transform_vector3(Vec3::from(v)).normalize_or_zero().to_array();
-        if let Some(n) = input.graph.nodes.iter_mut().find(|n| n.id == id) {
-            if let Some(session) = crate::core::groom_stack::brushes_mut(&mut n.node_type) {
-                if let Some((p, s)) = made {
-                    session.made.insert(p, s);
-                }
-                session.planted += 1;
-                let index = -session.planted;
-                session.active_mut().planted.entry(path).or_default().push(gs::Planted {
-                    polygon: face as i32,
-                    index,
-                    uv,
-                    points,
-                    normal: dir(frame[1]),
-                    tangent: dir(frame[0]),
-                });
-                crate::history::note_edit(format!("{}: {what}", n.name));
+        edit_session(input, id, |session, name| {
+            if let Some((p, s)) = made {
+                session.made.insert(p, s);
             }
-        }
+            session.planted += 1;
+            let index = -session.planted;
+            session.active_mut().planted.entry(path).or_default().push(gs::Planted {
+                polygon: face as i32,
+                index,
+                uv,
+                points,
+                normal: dir(frame[1]),
+                tangent: dir(frame[0]),
+            });
+            crate::history::note_edit(format!("{name}: {what}"));
+        });
     }
 
     /// Plant: a curve planted where the pointer at `at` meets a skin. It
@@ -661,8 +798,8 @@ impl Viewer {
 
     /// A stroke ended: named in the history (it is one step there).
     fn end_stroke(&mut self, input: &mut ViewerInput, s: Stroke) {
-        if let Some(n) = input.graph.nodes.iter().find(|n| n.id == s.node) {
-            if let Some(session) = crate::core::groom_stack::brushes(&n.node_type) {
+        if let Some((id, session)) = selected(input).filter(|(id, _)| *id == s.node) {
+            if let Some(n) = input.graph.nodes.iter().find(|n| n.id == id) {
                 crate::history::note_edit(format!("{}: {}", n.name, session.brush.tool.name()));
             }
         }

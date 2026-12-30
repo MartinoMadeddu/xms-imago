@@ -102,8 +102,14 @@ double-click opens its Parameters, not its graph.
 - **The Interactive Session pane** (Window menu) shows the same, docked:
   the graph of the Interactive Groom selected, else the one displayed. Open
   as many as wanted; pin one to a groom as any pane.
-- **Make Editable ICE Graph** turns it into an ordinary ICE operator,
-  double-click going inside; its layer tree goes. Undo brings it back. Its
+- **Make Editable ICE Graph** copies its groom into an ordinary ICE
+  operator beside it, wired as it is and displayed, double-click going
+  inside. The Interactive Groom stays as it was.
+- **Brushing.** Add a **Groom Brushes** layer (or select a guides
+  sub-layer, which is one) and, with the Interactive Groom selected, the
+  Viewer's brushes work on it as on a Groom Brushes node: Comb, Length,
+  Cut, Plant, Draw, Snake and the rest, on the curves reaching that layer.
+  Its strokes are kept in the layer, in the Interactive Groom's graph. Its
 Parameters show the layers as a tree, as Interactive Groom (Layers) did,
 and editing the tree edits the graph:
 
@@ -117,7 +123,8 @@ and editing the tree edits the graph:
   (Blend, and Generate's Length or Clump's Tightness) and its parameters
   show below the tree.
 - **Sub-layers.** Generate Curves' line has a **guides** button: it adds a
-  Generate Curves of 20 curves feeding its Guides. Clump's has **clump**:
+  Groom Brushes feeding its Guides, empty: select it and Plant or Draw
+  guides on the skin in the Viewer. Clump's has **clump**:
   it adds Generate Spines, the spines this Clump would grow, feeding its
   Spines. Select a sub-layer and Add Layer adds a node after it in that
   chain (a Lift, a Scraggle), so guides and spines are shaped before they
@@ -131,9 +138,8 @@ A Clump whose spines come from a clump sub-layer (or, as a scene operator,
 from its Clump Curves input) has its **Count** and **Density** greyed, with
 a note: they don't count then, the sub-layer's Generate Spines sets them.
 
-Not yet: brushing in the Viewer (Groom Brushes as a layer), the Groom
-Session panel, Explode, and the Viewer drawing an Interactive Groom's
-guides and spines.
+Not yet: Explode, and the Viewer drawing an Interactive Groom's guides and
+spines.
 
 ## Grooming in ICE
 

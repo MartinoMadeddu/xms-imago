@@ -1690,6 +1690,20 @@ impl Panes<'_> {
                     );
                     v.swap_out();
                 }
+                // Strokes brushed on Interactive Groom layers: into their graphs.
+                for (sid, node, session) in viewer::take_ice_sessions() {
+                    if let Some(n) = self
+                        .subnets
+                        .get_mut(sid)
+                        .and_then(|g| g.nodes.iter_mut().find(|n| n.id == node))
+                    {
+                        if let crate::types::IceGraphNodeType::Groom { op, .. } = &mut n.node_type {
+                            if let NodeType::GroomBrushes { session: s } = &mut *op.0 {
+                                *s = session;
+                            }
+                        }
+                    }
+                }
                 // Shift+Enter over the Viewer: an Edit Primitive on what is
                 // selected, as Enter in the Scene Explorer.
                 let rect = ui.max_rect();
