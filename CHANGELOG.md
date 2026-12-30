@@ -8,6 +8,13 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
+Grooming moves onto ICE: **Interactive Groom** builds a groom as layers in
+one node, from a toolbar, its graph an ICE graph you can open; the groom
+operators are ICE nodes too, and settings can be painted per curve (maps).
+The scene groom operators stay, running the same code.
+
 ### Added
 - Interactive Groom's layers can be dragged to reorder them, and Delete
   over the tree deletes the selected one; up, down and delete have a line
