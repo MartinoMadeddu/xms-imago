@@ -351,7 +351,7 @@ impl<'a> Rows<'a> {
         let mapped = maps.0.contains_key(key);
         let mut toggle = false;
         let mut paint = false;
-        self.row(label, hint, |ui| {
+        self.row(label, hint, |ui| ui.horizontal(|ui| {
             let gap = ui.spacing().item_spacing.x;
             let w = (ui.available_width() - BUTTON - VALUE - 2.0 * gap).max(40.0);
             if mapped {
@@ -408,7 +408,7 @@ impl<'a> Rows<'a> {
                 );
                 *v = v.max(*range.start());
             }
-        });
+        }));
         if toggle {
             if mapped {
                 maps.0.remove(key);
