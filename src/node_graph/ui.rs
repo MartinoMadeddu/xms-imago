@@ -969,7 +969,10 @@ fn draw_node(
     // wide as the selection's, in a light grey: it looks selected in
     // another colour. Selected, the selection goes around the band.
     let dives = dive_of(node).is_some();
-    if dives {
+    // An Interactive Groom wears it too, though it is locked: it stands out
+    // among the groom operators.
+    let banded = dives || matches!(node.node_type, NodeType::Ice { groom: true, .. });
+    if banded {
         let band = ring_width(zoom, true);
         let r = rounding * zoom;
         if is_sel {

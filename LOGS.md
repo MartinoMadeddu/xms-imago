@@ -1282,3 +1282,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: Groom Brushes as an ICE groom node (from nothing too; guides chains start empty); Viewer brushes an Interactive Groom's selected Groom Brushes layer (ice_layer, selected, edit_session, ice_targets over groom_input with the run stopped at the node; ICE_SESSIONS applied by main after the Viewer); guides sub-layer adds Groom Brushes; Make Editable ICE Graph copies into a new ICE operator (make_editable_groom). (Claude)
 - 30/12/2026: groom: Interactive Groom node colour #7F9483 (groom brown mixed with ICE teal); Interactive Groom (Layers) out of the node catalog, the type kept so saved scenes load. (Claude)
 - 30/12/2026: groom: GROOM_COLOUR #7F9483 for the Groom category, Interactive Groom and ICE groom nodes (pal::GROOM). (Claude)
+- 30/12/2026: groom: Interactive Groom drawn with the light band of a node with a graph inside (banded), no arrow as it is locked. (Claude)

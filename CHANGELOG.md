@@ -43,7 +43,8 @@ version's heading when you tag it.
   windows: one per Interactive Groom, as many as wanted, nothing docked
   changing when one opens. Groom nodes are grey green, the old groom
   brown mixed with ICE's teal: in the scene graph, Interactive Groom too,
-  and in ICE graphs.
+  and in ICE graphs. Interactive Groom wears the light band of a node with
+  a graph inside, as ICE operators do.
 - Interactive Groom is locked, as an ISnippet: double-click opens its
   Parameters. Its ICE graph shows in the new **Interactive Session** pane
   (Window menu, or Open Interactive Session Graph Window in its
