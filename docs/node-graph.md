@@ -62,7 +62,7 @@ Ports and wires are coloured by the kind of data they carry: see
 | Move | Drag a selected operator |
 | Pan | Middle-drag, or **Shift**+drag the canvas |
 | Frame everything | **F** or **A** |
-| Tidy the layout | **Ctrl+L** (Cmd+L on macOS): the nodes in rows, top to bottom |
+| Tidy the layout | **Tidy** in the Node Graph's header |
 | Copy, paste, duplicate | **Ctrl+C**, **Ctrl+V**, **Ctrl+D**. Paste also works between two Imago windows |
 | Delete | **Delete** or **Backspace**. The operators above and below stay wired to each other |
 | Bypass | **D** with the pointer over the graph: the selected operators bypassed, or all back on when every one already is |
@@ -134,14 +134,6 @@ Each operator's result is kept until the operator, or something it reads,
 changes. Selecting, redrawing and playing back cook nothing again; changing a
 parameter cooks that operator and everything below it. Kept results use up to
 about 3 GB of memory.
-
-## The bar
-
-A dark bar runs across the top of the graph, as in an ICE graph: where you
-are at the left (Scene, then the compounds entered, with ↑ Up and, for a
-locked compound, Make Editable), and at the right what the ports' colours
-mean: scene in (green), scene out (brown), material (purple). **?** lists
-the keys. Tidy is **Ctrl+L**, framing **F** or **A**.
 
 ## Data type colours
 

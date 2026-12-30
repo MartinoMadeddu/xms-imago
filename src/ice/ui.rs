@@ -630,6 +630,7 @@ pub fn draw_breadcrumb(ui: &mut egui::Ui, subnet_name: &str) -> bool {
 /// wear them, in at most half the bar: smaller as the bar narrows. In a
 /// groom graph arrays are named strands.
 pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::Ui)) {
+    use crate::properties::form::ink;
     use crate::type_colours::DataType as T;
     let groom = graph
         .nodes
@@ -647,21 +648,6 @@ pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::U
         ("vector", T::Vector.colour()),
         ("execute", T::Other.colour()),
     ];
-    dark_bar(ui, crumbs, context.map(context_word), &types);
-}
-
-/// A dark bar across the top of a graph (the dark fields' grey): `crumbs`
-/// at the left, `context` ("Context: …", the word green) in the middle, and
-/// `legend`, the ports' colours, at the right in at most half the bar,
-/// smaller as it narrows (the dots alone when narrower still). The ICE
-/// editor's and the Node Graph's.
-pub fn dark_bar(
-    ui: &mut egui::Ui,
-    crumbs: impl FnOnce(&mut egui::Ui),
-    context: Option<&str>,
-    types: &[(&str, egui::Color32)],
-) {
-    use crate::properties::form::ink;
     let mut left_end = 0.0;
     let shown = egui::Frame::NONE
         .fill(ink::FIELD())
@@ -725,7 +711,7 @@ pub fn dark_bar(
     // The context, centred between the crumbs and the legend, smaller if it
     // must be, left out if there is no room.
     if let Some(c) = context {
-        let text = format!("Context: {c}");
+        let text = format!("Context: {}", context_word(c));
         let gap = x - left_end - 24.0;
         let size = (13.0 * gap / width(&text, 13.0)).min(13.0);
         if size >= 8.0 {
@@ -733,7 +719,7 @@ pub fn dark_bar(
             let font = egui::FontId::proportional(size);
             let mut job = egui::text::LayoutJob::default();
             job.append("Context: ", 0.0, egui::TextFormat::simple(font.clone(), BAR_TEXT));
-            job.append(c, 0.0, egui::TextFormat::simple(font, BAR_CONTEXT));
+            job.append(context_word(c), 0.0, egui::TextFormat::simple(font, BAR_CONTEXT));
             let galley = ui.fonts_mut(|f| f.layout_job(job));
             let at = egui::pos2((left_end + x) * 0.5 - galley.size().x * 0.5, y - galley.size().y * 0.5);
             painter.galley(at, galley, BAR_TEXT);

@@ -51,7 +51,7 @@ fn dive_band() -> egui::Color32 {
 }
 
 #[allow(dead_code)]
-pub(crate) mod xsi {
+mod xsi {
     // Light-theme colours. `theme::c` returns the dark counterpart in dark mode.
     #![allow(non_snake_case)]
     use egui::Color32;
@@ -681,14 +681,6 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
         && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
     {
         graph.delete_selected();
-    }
-
-    // Ctrl+L (Cmd on macOS): the nodes laid out, as ICE's Ctrl+L does.
-    if ptr_in_canvas
-        && !ui.ctx().egui_wants_keyboard_input()
-        && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L))
-    {
-        graph.auto_layout();
     }
 
     // D: the selected nodes bypassed, as their bypass flags do: all of them
