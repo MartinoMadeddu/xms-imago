@@ -5877,12 +5877,14 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                         "Broad smooth noise: each point moved by a 3D noise of where it is, the root left where it is",
                     ),
                     |f| {
-                        f.slider(
+                        f.mapped(
                             "Amount",
                             Some("How far the points move, at most"),
                             &mut s.amount,
                             0.0..=1.0,
                             "",
+                            &mut s.maps,
+                            "amount",
                         );
                         f.slider(
                             "Frequency",
@@ -5967,7 +5969,7 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 use crate::core::groom_fx::LengthMode;
                 group(ui, "Length", Some("Each curve's length times Multiplier, or, as Variance rises, times its own value between Min and Max (picked by its id). The root stays; so does the number of points"), |f| {
                     f.choice("Mode", Some("Scale: the whole curve scaled about its root, its curls growing with it. Trim/Extend: the tip cut back or carried on along its last direction, the shape kept"), &mut s.mode, &[(LengthMode::Scale, "Scale"), (LengthMode::TrimExtend, "Trim/Extend")]);
-                    f.slider("Multiplier", Some("Every curve's length times this (Variance 0)"), &mut s.multiplier, 0.0..=3.0, "");
+                    f.mapped("Multiplier", Some("Every curve's length times this (Variance 0)"), &mut s.multiplier, 0.0..=3.0, "", &mut s.maps, "multiplier");
                     f.slider("Min", Some("The least a curve's own multiplier can be"), &mut s.min, 0.0..=3.0, "");
                     f.slider("Max", Some("The most a curve's own multiplier can be"), &mut s.max, 0.0..=3.0, "");
                     f.slider("Variance", Some("0: every curve times Multiplier; 1: each times its own between Min and Max; between, part way"), &mut s.variance, 0.0..=1.0, "");
@@ -5995,7 +5997,7 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 mask_tab(ui, &mut s.mask);
             } else {
                 group(ui, "Lift", Some("Each curve turned rigidly about its root, its length and shape kept, by its root's normal (rootNormal; up when it has none)"), |f| {
-                    f.slider("Lift", Some("Degrees: positive towards the skin's normal (stopping upright), negative towards the skin (stopping flat). The Masking tab scales it per curve"), &mut s.degrees, -90.0..=90.0, "°");
+                    f.mapped("Lift", Some("Degrees: positive towards the skin's normal (stopping upright), negative towards the skin (stopping flat). The Masking tab scales it per curve"), &mut s.degrees, -90.0..=90.0, "°", &mut s.maps, "degrees");
                 });
             }
         }
@@ -6013,7 +6015,7 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 mask_tab(ui, &mut s.mask);
             } else {
                 group(ui, "Bend", Some("Each curve curled smoothly towards the skin (or away), each segment turned a little more than the one before, as a hair bends under its weight; lengths kept. Unlike Lift, which turns the whole curve rigidly, Bend curves it"), |f| {
-                    f.slider("Bend", Some("Degrees the tip turns in all: positive towards the skin, negative away from it. The Masking tab scales it per curve"), &mut s.degrees, -180.0..=180.0, "°");
+                    f.mapped("Bend", Some("Degrees the tip turns in all: positive towards the skin, negative away from it. The Masking tab scales it per curve"), &mut s.degrees, -180.0..=180.0, "°", &mut s.maps, "degrees");
                     f.ramp("Profile", Some("How much of the bend is done by each place along the curve: the root at the left, the tip at the right. A straight ramp bends evenly; low at first and rising late bends only the ends"), &mut s.profile);
                     f.slider("Variance", Some("Each curve's bend varied at random by up to this share"), &mut s.variance, 0.0..=1.0, "");
                     f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
@@ -6132,13 +6134,13 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
             } else {
                 group(ui, "Clump", Some("Each hair joins the spine (a curve wired into Clump Curves) whose root is nearest its own, and its points are pulled towards the spine's as far along it; the root stays. Each hair is given its clump's number, clumpId"), |f| {
                     f.toggle("Show Spines", Some("The Viewer draws the clumps' spines (wired in or grown, curled as Shape has them), in cyan, while this operator is in the network displayed (and Show > Guides & Spines is on). Off: hidden for this operator. Not saved"), &mut s.show_spines);
-                    f.slider("Tightness", Some("How far each hair takes its clump's shape, keeping its side of the spine: 0 not at all, 1 fully"), &mut s.tightness, 0.0..=1.0, "");
+                    f.mapped("Tightness", Some("How far each hair takes its clump's shape, keeping its side of the spine: 0 not at all, 1 fully"), &mut s.tightness, 0.0..=1.0, "", &mut s.maps, "tightness");
                     f.ramp("Profile", Some("How far each hair has closed on its spine along it: 0 at its own offset, 1 on the spine; the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
                     f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
                     f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
                     f.toggle("Preserve Length", Some("Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length"), &mut s.preserve_length);
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
-                    f.slider("Stray Pull", Some("How far a stray turns the way the three nearest clumps go, blended by how near they are, keeping its place (each stray from half of it to all of it): 0 leaves strays where they were"), &mut s.stray_pull, 0.0..=1.0, "");
+                    f.mapped("Stray Pull", Some("How far a stray turns the way the three nearest clumps go, blended by how near they are, keeping its place (each stray from 70% of it to all of it): 0 leaves strays where they were"), &mut s.stray_pull, 0.0..=1.0, "", &mut s.maps, "stray_pull");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
                     // Its spines from elsewhere: these don't count; greyed.
                     let from = f.ui.data_mut(|d| d.remove_temp::<String>(egui::Id::new("clump_spines_wired")));
@@ -6181,12 +6183,14 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     "Frizz",
                     Some("Fine fast jitter along each curve, square to it, the root left where it is"),
                     |f| {
-                        f.slider(
+                        f.mapped(
                             "Amount",
                             Some("How far the points move, at most"),
                             &mut s.amount,
                             0.0..=0.2,
                             "",
+                            &mut s.maps,
+                            "amount",
                         );
                         f.slider(
                             "Frequency",

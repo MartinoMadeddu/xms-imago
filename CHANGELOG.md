@@ -9,7 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
-- Groom operators read settings per curve from attributes (maps):
+- Groom operators read settings per curve from attributes (maps), each
+  with a map button beside its slider: the attribute's name in its place,
+  the slider a multiplier below:
   Scraggle's and Frizz's Amount, Lift's and Bend's Degrees, Length's
   Multiplier, Clump's Tightness and Stray Pull, each times the attribute at
   the curve's root (on the curves, else painted on the skin).

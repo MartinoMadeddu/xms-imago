@@ -329,6 +329,110 @@ impl<'a> Rows<'a> {
         })
     }
 
+    /// A float setting that can be read per curve from an attribute (a
+    /// groom operator's map): its slider with a map button beside it. Map
+    /// on: the attribute's name in place of the slider (filled with the
+    /// setting's name, camel cased), the Paint button after it, and the
+    /// slider on a row below as a multiplier. `key` names the setting in
+    /// `maps`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn mapped(
+        &mut self,
+        label: &str,
+        hint: Option<&str>,
+        v: &mut f32,
+        range: std::ops::RangeInclusive<f32>,
+        unit: &str,
+        maps: &mut crate::core::groom_mask::Maps,
+        key: &str,
+    ) {
+        const BUTTON: f32 = 22.0;
+        const VALUE: f32 = 58.0;
+        let mapped = maps.0.contains_key(key);
+        let mut toggle = false;
+        let mut paint = false;
+        self.row(label, hint, |ui| {
+            let gap = ui.spacing().item_spacing.x;
+            let w = (ui.available_width() - BUTTON - VALUE - 2.0 * gap).max(40.0);
+            if mapped {
+                let attr = maps.0.entry(key.to_string()).or_default();
+                ui.field_sized(
+                    egui::vec2(w, ui.spacing().interact_size.y),
+                    egui::TextEdit::singleline(attr).hint_text("attribute"),
+                );
+            } else {
+                slider_look(ui);
+                ui.spacing_mut().slider_width = w;
+                slider(ui, v, |v| {
+                    egui::Slider::new(v, range.clone())
+                        .show_value(false)
+                        .clamping(egui::SliderClamping::Never)
+                });
+            }
+            let icon = egui::RichText::new(crate::icons::MAP_TRIFOLD).size(14.0);
+            let b = egui::Button::new(if mapped { icon.color(egui::Color32::WHITE) } else { icon })
+                .min_size(egui::vec2(BUTTON, BUTTON))
+                .fill(if mapped { egui::Color32::from_rgb(0x5B, 0x7B, 0xB5) } else { ui.visuals().widgets.inactive.weak_bg_fill });
+            if ui
+                .add(b)
+                .on_hover_text(if mapped {
+                    "Mapped: each curve reads this from the attribute named, at its root (on the curves, else painted on the skin), times the multiplier below. Click to set one value for every curve again"
+                } else {
+                    "Map from an attribute: each curve reads this from an attribute at its root, painted on the skin"
+                })
+                .clicked()
+            {
+                toggle = true;
+            }
+            if mapped {
+                let painted = painted(ui, maps.get(key).unwrap_or(""));
+                let text = egui::RichText::new(format!("{} Paint", crate::icons::PAINT_BRUSH)).size(12.0);
+                let b = egui::Button::new(if painted { text.color(egui::Color32::WHITE) } else { text })
+                    .min_size(egui::vec2(VALUE, BUTTON))
+                    .fill(if painted { egui::Color32::from_rgb(0xC7, 0x79, 0xC5) } else { ui.visuals().widgets.inactive.weak_bg_fill });
+                if ui
+                    .add(b)
+                    .on_hover_text(if painted {
+                        "A Paint Attribute above paints this attribute: click to select it and paint"
+                    } else {
+                        "Make a Paint Attribute above this operator, on the skin, set to paint this attribute"
+                    })
+                    .clicked()
+                {
+                    paint = true;
+                }
+            } else {
+                ui.add_sized(
+                    egui::vec2(VALUE, ui.spacing().interact_size.y),
+                    egui::DragValue::new(v).max_decimals(3).speed(0.005).suffix(unit),
+                );
+                *v = v.max(*range.start());
+            }
+        });
+        if toggle {
+            if mapped {
+                maps.0.remove(key);
+            } else {
+                maps.0.insert(key.to_string(), camel(label));
+            }
+        }
+        if paint {
+            if let Some(a) = maps.get(key) {
+                let a = a.to_string();
+                self.ui.data_mut(|d| d.insert_temp(egui::Id::new(PAINT_REQUEST), a));
+            }
+        }
+        if mapped {
+            self.slider(
+                "× multiplier",
+                Some("Times each curve's value from the attribute"),
+                v,
+                range,
+                unit,
+            );
+        }
+    }
+
     /// A whole number on a slider: typed, it may go past the slider's end,
     /// never below its start.
     pub fn slider_u32(
@@ -951,6 +1055,41 @@ fn edge_if_follows(ui: &egui::Ui, row: egui::Id, rect: egui::Rect) {
 }
 
 /// Sliders fill the value column, with a rail that shows on the group.
+/// A setting's label camel cased, an attribute's name: "Stray Pull" →
+/// "strayPull".
+pub fn camel(label: &str) -> String {
+    let mut out = String::new();
+    for (k, w) in label.split_whitespace().enumerate() {
+        let w: String = w.chars().filter(|c| c.is_alphanumeric()).collect();
+        let mut cs = w.chars();
+        if let Some(c) = cs.next() {
+            if k == 0 {
+                out.extend(c.to_lowercase());
+            } else {
+                out.extend(c.to_uppercase());
+            }
+            out.extend(cs.flat_map(|c| c.to_lowercase()));
+        }
+    }
+    out
+}
+
+/// Where a map's Paint button asks for a Paint Attribute: the attribute's
+/// name, taken by the caller that can change the graph.
+pub const PAINT_REQUEST: &str = "groom_map_paint_request";
+/// The attributes Paint Attribute nodes above the operator shown paint, set
+/// by the caller before its panel is drawn.
+pub const PAINTED: &str = "groom_map_painted";
+
+/// Whether a Paint Attribute above paints `attribute`.
+fn painted(ui: &egui::Ui, attribute: &str) -> bool {
+    !attribute.is_empty()
+        && ui.data(|d| {
+            d.get_temp::<std::sync::Arc<Vec<String>>>(egui::Id::new(PAINTED))
+                .is_some_and(|v| v.iter().any(|a| a == attribute))
+        })
+}
+
 pub fn slider_look(ui: &mut egui::Ui) {
     ui.spacing_mut().slider_width = (ui.available_width() - 66.0).max(40.0);
     ui.visuals_mut().widgets.inactive.bg_fill = ink::RAIL();

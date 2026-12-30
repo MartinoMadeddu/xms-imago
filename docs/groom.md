@@ -527,6 +527,22 @@ Clump's **Shape** tab gives the clumps their own shape:
 | **Twist** | The hairs turned round their spine, this many degrees at the tip |
 | **Variance** | Each clump's curl and twist varied at random |
 
+## Maps: settings painted per curve
+
+Some settings can be read per curve from an attribute: Scraggle's and
+Frizz's **Amount**, Lift's and Bend's degrees, Length's **Multiplier**,
+Clump's **Tightness** and **Stray Pull**. Each has a map button beside its
+slider. Click it and the slider gives way to the attribute's name, filled
+with the setting's (`tightness`, `strayPull`); each curve then reads that
+attribute at its root (on the curves, else painted on the skin) and the
+slider, now on a row below, multiplies it. Click the map button again for
+one value for every curve.
+
+**Paint**, beside the attribute's name, makes a Paint Attribute above the
+operator (on the skin coming in), set to paint that attribute, and selects
+it: paint, and the curves follow. Once there is one, the button is pink and
+selects it. One Paint Attribute per setting.
+
 ## Masking
 
 Clump, Scraggle and Frizz each have a **Masking** tab: where the operator
