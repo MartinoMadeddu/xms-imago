@@ -321,6 +321,15 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
             }
         });
     }
+    // A Clump fed by a clump sub-layer: its own spine settings greyed.
+    let spines_in = n
+        .inputs
+        .iter()
+        .find(|i| i.name == "Spines")
+        .is_some_and(|i| i.connected_output.is_some());
+    if spines_in {
+        super::ui::spines_wired(ui, "its clump sub-layer");
+    }
     if let IceGraphNodeType::Groom { op, .. } = &mut n.node_type {
         ui.push_id(("groom-graph-layer", sel.0), |ui| super::ui::groom_rows(ui, &mut op.0));
     }

@@ -812,6 +812,15 @@ pub fn draw_subnet_node_properties(
     let before = node.clone();
     crate::properties::form::probing(true, whose, promoted);
     let ramp_id = egui::Id::new(("ice_ramp", node.id.0));
+    // A Clump with its Spines wired: its own spine settings greyed.
+    if matches!(&node.node_type, IceGraphNodeType::Groom { op, .. } if matches!(*op.0, crate::types::NodeType::Clump { .. }))
+        && node
+            .inputs
+            .iter()
+            .any(|i| i.name == "Spines" && i.connected_output.is_some())
+    {
+        crate::properties::ui::spines_wired(ui, "the node wired into its Spines");
+    }
     match &mut node.node_type {
         IceGraphNodeType::Root { context } => group(ui, "Runs over", None, |f| {
             f.choice(

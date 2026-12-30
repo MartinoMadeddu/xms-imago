@@ -852,6 +852,13 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
     let mut back_to_library = false;
     let mut explode = false;
 
+    // A Clump whose spines come in (Clump Curves wired): its own spine
+    // settings greyed (`spines_wired`).
+    if matches!(node.node_type, NodeType::Clump { .. })
+        && node.inputs.get(1).is_some_and(|i| i.connected_output.is_some())
+    {
+        spines_wired(ui, "its Clump Curves input");
+    }
     match &mut node.node_type {
         // Create
         NodeType::CreateCube { size, location, xform } => {
@@ -5677,22 +5684,17 @@ fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
 }
 
 /// A groom operator's rows (also an Interactive Groom layer's).
+/// Mark the next Clump panel drawn as having its spines from elsewhere
+/// (`from`, named in its note): its Count and Density greyed.
+pub(crate) fn spines_wired(ui: &egui::Ui, from: &str) {
+    ui.data_mut(|d| d.insert_temp(egui::Id::new("clump_spines_wired"), from.to_string()));
+}
+
 pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
+    // Generate Spines: Generate Curves with the spine preset, its panel too.
+    let spines = matches!(t, NodeType::GenerateSpines { .. });
     match t {
-        NodeType::GenerateSpines { settings: g } => {
-            group(ui, "Generate Spines", Some("Clump spines grown on the hair's skin, each the blend of the hairs rooted nearest it (Generate Curves' code, the hair as its guides). Out come the scene's meshes and the spines, not the hair: wire them into Clump's Clump Curves, the hair into its first input"), |f| {
-                f.text("Primitive Location", Some("Where each skin's spines go: a path, or a name alone, beside the skin"), &mut g.location, "spines");
-                f.slider_u32("Count", Some("About how many spines, so clumps, on each skin, spread by area (and the density)"), &mut g.count, 1..=5000, "");
-                f.text("Density", Some("A float attribute on the skin, 0 to 1: where clumps grow. Empty: evenly"), &mut g.density, "evenly");
-                f.slider_u32("Hairs Blended", Some("How many of the hairs nearest each spine's root its shape blends, smoothly by distance"), &mut g.guides, 1..=64, "");
-                f.slider_u32("Points", Some("Points along each spine. 0: as many as the hair's longest"), &mut g.points, 0..=64, "");
-                f.slider("Length", Some("A multiplier of the hairs' lengths (1: as the hair)"), &mut g.length, 0.0..=3.0, "");
-                f.slider_u32("Seed", Some("Where the spines' roots fall"), &mut g.seed, 0..=1000, "");
-                f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
-                f.slider("Reach", Some("Spines grow only where the hair is, and this far beyond its roots; Count then counts spines there, not over the whole skin. 0: over the whole skin"), &mut g.reach, 0.0..=1.0, "");
-            })
-        }
-        NodeType::GenerateCurves { settings: g } => {
+        NodeType::GenerateCurves { settings: g } | NodeType::GenerateSpines { settings: g } => {
             let tab_id = ui.id().with("generate_tab");
             let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
             form::tabs(
@@ -5720,17 +5722,24 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     f.ramp("Width Profile", Some("Width along each curve, times Width: the root at the left, the tip at the right. By default thinning to the tip"), &mut g.width_profile);
                 })
             } else {
-                group(ui, "Generate Curves", Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
+                let title = if spines { "Generate Spines" } else { "Generate Curves" };
+                group(ui, title, Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
                     f.toggle("Show Guides", Some("The Viewer draws the guide curves wired in, in yellow, while this operator is in the network displayed (and Show > Guides & Spines is on). Off: hidden for this operator. Not saved"), &mut g.show_guides);
                     f.text("Primitive Location", Some("Where each skin's curves go: a path, or a name alone, beside the skin (hair on /head/scalp is /head/hair), numbered when taken"), &mut g.location, "curves");
                     f.slider_u32("Count", Some("About how many curves on each skin, spread by area (and the density). About: so that more curves, or a repainted density, keep the curves there"), &mut g.count, 1..=100000, "");
                     f.text("Density", Some("A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, read where each root lands. Empty: evenly"), &mut g.density, "evenly");
                     f.slider("Length", Some("Each curve's length, in the scene's units; with Guide Curves wired in, a multiplier of the guides' lengths (1: as the guides)"), &mut g.length, 0.0..=10.0, "");
                     f.text("Length Map", Some("A float attribute on the skin scaling each curve's length where it grows. Empty: none"), &mut g.length_map, "none");
-                    f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, 2..=64, "");
+                    let least = if spines { 0 } else { 2 };
+                    f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, least..=64, "");
                     f.slider_u32("Seed", Some("Which roots: the same seed, the same roots"), &mut g.seed, 0..=1000, "");
                     f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
                     f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
+                    if spines {
+                        f.status(Status::Info, "Generate Spines: the hair coming in is its guides; Points 0 gives spines as many points as the hair");
+                        f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
+                        f.slider("Reach", Some("Spines grow only where the hair is, and this far beyond its roots; Count then counts spines there, not over the whole skin. 0: over the whole skin"), &mut g.reach, 0.0..=1.0, "");
+                    }
                 })
             }
         }
@@ -5911,7 +5920,10 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
             form::tabs(
                 ui,
                 "collide_tabs",
-                &[("Collide", None), ("Masking", Some("Where hair is kept out of the skin, and how much"))],
+                &[
+                    ("Collide", None),
+                    ("Masking", Some("Where hair is kept out of the skin, and how much")),
+                ],
                 &mut open,
             );
             ui.data_mut(|d| d.insert_temp(tab_id, open));
@@ -6022,8 +6034,15 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
                     f.slider("Stray Pull", Some("How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it): low leaves strays loose among the clumps, 0 leaves them where they were"), &mut s.stray_pull, 0.0..=1.0, "");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
-                    f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the mean of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
-                    f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");
+                    // Its spines from elsewhere: these don't count; greyed.
+                    let from = f.ui.data_mut(|d| d.remove_temp::<String>(egui::Id::new("clump_spines_wired")));
+                    if let Some(from) = &from {
+                        f.status(Status::Info, format!("Count and Density: the spines come from {from}, so set them there"));
+                    }
+                    f.enabled(from.is_none(), |f| {
+                        f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the blend of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
+                        f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");
+                    });
                     f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
                     f.text("ID Attribute", Some("The int attribute each hair's clump number is written to: clumpId, or clumpId2, clumpId3… for sub-clump levels. Display Attribute colours any clumpId… at random per clump"), &mut s.id_attribute, "clumpId");
                     f.text("Within", Some("Sub-clumps: the ID Attribute of the Clump above (clumpId, say). Each hair joins only spines in its own clump there, so sub-clumps never straddle two clumps; grown spines give each of those clumps at least one. Empty: none"), &mut s.within, "none");

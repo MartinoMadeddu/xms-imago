@@ -34,6 +34,9 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Generate Spines has Generate Curves' whole panel (it is Generate Curves
+  with the spine preset), plus Within and Reach. A Clump whose spines come
+  from elsewhere has its Count and Density greyed, with a note.
 - **Interactive Groom** is built on ICE: its layers are an ICE graph's
   groom nodes, shown as a layer tree in its Parameters (eye, reorder,
   delete, guides and clump sub-layers, each layer's parameters). Editing

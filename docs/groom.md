@@ -116,11 +116,13 @@ and editing the tree edits the graph:
 
 Anything done in the graph shows in the tree, and the other way round.
 
+A Clump whose spines come from a clump sub-layer (or, as a scene operator,
+from its Clump Curves input) has its **Count** and **Density** greyed, with
+a note: they don't count then, the sub-layer's Generate Spines sets them.
+
 Not yet: brushing in the Viewer (Groom Brushes as a layer), the Groom
 Session panel, Explode, and the Viewer drawing an Interactive Groom's
-guides and spines. Generate Spines added as a clump layer copies the
-Clump's Count, Density and Seed when added; it doesn't follow later
-changes to them.
+guides and spines.
 
 ## Grooming in ICE
 
@@ -401,7 +403,8 @@ layer too.
 ## Generate Spines
 
 Clump spines grown from the hair: Generate Curves set for spines, the hair
-coming in taking the place of its guides. Each spine's root is planted on
+coming in taking the place of its guides. It has Generate Curves' whole panel (Generate and
+Look tabs), plus **Within** and **Reach**. Each spine's root is planted on
 the hair's skin (**Count**, **Density**, **Seed**), only where the hair is:
 within **Reach** of the hair's roots, Count counting spines there and its shape is the
 blend of the **Hairs Blended** hairs rooted nearest it, so spines flow as
