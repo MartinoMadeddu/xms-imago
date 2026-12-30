@@ -330,6 +330,15 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
     if spines_in {
         super::ui::spines_wired(ui, "its clump sub-layer");
     }
+    // A Generate Curves: whether a guides sub-layer feeds it.
+    let guides_in = n
+        .inputs
+        .iter()
+        .find(|i| i.name == "Guides")
+        .map(|i| i.connected_output.is_some());
+    if let Some(wired) = guides_in {
+        super::ui::guides_wired(ui, wired.then_some("its guides sub-layer"));
+    }
     if let IceGraphNodeType::Groom { op, .. } = &mut n.node_type {
         ui.push_id(("groom-graph-layer", sel.0), |ui| super::ui::groom_rows(ui, &mut op.0));
     }

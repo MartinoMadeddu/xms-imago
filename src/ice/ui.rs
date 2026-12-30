@@ -864,6 +864,15 @@ pub fn draw_subnet_node_properties(
     {
         crate::properties::ui::spines_wired(ui, "the node wired into its Spines");
     }
+    // A Generate Curves: whether a node feeds its Guides.
+    if matches!(&node.node_type, IceGraphNodeType::Groom { op, .. } if matches!(*op.0, crate::types::NodeType::GenerateCurves { .. }))
+    {
+        let wired = node
+            .inputs
+            .iter()
+            .any(|i| i.name == "Guides" && i.connected_output.is_some());
+        crate::properties::ui::guides_wired(ui, wired.then_some("the node wired into its Guides"));
+    }
     match &mut node.node_type {
         IceGraphNodeType::Root { context } => group(ui, "Runs over", None, |f| {
             f.choice(

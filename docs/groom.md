@@ -139,9 +139,12 @@ Anything done in the graph shows in the tree, and the other way round.
 A Clump whose spines come from a clump sub-layer (or, as a scene operator,
 from its Clump Curves input) has its **Count** and **Density** greyed, with
 a note: they don't count then, the sub-layer's Generate Spines sets them.
+A Generate Curves the other way round: with no guides coming in (no guides
+sub-layer, nothing in Guide Curves) its **Guides** and **Radius** are
+greyed, as they work only with guides; with guides, a note says where they
+come from and that Length scales theirs.
 
-Not yet: Explode, and the Viewer drawing an Interactive Groom's guides and
-spines.
+Not yet: Explode.
 
 ## Grooming in ICE
 

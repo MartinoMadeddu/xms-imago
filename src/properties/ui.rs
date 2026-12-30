@@ -941,6 +941,11 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
     {
         spines_wired(ui, "its Clump Curves input");
     }
+    // A Generate Curves: whether guides come in (Guide Curves wired).
+    if matches!(node.node_type, NodeType::GenerateCurves { .. }) {
+        let wired = node.inputs.get(1).is_some_and(|i| i.connected_output.is_some());
+        guides_wired(ui, wired.then_some("its Guide Curves input"));
+    }
     match &mut node.node_type {
         // Create
         NodeType::CreateCube { size, location, xform } => {
@@ -5774,6 +5779,13 @@ pub(crate) fn spines_wired(ui: &egui::Ui, from: &str) {
     ui.data_mut(|d| d.insert_temp(egui::Id::new("clump_spines_wired"), from.to_string()));
 }
 
+/// Tell the next Generate Curves panel drawn whether guides feed it
+/// (`from` names where they come in): without, its Guides and Radius are
+/// greyed; with, a note that Length scales the guides'.
+pub(crate) fn guides_wired(ui: &egui::Ui, from: Option<&str>) {
+    ui.data_mut(|d| d.insert_temp(egui::Id::new("generate_guides_wired"), from.map(str::to_string)));
+}
+
 pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
     // Generate Spines: Generate Curves with the spine preset, its panel too.
     let spines = matches!(t, NodeType::GenerateSpines { .. });
@@ -5817,8 +5829,18 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     let least = if spines { 0 } else { 2 };
                     f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, least..=64, "");
                     f.slider_u32("Seed", Some("Which roots: the same seed, the same roots"), &mut g.seed, 0..=1000, "");
-                    f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
-                    f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
+                    // Whether guides come in, when the caller knows: Guides
+                    // and Radius count only with them.
+                    let fed = f.ui.data_mut(|d| d.remove_temp::<Option<String>>(egui::Id::new("generate_guides_wired")));
+                    match (&fed, spines) {
+                        (Some(Some(from)), false) => f.status(Status::Info, format!("Guides come in from {from}: each curve blends the nearest of them, and Length scales theirs (1: as the guides)")),
+                        (Some(None), false) => f.status(Status::Info, "No guides wired in: the curves grow straight along the normals; Guides and Radius count once guides come in"),
+                        _ => {}
+                    }
+                    f.enabled(spines || !matches!(fed, Some(None)), |f| {
+                        f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
+                        f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
+                    });
                     if spines {
                         f.status(Status::Info, "Generate Spines: the hair coming in is its guides; Points 0 gives spines as many points as the hair");
                         f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
