@@ -1,8 +1,20 @@
 # Groom
 
 Hair, fur and grass as curves grown on a skin. Being built: see
-[Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Draw Curves, Generate Curves, Groom Brushes, Clump, Scraggle, Length, Lift, Frizz and Groom Mask.
+[Groom: the plan](dev/groom.md).
+
+There is one set of groom tools, used two ways that run the same code:
+
+- **Interactive Groom** (the way to start): the groom as layers in one
+  node, built from a toolbar, its graph an ICE graph you can open. See
+  [Interactive Groom](#interactive-groom).
+- **The groom operators** in the scene graph, one node each, wired as in
+  Houdini: Draw Curves, Generate Curves, Generate Spines, Groom Brushes,
+  Clump, Scraggle, Frizz, Lift, Bend, Length, Collide and Groom Mask. The
+  same operators are ICE nodes too (see [Grooming in ICE](#grooming-in-ice)).
+
+Settings such as Clump's Tightness can be painted per curve: see
+[Maps](#maps-settings-painted-per-curve).
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -94,43 +106,19 @@ Interactive Groom builds a groom as layers, on the skin wired into it, and
 keeps them as an ICE graph inside it: each layer is a groom node, the
 layers' order the Execution Ports'. The node is locked, as an ISnippet is:
 double-click opens its Parameters, not its graph. A new one starts with a
-Generate Curves layer.
+Generate Curves layer. In the Node Graph it is grey green, as the groom
+operators are, with the light band of a node with a graph inside.
 
-- **Open ICE Groom Graph**, in its Parameters, opens its
-  graph in the ICE editor in a window of its own, as a double-click opens a
-  Parameters window: one per Interactive Groom, as many as wanted, each
-  pinned to its groom. Edit the graph there: the layers follow. Its dark
-  bar names the groom, its context (Object) and the colours of the data
-  types, the strands (an array of curves) pink; Ctrl+L tidies the graph,
-  as adding or deleting a layer does too.
-- **The Interactive Session pane** (Window menu) shows the same, docked:
-  the graph of the Interactive Groom selected, else the one displayed. Open
-  as many as wanted; pin one to a groom as any pane.
-- **Make Editable ICE Graph** copies its groom into an ordinary ICE
-  operator beside it, wired as it is and displayed, double-click going
-  inside. The Interactive Groom stays as it was.
-- **Brushing.** Add a **Groom Brushes** layer (or select a guides
-  sub-layer, which is one) and, with the Interactive Groom selected, the
-  Viewer's brushes work on it as on a Groom Brushes node: Comb, Length,
-  Cut, Plant, Draw, Snake and the rest, on the curves reaching that layer.
-  Its strokes are kept in the layer, in the Interactive Groom's graph. Its
-Parameters show the layers as a tree, as Interactive Groom (Layers) did,
-and editing the tree edits the graph:
+Its Parameters show the layers as a tree, and editing the tree edits the
+graph:
 
-- **Quick combing.** With **Show > Curves** off in the Viewer, the
-  Viewer cooks Interactive Grooms (and ICE graphs with groom nodes) with
-  their groom left out: combing or planting guides and spines runs only
-  the groom up to their layer, as the guides and spines drawn need. Turn
-  Curves back on and the whole groom is worked out once, with every
-  change. Renders and exports always cook the whole groom.
 - **The toolbar** above the tree has a button per groom operator, each
   adding it after the selected layer (or at the bottom) and wiring it in,
   coloured by what it does: grey green for those that make curves
   (Generate Curves, Groom Brushes), blue grey for those that shape them
   (Clump, Scraggle, Frizz, Lift, Bend, Length), sand for utilities
   (Collide, Groom Mask). Hover one for its name. Up, down and delete are
-  on a line of their own under it, past a rule, at the right. Open ICE
-  Groom Graph and Make Editable ICE Graph are under the tree. The
+  on a line of their own under it, past a rule, at the right. The
   Parameters carry no description or spare parameters: the layers are the
   node.
 - The **eye** turns a layer off: the groom passes by it.
@@ -138,19 +126,56 @@ and editing the tree edits the graph:
   tree (a line marks where it goes); the **bin**, or **Delete** with the
   pointer over the tree, deletes the selected one (with its sub-layers).
 - **Click a layer** to select its node (in the graph too): its inputs
-  (Blend, and Generate's Length or Clump's Tightness) and its parameters
-  show below the tree.
+  (Blend: how much of its change is kept) and its parameters show below
+  the tree. Some of its settings can be painted per curve: see
+  [Maps](#maps-settings-painted-per-curve).
 - **Sub-layers.** Generate Curves' line has a **guides** button, a choice
   of two, each feeding its Guides: **Groom Brushes**, empty (select it and
   Plant or Draw guides on the skin in the Viewer), or **Generate Curves**,
   50 guides grown where the layer's Density lets hair grow, its Length,
   Length Map and Points copied over. Clump's **clump** button offers the
   same two for its Spines: **Groom Brushes**, empty, to draw spines by
-  hand, or **Generate Spines**, the spines this Clump would grow. Select a sub-layer and a toolbar button adds a node after it in that
-  chain (a Lift, a Scraggle), so guides and spines are shaped before they
-  are used. A sub-layer chain starts from the groom as it is at its layer.
+  hand, or **Generate Spines**, the spines this Clump would grow. Select a
+  sub-layer and a toolbar button adds a node after it in that chain (a
+  Lift, a Scraggle), so guides and spines are shaped before they are used.
+  A chain starts from what its first node needs: Generate Spines from the
+  groom as it is at its layer, Groom Brushes or a guides Generate Curves
+  from nothing; the nodes after work on what it made.
 - Lines that aren't groom nodes (a Set Data wired into the ports in the
   graph) show in italics.
+
+Under the tree:
+
+- **Open ICE Groom Graph** opens its graph in the ICE editor in a window of
+  its own, as a double-click opens a Parameters window: one per
+  Interactive Groom, as many as wanted, each pinned to its groom. Edit the
+  graph there: the layers follow. Its dark bar names the groom, its
+  context (Object, in green) and the colours of the data types, the
+  strands (an array of curves) pink; Ctrl+L tidies the graph, as adding or
+  deleting a layer does too.
+- **Make Editable ICE Graph** copies its groom into an ordinary ICE
+  operator beside it, wired as it is and displayed, double-click going
+  inside. The Interactive Groom stays as it was.
+
+And around it:
+
+- **The Interactive Session pane** (Window menu) shows its graph docked:
+  the graph of the Interactive Groom selected, else the one displayed. Open
+  as many as wanted; pin one to a groom as any pane.
+- **Brushing.** Add a **Groom Brushes** layer (or select a guides or
+  spines sub-layer that is one) and, with the Interactive Groom selected,
+  the Viewer's brushes work on it as on a Groom Brushes node: Comb, Length,
+  Cut, Plant, Draw, Snake and the rest, on the curves reaching that layer.
+  Its strokes are kept in the layer, in the Interactive Groom's graph.
+- **Quick combing.** With **Show > Curves** off in the Viewer, the Viewer
+  cooks Interactive Grooms (and ICE graphs with groom nodes) with their
+  groom left out: combing or planting guides and spines runs only the
+  groom up to their layer, as the guides and spines drawn need. Turn
+  Curves back on and the whole groom is worked out once, with every
+  change. Renders and exports always cook the whole groom.
+- **Curves brought in:** wire curves you already have into its
+  **Reference 1** and start with a shaping layer (Clump, Scraggle…) in
+  place of Generate Curves: see [Grooming in ICE](#grooming-in-ice).
 
 Anything done in the graph shows in the tree, and the other way round.
 
@@ -186,7 +211,8 @@ operator on the skin.
   **Tightness** take a wire too, multiplying the node's own: a Random Value
   or a noise there gives a different groom per object. Unwired they are 1,
   so the panels show only the node's own setting. A value wired in is one
-  for the whole groom for now; per curve comes later.
+  for the whole groom for now; for values per curve, use
+  [Maps](#maps-settings-painted-per-curve).
 - **Curves brought in:** the groom can start from curves you already have
   (imported, drawn, made by other operators) rather than Generate Curves.
   Wire them into the Interactive Groom's **Reference 1**: a groom node with
@@ -228,7 +254,8 @@ Generate Curves node's Guides) and spines (blue, green, purple by level:
 those wired into a Clump node's Spines, or those it grows), for each node
 whose Show Guides or Show Spines is on, while the groom is displayed.
 
-Not yet: per-curve wired values.
+Not yet: values wired in per curve (maps read them per curve from
+attributes meanwhile).
 
 ## Interactive Groom (Layers)
 

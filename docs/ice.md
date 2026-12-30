@@ -96,7 +96,7 @@ category:
 | **Noise** | Perlin, Simplex and Cell Noise (the same values a shader gets) |
 | **Random** | Random Value, Random Orientation |
 | **Geometry** | Scatter on Surface, Closest Point on Surface, Near Points, Get Bounds, Instancer |
-| **Groom** | Generate Curves, Clump, Scraggle, Frizz, Lift, Bend, Length, Collide, Groom Mask: see [Grooming in ICE](groom.md#grooming-in-ice) |
+| **Groom** | Generate Curves, Groom Brushes, Generate Spines, Clump, Scraggle, Frizz, Lift, Bend, Length, Collide, Groom Mask, grey green as groom operators: see [Grooming in ICE](groom.md#grooming-in-ice). A Get Reference wired into a groom node's Strands, Guides or Spines brings curves in |
 | **Arrays** | Array Size, Select in Array, Array Sum, Array Average, Concatenate Arrays |
 | **Convert** | To Integer, To Float, To Vector |
 | **Snippets** | Snippet, and ready-made ones: roughen, relax, stick, the binding deformers |

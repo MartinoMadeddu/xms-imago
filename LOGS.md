@@ -1307,3 +1307,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: groom_ice::Light (thread-local) set by the Viewer's scene cook while Show > Curves is off; IceGraph::evaluate skips the groom then (not when stopping at a node); ICE cook keys hash light(). (Claude)
 - 30/12/2026: groom: toolbar buttons 30 px, hover the operator's name; up/down/delete 18 px; Open ICE Groom Graph. (Claude)
 - 30/12/2026: groom: layer tree drag (Ask::MoveTo, drop line), Delete/Backspace over the tree, edit buttons on their own row under a separator. (Claude)
+- 30/12/2026: docs: groom.md intro (one set of tools, two ways), Interactive Groom section reorganised (toolbar, tree, under the tree, around it), stale lines fixed; shortcuts (D, Ctrl+L, layer tree), viewer Show > Curves, node-graph colours, ice Groom row. (Claude)

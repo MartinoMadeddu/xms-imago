@@ -13,7 +13,7 @@ as a movie.
 | **?** (top left) | Shows the navigation keys of your style. See [Viewer navigation](navigation.md) |
 | **Shading** | **Wireframe**, **Hidden Lines**, **Shaded**, **Textured** or **Random ID** (each prim its own colour), plus **Wireframe on Shaded**, **Curve Shading** and **Points** |
 | **Camera** | **Perspective** (the Viewer's own camera), or a camera of the scene to look through |
-| **Show** | What this Viewer shows: **Meshes**, **Bones**, **Curves**, **Guides & Spines** and **Lights**; **All** shows everything. What is hidden is not picked either |
+| **Show** | What this Viewer shows: **Meshes**, **Bones**, **Curves**, **Guides & Spines** and **Lights**; **All** shows everything. What is hidden is not picked either. With **Curves** off, grooms are cooked without their hair, so combing guides and spines is quick (see [Interactive Groom](groom.md#interactive-groom)) |
 | **Viewport / Arnold / Rray** (top right) | Draw the scene, or render it live with Arnold or Rray. See [Rendering in the Viewer](image-viewer.md#rendering-in-the-viewer) |
 
 Hidden Lines is the shading every time Imago starts. Each Viewer tab has its

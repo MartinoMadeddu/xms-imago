@@ -27,7 +27,9 @@ The operator with the **View** flag is the scene you see in the Viewer.
 
 The menu groups operators by category: Create, File, Modify, Primitives,
 Materials, Lights, Render, Animation, and so on, with your compounds at the
-top. Every operator has its own page in the
+top. Operators are coloured by category; groom operators are grey green,
+and Interactive Groom wears the light band of a node with a graph inside,
+as ICE operators do. Every operator has its own page in the
 [Node Reference](reference/nodes.json). You can also add operators from the
 [Tools bar](layout.md#tools-bar).
 
@@ -144,7 +146,7 @@ about 3 GB of memory.
 | Orange | Colour |
 | Purple | Matrix, material, shader |
 | Red-beige | String, file name, token |
-| Pink-magenta | MaterialX closures, ICE arrays |
+| Pink-magenta | MaterialX closures, ICE arrays (a groom node's Strands too) |
 | Dark grey | Execute, or not known yet |
 
 In a MaterialX graph, nodes are coloured by kind: shaders purple, textures
