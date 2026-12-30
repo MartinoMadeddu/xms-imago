@@ -489,7 +489,7 @@ hair meets the spine where the Profile reaches 1. The root stays.
 | **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
 | **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one. Off to start with: it can twist the tips, and is being reworked |
 | **Stray** | The share of hairs left out of their clump: strays aren't shaped, but turn the way the three nearest clumps go, blended by how near their roots are, each keeping the stray at its own place, and are drawn back along the Profile towards their own clump's spine |
-| **Stray Pull** | How far: 0 leaves strays where they were; 1 turns them fully and brings their tips almost onto their spine's tip (each stray from 70% of it to all of it) |
+| **Stray Pull** | How far (0.7 to start with): 0 leaves strays where they were; 1 turns them fully and brings their tips almost onto their spine's tip (each stray from 70% of it to all of it) |
 | **Variance** | Each clump's tightness varied at random, by up to this share (0 to start with) |
 
 **Show Spines** (Clump's tab, on to start with) draws the spines it clumps

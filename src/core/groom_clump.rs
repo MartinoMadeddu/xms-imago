@@ -143,7 +143,7 @@ impl Default for Clump {
             density: String::new(),
             mask: Default::default(),
             id_attribute: CLUMP_ID.into(),
-            stray_pull: 0.3,
+            stray_pull: 0.7,
             within: String::new(),
             show_spines: true,
         }

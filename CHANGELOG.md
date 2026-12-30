@@ -9,6 +9,8 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Curve Shading is on in a new Viewer, and Clump's Stray Pull starts at
+  0.7.
 - Stray Pull at 1 brings strays' tips almost onto their clump's spine tip.
 - Interactive Groom: a Groom Brushes after Generate Spines (or any node
   after the first in a Guides or Spines chain) works on what came before
