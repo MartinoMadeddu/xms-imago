@@ -101,7 +101,7 @@ own groom tools and nodes with it.
   change is kept (the old step 7's weights). Each step's result is kept
   between runs, as Interactive Groom (Layers) keeps its layers', so a
   late change runs only that step and those after.
-- **Step 2, Interactive Groom on ICE:** the node holds an ICE graph
+- **Step 2, Interactive Groom on ICE (done, but Viewer brushing):** `NodeType::Ice { groom: true }`, an Object graph; `properties::groom_graph` the tree (lines from the root's ports and the chains into Guides and Spines; `on` on `IceGraphNodeType::Groom`, off passing the groom by; a side chain whose Strands is unwired starts from the groom as it is at its layer). the node holds an ICE graph
   (Object context). Its layer tree is a view: a line per Execute port in
   order, the eye on or off, up and down reorder the ports, sub-layers the
   nodes wired into second inputs (Spines (grown) included). Viewer tools

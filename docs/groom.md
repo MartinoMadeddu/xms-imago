@@ -88,6 +88,40 @@ curves follow the skin if it is remodelled in place or deforms. They carry
 their roots' places and frames: wire the node into Generate Curves' Guide
 Curves, or into a Groom Brushes node to style them further.
 
+## Interactive Groom
+
+Interactive Groom builds a groom as layers, on the skin wired into it, and
+keeps them as an ICE graph inside it (double-click it to see the graph):
+each layer is a groom node, the layers' order the Execution Ports'. Its
+Parameters show the layers as a tree, as Interactive Groom (Layers) did,
+and editing the tree edits the graph:
+
+- **Add Layer** adds a groom node after the selected layer (or at the
+  bottom) and wires it in: Generate Curves first, then Clump, Scraggle,
+  Frizz, Lift, Bend, Length, Collide, Groom Mask.
+- The **eye** turns a layer off: the groom passes by it.
+- The **arrows** reorder the layers; the **bin** deletes one (with its
+  sub-layers).
+- **Click a layer** to select its node (in the graph too): its inputs
+  (Blend, and Generate's Length or Clump's Tightness) and its parameters
+  show below the tree.
+- **Sub-layers.** Generate Curves' line has a **guides** button: it adds a
+  Generate Curves of 20 curves feeding its Guides. Clump's has **clump**:
+  it adds Generate Spines, the spines this Clump would grow, feeding its
+  Spines. Select a sub-layer and Add Layer adds a node after it in that
+  chain (a Lift, a Scraggle), so guides and spines are shaped before they
+  are used. A sub-layer chain starts from the groom as it is at its layer.
+- Lines that aren't groom nodes (a Set Data wired into the ports in the
+  graph) show in italics.
+
+Anything done in the graph shows in the tree, and the other way round.
+
+Not yet: brushing in the Viewer (Groom Brushes as a layer), the Groom
+Session panel, Explode, and the Viewer drawing an Interactive Groom's
+guides and spines. Generate Spines added as a clump layer copies the
+Clump's Count, Density and Seed when added; it doesn't follow later
+changes to them.
+
 ## Grooming in ICE
 
 The groom operators are ICE nodes too, in the **Groom** category of an ICE

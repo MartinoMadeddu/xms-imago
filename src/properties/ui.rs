@@ -145,6 +145,18 @@ pub fn draw_properties_panel(
                 .unwrap_or_default();
             io.snippet_here = false;
             draw_properties(ui, graph, anim, io);
+            // An Interactive Groom: its graph's groom as a layer tree.
+            let groom = graph
+                .selected_node
+                .and_then(|id| graph.nodes.iter().find(|n| n.id == id))
+                .and_then(|n| match n.node_type {
+                    NodeType::Ice { id, groom: true, .. } => Some(id),
+                    _ => None,
+                });
+            if let Some(sg) = groom.and_then(|sid| subnets.get_mut(sid)) {
+                ui.separator();
+                super::groom_graph::rows(ui, sg);
+            }
             // An ISnippet, its Parameters tab shown: its snippet's text,
             // References and parameters, as if its node were selected inside.
             let op = graph
@@ -229,6 +241,7 @@ fn make_ice_graph(
             references,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         at + egui::vec2(240.0, 0.0),
     );

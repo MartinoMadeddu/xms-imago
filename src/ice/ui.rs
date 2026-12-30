@@ -229,7 +229,7 @@ fn value_text(node: &IceGraphNode) -> Option<String> {
             })
         }
         // Generate Curves: where its curves go.
-        IceGraphNodeType::Groom { op } => match &*op.0 {
+        IceGraphNodeType::Groom { op, .. } => match &*op.0 {
             crate::types::NodeType::GenerateCurves { settings } => Some(settings.location.clone()),
             _ => None,
         },
@@ -966,7 +966,7 @@ pub fn draw_subnet_node_properties(
             f.text("Primitive Location", Some("Where the point instancer is made: a path (/root/instancer), or a name alone, beside the primitive the graph runs on (scatter on /set/ground is /set/scatter). Its prototypes go under it, in Prototypes"), path, "/root/instancer");
             f.row("Seed", Some("Which prototype each instance takes when Proto Indices is -1: another seed, other picks; the same seed, the same every time"), |ui| crate::properties::form::number(ui, None, seed, |d| d.speed(1)));
         }),
-        IceGraphNodeType::Groom { op } => crate::properties::ui::groom_rows(ui, &mut op.0),
+        IceGraphNodeType::Groom { op, .. } => crate::properties::ui::groom_rows(ui, &mut op.0),
         IceGraphNodeType::AddPoints { path } => group(ui, "Add Points", None, |f| {
             f.text("Primitive Location", Some("Where the points are added: a path (/root/points), or a name alone, beside the primitive the graph runs on (scattered on /set/ground is /set/scattered). Written to USD as a Points prim"), path, "/root/points");
         }),
@@ -2049,6 +2049,7 @@ pub(crate) fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
             "Groom",
             IceGraphNodeType::Groom {
                 op: crate::core::groom_ice::GroomOp(Box::new(op)),
+                on: true,
             },
             what,
         ));

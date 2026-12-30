@@ -724,6 +724,7 @@ fn ice_op(g: &mut NodeGraphState, id: crate::types::IceGraphId, name: &str, inpu
             references: 1,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         at,
     );

@@ -974,7 +974,7 @@ impl IceGraph {
             ),
             // Its values, then the curves it takes; an Execute, and its
             // curves for another groom node (Strands).
-            IceGraphNodeType::Groom { op } => (
+            IceGraphNodeType::Groom { op, .. } => (
                 crate::core::groom_ice::sockets(&op.0)
                     .into_iter()
                     .map(|(name, takes)| match takes {
@@ -1961,7 +1961,7 @@ impl IceGraph {
             }
         }
         // Groom nodes: run in stretches around the engine.
-        let grooms: HashMap<usize, crate::types::NodeType> = ids
+        let found: Vec<(usize, crate::types::NodeType, bool)> = ids
             .iter()
             .enumerate()
             .filter_map(|(k, id)| {
@@ -1970,18 +1970,20 @@ impl IceGraph {
                     .iter()
                     .find(|n| n.id == *id)
                     .and_then(|n| match &n.node_type {
-                        IceGraphNodeType::Groom { op } => Some((k, (*op.0).clone())),
+                        IceGraphNodeType::Groom { op, on } => Some((k, (*op.0).clone(), *on)),
                         _ => None,
                     })
             })
             .collect();
+        let grooms: HashMap<usize, crate::types::NodeType> = found.iter().map(|(k, t, _)| (*k, t.clone())).collect();
+        let off: std::collections::HashSet<usize> = found.iter().filter(|f| !f.2).map(|f| f.0).collect();
         let result = if grooms.is_empty() {
             xms_ice::compile_with(&graph, input, references).map(|plan| {
                 let ran = xms_ice::run_in(&plan, input, space, &params, references);
                 (ran.geo, ran.instances, ran.points)
             })
         } else {
-            crate::core::groom_ice::run(&graph, &grooms, input, space, &params, references)
+            crate::core::groom_ice::run(&graph, &grooms, &off, input, space, &params, references)
                 .map(|ran| {
                     GROOM.with(|g| *g.borrow_mut() = ran.groom);
                     (ran.geo, ran.instances, ran.points)
@@ -2843,6 +2845,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             egui::pos2(0.0, 0.0),
         );
@@ -2934,6 +2937,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             egui::pos2(0.0, 0.0),
         );

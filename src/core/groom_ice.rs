@@ -58,6 +58,11 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
     ]
 }
 
+/// `true`, for serde's defaults.
+pub fn yes() -> bool {
+    true
+}
+
 /// What a groom node's input takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Takes {
@@ -285,6 +290,7 @@ pub struct Ran {
 pub fn run(
     graph: &xms_ice::Graph,
     grooms: &HashMap<usize, NodeType>,
+    off: &std::collections::HashSet<usize>,
     skin: &Geo,
     space: Mat4,
     params: &HashMap<String, xms_ice::Value>,
@@ -351,6 +357,7 @@ pub fn run(
                 graph,
                 base: &base,
                 grooms,
+                off,
                 r,
                 space,
                 params,
@@ -373,6 +380,7 @@ struct Ctx<'a> {
     graph: &'a xms_ice::Graph,
     base: &'a xms_ice::Graph,
     grooms: &'a HashMap<usize, NodeType>,
+    off: &'a std::collections::HashSet<usize>,
     r: usize,
     space: Mat4,
     params: &'a HashMap<String, xms_ice::Value>,
@@ -396,6 +404,17 @@ fn node_step(
         return Err((node, "The groom nodes are wired in a loop".into()));
     }
     let op = &c.grooms[&node];
+    // Off: what it would work on, as it came.
+    if c.off.contains(&node) {
+        let brought = if depth == 0 {
+            None
+        } else {
+            strands_in(c, node, skin, on, memo, depth + 1)?
+        };
+        return brought
+            .or(on.cloned())
+            .ok_or((node, "Turned off with nothing before it".into()));
+    }
     let socks = sockets(op);
     let mut values: Vec<(&str, f32)> = vec![];
     let mut wired_values: Vec<(usize, Input)> = vec![];
@@ -417,7 +436,8 @@ fn node_step(
                 let g = match memo.get(from) {
                     Some(g) => g.clone(),
                     None => {
-                        let brought = strands_in(c, *from, skin, memo, depth + 1)?;
+                        // Its own Strands unwired: the groom as it is here.
+                        let brought = strands_in(c, *from, skin, on, memo, depth + 1)?.or(on.cloned());
                         let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
                         memo.insert(*from, g.clone());
                         g
@@ -475,6 +495,7 @@ fn strands_in(
     c: &Ctx,
     node: usize,
     skin: &Geo,
+    on: Option<&Groom>,
     memo: &mut HashMap<usize, Groom>,
     depth: usize,
 ) -> Result<Option<Groom>, (usize, String)> {
@@ -495,7 +516,7 @@ fn strands_in(
     if let Some(g) = memo.get(from) {
         return Ok(Some(g.clone()));
     }
-    let brought = strands_in(c, *from, skin, memo, depth + 1)?;
+    let brought = strands_in(c, *from, skin, on, memo, depth + 1)?.or(on.cloned());
     let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
     memo.insert(*from, g.clone());
     Ok(Some(g))

@@ -1128,6 +1128,7 @@ snippet frame_camera (
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             p(0.0, 110.0),
         );

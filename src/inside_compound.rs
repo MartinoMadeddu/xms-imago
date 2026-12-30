@@ -290,6 +290,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             egui::pos2(0.0, 0.0),
         );

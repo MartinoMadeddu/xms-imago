@@ -2293,10 +2293,20 @@ impl Panes<'_> {
                     }
 
                     for node in self.graph.nodes.iter_mut() {
-                        if let NodeType::Ice { id, name, .. } = &mut node.node_type {
+                        if let NodeType::Ice { id, name, groom, .. } = &mut node.node_type {
                             if *id == IceGraphId(usize::MAX) {
                                 let new_id = self.subnets.create_subnet(name.clone());
                                 *id = new_id;
+                                // An Interactive Groom: an Object graph.
+                                if *groom {
+                                    if let Some(g) = self.subnets.get_mut(new_id) {
+                                        for n in g.nodes.iter_mut() {
+                                            if let crate::types::IceGraphNodeType::Root { context } = &mut n.node_type {
+                                                *context = crate::core::geo::Context::Object;
+                                            }
+                                        }
+                                    }
+                                }
                             } else if *id == ice::NEW_SNIPPET {
                                 *id = self.subnets.create_snippet(name.clone(), ice::SNIPPET);
                             }
@@ -4455,6 +4465,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             at(500.0),
         );

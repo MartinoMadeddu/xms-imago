@@ -34,6 +34,10 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Interactive Groom** is built on ICE: its layers are an ICE graph's
+  groom nodes, shown as a layer tree in its Parameters (eye, reorder,
+  delete, guides and clump sub-layers, each layer's parameters). Editing
+  the tree edits the graph and the other way round.
 - Grooming in ICE: groom nodes pass curves to each other (a **Strands**
   output; Generate Curves' **Guides**, Clump's **Spines** and each node's
   own **Strands** input), so guides and spines can be made and changed
