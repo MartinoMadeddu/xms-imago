@@ -5822,7 +5822,7 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     if spines {
                         f.status(Status::Info, "Generate Spines: the hair coming in is its guides; Points 0 gives spines as many points as the hair");
                         f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
-                        f.slider("Reach", Some("Spines grow only where the hair is, and this far beyond its roots; Count then counts spines there, not over the whole skin. 0: over the whole skin"), &mut g.reach, 0.0..=1.0, "");
+                        f.slider("Reach", Some("Spines grow only where the hair is, within the spacing of its roots, and this much farther; Count then counts spines there, not over the whole skin. 0: just where the hair is"), &mut g.reach, 0.0..=1.0, "");
                     }
                 })
             }

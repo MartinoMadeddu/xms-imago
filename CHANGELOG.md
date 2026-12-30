@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Generate Spines (and Clump's grown spines) keep to where the hair is:
+  within the spacing of its roots, Reach now adding to that and 0 by
+  default, so no ring of spines around the hair.
 - The groom's foundation (`xms_geo::roots`): roots on a skin by a painted
   density that keep their place and key (polygon and its candidate there) as
   the count or the paint changes, the skin's frame at a root, and

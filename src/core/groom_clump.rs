@@ -403,8 +403,7 @@ pub fn spine_settings(c: &Clump) -> crate::core::groom::Generate {
         density: c.density.clone(),
         seed: c.seed ^ 0xC1A5,
         within: c.within.clone(),
-        // Only where the hair is, and a clump's radius beyond it.
-        reach: c.radius.max(1e-4),
+        // Only where the hair is (Generate Spines' Reach of 0).
         ..crate::core::groom::spines_preset()
     }
 }

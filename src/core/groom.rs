@@ -46,9 +46,9 @@ pub struct Generate {
     /// spine. Empty: none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub within: String,
-    /// Generate Spines: roots only this far from the hair's roots, so
-    /// spines grow only where the hair is (and this far beyond it). Count
-    /// then counts spines there, not over the whole skin. 0: everywhere.
+    /// Generate Spines: spines grow only where the hair is, within the
+    /// spacing of its roots, and this much farther. Count then counts
+    /// spines there, not over the whole skin. 0: just where the hair is.
     pub reach: f32,
     /// Show Guides: the Viewer draws the guide curves wired in while this
     /// operator is selected. Not saved, and changes nothing it makes.
@@ -529,7 +529,7 @@ pub fn spines_preset() -> Generate {
         count: 50,
         guides: SPINE_BLEND,
         points: 0,
-        reach: 0.1,
+        reach: 0.0,
         width: 0.0,
         ..Generate::default()
     }
@@ -574,15 +574,13 @@ pub fn spines(hair: &Geo, hair_world: glam::Mat4, skin: &Geo, skin_world: glam::
     )
 }
 
-/// Generate Spines' roots: by Count, Density and Seed, only within Reach
-/// of the hair's roots (`to_skin` takes the hair into the skin's space).
+/// Generate Spines' roots: by Count, Density and Seed, only where the hair
+/// is: within the spacing of its roots (the median distance from a root to
+/// the next), plus Reach (`to_skin` takes the hair into the skin's space).
 /// Count is scaled by the share of roots that fall there, so it counts
 /// spines where the hair is.
 fn where_hair(hair: &Geo, to_skin: glam::Mat4, skin: &Geo, g: &Generate) -> Vec<Root> {
     let all = roots_of(skin, g);
-    if g.reach <= 0.0 {
-        return all;
-    }
     let roots: Vec<V3> = crate::core::groom_fx::curve_starts(hair)
         .iter()
         .filter_map(|&s| hair.points().get(s))
@@ -592,11 +590,15 @@ fn where_hair(hair: &Geo, to_skin: glam::Mat4, skin: &Geo, g: &Generate) -> Vec<
         return all;
     }
     let tree = xms_ice::spatial::KdPointTree::build(&roots);
+    let radius = root_spacing(&tree, &roots) + g.reach.max(0.0);
+    if radius <= 0.0 {
+        return all;
+    }
     let points = skin.points();
     let near_hair = |r: &Root| {
         let mut near = Vec::with_capacity(1);
         roots::position(skin, points, r.face, r.uv).is_some_and(|at| {
-            tree.near(at, 1, g.reach, &mut near);
+            tree.near(at, 1, radius, &mut near);
             !near.is_empty()
         })
     };
@@ -610,6 +612,26 @@ fn where_hair(hair: &Geo, to_skin: glam::Mat4, skin: &Geo, g: &Generate) -> Vec<
         ..g.clone()
     };
     roots_of(skin, &scaled).into_iter().filter(|r| near_hair(r)).collect()
+}
+
+/// How far apart hair roots are: the median distance from a root to the
+/// next nearest, over up to 2000 of them. 0 with fewer than two.
+fn root_spacing(tree: &xms_ice::spatial::KdPointTree, roots: &[V3]) -> f32 {
+    let step = (roots.len() / 2000).max(1);
+    let mut near = Vec::with_capacity(2);
+    let mut d: Vec<f32> = roots
+        .iter()
+        .step_by(step)
+        .filter_map(|&p| {
+            tree.near(p, 2, 0.0, &mut near);
+            near.iter().map(|n| n.1).filter(|&x| x > 0.0).reduce(f32::min)
+        })
+        .collect();
+    if d.is_empty() {
+        return 0.0;
+    }
+    let mid = d.len() / 2;
+    *d.select_nth_unstable_by(mid, f32::total_cmp).1
 }
 
 /// Within: for each clump of the level above (`within`, an int attribute on

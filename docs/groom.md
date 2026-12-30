@@ -425,7 +425,8 @@ Clump spines grown from the hair: Generate Curves set for spines, the hair
 coming in taking the place of its guides. It has Generate Curves' whole panel (Generate and
 Look tabs), plus **Within** and **Reach**. Each spine's root is planted on
 the hair's skin (**Count**, **Density**, **Seed**), only where the hair is:
-within **Reach** of the hair's roots, Count counting spines there and its shape is the
+within the spacing of the hair's roots (plus **Reach**, 0 by default),
+Count counting spines there, and its shape is the
 blend of the **Hairs Blended** hairs rooted nearest it, so spines flow as
 the hair does. **Points** 0 gives them as many points as the hair.
 

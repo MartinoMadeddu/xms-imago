@@ -1283,3 +1283,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: Interactive Groom node colour #7F9483 (groom brown mixed with ICE teal); Interactive Groom (Layers) out of the node catalog, the type kept so saved scenes load. (Claude)
 - 30/12/2026: groom: GROOM_COLOUR #7F9483 for the Groom category, Interactive Groom and ICE groom nodes (pal::GROOM). (Claude)
 - 30/12/2026: groom: Interactive Groom drawn with the light band of a node with a graph inside (banded), no arrow as it is locked. (Claude)
+- 30/12/2026: groom: Generate Spines roots within the hair roots' median spacing (root_spacing) plus Reach, Reach default 0. (Claude)
