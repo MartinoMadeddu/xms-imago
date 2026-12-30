@@ -9,6 +9,12 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Clump keeps each hair on its side of the spine: the hair takes the
+  spine's shape with its root's offset carried along the spine's frames,
+  closing along the Profile, rather than each point pulled straight at the
+  spine (which sent hairs past it and back). Strays turn the way their
+  three nearest clumps go instead of going back to where they were.
+  Variance is 0 to start with.
 - An ICE graph made editable from an Interactive Groom brushes as the
   groom does: select its Groom Brushes node and brush in the Viewer; its
   guides and spines show there too.

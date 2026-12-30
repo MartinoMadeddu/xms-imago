@@ -6132,13 +6132,13 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
             } else {
                 group(ui, "Clump", Some("Each hair joins the spine (a curve wired into Clump Curves) whose root is nearest its own, and its points are pulled towards the spine's as far along it; the root stays. Each hair is given its clump's number, clumpId"), |f| {
                     f.toggle("Show Spines", Some("The Viewer draws the clumps' spines (wired in or grown, curled as Shape has them), in cyan, while this operator is in the network displayed (and Show > Guides & Spines is on). Off: hidden for this operator. Not saved"), &mut s.show_spines);
-                    f.slider("Tightness", Some("How far each point goes towards its spine: 0 not at all, 1 onto it"), &mut s.tightness, 0.0..=1.0, "");
-                    f.ramp("Profile", Some("Tightness along each hair, times Tightness: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
+                    f.slider("Tightness", Some("How far each hair takes its clump's shape, keeping its side of the spine: 0 not at all, 1 fully"), &mut s.tightness, 0.0..=1.0, "");
+                    f.ramp("Profile", Some("How far each hair has closed on its spine along it: 0 at its own offset, 1 on the spine; the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
                     f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
                     f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
                     f.toggle("Preserve Length", Some("Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length"), &mut s.preserve_length);
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
-                    f.slider("Stray Pull", Some("How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it): low leaves strays loose among the clumps, 0 leaves them where they were"), &mut s.stray_pull, 0.0..=1.0, "");
+                    f.slider("Stray Pull", Some("How far a stray turns the way the three nearest clumps go, blended by how near they are, keeping its place (each stray from half of it to all of it): 0 leaves strays where they were"), &mut s.stray_pull, 0.0..=1.0, "");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
                     // Its spines from elsewhere: these don't count; greyed.
                     let from = f.ui.data_mut(|d| d.remove_temp::<String>(egui::Id::new("clump_spines_wired")));

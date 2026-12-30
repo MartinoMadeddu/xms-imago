@@ -136,7 +136,7 @@ impl Default for Clump {
             radius_only: false,
             preserve_length: false,
             stray: 0.0,
-            variance: 0.2,
+            variance: 0.0,
             seed: 1,
             shape: Shape::default(),
             count: 200,
@@ -250,6 +250,22 @@ impl Spines {
         }
     }
 
+    /// The `k` spines nearest `root` (in the clump `parent` of the level
+    /// above, when grouped), nearest first, with how far their roots are.
+    fn nearest_k_in(&self, root: V3, parent: Option<i32>, k: usize, near: &mut Vec<(u32, f32)>) -> Vec<(usize, f32)> {
+        match parent.and_then(|p| self.groups.get(&p)) {
+            Some((ids, tree)) => {
+                tree.near(root, k, 0.0, near);
+                near.iter().map(|&(i, d)| (ids[i as usize], d)).collect()
+            }
+            None if parent.is_some() && !self.groups.is_empty() => vec![],
+            None => {
+                self.tree.near(root, k, 0.0, near);
+                near.iter().map(|&(i, d)| (i as usize, d)).collect()
+            }
+        }
+    }
+
     /// Within: each spine put in the clump of the level above of the hair
     /// rooted nearest its root (`geo`'s curves, their `within` attribute).
     pub fn within(mut self, geo: &Geo, within: &str) -> Spines {
@@ -304,6 +320,35 @@ fn at_length(pts: &[V3], t: &[f32], at: f32) -> V3 {
     ]
 }
 
+/// A spine's frame (tangent, normal, bitangent) at `at` (0 to 1) of its
+/// length: the frame of the point at or just past it.
+fn frame_at(frames: &[[V3; 3]], t: &[f32], at: f32) -> [Vec3; 3] {
+    let k = t.partition_point(|&v| v < at).min(frames.len() - 1);
+    let [a, b, c] = frames[k];
+    [Vec3::from(a), Vec3::from(b), Vec3::from(c)]
+}
+
+/// Where a hair's point `at` of its length goes about spine `s`: on the
+/// spine there, plus the hair's root's offset from the spine's root carried
+/// along the spine in its frames (so a hair south of the spine stays
+/// south), shrunk by `close` (0 none, 1 onto the spine).
+fn about_spine(
+    spines: &Spines,
+    frames: &[Vec<[V3; 3]>],
+    along_spines: &[Vec<f32>],
+    s: usize,
+    root: Vec3,
+    at: f32,
+    close: f32,
+) -> Vec3 {
+    let (spine, st) = (&spines.curves[s], &along_spines[s]);
+    let [t0, n0, b0] = frame_at(&frames[s], st, 0.0);
+    let o = root - Vec3::from(spine[0]);
+    let (ot, on, ob) = (o.dot(t0), o.dot(n0), o.dot(b0));
+    let [t, n, b] = frame_at(&frames[s], st, at);
+    Vec3::from(at_length(spine, st, at)) + (t * ot + n * on + b * ob) * (1.0 - close)
+}
+
 /// Clump on a curves geometry, around `spines` (in its space).
 pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
     let along_spines: Vec<Vec<f32>> = spines.curves.iter().map(|s| along(s).0).collect();
@@ -315,9 +360,17 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
                 .map(|v| v.to_vec())
         })
         .flatten();
+    // Each spine's frames, carried along it from the skin's normal at its
+    // root: hairs keep their place about it.
+    let frames: Vec<Vec<[V3; 3]>> = spines
+        .curves
+        .iter()
+        .zip(&spines.normals)
+        .map(|(c, n)| xms_geo::roots::curve_frames(c, *n))
+        .collect();
     // Each curve's clump; none for those it leaves alone.
     let (mut out, got) = each_curve_with(geo, |pts, _, curve, id| -> Option<i32> {
-        let mut near = Vec::with_capacity(1);
+        let mut near = Vec::with_capacity(3);
         let parent = parents.as_ref().map(|p| p.get(curve).copied().unwrap_or(-1));
         let Some((s, d)) = spines.nearest_in(pts[0], parent, &mut near) else {
             return None;
@@ -325,49 +378,61 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
         if c.radius_only && d > c.radius {
             return None;
         }
-        // A stray follows its clump loosely (Stray Pull), unshaped, so it
-        // sits among the hairs around it rather than where it was before.
-        let stray = hash01(id, c.seed ^ 0x57) < c.stray;
-        let loose = if stray {
-            c.stray_pull.clamp(0.0, 1.0) * (0.5 + 0.5 * hash01(id, c.seed ^ 0x5A))
-        } else {
-            1.0
-        };
-        let tight = loose * c.tightness * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1));
+        let root = Vec3::from(pts[0]);
         let lens: Vec<f32> = pts
             .windows(2)
             .map(|w| Vec3::from(w[1]).distance(Vec3::from(w[0])))
             .collect();
         let (t, _) = along(pts);
-        let w = ramp_at(&c.profile, &t);
-        let (spine, st) = (&spines.curves[s], &along_spines[s]);
-        let sh = &c.shape;
-        let shaped = !stray && (sh.flatness > 0.0 || sh.twist != 0.0);
-        let flat = if shaped { ramp_at(&sh.flat_profile, &t) } else { vec![] };
-        let vary = 1.0 - sh.variance * hash01(s as u32, c.seed ^ 0x2D);
-        // The skin's normal at the spine's root: the clump flattens along it.
-        let up = Vec3::from(spines.normals[s]);
-        for (k, p) in pts.iter_mut().enumerate().skip(1) {
-            let goal = at_length(spine, st, t[k]);
-            let a = (tight * w[k]).clamp(0.0, 1.0);
-            for i in 0..3 {
-                p[i] += (goal[i] - p[i]) * a;
+        // A stray: not clumped, but turned the way the clumps around it go,
+        // the three nearest spines blended by how near their roots are,
+        // each carrying it at its own place (Stray Pull how far).
+        if hash01(id, c.seed ^ 0x57) < c.stray {
+            let pull =
+                c.stray_pull.clamp(0.0, 1.0) * (0.5 + 0.5 * hash01(id, c.seed ^ 0x5A)) * c.tightness.clamp(0.0, 1.0);
+            let around = spines.nearest_k_in(pts[0], parent, 3, &mut near);
+            let weights: Vec<f32> = around.iter().map(|&(_, d)| 1.0 / (d + 1e-4)).collect();
+            let total: f32 = weights.iter().sum();
+            for (k, p) in pts.iter_mut().enumerate().skip(1) {
+                let goal = around.iter().zip(&weights).fold(Vec3::ZERO, |g, (&(j, _), w)| {
+                    g + about_spine(spines, &frames, &along_spines, j, root, t[k], 0.0) * (w / total)
+                });
+                *p = Vec3::from(*p).lerp(goal, pull).to_array();
             }
-            if shaped {
-                // The hair's offset from its spine, flattened and twisted in
-                // the plane square to the spine.
-                let g = Vec3::from(goal);
-                let tan = (Vec3::from(at_length(spine, st, (t[k] + 0.01).min(1.0)))
-                    - Vec3::from(at_length(spine, st, (t[k] - 0.01).max(0.0))))
-                .normalize_or(Vec3::Y);
-                let n = (up - tan * up.dot(tan)).normalize_or(tan.any_orthonormal_vector());
-                let b = tan.cross(n);
-                let o = Vec3::from(*p) - g;
-                let (along_t, mut on, mut ob) = (o.dot(tan), o.dot(n), o.dot(b));
-                on *= 1.0 - (sh.flatness * flat[k]).clamp(0.0, 1.0);
-                let (sn, cs) = (sh.twist * vary * t[k]).to_radians().sin_cos();
-                (on, ob) = (on * cs - ob * sn, on * sn + ob * cs);
-                *p = (g + tan * along_t + n * on + b * ob).to_array();
+        } else {
+            // Clumped: on to the spine's shape at once (Tightness how far),
+            // the hair's offset from it closing along the Profile, so it
+            // meets the spine where the profile reaches 1 and keeps its side
+            // of it until then.
+            let tight = (c.tightness * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1))).clamp(0.0, 1.0);
+            let w = ramp_at(&c.profile, &t);
+            let (spine, st) = (&spines.curves[s], &along_spines[s]);
+            let sh = &c.shape;
+            let shaped = sh.flatness > 0.0 || sh.twist != 0.0;
+            let flat = if shaped { ramp_at(&sh.flat_profile, &t) } else { vec![] };
+            let vary = 1.0 - sh.variance * hash01(s as u32, c.seed ^ 0x2D);
+            // The skin's normal at the spine's root: the clump flattens along it.
+            let up = Vec3::from(spines.normals[s]);
+            for (k, p) in pts.iter_mut().enumerate().skip(1) {
+                let close = w[k].clamp(0.0, 1.0);
+                let goal = about_spine(spines, &frames, &along_spines, s, root, t[k], close);
+                *p = Vec3::from(*p).lerp(goal, tight).to_array();
+                if shaped {
+                    // The hair's offset from its spine, flattened and twisted in
+                    // the plane square to the spine.
+                    let g = Vec3::from(at_length(spine, st, t[k]));
+                    let tan = (Vec3::from(at_length(spine, st, (t[k] + 0.01).min(1.0)))
+                        - Vec3::from(at_length(spine, st, (t[k] - 0.01).max(0.0))))
+                    .normalize_or(Vec3::Y);
+                    let n = (up - tan * up.dot(tan)).normalize_or(tan.any_orthonormal_vector());
+                    let b = tan.cross(n);
+                    let o = Vec3::from(*p) - g;
+                    let (along_t, mut on, mut ob) = (o.dot(tan), o.dot(n), o.dot(b));
+                    on *= 1.0 - (sh.flatness * flat[k]).clamp(0.0, 1.0);
+                    let (sn, cs) = (sh.twist * vary * t[k]).to_radians().sin_cos();
+                    (on, ob) = (on * cs - ob * sn, on * sn + ob * cs);
+                    *p = (g + tan * along_t + n * on + b * ob).to_array();
+                }
             }
         }
         // Preserve Length: the clumped curve's own shape, trimmed or
