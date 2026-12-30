@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- ICE graphs have a dark bar across the top: where you are (Scene, the
+  operator, the compounds entered) and the data types' colours, arrays
+  named strands in a groom. The Interactive Session pane and windows have
+  it too.
 - Generate Spines (and Clump's grown spines) keep to where the hair is:
   within the spacing of its roots, Reach now adding to that and 0 by
   default, so no ring of spines around the hair.

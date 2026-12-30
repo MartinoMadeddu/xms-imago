@@ -98,7 +98,9 @@ double-click opens its Parameters, not its graph.
 - **Open Interactive Session Graph Window**, in its Parameters, opens its
   graph in the ICE editor in a window of its own, as a double-click opens a
   Parameters window: one per Interactive Groom, as many as wanted, each
-  pinned to its groom. Edit the graph there: the layers follow.
+  pinned to its groom. Edit the graph there: the layers follow. Its dark
+  bar names the groom and the colours of the data types, arrays (the
+  strands) pink.
 - **The Interactive Session pane** (Window menu) shows the same, docked:
   the graph of the Interactive Groom selected, else the one displayed. Open
   as many as wanted; pin one to a groom as any pane.

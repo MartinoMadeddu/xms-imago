@@ -57,6 +57,10 @@ inputs bring in other prims to read, search or instance (see
 | Go into a compound | Select it and press **↓** or **Enter** |
 | Come back out | **↑**, or click a step in the bar above the graph |
 
+The dark bar above the graph shows where you are (Scene, the ICE
+operator, the compounds entered) and, at its right, the colours of the data
+types, as the ports and wires wear them.
+
 Moving, panning and selecting cook nothing. The graph runs again only when
 something that reaches the Execution Ports changes.
 

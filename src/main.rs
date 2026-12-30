@@ -2018,8 +2018,19 @@ impl Panes<'_> {
                 };
                 match found {
                     Some((name, sid)) => {
-                        ui.label(egui::RichText::new(format!("{}  {name}: its groom as an ICE graph. Changes here show in its layers, and the other way round", crate::icons::STACK)).weak());
-                        ui.separator();
+                        crate::ice::ui::bar(ui, true, |ui| {
+                            let dim = |t: &str| egui::RichText::new(t).color(egui::Color32::from_gray(210));
+                            ui.label(dim("Scene"));
+                            ui.label(dim("›"));
+                            ui.label(
+                                egui::RichText::new(name.as_str())
+                                    .color(egui::Color32::from_gray(248))
+                                    .strong(),
+                            )
+                            .on_hover_text(
+                                "Its groom as an ICE graph: changes here show in its layers, and the other way round",
+                            );
+                        });
                         let rect = ui.available_rect_before_wrap();
                         if let Some(sg) = self.subnets.get_mut(sid) {
                             let mut canvas = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(*ui.layout()));

@@ -624,52 +624,91 @@ pub fn draw_breadcrumb(ui: &mut egui::Ui, subnet_name: &str) -> bool {
     exit
 }
 
-/// The bar over an ICE graph: Root, the ICE operator, the compounds entered
+/// The dark bar across the top of an ICE graph: `crumbs` (where it is) at
+/// the left, the data types' colours at the right, as the wires and ports
+/// wear them. In a groom graph arrays are named strands.
+pub fn bar(ui: &mut egui::Ui, groom: bool, crumbs: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::NONE
+        .fill(pal::BREADCRUMB_BG())
+        .inner_margin(egui::vec2(12.0, 6.0))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                crumbs(ui);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    use crate::type_colours::DataType as T;
+                    let types = [
+                        ("execute", T::Other.colour()),
+                        ("vector", T::Vector.colour()),
+                        ("string", T::String.colour()),
+                        ("integer", T::Integer.colour()),
+                        ("float", T::Float.colour()),
+                        (if groom { "strands (array)" } else { "array" }, pal::ARRAY()),
+                    ];
+                    ui.spacing_mut().item_spacing.x = 14.0;
+                    for (name, colour) in types {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 5.0;
+                            ui.label(egui::RichText::new(name).color(pal::TEXT_DIM()));
+                            let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                            ui.painter()
+                                .circle(r.center(), 4.5, colour, egui::Stroke::new(1.0, pal::PORT_RIM()));
+                        });
+                    }
+                });
+            });
+        });
+}
+
+/// The bar over an ICE graph: Scene, the ICE operator, the compounds entered
 /// (a click goes back out to one), ↑ Up while inside one, and Make Editable
 /// while the one looked at is locked. Returns whether Root was clicked, and
 /// what to tell.
 pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<String>) {
     let (path, locked) = graph.entered();
     let (mut root, mut out_to, mut editable) = (false, None, false);
-    ui.horizontal(|ui| {
-        egui::Frame::NONE
-            .fill(pal::BREADCRUMB_BG())
-            .inner_margin(egui::vec2(8.0, 4.0))
-            .show(ui, |ui| {
-                if ui.link(egui::RichText::new("Root").color(pal::TEXT())).clicked() {
-                    root = true;
-                }
-                let strong = |t: &str| egui::RichText::new(t).color(egui::Color32::from_rgb(180, 200, 230)).strong();
-                ui.label(egui::RichText::new(" › ").color(pal::TEXT_DIM()));
-                if path.is_empty() {
-                    ui.label(strong(graph.name.as_str()));
-                    return;
-                }
-                if ui.link(strong(graph.name.as_str())).clicked() {
-                    out_to = Some(0);
-                }
-                for (k, name) in path.iter().enumerate() {
-                    ui.label(egui::RichText::new(" › ").color(pal::TEXT_DIM()));
-                    if k + 1 == path.len() {
-                        ui.label(strong(name.as_str()));
-                    } else if ui.link(strong(name.as_str())).clicked() {
-                        out_to = Some(k + 1);
-                    }
-                }
-            });
-        if !path.is_empty() {
-            if ui.button("↑ Up").on_hover_text("Back out of this compound (↑)").clicked() {
-                out_to = Some(path.len() - 1);
+    let groom = graph
+        .nodes
+        .iter()
+        .any(|n| matches!(n.node_type, IceGraphNodeType::Groom { .. }));
+    bar(ui, groom, |ui| {
+        if ui.link(egui::RichText::new("Scene").color(pal::TEXT())).clicked() {
+            root = true;
+        }
+        let strong = |t: &str| egui::RichText::new(t).color(pal::TEXT()).strong();
+        let gap = |ui: &mut egui::Ui| ui.label(egui::RichText::new("›").color(pal::TEXT_DIM()));
+        gap(ui);
+        if path.is_empty() {
+            ui.label(strong(graph.name.as_str()));
+            return;
+        }
+        if ui.link(strong(graph.name.as_str())).clicked() {
+            out_to = Some(0);
+        }
+        for (k, name) in path.iter().enumerate() {
+            gap(ui);
+            if k + 1 == path.len() {
+                ui.label(strong(name.as_str()));
+            } else if ui.link(strong(name.as_str())).clicked() {
+                out_to = Some(k + 1);
             }
-            if locked {
-                ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(pal::TEXT_DIM()));
-                if ui
-                    .button("Make Editable")
-                    .on_hover_text("A copy of the definition for this instance alone, to change here; it no longer follows the library")
-                    .clicked()
-                {
-                    editable = true;
-                }
+        }
+        if ui
+            .button("↑ Up")
+            .on_hover_text("Back out of this compound (↑)")
+            .clicked()
+        {
+            out_to = Some(path.len() - 1);
+        }
+        if locked {
+            ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(pal::TEXT_DIM()));
+            if ui
+                .button("Make Editable")
+                .on_hover_text("A copy of the definition for this instance alone, to change here; it no longer follows the library")
+                .clicked()
+            {
+                editable = true;
             }
         }
     });
