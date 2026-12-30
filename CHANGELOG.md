@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- An ICE graph made editable from an Interactive Groom brushes as the
+  groom does: select its Groom Brushes node and brush in the Viewer; its
+  guides and spines show there too.
 - Groom Brushes' Draw has **Mirror** (X by default): each curve drawn is
   drawn again across the skin.
 - Generate Curves greys Guides and Radius while no guides come in (a
@@ -23,10 +26,11 @@ version's heading when you tag it.
   each Clump layer's spines, wired or grown, while Show Guides or Show
   Spines is on.
 - ICE graphs have a dark bar across the top: where you are (Scene, the
-  operator, the compounds entered), the context it runs in, **Tidy** (the
-  nodes in columns from the Execution Ports, then framed) and the data
-  types' colours, arrays named strands in a groom. The Interactive Session
-  pane and windows have it too.
+  operator, the compounds entered), the context it runs in and the data
+  types' colours, arrays named strands in a groom, in at most half the
+  bar and smaller as it narrows. The Interactive Session pane and windows
+  have it too. **Ctrl+L** tidies the graph: the nodes in columns from the
+  Execution Ports, then framed.
 - A new Interactive Groom starts with a Generate Curves layer, and its
   graph is tidied each time a layer is added or deleted.
 - Groom nodes' Strands ports and wires are pink, an array's colour (they

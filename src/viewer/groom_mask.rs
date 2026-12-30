@@ -196,7 +196,7 @@ impl Viewer {
                 NodeType::GroomStack { stack } if stack.layers.iter().any(|l| l.on && aux_layer(&l.node)) => {
                     shown.push(n)
                 }
-                NodeType::Ice { id, groom: true, .. } if !ice_aux(input.subnets.get(*id)).is_empty() => shown.push(n),
+                NodeType::Ice { id, .. } if !ice_aux(input.subnets.get(*id)).is_empty() => shown.push(n),
                 _ => {}
             }
         }
@@ -215,7 +215,7 @@ impl Viewer {
                     .fold(1u64, |b, l| b.rotate_left(1) ^ (l.on && aux_layer(&l.node)) as u64),
                 // And its graph, which the cook key may not see as it is
                 // edited from its Parameters.
-                NodeType::Ice { id, groom: true, .. } => input.subnets.get(*id).map_or(0, |sg| {
+                NodeType::Ice { id, .. } => input.subnets.get(*id).map_or(0, |sg| {
                     use std::hash::{Hash, Hasher};
                     let mut h = std::collections::hash_map::DefaultHasher::new();
                     for x in &sg.nodes {
@@ -294,7 +294,7 @@ impl Viewer {
                     // The ICE Interactive Groom: its Generate Curves nodes'
                     // guides and Clump nodes' spines, as they reach them,
                     // on the skin wired in.
-                    NodeType::Ice { id, groom: true, .. } => {
+                    NodeType::Ice { id, .. } => {
                         let Some(sg) = input.subnets.get(*id) else { continue };
                         let prims = match eval(0) {
                             Some(EvalResult::Named(p)) => p,

@@ -2018,7 +2018,7 @@ impl Panes<'_> {
                 };
                 match found {
                     Some((name, sid)) => {
-                        let tidied = self.subnets.get(sid).is_some_and(|sg| {
+                        if let Some(sg) = self.subnets.get(sid) {
                             crate::ice::ui::bar(ui, sg, |ui| {
                                 let dim = |t: &str| egui::RichText::new(t).color(crate::ice::ui::BAR_DIM);
                                 ui.label(dim("Scene"));
@@ -2031,12 +2031,7 @@ impl Panes<'_> {
                             .on_hover_text(
                                 "Its groom as an ICE graph: changes here show in its layers, and the other way round",
                             );
-                            })
-                        });
-                        if tidied {
-                            if let Some(sg) = self.subnets.get_mut(sid) {
-                                crate::ice::ui::tidy(ui.ctx(), sg);
-                            }
+                            });
                         }
                         let rect = ui.available_rect_before_wrap();
                         if let Some(sg) = self.subnets.get_mut(sid) {
@@ -2246,7 +2241,7 @@ impl Panes<'_> {
                         if root {
                             self.nav.current_subnet = None;
                         } else {
-                            ui.label("Right-click: add  |  Del: delete  |  Shift/middle-drag: pan  |  Wheel: zoom  |  F: frame  |  ↓: inside a compound  |  ↑: back out  |  Esc: cancel wire");
+                            ui.label("Right-click: add  |  Del: delete  |  Shift/middle-drag: pan  |  Wheel: zoom  |  F: frame  |  Ctrl+L: tidy  |  ↓: inside a compound  |  ↑: back out  |  Esc: cancel wire");
                             ui.separator();
                             // Canvas in its own child Ui: see the note below.
                             let rect = ui.available_rect_before_wrap();

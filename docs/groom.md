@@ -101,7 +101,7 @@ Generate Curves layer.
   Parameters window: one per Interactive Groom, as many as wanted, each
   pinned to its groom. Edit the graph there: the layers follow. Its dark
   bar names the groom, its context (Object) and the colours of the data
-  types, the strands (an array of curves) pink; Tidy lays the graph out,
+  types, the strands (an array of curves) pink; Ctrl+L tidies the graph,
   as adding or deleting a layer does too.
 - **The Interactive Session pane** (Window menu) shows the same, docked:
   the graph of the Interactive Groom selected, else the one displayed. Open
@@ -191,7 +191,9 @@ Generate Curves (20) ─► Lift ─► Generate Curves (75 000).Guides
 Generate Curves.Strands ─► Generate Spines ─► Scraggle ─► Clump.Spines
 ```
 
-The Viewer draws an Interactive Groom's guides (yellow, what reaches a
+Brushing works in an ICE graph made editable too: select a Groom Brushes
+node in it and brush in the Viewer, as on a layer. The Viewer draws an
+Interactive Groom's (or such a graph's) guides (yellow, what reaches a
 Generate Curves node's Guides) and spines (blue, green, purple by level:
 those wired into a Clump node's Spines, or those it grows), for each node
 whose Show Guides or Show Spines is on, while the groom is displayed.

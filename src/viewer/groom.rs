@@ -112,10 +112,7 @@ pub fn take_ice_sessions() -> Vec<(crate::types::IceGraphId, NodeId, Session)> {
 /// Interactive Groom whose selected layer is a Groom Brushes: its graph, its
 /// node, its session.
 pub(super) fn ice_layer(input: &ViewerInput, n: &crate::node_graph::GraphNode) -> Option<(IceLayer, Session)> {
-    let NodeType::Ice {
-        id: sid, groom: true, ..
-    } = n.node_type
-    else {
+    let NodeType::Ice { id: sid, .. } = n.node_type else {
         return None;
     };
     let sg = input.subnets.get(sid)?;
@@ -192,10 +189,7 @@ impl Viewer {
         };
         // An Interactive Groom's layer: the curves reaching its node, on the
         // skin coming in, named as its graph's groom steps name them.
-        if let NodeType::Ice {
-            id: sid, groom: true, ..
-        } = n.node_type
-        {
+        if let NodeType::Ice { id: sid, .. } = n.node_type {
             self.ice_targets(input, n, sid);
             return;
         }

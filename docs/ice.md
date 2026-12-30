@@ -59,10 +59,11 @@ inputs bring in other prims to read, search or instance (see
 
 The dark bar above the graph shows where you are (Scene, the ICE
 operator, the compounds entered), the context the graph runs in (in the
-middle), **Tidy**, and at its right the colours of the data types, as the
-ports and wires wear them. Tidy lays the nodes out in columns, right to
-left from the Execution Ports, each level with the nodes it feeds, then
-frames them.
+middle), and at its right the colours of the data types, as the ports and
+wires wear them, in at most half the bar: smaller as the window narrows,
+the dots alone when narrower still. **Ctrl+L** tidies the graph: the nodes
+in columns, right to left from the Execution Ports, each level with the
+nodes it feeds, then framed.
 
 Moving, panning and selecting cook nothing. The graph runs again only when
 something that reaches the Execution Ports changes.

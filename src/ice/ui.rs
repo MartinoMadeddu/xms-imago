@@ -626,11 +626,12 @@ pub fn draw_breadcrumb(ui: &mut egui::Ui, subnet_name: &str) -> bool {
 
 /// The dark bar across the top of an ICE graph (the dark fields' grey):
 /// `crumbs` (where it is) at the left, the context the graph runs in in the
-/// middle, Tidy and the data types' colours at the right, as the wires and
-/// ports wear them. In a groom graph arrays are named strands. Returns
-/// whether Tidy was clicked.
-pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::Ui)) -> bool {
+/// middle, and the data types' colours at the right, as the wires and ports
+/// wear them, in at most half the bar: smaller as the bar narrows. In a
+/// groom graph arrays are named strands.
+pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::Ui)) {
     use crate::properties::form::ink;
+    use crate::type_colours::DataType as T;
     let groom = graph
         .nodes
         .iter()
@@ -639,7 +640,15 @@ pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::U
         IceGraphNodeType::Root { context } => Some(context),
         _ => None,
     });
-    let mut tidy = false;
+    let types = [
+        (if groom { "strands (array)" } else { "array" }, pal::ARRAY()),
+        ("float", T::Float.colour()),
+        ("integer", T::Integer.colour()),
+        ("string", T::String.colour()),
+        ("vector", T::Vector.colour()),
+        ("execute", T::Other.colour()),
+    ];
+    let mut left_end = 0.0;
     let shown = egui::Frame::NONE
         .fill(ink::FIELD())
         .inner_margin(egui::vec2(12.0, 6.0))
@@ -648,48 +657,78 @@ pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::U
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 crumbs(ui);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    use crate::type_colours::DataType as T;
-                    let types = [
-                        ("execute", T::Other.colour()),
-                        ("vector", T::Vector.colour()),
-                        ("string", T::String.colour()),
-                        ("integer", T::Integer.colour()),
-                        ("float", T::Float.colour()),
-                        (if groom { "strands (array)" } else { "array" }, pal::ARRAY()),
-                    ];
-                    ui.spacing_mut().item_spacing.x = 14.0;
-                    for (name, colour) in types {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 5.0;
-                            ui.label(egui::RichText::new(name).color(BAR_DIM));
-                            let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
-                            ui.painter()
-                                .circle(r.center(), 4.5, colour, egui::Stroke::new(1.0, pal::PORT_RIM()));
-                        });
-                    }
-                    if ui
-                        .add(egui::Button::new(egui::RichText::new("Tidy").color(ink::FIELD_TEXT())).fill(ink::FIELD_HOVER()))
-                        .on_hover_text("Lay the nodes out in columns, right to left from the Execution Ports, and bring them into view")
-                        .clicked()
-                    {
-                        tidy = true;
-                    }
-                });
+                left_end = ui.cursor().min.x;
             });
         });
-    // The context, in the middle of the bar.
-    if let Some(c) = context {
-        let r = shown.response.rect;
-        ui.painter().text(
-            r.center(),
-            egui::Align2::CENTER_CENTER,
-            format!("Context: {}", context_word(c)),
-            egui::FontId::proportional(13.0),
-            ink::FIELD_TEXT(),
-        );
+    let r = shown.response.rect;
+    let painter = ui.painter_at(r);
+    let width = |text: &str, size: f32| {
+        ui.fonts_mut(|f| {
+            f.layout_no_wrap(text.to_string(), egui::FontId::proportional(size), BAR_DIM)
+                .size()
+                .x
+        })
+    };
+    // The legend, right to left from the bar's end, at most half its width.
+    const SIZE: f32 = 13.0;
+    let natural: f32 = types.iter().map(|(n, _)| width(n, SIZE) + 10.0 + 5.0 + 14.0).sum();
+    let room = r.width() * 0.5 - 12.0;
+    let k = (room / natural).min(1.0);
+    let mut x = r.max.x - 12.0;
+    let y = r.center().y;
+    if k >= 0.45 {
+        let size = SIZE * k;
+        for (name, colour) in types.iter().rev() {
+            let w = width(name, size);
+            painter.text(
+                egui::pos2(x, y),
+                egui::Align2::RIGHT_CENTER,
+                *name,
+                egui::FontId::proportional(size),
+                BAR_DIM,
+            );
+            x -= w + 5.0 * k;
+            painter.circle(
+                egui::pos2(x - 5.0 * k, y),
+                4.5 * k,
+                *colour,
+                egui::Stroke::new(1.0, pal::PORT_RIM()),
+            );
+            x -= 10.0 * k + 14.0 * k;
+        }
+    } else {
+        // Too narrow for names: the dots alone.
+        for (_, colour) in types.iter().rev() {
+            painter.circle(
+                egui::pos2(x - 4.0, y),
+                3.5,
+                *colour,
+                egui::Stroke::new(1.0, pal::PORT_RIM()),
+            );
+            x -= 11.0;
+        }
     }
-    tidy
+    // The context, centred between the crumbs and the legend, smaller if it
+    // must be, left out if there is no room.
+    if let Some(c) = context {
+        let text = format!("Context: {}", context_word(c));
+        let gap = x - left_end - 24.0;
+        let size = (13.0 * gap / width(&text, 13.0)).min(13.0);
+        if size >= 8.0 {
+            painter.text(
+                egui::pos2((left_end + x) * 0.5, y),
+                egui::Align2::CENTER_CENTER,
+                text,
+                egui::FontId::proportional(size),
+                BAR_TEXT,
+            );
+        }
+    }
+}
+
+/// Lay the graph out and frame it, on Ctrl+L.
+fn tidy_key(ui: &egui::Ui, keys_free: bool) -> bool {
+    keys_free && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L))
 }
 
 /// The bar's text, light on its dark grey whatever the theme: names white,
@@ -790,7 +829,7 @@ pub fn lay_out(graph: &mut IceGraph) {
 pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<String>) {
     let (path, locked) = graph.entered();
     let (mut root, mut out_to, mut editable) = (false, None, false);
-    let tidied = bar(ui, graph, |ui| {
+    bar(ui, graph, |ui| {
         if ui.link(egui::RichText::new("Scene").color(BAR_TEXT)).clicked() {
             root = true;
         }
@@ -830,9 +869,6 @@ pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<St
             }
         }
     });
-    if tidied {
-        tidy(ui.ctx(), graph);
-    }
     let mut told = None;
     if editable {
         told = super::compound::make_editable(graph);
@@ -1864,6 +1900,11 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
             });
             crate::graph_io::paste_ice(graph, text.as_deref(), at);
         }
+    }
+
+    // Tidy (Ctrl+L): laid out, then framed below.
+    if tidy_key(ui, keys_free) {
+        tidy(ui.ctx(), graph);
     }
 
     // Frame every node (F or A, or after Tidy)
