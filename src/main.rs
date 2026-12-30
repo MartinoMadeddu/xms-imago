@@ -535,6 +535,15 @@ pub(crate) fn draw_ui(
                     if let Some(pane) = viewer::menu::PANE.lock().ok().and_then(|mut p| p.take()) {
                         layout.bring(pane);
                     }
+                    // A pane asked for as a floating window.
+                    if let Some(pane) = crate::layout::FLOAT.lock().ok().and_then(|mut p| p.take()) {
+                        if layout.is_open(pane) {
+                            layout.bring(pane);
+                        } else {
+                            layout.show(pane);
+                            layout.float_pane(pane);
+                        }
+                    }
                     crate::menus::menu(ui, "Help", |ui| help_menu(ui, &mut graph_file.message));
                     // The menus scripts add
                     script_editor::menus(ui);
@@ -1982,6 +1991,41 @@ impl Panes<'_> {
             Pane::Selection => selection_bar::draw(ui, self.graph, self.subnets, self.hierarchy, self.poly_tool),
 
             Pane::ScriptEditor => script_editor::draw(ui, self.graph, self.subnets, &mut self.graph_file.path),
+
+            Pane::InteractiveSession => {
+                // The Interactive Groom selected, else the one displayed.
+                let is_groom = |id: Option<crate::types::NodeId>| {
+                    id.and_then(|id| self.graph.nodes.iter().find(|n| n.id == id))
+                        .and_then(|n| match n.node_type {
+                            NodeType::Ice {
+                                id: sid, groom: true, ..
+                            } => Some((n.name.clone(), sid)),
+                            _ => None,
+                        })
+                };
+                match is_groom(self.graph.selected_node).or_else(|| is_groom(self.graph.view_flag)) {
+                    Some((name, sid)) => {
+                        ui.label(egui::RichText::new(format!("{}  {name}: its groom as an ICE graph. Changes here show in its layers, and the other way round", crate::icons::STACK)).weak());
+                        ui.separator();
+                        let rect = ui.available_rect_before_wrap();
+                        if let Some(sg) = self.subnets.get_mut(sid) {
+                            let mut canvas = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(*ui.layout()));
+                            canvas.set_clip_rect(rect.intersect(ui.clip_rect()));
+                            let (_, told) = draw_subnet_graph(&mut canvas, sg);
+                            if let Some(m) = told {
+                                self.graph_file.message = m;
+                            }
+                        }
+                        ui.allocate_rect(rect, egui::Sense::hover());
+                    }
+                    None => {
+                        ui.add_space(12.0);
+                        ui.vertical_centered(|ui| {
+                            ui.weak("Select or display an Interactive Groom to see its groom as an ICE graph here")
+                        });
+                    }
+                }
+            }
 
             Pane::LightLinker => {
                 let selected = self.hierarchy.selected_prim_paths();

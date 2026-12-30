@@ -54,10 +54,17 @@ pub enum Pane {
     Selection,
     /// Python run on the graph, its output under it (`script_editor`).
     ScriptEditor,
+    /// The ICE graph of the Interactive Groom selected (else displayed), to
+    /// see and edit (`groom_session`).
+    InteractiveSession,
 }
 
+/// A pane asked for as a floating window (Open Interactive Session Graph
+/// Window): taken by the program, which holds the layout.
+pub static FLOAT: std::sync::Mutex<Option<Pane>> = std::sync::Mutex::new(None);
+
 impl Pane {
-    pub const ALL: [Pane; 14] = [
+    pub const ALL: [Pane; 15] = [
         Pane::Viewer,
         Pane::NodeGraph,
         Pane::SceneExplorer,
@@ -72,6 +79,7 @@ impl Pane {
         Pane::Tools,
         Pane::Selection,
         Pane::ScriptEditor,
+        Pane::InteractiveSession,
     ];
 
     /// How a tab of this pane chooses the operator it shows, unless told
@@ -125,6 +133,7 @@ impl Pane {
             Pane::Tools => "Tools",
             Pane::Selection => "Selection",
             Pane::ScriptEditor => "Script Editor",
+            Pane::InteractiveSession => "Interactive Session",
         }
     }
 }

@@ -91,8 +91,16 @@ Curves, or into a Groom Brushes node to style them further.
 ## Interactive Groom
 
 Interactive Groom builds a groom as layers, on the skin wired into it, and
-keeps them as an ICE graph inside it (double-click it to see the graph):
-each layer is a groom node, the layers' order the Execution Ports'. Its
+keeps them as an ICE graph inside it: each layer is a groom node, the
+layers' order the Execution Ports'. The node is locked, as an ISnippet is:
+double-click opens its Parameters, not its graph.
+
+- **The Interactive Session pane** (Window menu, or **Open Interactive
+  Session Graph Window** in its Parameters, which opens it floating) shows
+  the graph of the Interactive Groom selected, else the one displayed, in
+  the ICE editor. Edit it there: the layers follow.
+- **Make Editable ICE Graph** turns it into an ordinary ICE operator,
+  double-click going inside; its layer tree goes. Undo brings it back. Its
 Parameters show the layers as a tree, as Interactive Groom (Layers) did,
 and editing the tree edits the graph:
 

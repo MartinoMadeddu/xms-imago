@@ -155,7 +155,30 @@ pub fn draw_properties_panel(
                 });
             if let Some(sg) = groom.and_then(|sid| subnets.get_mut(sid)) {
                 ui.separator();
+                let mut editable = false;
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(format!("{} Open Interactive Session Graph Window", crate::icons::GRAPH))
+                        .on_hover_text("Its groom as an ICE graph, in a window of its own: the layers as groom nodes wired into the Execution Ports. Changes there show in the layers, and the other way round")
+                        .clicked()
+                    {
+                        if let Ok(mut f) = crate::layout::FLOAT.lock() {
+                            *f = Some(crate::layout::Pane::InteractiveSession);
+                        }
+                    }
+                    editable = ui
+                        .button(format!("{} Make Editable ICE Graph", crate::icons::LOCK))
+                        .on_hover_text("Turn this Interactive Groom into an ordinary ICE operator, its graph yours to change as any (double-click goes inside). Its layer tree goes; Undo brings it back")
+                        .clicked();
+                });
                 super::groom_graph::rows(ui, sg);
+                if editable {
+                    if let Some(n) = graph.selected_node.and_then(|id| graph.nodes.iter_mut().find(|n| n.id == id)) {
+                        if let NodeType::Ice { groom, .. } = &mut n.node_type {
+                            *groom = false;
+                            crate::history::note(format!("{}: Make Editable ICE Graph", n.name));
+                        }
+                    }
+                }
             }
             // An ISnippet, its Parameters tab shown: its snippet's text,
             // References and parameters, as if its node were selected inside.
@@ -1368,9 +1391,11 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 MergeMode::Flatten => f.status(Status::Info, "All the inputs as one mesh"),
             }
         }),
-        NodeType::Ice { params, snippet, .. } => {
+        NodeType::Ice { params, snippet, groom, .. } => {
             io.snippet_here = *snippet;
-            if *snippet {
+            if *groom {
+                group(ui, "Interactive Groom", None, |f| { f.status(Status::Info, "Its layers below, on the skin wired in. Its ICE graph is in the Interactive Session pane (Window menu, or the button below)"); });
+            } else if *snippet {
                 group(ui, "ISnippet", None, |f| { f.status(Status::Info, "One snippet, locked inside: its code is below. Make ICE Graph gives the nodes it runs as an ICreationEngine of their own"); });
             } else {
                 group(ui, "ICE graph", None, |f| { f.status(Status::Info, "Double-click the node, or select it and press ↓, to open its ICE graph"); });

@@ -213,6 +213,8 @@ pub fn dive_of(node: &GraphNode) -> Option<Dive> {
     match &node.node_type {
         // An ISnippet is locked: its code is in its parameters.
         NodeType::Ice { snippet: true, .. } => None,
+        // An Interactive Groom too: its graph in the Interactive Session pane.
+        NodeType::Ice { groom: true, .. } => None,
         NodeType::Ice { id, .. } => Some(Dive::Ice(*id)),
         NodeType::MaterialX { .. } => Some(Dive::MaterialX(node.id)),
         NodeType::Compound { .. } => Some(Dive::Compound(node.id)),
