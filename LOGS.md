@@ -1287,3 +1287,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: ice: ice::ui::bar, the dark bar over an ICE graph with crumbs (Root now Scene) and a data type legend; draw_ice_bar and the Interactive Session pane use it. (Claude)
 - 30/12/2026: groom: Viewer guides and spines of an ICE Interactive Groom (groom_mask ice_aux, ice::groom_at stopping at each node and catching its Guides and Spines, CAUGHT_STRANDS). (Claude)
 - 30/12/2026: groom: guides_wired (temp generate_guides_wired) set by the scene node panel, groom_graph and the ICE node panel; Generate Curves greys Guides and Radius without guides, notes either way. (Claude)
+- 30/12/2026: groom: guides button a menu (Ask::AddSub(id, grown)): Groom Brushes, or Generate Curves guides copying density, length, length map, points. (Claude)

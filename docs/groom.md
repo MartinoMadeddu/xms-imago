@@ -124,9 +124,11 @@ and editing the tree edits the graph:
 - **Click a layer** to select its node (in the graph too): its inputs
   (Blend, and Generate's Length or Clump's Tightness) and its parameters
   show below the tree.
-- **Sub-layers.** Generate Curves' line has a **guides** button: it adds a
-  Groom Brushes feeding its Guides, empty: select it and Plant or Draw
-  guides on the skin in the Viewer. Clump's has **clump**:
+- **Sub-layers.** Generate Curves' line has a **guides** button, a choice
+  of two, each feeding its Guides: **Groom Brushes**, empty (select it and
+  Plant or Draw guides on the skin in the Viewer), or **Generate Curves**,
+  50 guides grown where the layer's Density lets hair grow, its Length,
+  Length Map and Points copied over. Clump's has **clump**:
   it adds Generate Spines, the spines this Clump would grow, feeding its
   Spines. Select a sub-layer and Add Layer adds a node after it in that
   chain (a Lift, a Scraggle), so guides and spines are shaped before they

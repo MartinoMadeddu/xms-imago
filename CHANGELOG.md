@@ -12,6 +12,9 @@ version's heading when you tag it.
 - Generate Curves greys Guides and Radius while no guides come in (a
   guides sub-layer, Guide Curves or an ICE node's Guides), with a note
   either way, as Clump greys its spine settings.
+- Interactive Groom's guides button offers Groom Brushes (by hand) or
+  Generate Curves (grown, with the layer's Density, Length, Length Map and
+  Points).
 - The Viewer draws the ICE Interactive Groom's guides and spines, as it
   did Interactive Groom (Layers)': each Generate Curves layer's guides and
   each Clump layer's spines, wired or grown, while Show Guides or Show
