@@ -1776,6 +1776,10 @@ fn node_colours(t: &NodeType) -> (egui::Color32, egui::Color32, egui::Color32) {
         let [r, g, b] = SNIPPET_COLOUR;
         return colours_on(r, g, b);
     }
+    // An Interactive Groom: a darker shade of the groom operators' brown.
+    if matches!(t, NodeType::Ice { groom: true, .. }) {
+        return colours_on(0x8E, 0x68, 0x55);
+    }
     if matches!(t, NodeType::Ice { .. }) {
         let [r, g, b] = ICE_NODE_COLOUR;
         return colours_on(r, g, b);
@@ -2329,6 +2333,12 @@ fn make_compound_item(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> bool {
 /// operator, the level of the graph it is in, where it was double-clicked).
 pub fn float_request_id() -> egui::Id {
     egui::Id::new("float_parameters_request")
+}
+
+/// An Interactive Groom whose Interactive Session window is asked for (its
+/// Parameters' button): the operator, its graph level, where.
+pub fn session_request_id() -> egui::Id {
+    egui::Id::new("float_session_request")
 }
 
 /// A node inside an ICE or MaterialX graph, double-clicked for its

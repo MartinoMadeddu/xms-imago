@@ -95,10 +95,13 @@ keeps them as an ICE graph inside it: each layer is a groom node, the
 layers' order the Execution Ports'. The node is locked, as an ISnippet is:
 double-click opens its Parameters, not its graph.
 
-- **The Interactive Session pane** (Window menu, or **Open Interactive
-  Session Graph Window** in its Parameters, which opens it floating) shows
-  the graph of the Interactive Groom selected, else the one displayed, in
-  the ICE editor. Edit it there: the layers follow.
+- **Open Interactive Session Graph Window**, in its Parameters, opens its
+  graph in the ICE editor in a window of its own, as a double-click opens a
+  Parameters window: one per Interactive Groom, as many as wanted, each
+  pinned to its groom. Edit the graph there: the layers follow.
+- **The Interactive Session pane** (Window menu) shows the same, docked:
+  the graph of the Interactive Groom selected, else the one displayed. Open
+  as many as wanted; pin one to a groom as any pane.
 - **Make Editable ICE Graph** turns it into an ordinary ICE operator,
   double-click going inside; its layer tree goes. Undo brings it back. Its
 Parameters show the layers as a tree, as Interactive Groom (Layers) did,

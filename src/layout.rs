@@ -59,10 +59,6 @@ pub enum Pane {
     InteractiveSession,
 }
 
-/// A pane asked for as a floating window (Open Interactive Session Graph
-/// Window): taken by the program, which holds the layout.
-pub static FLOAT: std::sync::Mutex<Option<Pane>> = std::sync::Mutex::new(None);
-
 impl Pane {
     pub const ALL: [Pane; 15] = [
         Pane::Viewer,

@@ -34,6 +34,10 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Interactive Session windows are windows of their own, as Parameters
+  windows: one per Interactive Groom, as many as wanted, nothing docked
+  changing when one opens. Interactive Groom nodes are a darker shade of
+  the groom brown.
 - Interactive Groom is locked, as an ISnippet: double-click opens its
   Parameters. Its ICE graph shows in the new **Interactive Session** pane
   (Window menu, or Open Interactive Session Graph Window in its

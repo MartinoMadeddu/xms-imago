@@ -161,8 +161,12 @@ pub fn draw_properties_panel(
                         .on_hover_text("Its groom as an ICE graph, in a window of its own: the layers as groom nodes wired into the Execution Ports. Changes there show in the layers, and the other way round")
                         .clicked()
                     {
-                        if let Ok(mut f) = crate::layout::FLOAT.lock() {
-                            *f = Some(crate::layout::Pane::InteractiveSession);
+                        if let Some(node) = graph.selected_node {
+                            let level = crate::layout::level_of(&graph.inside.path);
+                            let at = ui.ctx().pointer_latest_pos().unwrap_or_default();
+                            ui.ctx().data_mut(|d| {
+                                d.insert_temp(crate::node_graph::ui::session_request_id(), Some((node, level, at)))
+                            });
                         }
                     }
                     editable = ui

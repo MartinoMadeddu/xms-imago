@@ -535,15 +535,7 @@ pub(crate) fn draw_ui(
                     if let Some(pane) = viewer::menu::PANE.lock().ok().and_then(|mut p| p.take()) {
                         layout.bring(pane);
                     }
-                    // A pane asked for as a floating window.
-                    if let Some(pane) = crate::layout::FLOAT.lock().ok().and_then(|mut p| p.take()) {
-                        if layout.is_open(pane) {
-                            layout.bring(pane);
-                        } else {
-                            layout.show(pane);
-                            layout.float_pane(pane);
-                        }
-                    }
+
                     crate::menus::menu(ui, "Help", |ui| help_menu(ui, &mut graph_file.message));
                     // The menus scripts add
                     script_editor::menus(ui);
@@ -2003,7 +1995,14 @@ impl Panes<'_> {
                             _ => None,
                         })
                 };
-                match is_groom(self.graph.selected_node).or_else(|| is_groom(self.graph.view_flag)) {
+                // Pinned (its window, or a tab told so): that one alone.
+                let level = layout::level_of(&self.graph.inside.path);
+                let found = match tab.follows() {
+                    Some(f @ Follows::Pinned { .. }) => is_groom(shown_by(self.graph, f, level)),
+                    Some(Follows::Display) => is_groom(self.graph.view_flag),
+                    _ => is_groom(self.graph.selected_node).or_else(|| is_groom(self.graph.view_flag)),
+                };
+                match found {
                     Some((name, sid)) => {
                         ui.label(egui::RichText::new(format!("{}  {name}: its groom as an ICE graph. Changes here show in its layers, and the other way round", crate::icons::STACK)).weak());
                         ui.separator();
@@ -3913,11 +3912,20 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
     let list_id = egui::Id::new("parameter_windows");
     let mut wins: Vec<Tab> = ctx.data(|d| d.get_temp(list_id)).unwrap_or_default();
     // An operator double-clicked: its window, unless it has one.
-    let asked =
-        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(node_graph::ui::float_request_id()));
-    if let Some(Some((node, level, at))) = asked {
+    // And an Interactive Groom's Interactive Session window (its button).
+    let asked = [
+        (Pane::Parameters, node_graph::ui::float_request_id()),
+        (Pane::InteractiveSession, node_graph::ui::session_request_id()),
+    ]
+    .into_iter()
+    .find_map(|(pane, id)| {
+        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(id))
+            .flatten()
+            .map(|a| (pane, a))
+    });
+    if let Some((pane, (node, level, at))) = asked {
         let pin = Follows::Pinned { node, level };
-        if let Some(k) = wins.iter().position(|t| t.follows == Some(pin)) {
+        if let Some(k) = wins.iter().position(|t| t.follows == Some(pin) && t.pane == pane) {
             let t = wins.remove(k);
             ctx.move_to_top(egui::LayerId::new(
                 egui::Order::Middle,
@@ -3925,7 +3933,7 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
             ));
             wins.push(t);
         } else {
-            let mut t = Tab::new(Pane::Parameters);
+            let mut t = Tab::new(pane);
             t.follows = Some(pin);
             ctx.data_mut(|d| d.insert_temp(egui::Id::new(("parameter_window_at", t.id)), at));
             wins.push(t);
@@ -3949,20 +3957,33 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
         let name = found.unwrap_or_default();
         let mut open = true;
         let wid = egui::Id::new(("parameter_window", t.id));
-        let mut w = egui::Window::new(format!("Parameters · {name}"))
+        let session = t.pane == Pane::InteractiveSession;
+        let title = if session { "Interactive Session" } else { "Parameters" };
+        let size = if session {
+            egui::vec2(760.0, 560.0)
+        } else {
+            egui::vec2(380.0, 460.0)
+        };
+        let mut w = egui::Window::new(format!("{title} · {name}"))
             .id(wid)
             .open(&mut open)
             .collapsible(false)
             .resizable(true)
-            .default_size(egui::vec2(380.0, 460.0));
+            .default_size(size);
         if let Some(at) = ctx.data_mut(|d| d.remove_temp::<egui::Pos2>(egui::Id::new(("parameter_window_at", t.id)))) {
             // Just left of where it was double-clicked
             w = w.current_pos(egui::pos2((at.x - 392.0).max(0.0), (at.y - 40.0).max(0.0)));
         }
         w.show(ctx, |ui| {
-            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+            if session {
+                // A graph canvas: the window's whole area, no scrolling.
+                ui.set_min_size(ui.available_size());
                 egui_dock::TabViewer::ui(panes, ui, &mut t);
-            });
+            } else {
+                egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+                    egui_dock::TabViewer::ui(panes, ui, &mut t);
+                });
+            }
         });
         if open {
             keep.push(t);
