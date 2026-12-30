@@ -1285,3 +1285,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: Interactive Groom drawn with the light band of a node with a graph inside (banded), no arrow as it is locked. (Claude)
 - 30/12/2026: groom: Generate Spines roots within the hair roots' median spacing (root_spacing) plus Reach, Reach default 0. (Claude)
 - 30/12/2026: ice: ice::ui::bar, the dark bar over an ICE graph with crumbs (Root now Scene) and a data type legend; draw_ice_bar and the Interactive Session pane use it. (Claude)
+- 30/12/2026: groom: Viewer guides and spines of an ICE Interactive Groom (groom_mask ice_aux, ice::groom_at stopping at each node and catching its Guides and Spines, CAUGHT_STRANDS). (Claude)

@@ -184,8 +184,12 @@ Generate Curves (20) ─► Lift ─► Generate Curves (75 000).Guides
 Generate Curves.Strands ─► Generate Spines ─► Scraggle ─► Clump.Spines
 ```
 
-Not yet: Groom Brushes in ICE, per-curve wired values, and the Viewer
-drawing guides and spines of an ICE groom.
+The Viewer draws an Interactive Groom's guides (yellow, what reaches a
+Generate Curves node's Guides) and spines (blue, green, purple by level:
+those wired into a Clump node's Spines, or those it grows), for each node
+whose Show Guides or Show Spines is on, while the groom is displayed.
+
+Not yet: per-curve wired values.
 
 ## Interactive Groom (Layers)
 

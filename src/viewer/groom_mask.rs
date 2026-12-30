@@ -196,6 +196,7 @@ impl Viewer {
                 NodeType::GroomStack { stack } if stack.layers.iter().any(|l| l.on && aux_layer(&l.node)) => {
                     shown.push(n)
                 }
+                NodeType::Ice { id, groom: true, .. } if !ice_aux(input.subnets.get(*id)).is_empty() => shown.push(n),
                 _ => {}
             }
         }
@@ -212,6 +213,20 @@ impl Viewer {
                     .layers
                     .iter()
                     .fold(1u64, |b, l| b.rotate_left(1) ^ (l.on && aux_layer(&l.node)) as u64),
+                // And its graph, which the cook key may not see as it is
+                // edited from its Parameters.
+                NodeType::Ice { id, groom: true, .. } => input.subnets.get(*id).map_or(0, |sg| {
+                    use std::hash::{Hash, Hasher};
+                    let mut h = std::collections::hash_map::DefaultHasher::new();
+                    for x in &sg.nodes {
+                        serde_json::to_vec(&x.node_type).unwrap_or_default().hash(&mut h);
+                    }
+                    for c in &sg.connections {
+                        (c.from_node.0, c.from_output, c.to_node.0, c.to_input).hash(&mut h);
+                    }
+                    ice_aux(Some(sg)).iter().for_each(|x| x.0.hash(&mut h));
+                    h.finish()
+                }),
                 _ => 0,
             };
             key = key
@@ -270,6 +285,61 @@ impl Viewer {
                                         crate::core::groom_clump::shown_spines(&into, made.as_ref(), settings)
                                             .into_iter()
                                             .map(|(_, c)| (spine_colour(settings), c)),
+                                    );
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    // The ICE Interactive Groom: its Generate Curves nodes'
+                    // guides and Clump nodes' spines, as they reach them,
+                    // on the skin wired in.
+                    NodeType::Ice { id, groom: true, .. } => {
+                        let Some(sg) = input.subnets.get(*id) else { continue };
+                        let prims = match eval(0) {
+                            Some(EvalResult::Named(p)) => p,
+                            _ => continue,
+                        };
+                        let any_picked = prims.iter().any(|p| p.picked && !p.mesh.indices.is_empty());
+                        let Some(p) = prims
+                            .iter()
+                            .find(|p| !p.mesh.indices.is_empty() && (!any_picked || p.picked))
+                        else {
+                            continue;
+                        };
+                        let world = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
+                        let skin = crate::core::paint::geo_of(p);
+                        let to_world = |c: Vec<[f32; 3]>| -> Vec<[f32; 3]> {
+                            c.into_iter()
+                                .map(|q| world.transform_point3(glam::Vec3::from(q)).to_array())
+                                .collect()
+                        };
+                        use crate::core::groom_ice::{prim, CURVES, SKIN};
+                        for node in ice_aux(Some(sg)) {
+                            let Some(op) = sg.nodes.iter().find(|x| x.id == node).and_then(|x| match &x.node_type {
+                                crate::types::IceGraphNodeType::Groom { op, .. } => Some(op.0.clone()),
+                                _ => None,
+                            }) else {
+                                continue;
+                            };
+                            let (on, strands) = crate::ice::groom_at(sg, node, &skin);
+                            let wired = |name: &str| strands.iter().find(|(k, _)| k == name).map(|x| &x.1);
+                            match &*op {
+                                NodeType::GenerateCurves { .. } => {
+                                    if let Some(g) = wired("Guides") {
+                                        let r = EvalResult::Named(vec![prim(CURVES, &g.curves)]);
+                                        curves.extend(curves_of(&r).into_iter().map(|c| (GUIDE, to_world(c))));
+                                    }
+                                }
+                                NodeType::Clump { settings } => {
+                                    let Some(on) = on else { continue };
+                                    let into = EvalResult::Named(vec![prim(SKIN, &skin), prim(CURVES, &on.curves)]);
+                                    let spines =
+                                        wired("Spines").map(|g| EvalResult::Named(vec![prim(CURVES, &g.curves)]));
+                                    curves.extend(
+                                        crate::core::groom_clump::shown_spines(&into, spines.as_ref(), settings)
+                                            .into_iter()
+                                            .map(|(_, c)| (spine_colour(settings), to_world(c))),
                                     );
                                 }
                                 _ => {}
@@ -355,6 +425,22 @@ fn aux_layer(t: &NodeType) -> bool {
         NodeType::Clump { settings } => settings.show_spines,
         _ => false,
     }
+}
+
+/// An ICE Interactive Groom's groom nodes the Viewer draws guides or spines
+/// of: on, and their Show Guides or Show Spines on.
+fn ice_aux(sg: Option<&crate::ice::IceGraph>) -> Vec<crate::types::NodeId> {
+    sg.map(|sg| {
+        sg.nodes
+            .iter()
+            .filter(|x| match &x.node_type {
+                crate::types::IceGraphNodeType::Groom { op, on } => *on && aux_layer(&op.0),
+                _ => false,
+            })
+            .map(|x| x.id)
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 /// Each curve of `r`'s curves prims, its points in the world.

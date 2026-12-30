@@ -76,10 +76,24 @@ pub fn take_instances() -> Vec<(xms_ice::Instances, crate::types::DrawMode)> {
 /// works on (`None` before any curves are grown, or if it isn't reached).
 /// For the Viewer's brushes on an Interactive Groom's layer.
 pub fn groom_input(sg: &IceGraph, node: NodeId, skin: &Geo) -> Option<crate::core::groom_ice::Groom> {
+    groom_at(sg, node, skin).0
+}
+
+/// `groom_input`, and what reaches the node's Guides and Spines (by name):
+/// for the Viewer's guides and spines of an Interactive Groom.
+pub fn groom_at(
+    sg: &IceGraph,
+    node: NodeId,
+    skin: &Geo,
+) -> (
+    Option<crate::core::groom_ice::Groom>,
+    Vec<(String, crate::core::groom_ice::Groom)>,
+) {
     STOP_NODE.with(|s| s.set(Some(node)));
     let _ = sg.evaluate(skin, &[]);
     STOP_NODE.with(|s| s.set(None));
-    crate::core::groom_ice::take_caught().flatten()
+    let on = crate::core::groom_ice::take_caught().flatten();
+    (on, crate::core::groom_ice::take_caught_strands())
 }
 
 pub fn take_groom() -> Option<crate::core::groom_ice::Groom> {

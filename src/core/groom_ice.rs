@@ -151,6 +151,9 @@ thread_local! {
     /// (`CAUGHT`): the Viewer's brushes on an Interactive Groom's layer.
     static STOP: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     static CAUGHT: std::cell::RefCell<Option<Option<Groom>>> = const { std::cell::RefCell::new(None) };
+    /// What reached the stopped node's Guides and Spines: the Viewer's
+    /// guides and spines of an Interactive Groom.
+    static CAUGHT_STRANDS: std::cell::RefCell<Vec<(String, Groom)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The message a run stopped at `STOP` ends with: not an error.
@@ -160,6 +163,7 @@ pub const STOPPED: &str = "\u{0}stopped";
 pub fn stop_at(node: Option<usize>) {
     STOP.with(|s| s.set(node));
     CAUGHT.with(|c| *c.borrow_mut() = None);
+    CAUGHT_STRANDS.with(|c| c.borrow_mut().clear());
 }
 
 /// What reached the node a run stopped at: `None` if it never ran there;
@@ -167,6 +171,11 @@ pub fn stop_at(node: Option<usize>) {
 pub fn take_caught() -> Option<Option<Groom>> {
     STOP.with(|s| s.set(None));
     CAUGHT.with(|c| c.borrow_mut().take())
+}
+
+/// What reached the stopped node's Guides, Spines (by name), taken.
+pub fn take_caught_strands() -> Vec<(String, Groom)> {
+    CAUGHT_STRANDS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 /// The steps' curves kept, the most recent first.
@@ -194,7 +203,7 @@ mod cache {
     }
 }
 
-fn prim(path: &str, geo: &Geo) -> Prim {
+pub fn prim(path: &str, geo: &Geo) -> Prim {
     Prim {
         geo: Some(Arc::new(geo.clone())),
         ..Prim::new(path.into(), geo.to_mesh_lean())
@@ -543,6 +552,7 @@ fn node_step(
     // Asked to stop here: what reaches it, kept; the run goes no further.
     if STOP.with(|s| s.get()) == Some(node) {
         CAUGHT.with(|c| *c.borrow_mut() = Some(on));
+        CAUGHT_STRANDS.with(|c| *c.borrow_mut() = strands.iter().map(|(n, g)| (n.to_string(), g.clone())).collect());
         return Err((node, STOPPED.into()));
     }
     step(op, &values, &strands, skin, on.as_ref()).map_err(|m| (node, m))

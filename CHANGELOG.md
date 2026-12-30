@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- The Viewer draws the ICE Interactive Groom's guides and spines, as it
+  did Interactive Groom (Layers)': each Generate Curves layer's guides and
+  each Clump layer's spines, wired or grown, while Show Guides or Show
+  Spines is on.
 - ICE graphs have a dark bar across the top: where you are (Scene, the
   operator, the compounds entered) and the data types' colours, arrays
   named strands in a groom. The Interactive Session pane and windows have
