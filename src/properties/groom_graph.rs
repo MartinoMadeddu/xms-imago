@@ -342,11 +342,13 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
         .inputs
         .iter()
         .enumerate()
-        .filter(|(_, i)| i.value.is_some() && i.connected_output.is_none())
+        .filter(|(_, i)| {
+            i.value.is_some() && i.connected_output.is_none() && !crate::ice::ui::doubles_a_setting(&i.name)
+        })
         .map(|(k, _)| k)
         .collect();
     if !values.is_empty() {
-        super::form::group(ui, "Inputs", Some("Its inputs not wired in the graph: Blend, how much of its change is kept; Length and Tightness, multiplying its own"), |f| {
+        super::form::group(ui, "Inputs", Some("Blend: how much of its change is kept"), |f| {
             for k in &values {
                 let input = &mut n.inputs[*k];
                 if let Some(v) = input.value.as_mut() {

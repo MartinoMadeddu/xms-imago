@@ -170,8 +170,14 @@ operator on the skin.
 - **Wireable inputs:** every groom node has **Blend**, how much of its
   change is kept (0: none, 1: all). Generate Curves' **Length** and Clump's
   **Tightness** take a wire too, multiplying the node's own: a Random Value
-  or a noise there gives a different groom per object. A value wired in is
-  one for the whole groom for now; per curve comes later.
+  or a noise there gives a different groom per object. Unwired they are 1,
+  so the panels show only the node's own setting. A value wired in is one
+  for the whole groom for now; per curve comes later.
+- **Side chains:** a chain feeding Guides or Spines starts from what its
+  first node needs: Generate Spines from the groom as it is there, Groom
+  Brushes or a guides Generate Curves from nothing. Nodes after the first
+  (a Groom Brushes after Generate Spines, to comb or plant more) work on
+  what it made.
 - Each step's curves are kept between runs, so a change late in the graph
   runs only the steps after it.
 
@@ -482,8 +488,8 @@ hair meets the spine where the Profile reaches 1. The root stays.
 | **Profile** | How far the hair has closed on its spine along it, root to tip: 0 at its own offset, 1 on the spine (by default open at the root, closed at the tip) |
 | **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
 | **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one. Off to start with: it can twist the tips, and is being reworked |
-| **Stray** | The share of hairs left out of their clump: strays don't close on a spine and aren't shaped, but turn the way the three nearest clumps go, blended by how near their roots are, each keeping the stray at its own place |
-| **Stray Pull** | How far a stray turns with those clumps (each stray from half of it to all of it). 0 leaves strays where they were |
+| **Stray** | The share of hairs left out of their clump: strays aren't shaped, but turn the way the three nearest clumps go, blended by how near their roots are, each keeping the stray at its own place, and are drawn back along the Profile towards their own clump's spine |
+| **Stray Pull** | How far: 0 leaves strays where they were; 1 turns them fully and brings their tips almost onto their spine's tip (each stray from 70% of it to all of it) |
 | **Variance** | Each clump's tightness varied at random, by up to this share (0 to start with) |
 
 **Show Spines** (Clump's tab, on to start with) draws the spines it clumps

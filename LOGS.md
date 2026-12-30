@@ -1294,3 +1294,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: ice: bar text BAR_TEXT/BAR_DIM (light whatever the theme); lay_out split from tidy; groom_graph tidies after Add, AddSub, Delete and on start. (Claude)
 - 30/12/2026: ice: bar painted legend scaled to half the bar, context centred in the gap, Tidy button replaced by Ctrl+L (tidy_key); viewer brushing and guides/spines for any Ice node, not only groom: true. (Claude)
 - 30/12/2026: groom: clump() by about_spine (root offset transported in curve_frames, closing by profile, lerped by tightness); strays blend the 3 nearest spines (nearest_k_in) without closing; Clump variance default 0. (Claude)
+- 30/12/2026: groom: chain_head decides a side chain's start (GroomBrushes head from nothing); strays lerp the 3-spine blend toward their own spine closing 0.9 by profile, pull 0.7-1; doubles_a_setting hides unwired Length/Tightness inputs on groom nodes. (Claude)

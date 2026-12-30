@@ -9,6 +9,11 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Stray Pull at 1 brings strays' tips almost onto their clump's spine tip.
+- Interactive Groom: a Groom Brushes after Generate Spines (or any node
+  after the first in a Guides or Spines chain) works on what came before
+  it; the spines no longer vanish. Groom nodes' unwired Length and
+  Tightness inputs no longer show beside the node's own setting.
 - Clump keeps each hair on its side of the spine: the hair takes the
   spine's shape with its root's offset carried along the spine's frames,
   closing along the Profile, rather than each point pulled straight at the

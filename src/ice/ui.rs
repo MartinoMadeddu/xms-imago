@@ -731,6 +731,13 @@ fn tidy_key(ui: &egui::Ui, keys_free: bool) -> bool {
     keys_free && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L))
 }
 
+/// A groom node's value input that multiplies a setting of its own of the
+/// same name (Length, Tightness): unwired it is 1 and changes nothing, so
+/// its panel shows only the setting; wire it to drive the setting.
+pub fn doubles_a_setting(name: &str) -> bool {
+    matches!(name, "Length" | "Tightness")
+}
+
 /// The bar's text, light on its dark grey whatever the theme: names white,
 /// the rest light grey.
 pub const BAR_TEXT: egui::Color32 = egui::Color32::from_gray(245);
@@ -1394,11 +1401,13 @@ pub fn draw_subnet_node_properties(
         return;
     }
     // What each input holds while nothing is wired to it.
+    let groom = matches!(node.node_type, IceGraphNodeType::Groom { .. });
     let free: Vec<usize> = node
         .inputs
         .iter()
         .enumerate()
         .filter(|(_, i)| i.connected_output.is_none() && i.value.is_some())
+        .filter(|(_, i)| !(groom && doubles_a_setting(&i.name)))
         .map(|(k, _)| k)
         .collect();
     if !free.is_empty() {

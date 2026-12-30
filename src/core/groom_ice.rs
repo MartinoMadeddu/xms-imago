@@ -497,10 +497,12 @@ fn node_step(
                 let g = match memo.get(from) {
                     Some(g) => g.clone(),
                     None => {
-                        // Its own Strands unwired: the groom as it is here, for
-                        // spines grown from it; nothing, for guides (planted
-                        // or grown anew) and for curves by hand.
-                        let by_hand = matches!(c.grooms.get(from), Some(NodeType::GroomBrushes { .. }));
+                        // The chain's first node, its own Strands unwired,
+                        // starts from the groom as it is here, for spines grown
+                        // from it; from nothing, for guides (planted or grown
+                        // anew) and for curves by hand.
+                        let by_hand =
+                            matches!(c.grooms.get(&chain_head(c, *from)), Some(NodeType::GroomBrushes { .. }));
                         let base = if *name == "Guides" || by_hand { None } else { on };
                         let brought = strands_in(c, *from, skin, base, memo, depth + 1)?.or(base.cloned());
                         let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
@@ -562,6 +564,23 @@ fn node_step(
 
 /// What the groom node `node`'s Strands input brings: the Strands of the
 /// groom node wired there, run on what its own brings in turn.
+/// The first node of the chain ending at `node`: back along the Strands
+/// wires to the one whose own Strands is unwired.
+fn chain_head(c: &Ctx, mut node: usize) -> usize {
+    use xms_ice::Input;
+    for _ in 0..c.graph.nodes.len() {
+        let Some(op) = c.grooms.get(&node) else { break };
+        let Some(i) = sockets(op).iter().position(|(n, _)| *n == "Strands") else {
+            break;
+        };
+        match c.graph.nodes[node].inputs.get(i) {
+            Some(Input::Wire { node: from, .. }) if c.grooms.contains_key(from) => node = *from,
+            _ => break,
+        }
+    }
+    node
+}
+
 fn strands_in(
     c: &Ctx,
     node: usize,

@@ -384,20 +384,26 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
             .map(|w| Vec3::from(w[1]).distance(Vec3::from(w[0])))
             .collect();
         let (t, _) = along(pts);
-        // A stray: not clumped, but turned the way the clumps around it go,
-        // the three nearest spines blended by how near their roots are,
-        // each carrying it at its own place (Stray Pull how far).
+        // A stray: not clumped or shaped, but turned the way the clumps
+        // around it go (the three nearest spines blended by how near their
+        // roots are, each carrying it at its own place), and drawn back along
+        // the Profile towards its own clump's spine: Stray Pull how far, at 1
+        // its tip almost on the spine's.
         if hash01(id, c.seed ^ 0x57) < c.stray {
-            let pull =
-                c.stray_pull.clamp(0.0, 1.0) * (0.5 + 0.5 * hash01(id, c.seed ^ 0x5A)) * c.tightness.clamp(0.0, 1.0);
+            let pull = c.stray_pull.clamp(0.0, 1.0) * (0.7 + 0.3 * hash01(id, c.seed ^ 0x5A));
+            let tight = c.tightness.clamp(0.0, 1.0);
             let around = spines.nearest_k_in(pts[0], parent, 3, &mut near);
             let weights: Vec<f32> = around.iter().map(|&(_, d)| 1.0 / (d + 1e-4)).collect();
             let total: f32 = weights.iter().sum();
+            let w = ramp_at(&c.profile, &t);
             for (k, p) in pts.iter_mut().enumerate().skip(1) {
-                let goal = around.iter().zip(&weights).fold(Vec3::ZERO, |g, (&(j, _), w)| {
-                    g + about_spine(spines, &frames, &along_spines, j, root, t[k], 0.0) * (w / total)
+                let blended = around.iter().zip(&weights).fold(Vec3::ZERO, |g, (&(j, _), wt)| {
+                    g + about_spine(spines, &frames, &along_spines, j, root, t[k], 0.0) * (wt / total)
                 });
-                *p = Vec3::from(*p).lerp(goal, pull).to_array();
+                let close = 0.9 * w[k].clamp(0.0, 1.0);
+                let own = about_spine(spines, &frames, &along_spines, s, root, t[k], close);
+                let goal = blended.lerp(own, pull * w[k].clamp(0.0, 1.0));
+                *p = Vec3::from(*p).lerp(goal, pull * tight).to_array();
             }
         } else {
             // Clumped: on to the spine's shape at once (Tightness how far),
