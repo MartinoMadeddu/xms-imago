@@ -5664,7 +5664,7 @@ fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
 }
 
 /// A groom operator's rows (also an Interactive Groom layer's).
-pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
+pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
     match t {
         NodeType::GenerateSpines { settings: g } => {
             group(ui, "Generate Spines", Some("Clump spines grown on the hair's skin, each the blend of the hairs rooted nearest it (Generate Curves' code, the hair as its guides). Out come the scene's meshes and the spines, not the hair: wire them into Clump's Clump Curves, the hair into its first input"), |f| {

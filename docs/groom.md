@@ -88,6 +88,35 @@ curves follow the skin if it is remodelled in place or deforms. They carry
 their roots' places and frames: wire the node into Generate Curves' Guide
 Curves, or into a Groom Brushes node to style them further.
 
+## Grooming in ICE
+
+The groom operators are ICE nodes too, in the **Groom** category of an ICE
+graph's node list (orange, as the nodes that make geometry). Each is an
+Execute: wire it into the Execution Ports, set to **Object**, in an ICE
+operator on the skin.
+
+- **Generate Curves** grows the groom's curves on the skin, with all the
+  scene operator's parameters. The groom nodes after it work on those
+  curves: Clump, Scraggle, Frizz, Lift, Bend, Length, Collide, Groom Mask,
+  each with the scene operator's parameters and Masking tab, run by the
+  same code (as fast).
+- The Execute ports run top to bottom, so their order is the groom's.
+  Ordinary ICE ports between them (a Set Data on the skin, say) run where
+  they sit.
+- At the end the curves are a prim of their own beside the skin, at
+  Generate Curves' **Primitive Location**, as Add Points' points are.
+- **Wireable inputs:** every groom node has **Blend**, how much of its
+  change is kept (0: none, 1: all). Generate Curves' **Length** and Clump's
+  **Tightness** take a wire too, multiplying the node's own: a Random Value
+  or a noise there gives a different groom per object. A value wired in is
+  one for the whole groom for now; per curve comes later.
+- Each step's curves are kept between runs, so a change late in the graph
+  runs only the steps after it.
+
+Not yet: guides and spines wired between groom nodes (Clump grows its own
+spines), Groom Brushes in ICE, and the Viewer drawing guides and spines of
+an ICE groom.
+
 ## Interactive Groom (Layers)
 
 Interactive Groom (Layers), the first Interactive Groom, holds groom operators as a stack of layers in one node,

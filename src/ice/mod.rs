@@ -37,6 +37,9 @@ thread_local! {
     /// What the Add Points nodes of the last graph run on this thread added,
     /// taken by the ICE operator as the instances are (`take_points`).
     static POINTS: std::cell::RefCell<Vec<xms_ice::AddedPoints>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The groom the groom nodes of the last graph run on this thread made,
+    /// taken by the ICE operator as the points are (`take_groom`).
+    static GROOM: std::cell::RefCell<Option<crate::core::groom_ice::Groom>> = const { std::cell::RefCell::new(None) };
     /// The values the ICE operator sets on its graph's Parameter nodes, by
     /// name (`set_params`), taken by `evaluate` as `SPACE` is.
     static PARAMS: std::cell::RefCell<std::collections::BTreeMap<String, serde_json::Value>> = std::cell::RefCell::new(std::collections::BTreeMap::new());
@@ -67,6 +70,10 @@ pub fn take_instances() -> Vec<(xms_ice::Instances, crate::types::DrawMode)> {
 
 /// The points the last graph run on this thread added, taken: empty until
 /// another runs.
+pub fn take_groom() -> Option<crate::core::groom_ice::Groom> {
+    GROOM.with(|g| g.borrow_mut().take())
+}
+
 pub fn take_points() -> Vec<xms_ice::AddedPoints> {
     POINTS.with(|p| std::mem::take(&mut *p.borrow_mut()))
 }
@@ -965,6 +972,13 @@ impl IceGraph {
                 ],
                 vec![output("Execute", "Execute")],
             ),
+            IceGraphNodeType::Groom { op } => (
+                crate::core::groom_ice::drivers(&op.0)
+                    .into_iter()
+                    .map(|(name, value)| input(name, value))
+                    .collect(),
+                vec![output("Execute", "Execute")],
+            ),
             IceGraphNodeType::AddPoints { .. } => (
                 vec![
                     IceGraphInputSocket {
@@ -1350,6 +1364,8 @@ impl IceGraph {
                         seed: *seed,
                     },
                     IceGraphNodeType::AddPoints { path } => Op::AddPoints { path: path.clone() },
+                    // Run around the engine (`core::groom_ice::run`).
+                    IceGraphNodeType::Groom { .. } => Op::Constant(Value::Float(0.0)),
                     IceGraphNodeType::Parameter { name, default } => Op::Parameter {
                         name: name.clone(),
                         default: *default,
@@ -1936,11 +1952,38 @@ impl IceGraph {
                 *rows = named;
             }
         }
-        let result = xms_ice::compile_with(&graph, input, references).map(|plan| {
-            let ran = xms_ice::run_in(&plan, input, space, &params, references);
+        // Groom nodes: run in stretches around the engine.
+        let grooms: HashMap<usize, crate::types::NodeType> = ids
+            .iter()
+            .enumerate()
+            .filter_map(|(k, id)| {
+                flat.graph
+                    .nodes
+                    .iter()
+                    .find(|n| n.id == *id)
+                    .and_then(|n| match &n.node_type {
+                        IceGraphNodeType::Groom { op } => Some((k, (*op.0).clone())),
+                        _ => None,
+                    })
+            })
+            .collect();
+        let result = if grooms.is_empty() {
+            xms_ice::compile_with(&graph, input, references).map(|plan| {
+                let ran = xms_ice::run_in(&plan, input, space, &params, references);
+                (ran.geo, ran.instances, ran.points)
+            })
+        } else {
+            crate::core::groom_ice::run(&graph, &grooms, input, space, &params, references)
+                .map(|ran| {
+                    GROOM.with(|g| *g.borrow_mut() = ran.groom);
+                    (ran.geo, ran.instances, ran.points)
+                })
+                .map_err(|(node, message)| xms_ice::CompileError { node, message })
+        };
+        let result = result.map(|ran| {
             // Each with its Instancer's draw mode, found by its path.
             let made = ran
-                .instances
+                .1
                 .into_iter()
                 .map(|i| {
                     let mode = flat
@@ -1958,8 +2001,8 @@ impl IceGraph {
                 })
                 .collect();
             INSTANCES.with(|i| *i.borrow_mut() = made);
-            POINTS.with(|p| *p.borrow_mut() = ran.points);
-            ran.geo
+            POINTS.with(|p| *p.borrow_mut() = ran.2);
+            ran.0
         });
         match result {
             Ok(out) => {

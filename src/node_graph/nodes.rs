@@ -507,6 +507,7 @@ pub fn evaluate_node_type(
                             .unwrap_or_else(|| Arc::new(crate::core::geo::Geo::from_mesh(&p.mesh)));
                         crate::ice::take_instances();
                         crate::ice::take_points();
+                        crate::ice::take_groom();
                         // Reference meshes are taken into its space.
                         let world = p.place.matrices().first().copied().unwrap_or(glam::Mat4::IDENTITY);
                         crate::ice::set_space(world);
@@ -523,6 +524,10 @@ pub fn evaluate_node_type(
                         // What its Add Points nodes added: points prims.
                         for a in crate::ice::take_points() {
                             made.push(added_points(p, &a, &mut taken));
+                        }
+                        // What its groom nodes made: a curves prim beside it.
+                        if let Some(g) = crate::ice::take_groom() {
+                            made.push(crate::core::groom_ice::prim_beside(p, &g, &mut taken));
                         }
                         // The attributes stay in the geometry (see `to_mesh_lean`).
                         out.push(Prim {

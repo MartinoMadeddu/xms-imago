@@ -34,6 +34,11 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- **Grooming in ICE**: the groom operators are ICE nodes (Groom category),
+  run as Executes of an Object graph on the skin: Generate Curves grows the
+  groom, the others work on it with the scene operators' own code, and the
+  curves come out as a prim beside the skin. Every groom node has a
+  wireable **Blend**; Length and Tightness take wires too.
 - The layer-stack Interactive Groom is now called **Interactive Groom
   (Layers)**, kept as it is while grooming moves onto ICE.
 - Clump spines are drawn by level: a deep saturated blue, then green and

@@ -1969,6 +1969,12 @@ pub enum IceGraphNodeType {
     AddPoints {
         path: String,
     },
+    /// A groom operator, an Execute of an Object graph on the skin: Generate
+    /// Curves grows the groom's curves, the others work on them (see
+    /// `core::groom_ice`).
+    Groom {
+        op: crate::core::groom_ice::GroomOp,
+    },
     /// An ICE snippet: code in ISL, the ICE Scripting Language
     /// (`xms_ice::lang`, `docs/isl.md`), lowered into the engine's own nodes when the
     /// graph compiles. Its ports come from its signature: an input per
@@ -2105,6 +2111,7 @@ pub fn subnet_node_label(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::GetReference { .. } => "Get Reference",
         IceGraphNodeType::Instancer { .. } => "Instancer",
         IceGraphNodeType::AddPoints { .. } => "Add Points",
+        IceGraphNodeType::Groom { op } => node_type_label(&op.0),
         IceGraphNodeType::Compose {
             op: xms_ice::Compose::Matrix,
         } => "Compose Matrix",
@@ -2149,6 +2156,7 @@ pub fn subnet_node_icon(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::GetReference { .. } => crate::icons::LINK_SIMPLE,
         IceGraphNodeType::Instancer { .. } => crate::icons::COPY,
         IceGraphNodeType::AddPoints { .. } => crate::icons::DOTS_NINE,
+        IceGraphNodeType::Groom { op } => node_type_icon(&op.0),
         IceGraphNodeType::Array { .. } => crate::icons::LIST_NUMBERS,
         IceGraphNodeType::Compose { .. } => crate::icons::ARROWS_IN_LINE_HORIZONTAL,
         IceGraphNodeType::Ramp { .. } => crate::icons::GRADIENT,

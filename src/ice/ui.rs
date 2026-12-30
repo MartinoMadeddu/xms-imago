@@ -228,6 +228,11 @@ fn value_text(node: &IceGraphNode) -> Option<String> {
                 m => format!("{name}, seed {seed}, {}", m.label().to_lowercase()),
             })
         }
+        // Generate Curves: where its curves go.
+        IceGraphNodeType::Groom { op } => match &*op.0 {
+            crate::types::NodeType::GenerateCurves { settings } => Some(settings.location.clone()),
+            _ => None,
+        },
         IceGraphNodeType::AddPoints { path } => Some(
             path.trim()
                 .trim_end_matches('/')
@@ -576,6 +581,7 @@ fn tint(t: &IceGraphNodeType) -> egui::Color32 {
         IceGraphNodeType::Scatter { .. }
         | IceGraphNodeType::Instancer { .. }
         | IceGraphNodeType::AddPoints { .. }
+        | IceGraphNodeType::Groom { .. }
         | IceGraphNodeType::ClosestPoint
         | IceGraphNodeType::GetBounds
         | IceGraphNodeType::NearPoints => pal::ORANGE(),
@@ -960,6 +966,7 @@ pub fn draw_subnet_node_properties(
             f.text("Primitive Location", Some("Where the point instancer is made: a path (/root/instancer), or a name alone, beside the primitive the graph runs on (scatter on /set/ground is /set/scatter). Its prototypes go under it, in Prototypes"), path, "/root/instancer");
             f.row("Seed", Some("Which prototype each instance takes when Proto Indices is -1: another seed, other picks; the same seed, the same every time"), |ui| crate::properties::form::number(ui, None, seed, |d| d.speed(1)));
         }),
+        IceGraphNodeType::Groom { op } => crate::properties::ui::groom_rows(ui, &mut op.0),
         IceGraphNodeType::AddPoints { path } => group(ui, "Add Points", None, |f| {
             f.text("Primitive Location", Some("Where the points are added: a path (/root/points), or a name alone, beside the primitive the graph runs on (scattered on /set/ground is /set/scattered). Written to USD as a Points prim"), path, "/root/points");
         }),
@@ -2037,6 +2044,15 @@ pub(crate) fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
         ("Geometry", IceGraphNodeType::AddPoints { path: "/root/points".into() }, "Points added to the stage: a Points primitive at the Primitive Location you choose, a point at each of the Positions (Scatter on Surface's), with Widths (one for all or an array; 0: the Viewer's own size); an Execute"),
         ("Geometry", IceGraphNodeType::Instancer { path: "/root/instancer".into(), seed: 0, draw_mode: crate::types::DrawMode::Default }, "A point instancer, as USD's: prototypes (paths) at positions, with proto indices, orientations and scales, at the Primitive Location you choose; an Execute"),
     ];
+    for (op, what) in crate::core::groom_ice::kinds() {
+        out.push((
+            "Groom",
+            IceGraphNodeType::Groom {
+                op: crate::core::groom_ice::GroomOp(Box::new(op)),
+            },
+            what,
+        ));
+    }
     out.push(("Math", IceGraphNodeType::Ramp { ramp: xms_ice::ramp::RampOp::float() }, "A float through a ramp: In, 0 to 1 along it, mapped by its keys (a width along a curve, a falloff, a remap). Edit the keys in its parameters"));
     out.push(("Math", IceGraphNodeType::Ramp { ramp: xms_ice::ramp::RampOp::colour() }, "A colour from a ramp: In, 0 to 1 along it, mapped by its keys to a colour (colour by age, by height). Edit the keys in its parameters"));
     out.push(("Math", IceGraphNodeType::Compose { op: xms_ice::Compose::Vec3 }, "A vector from its parts: numbers into a 2D, 3D or 4D vector, a vector and a number into a bigger one, numbers into a rotation. Choose in its parameters"));
