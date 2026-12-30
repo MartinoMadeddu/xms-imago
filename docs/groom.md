@@ -173,6 +173,16 @@ operator on the skin.
   or a noise there gives a different groom per object. Unwired they are 1,
   so the panels show only the node's own setting. A value wired in is one
   for the whole groom for now; per curve comes later.
+- **Curves brought in:** the groom can start from curves you already have
+  (imported, drawn, made by other operators) rather than Generate Curves.
+  Wire them into the Interactive Groom's **Reference 1**: a groom node with
+  nothing before it (Clump, Scraggle, Groom Brushes after something…) works
+  on Reference 1's curves. In the ICE graph, a **Get Reference** wired into
+  a groom node's Strands (or Guides, Spines) brings the curves of the
+  reference and paths it reads, as wanted: guides or spines of your own.
+  Several curves prims are joined (their points and curves; their other
+  attributes dropped), and the result goes at the first one's path,
+  numbered if that path is taken.
 - **Side chains:** a chain feeding Guides or Spines starts from what its
   first node needs: Generate Spines from the groom as it is there, Groom
   Brushes or a guides Generate Curves from nothing. Nodes after the first

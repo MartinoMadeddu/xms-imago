@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- The ICE groom works on curves brought in through References: with
+  nothing before it, a groom node works on Reference 1's curves, and a Get
+  Reference wired into a groom node's Strands, Guides or Spines brings the
+  curves it reads. One set of groom tools, on curves from anywhere.
 - **D** over the Node Graph bypasses the selected operators (or turns them
   all back on when every one is bypassed).
 - Curve Shading is on in a new Viewer, and Clump's Stray Pull starts at

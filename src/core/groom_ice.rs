@@ -297,7 +297,7 @@ pub fn step(
             }
         }
         _ => {
-            let g = groom.ok_or("Generate Curves first: the groom nodes after it work on the curves it grows")?;
+            let g = groom.ok_or("No curves to work on: Generate Curves first, or wire curves into Reference 1 (or a Get Reference into its Strands)")?;
             let mut op = op.clone();
             if let NodeType::Clump { settings } = &mut op {
                 settings.tightness *= d("Tightness").unwrap_or(1.0);
@@ -486,6 +486,19 @@ fn node_step(
             (Takes::Value(_), Some(w @ Input::Wire { .. })) => wired_values.push((i, w.clone())),
             (Takes::Value(d), Some(Input::Value(v))) => values.push((name, as_f32(v).unwrap_or(*d))),
             (Takes::Value(d), None) => values.push((name, *d)),
+            // A Get Reference: the curves of the reference it reads.
+            (Takes::Strands, Some(Input::Wire { node: from, .. }))
+                if matches!(c.graph.nodes[*from].op, xms_ice::Op::GetReference { .. }) =>
+            {
+                let xms_ice::Op::GetReference { input, paths } = &c.graph.nodes[*from].op else {
+                    unreachable!()
+                };
+                let g = reference_curves(c, *input, paths.as_deref()).ok_or((
+                    node,
+                    format!("{name}: no curves on the reference its Get Reference reads"),
+                ))?;
+                strands.push((name, g));
+            }
             (Takes::Strands, Some(Input::Wire { node: from, .. })) => {
                 if !c.grooms.contains_key(from) {
                     return Err((
@@ -552,7 +565,22 @@ fn node_step(
         .iter()
         .position(|(n, _)| *n == "Strands")
         .map(|i| strands.remove(i).1);
-    let on = if depth == 0 { on.cloned() } else { own.or(on.cloned()) };
+    let on = if depth == 0 {
+        on.cloned().or(own)
+    } else {
+        own.or(on.cloned())
+    };
+    // Nothing before a node that works on curves: Reference 1's curves (the
+    // groom brought in, to clump, comb or shape).
+    let makes = matches!(
+        op,
+        NodeType::GenerateCurves { .. } | NodeType::GenerateSpines { .. } | NodeType::GroomBrushes { .. }
+    );
+    let on = if on.is_none() && !makes {
+        reference_curves(c, 1, None)
+    } else {
+        on
+    };
     // Asked to stop here: what reaches it, kept; the run goes no further.
     if STOP.with(|s| s.get()) == Some(node) {
         CAUGHT.with(|c| *c.borrow_mut() = Some(on));
@@ -564,6 +592,63 @@ fn node_step(
 
 /// What the groom node `node`'s Strands input brings: the Strands of the
 /// groom node wired there, run on what its own brings in turn.
+/// The curves prims of the reference input `input` (1: Reference 1), those
+/// at `paths` when given, as a groom: into the skin's space, one prim's as
+/// they are, several joined (their points and curves; their other
+/// attributes dropped). None when there are none.
+fn reference_curves(c: &Ctx, input: usize, paths: Option<&[String]>) -> Option<Groom> {
+    let r = c.references.get(input.checked_sub(1)?)?;
+    let to = c.space.inverse();
+    let found: Vec<(&str, Geo)> = r
+        .meshes
+        .iter()
+        .filter(|m| paths.is_none_or(|ps| ps.iter().any(|p| p == &m.path)))
+        .filter_map(|m| {
+            let g = m.geo.get();
+            matches!(g.topology, crate::core::geo::Topology::Curves { .. }).then(|| {
+                let mut g = (**g).clone();
+                let into = to * m.world;
+                let pts: Vec<[f32; 3]> = g
+                    .points()
+                    .iter()
+                    .map(|p| into.transform_point3(glam::Vec3::from(*p)).to_array())
+                    .collect();
+                g.set(Context::Point, "P", Attr::new(Column::Vec3(Arc::new(pts)), Role::Point));
+                (m.path.as_str(), g)
+            })
+        })
+        .collect();
+    let (path, curves) = match found.len() {
+        0 => return None,
+        1 => found.into_iter().next()?,
+        _ => {
+            let path = found[0].0;
+            let (mut pts, mut counts) = (vec![], vec![]);
+            let (mut basis, mut wrap) = (xms_geo::CurveBasis::Linear, xms_geo::CurveWrap::Nonperiodic);
+            for (_, g) in &found {
+                if let crate::core::geo::Topology::Curves {
+                    counts: n,
+                    basis: b,
+                    wrap: w,
+                } = &g.topology
+                {
+                    counts.extend(n.iter().copied());
+                    (basis, wrap) = (*b, *w);
+                }
+                pts.extend_from_slice(g.points());
+            }
+            let mut g = Geo::from_points(pts);
+            g.topology = crate::core::geo::Topology::curves(counts, basis, wrap);
+            (path, g)
+        }
+    };
+    Some(Groom {
+        key: fingerprint(&curves) ^ 0x5265_6643,
+        curves,
+        location: path.to_string(),
+    })
+}
+
 /// The first node of the chain ending at `node`: back along the Strands
 /// wires to the one whose own Strands is unwired.
 fn chain_head(c: &Ctx, mut node: usize) -> usize {
@@ -597,10 +682,16 @@ fn strands_in(
     let Some(Input::Wire { node: from, .. }) = c.graph.nodes[node].inputs.get(i) else {
         return Ok(None);
     };
+    if let xms_ice::Op::GetReference { input, paths } = &c.graph.nodes[*from].op {
+        return reference_curves(c, *input, paths.as_deref()).map(Some).ok_or((
+            node,
+            "Strands: no curves on the reference its Get Reference reads".into(),
+        ));
+    }
     if !c.grooms.contains_key(from) {
         return Err((
             node,
-            "Strands takes curves: wire another groom node's Strands into it".into(),
+            "Strands takes curves: wire another groom node's Strands or a Get Reference into it".into(),
         ));
     }
     if let Some(g) = memo.get(from) {
