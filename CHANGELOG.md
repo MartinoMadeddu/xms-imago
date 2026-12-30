@@ -14,7 +14,8 @@ version's heading when you tag it.
   either way, as Clump greys its spine settings.
 - Interactive Groom's guides button offers Groom Brushes (by hand) or
   Generate Curves (grown, with the layer's Density, Length, Length Map and
-  Points).
+  Points); the clump button Groom Brushes or Generate Spines. Both are a
+  small dark button on every line.
 - The Viewer draws the ICE Interactive Groom's guides and spines, as it
   did Interactive Groom (Layers)': each Generate Curves layer's guides and
   each Clump layer's spines, wired or grown, while Show Guides or Show

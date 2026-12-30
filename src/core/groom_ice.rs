@@ -498,8 +498,10 @@ fn node_step(
                     Some(g) => g.clone(),
                     None => {
                         // Its own Strands unwired: the groom as it is here, for
-                        // spines; nothing, for guides (planted or grown anew).
-                        let base = if *name == "Guides" { None } else { on };
+                        // spines grown from it; nothing, for guides (planted
+                        // or grown anew) and for curves by hand.
+                        let by_hand = matches!(c.grooms.get(from), Some(NodeType::GroomBrushes { .. }));
+                        let base = if *name == "Guides" || by_hand { None } else { on };
                         let brought = strands_in(c, *from, skin, base, memo, depth + 1)?.or(base.cloned());
                         let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
                         memo.insert(*from, g.clone());

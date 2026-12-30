@@ -260,36 +260,44 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
                 if l.depth == 0 {
                     if let Some(sock) = sub_socket(g, l.node) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let small = |w: &str| egui::RichText::new(format!("{} {w}", icons::TREE_STRUCTURE)).small().color(text);
-                            if sock == "Guides" {
-                                // Guides grown or by hand: a choice.
-                                ui.menu_button(small("guides"), |ui| {
-                                    if ui
-                                        .button("Groom Brushes")
-                                        .on_hover_text("Guides by hand: select it and Plant or Draw guides on the skin in the Viewer, then comb them")
-                                        .clicked()
-                                    {
-                                        ask = Some(Ask::AddSub(l.node, false));
-                                        ui.close();
-                                    }
-                                    if ui
-                                        .button("Generate Curves")
-                                        .on_hover_text("Guides grown: a few curves where this layer's Density lets hair grow, its Length and Points copied over. Comb them with a Groom Brushes after it")
-                                        .clicked()
-                                    {
-                                        ask = Some(Ask::AddSub(l.node, true));
-                                        ui.close();
-                                    }
-                                })
-                                .response
-                                .on_hover_text("Add a guides layer feeding this one's Guides: drawn by hand (Groom Brushes) or grown (Generate Curves). Add Lift, Bend or Scraggle after it to shape them");
-                            } else if ui
-                                .add(egui::Button::new(small("clump")).frame(false))
-                                .on_hover_text("Add a clump layer: Generate Spines, the spines this Clump would grow, feeding its Spines. Add Lift, Scraggle or Length after it to change them")
-                                .clicked()
-                            {
-                                ask = Some(Ask::AddSub(l.node, false));
-                            }
+                            // One look on every line, selected or not: a
+                            // small dark button, its menu the two ways to
+                            // make the sub-layer.
+                            let (word, tip, grown, grown_tip) = match sock {
+                                "Guides" => (
+                                    "guides",
+                                    "Add a guides layer feeding this one's Guides: drawn by hand (Groom Brushes) or grown (Generate Curves). Add Lift, Bend or Scraggle after it to shape them",
+                                    "Generate Curves",
+                                    "Guides grown: a few curves where this layer's Density lets hair grow, its Length and Points copied over. Comb them with a Groom Brushes after it",
+                                ),
+                                _ => (
+                                    "clump",
+                                    "Add a clump layer feeding this one's Spines: grown from the hair (Generate Spines) or drawn by hand (Groom Brushes). Add Lift, Scraggle or Length after it to change them",
+                                    "Generate Spines",
+                                    "Spines grown from the hair: the spines this Clump would grow, by its Count, Density and Seed",
+                                ),
+                            };
+                            let resp = ui
+                                .add(
+                                    egui::Button::new(egui::RichText::new(format!("{} {word}", icons::TREE_STRUCTURE)).small().color(plain))
+                                        .fill(bg)
+                                        .stroke(egui::Stroke::new(1.0, plain.gamma_multiply(0.35))),
+                                )
+                                .on_hover_text(tip);
+                            egui::Popup::menu(&resp).show(|ui| {
+                                if ui
+                                    .button("Groom Brushes")
+                                    .on_hover_text("By hand, from nothing: select it and Plant or Draw curves on the skin in the Viewer, then comb them")
+                                    .clicked()
+                                {
+                                    ask = Some(Ask::AddSub(l.node, false));
+                                    ui.close();
+                                }
+                                if ui.button(grown).on_hover_text(grown_tip).clicked() {
+                                    ask = Some(Ask::AddSub(l.node, true));
+                                    ui.close();
+                                }
+                            });
                         });
                     }
                 }
@@ -426,7 +434,7 @@ fn act(g: &mut IceGraph, all: &[Line], ask: Option<Ask>) {
             };
             let (op, label) = {
                 match &kind {
-                    NodeType::Clump { settings } => (
+                    NodeType::Clump { settings } if grown => (
                         NodeType::GenerateSpines {
                             settings: crate::core::groom_clump::spine_settings(settings),
                         },
@@ -448,6 +456,13 @@ fn act(g: &mut IceGraph, all: &[Line], ask: Option<Ask>) {
                             },
                         },
                         "Guides",
+                    ),
+                    // Spines by hand, from nothing.
+                    NodeType::Clump { .. } => (
+                        NodeType::GroomBrushes {
+                            session: Default::default(),
+                        },
+                        "Spines",
                     ),
                     // Guides: drawn or planted by hand, from nothing.
                     _ => (
@@ -543,7 +558,7 @@ mod tests {
         assert_eq!(op_of(&g, l[0].node), "Generate Curves");
         assert_eq!(op_of(&g, l[1].node), "Clump");
         let c = l[1].node;
-        act(&mut g, &l, Some(Ask::AddSub(c, false)));
+        act(&mut g, &l, Some(Ask::AddSub(c, true)));
         let l = lines(&g);
         assert_eq!(l.len(), 3);
         assert_eq!((l[2].depth, op_of(&g, l[2].node)), (1, "Generate Spines"));
