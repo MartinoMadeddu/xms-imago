@@ -972,12 +972,20 @@ impl IceGraph {
                 ],
                 vec![output("Execute", "Execute")],
             ),
+            // Its values, then the curves it takes; an Execute, and its
+            // curves for another groom node (Strands).
             IceGraphNodeType::Groom { op } => (
-                crate::core::groom_ice::drivers(&op.0)
+                crate::core::groom_ice::sockets(&op.0)
                     .into_iter()
-                    .map(|(name, value)| input(name, value))
+                    .map(|(name, takes)| match takes {
+                        crate::core::groom_ice::Takes::Value(v) => input(name, v),
+                        crate::core::groom_ice::Takes::Strands => IceGraphInputSocket {
+                            value: None,
+                            ..input(name, 0.0)
+                        },
+                    })
                     .collect(),
-                vec![output("Execute", "Execute")],
+                vec![output("Execute", "Execute"), output("Strands", "Any")],
             ),
             IceGraphNodeType::AddPoints { .. } => (
                 vec![

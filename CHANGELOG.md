@@ -34,6 +34,11 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Grooming in ICE: groom nodes pass curves to each other (a **Strands**
+  output; Generate Curves' **Guides**, Clump's **Spines** and each node's
+  own **Strands** input), so guides and spines can be made and changed
+  procedurally; **Generate Spines** is a groom node too. The groom made in
+  ICE is drawn at its Look's widths.
 - **Grooming in ICE**: the groom operators are ICE nodes (Groom category),
   run as Executes of an Object graph on the skin: Generate Curves grows the
   groom, the others work on it with the scene operators' own code, and the

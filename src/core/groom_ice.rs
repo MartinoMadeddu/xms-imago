@@ -41,6 +41,10 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
             "Grows the groom's curves on the skin the graph runs on, by count and density (Length wireable, a multiplier); the groom nodes after it work on them. At the end they are a curves prim at its Primitive Location; an Execute",
         ),
         (
+            NodeType::GenerateSpines { settings: crate::core::groom::spines_preset() },
+            "Clump spines grown from the hair wired into its Strands (each the blend of the hairs nearest its root): wire its Strands out into a Clump's Spines, through Scraggle or Lift to change them",
+        ),
+        (
             NodeType::Clump { settings: Default::default() },
             "Pulls the groom's hair into clumps around spines it grows (Tightness wireable, a multiplier); Blend: how much of its change is kept; an Execute",
         ),
@@ -54,16 +58,45 @@ pub fn kinds() -> Vec<(NodeType, &'static str)> {
     ]
 }
 
-/// A groom node's inputs, each a value a wire can drive, with what it takes
-/// unwired: Length and Tightness multiply the node's own, Blend is how much
-/// of the node's change is kept (0 to 1).
-pub fn drivers(op: &NodeType) -> Vec<(&'static str, f32)> {
+/// What a groom node's input takes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Takes {
+    /// A value a wire can drive, this unwired.
+    Value(f32),
+    /// Curves from another groom node's Strands output.
+    Strands,
+}
+
+/// A groom node's inputs, in order. Length and Tightness multiply the
+/// node's own; Blend is how much of its change is kept (0 to 1). Guides and
+/// Spines take curves from another groom node's Strands; Strands is what its
+/// own Strands output works on (wired into the Execution Ports it works on
+/// the groom instead).
+pub fn sockets(op: &NodeType) -> Vec<(&'static str, Takes)> {
+    use Takes::*;
     match op {
-        NodeType::GenerateCurves { .. } => vec![("Length", 1.0)],
-        NodeType::Clump { .. } => vec![("Tightness", 1.0), ("Blend", 1.0)],
-        NodeType::GroomMask { .. } => vec![],
-        _ => vec![("Blend", 1.0)],
+        NodeType::GenerateCurves { .. } => vec![("Length", Value(1.0)), ("Guides", Strands)],
+        NodeType::GenerateSpines { .. } => vec![("Strands", Strands)],
+        NodeType::Clump { .. } => vec![
+            ("Tightness", Value(1.0)),
+            ("Blend", Value(1.0)),
+            ("Spines", Strands),
+            ("Strands", Strands),
+        ],
+        NodeType::GroomMask { .. } => vec![("Strands", Strands)],
+        _ => vec![("Blend", Value(1.0)), ("Strands", Strands)],
     }
+}
+
+/// A groom node's value inputs, with what each takes unwired.
+pub fn drivers(op: &NodeType) -> Vec<(&'static str, f32)> {
+    sockets(op)
+        .into_iter()
+        .filter_map(|(n, t)| match t {
+            Takes::Value(v) => Some((n, v)),
+            Takes::Strands => None,
+        })
+        .collect()
 }
 
 /// The groom's curves between steps: their geometry (in the skin's space),
@@ -147,7 +180,13 @@ fn curves_of(r: &EvalResult, not: &str) -> Option<Geo> {
 
 /// One groom step: `op` on `groom` (none before Generate Curves), on `skin`,
 /// with its inputs' values `drivers` (by name).
-pub fn step(op: &NodeType, drivers: &[(&str, f32)], skin: &Geo, groom: Option<&Groom>) -> Result<Groom, String> {
+pub fn step(
+    op: &NodeType,
+    drivers: &[(&str, f32)],
+    wired: &[(&str, Groom)],
+    skin: &Geo,
+    groom: Option<&Groom>,
+) -> Result<Groom, String> {
     let d = |n: &str| drivers.iter().find(|(k, _)| *k == n).map(|x| x.1);
     let mut h = std::collections::hash_map::DefaultHasher::new();
     groom
@@ -157,6 +196,11 @@ pub fn step(op: &NodeType, drivers: &[(&str, f32)], skin: &Geo, groom: Option<&G
     for (k, v) in drivers {
         (k, v.to_bits()).hash(&mut h);
     }
+    for (k, g) in wired {
+        (k, g.key).hash(&mut h);
+    }
+    let strands = |n: &str| wired.iter().find(|(k, _)| *k == n).map(|x| &x.1);
+    let as_scene = |g: &Groom| EvalResult::Named(vec![prim(SKIN, skin), prim(CURVES, &g.curves)]);
     let key = h.finish();
     if let Some(g) = cache::get(key) {
         return Ok(g);
@@ -166,12 +210,23 @@ pub fn step(op: &NodeType, drivers: &[(&str, f32)], skin: &Geo, groom: Option<&G
         NodeType::GenerateCurves { settings } => {
             let mut s = settings.clone();
             s.length *= d("Length").unwrap_or(1.0);
-            let made = crate::core::groom::generate(&EvalResult::Named(vec![skin_prim]), None, &s);
+            let guides = strands("Guides").map(as_scene);
+            let made = crate::core::groom::generate(&EvalResult::Named(vec![skin_prim]), guides.as_ref(), &s);
             let curves =
                 curves_of(&made, SKIN).ok_or("Generate Curves grew no curves: the graph runs on a mesh, its skin")?;
             Groom {
                 curves,
                 location: s.location.clone(),
+                key,
+            }
+        }
+        NodeType::GenerateSpines { settings } => {
+            let hair = groom.ok_or("Generate Spines grows spines from hair: wire curves into its Strands")?;
+            let made = crate::core::groom::generate_spines(&as_scene(hair), settings);
+            let curves = curves_of(&made, SKIN).ok_or("Generate Spines grew no spines")?;
+            Groom {
+                curves,
+                location: settings.location.clone(),
                 key,
             }
         }
@@ -182,8 +237,15 @@ pub fn step(op: &NodeType, drivers: &[(&str, f32)], skin: &Geo, groom: Option<&G
                 settings.tightness *= d("Tightness").unwrap_or(1.0);
             }
             let scene = EvalResult::Named(vec![skin_prim, prim(CURVES, &g.curves)]);
-            let made = crate::node_graph::nodes::evaluate_node_type(&op, &[scene], &|_, g, _| g.clone(), 0)
-                .ok_or("The groom node gave nothing back")?;
+            let made = match (&op, strands("Spines")) {
+                (NodeType::Clump { settings }, Some(sp)) => crate::core::groom_clump::apply(
+                    &scene,
+                    Some(&EvalResult::Named(vec![prim(CURVES, &sp.curves)])),
+                    settings,
+                ),
+                _ => crate::node_graph::nodes::evaluate_node_type(&op, &[scene], &|_, g, _| g.clone(), 0)
+                    .ok_or("The groom node gave nothing back")?,
+            };
             let mut curves = curves_of(&made, SKIN).ok_or("The groom node lost the curves")?;
             // Blend: only so much of its change kept.
             let blend = d("Blend").unwrap_or(1.0).clamp(0.0, 1.0);
@@ -273,62 +335,170 @@ pub fn run(
         Ok(())
     };
     let mut pending = vec![];
+    let mut memo: HashMap<usize, Groom> = HashMap::new();
     for p in ports {
         let Input::Wire { node, .. } = p else {
             pending.push(p);
             continue;
         };
-        let Some(op) = grooms.get(&node) else {
+        if !grooms.contains_key(&node) {
             pending.push(p);
             continue;
-        };
+        }
         run_ports(std::mem::take(&mut pending), &mut out)?;
-        // Its inputs' values: as set, or worked out by the engine when wired.
-        let names = drivers(op);
-        let mut values: Vec<(&str, f32)> = vec![];
-        let mut wired: Vec<(usize, Input)> = vec![];
-        for (i, (name, default)) in names.iter().enumerate() {
-            match graph.nodes[node].inputs.get(i) {
-                Some(w @ Input::Wire { .. }) => wired.push((i, w.clone())),
-                Some(Input::Value(v)) => values.push((name, as_f32(v).unwrap_or(*default))),
-                None => values.push((name, *default)),
-            }
-        }
-        if !wired.is_empty() {
-            let mut g = base.clone();
-            let mut sets = vec![];
-            for (i, w) in &wired {
-                let at = g.add(
-                    Op::SetData {
-                        name: format!("__groom_{i}"),
-                        context: Some(Context::Object),
-                        resample: xms_ice::Resample::Average,
-                    },
-                    vec![w.clone()],
-                );
-                sets.push(Input::Wire { node: at, output: 0 });
-            }
-            g.nodes[r].inputs = sets;
-            let plan = xms_ice::compile_with(&g, &out.geo, references).map_err(|e| (e.node, e.message))?;
-            let ran = xms_ice::run_in(&plan, &out.geo, space, params, references);
-            for (i, _) in &wired {
-                let v = ran
-                    .geo
-                    .attr(Context::Object, &format!("__groom_{i}"))
-                    .and_then(|a| match &a.column {
-                        Column::Float(v) => v.first().copied(),
-                        Column::Int(v) => v.first().map(|x| *x as f32),
-                        Column::Bool(v) => v.first().map(|x| *x as u8 as f32),
-                        _ => None,
-                    })
-                    .unwrap_or(names[*i].1);
-                values.push((names[*i].0, v));
-            }
-        }
-        out.groom = Some(step(op, &values, &out.geo, out.groom.as_ref()).map_err(|m| (node, m))?);
+        let g = node_step(
+            &Ctx {
+                graph,
+                base: &base,
+                grooms,
+                r,
+                space,
+                params,
+                references,
+            },
+            node,
+            &out.geo,
+            out.groom.as_ref(),
+            &mut memo,
+            0,
+        )?;
+        out.groom = Some(g);
     }
     run_ports(pending, &mut out)?;
     Ok(out)
+}
+
+/// What `run`'s groom steps need of the graph.
+struct Ctx<'a> {
+    graph: &'a xms_ice::Graph,
+    base: &'a xms_ice::Graph,
+    grooms: &'a HashMap<usize, NodeType>,
+    r: usize,
+    space: Mat4,
+    params: &'a HashMap<String, xms_ice::Value>,
+    references: &'a [xms_ice::Reference],
+}
+
+/// The groom node `node` run on `on` (the groom, run as an Execute; else
+/// what its Strands input brings, for its Strands output), on `skin`: its
+/// value inputs as set or worked out by the engine, its Guides, Spines and
+/// Strands from the groom nodes wired there (each once, `memo`).
+fn node_step(
+    c: &Ctx,
+    node: usize,
+    skin: &Geo,
+    on: Option<&Groom>,
+    memo: &mut HashMap<usize, Groom>,
+    depth: usize,
+) -> Result<Groom, (usize, String)> {
+    use xms_ice::{Input, Op};
+    if depth > 64 {
+        return Err((node, "The groom nodes are wired in a loop".into()));
+    }
+    let op = &c.grooms[&node];
+    let socks = sockets(op);
+    let mut values: Vec<(&str, f32)> = vec![];
+    let mut wired_values: Vec<(usize, Input)> = vec![];
+    let mut strands: Vec<(&str, Groom)> = vec![];
+    for (i, (name, takes)) in socks.iter().enumerate() {
+        let input = c.graph.nodes[node].inputs.get(i);
+        match (takes, input) {
+            (Takes::Value(_), Some(w @ Input::Wire { .. })) => wired_values.push((i, w.clone())),
+            (Takes::Value(d), Some(Input::Value(v))) => values.push((name, as_f32(v).unwrap_or(*d))),
+            (Takes::Value(d), None) => values.push((name, *d)),
+            (Takes::Strands, Some(Input::Wire { node: from, .. })) => {
+                if !c.grooms.contains_key(from) {
+                    return Err((
+                        node,
+                        format!("{name} takes curves: wire another groom node's Strands into it"),
+                    ));
+                }
+                // The node wired there, on what its own Strands input brings.
+                let g = match memo.get(from) {
+                    Some(g) => g.clone(),
+                    None => {
+                        let brought = strands_in(c, *from, skin, memo, depth + 1)?;
+                        let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
+                        memo.insert(*from, g.clone());
+                        g
+                    }
+                };
+                strands.push((name, g));
+            }
+            (Takes::Strands, _) => {}
+        }
+    }
+    if !wired_values.is_empty() {
+        let mut g = c.base.clone();
+        let mut sets = vec![];
+        for (i, w) in &wired_values {
+            let at = g.add(
+                Op::SetData {
+                    name: format!("__groom_{i}"),
+                    context: Some(Context::Object),
+                    resample: xms_ice::Resample::Average,
+                },
+                vec![w.clone()],
+            );
+            sets.push(Input::Wire { node: at, output: 0 });
+        }
+        g.nodes[c.r].inputs = sets;
+        let plan = xms_ice::compile_with(&g, skin, c.references).map_err(|e| (e.node, e.message))?;
+        let ran = xms_ice::run_in(&plan, skin, c.space, c.params, c.references);
+        for (i, _) in &wired_values {
+            let Takes::Value(d) = socks[*i].1 else { continue };
+            let v = ran
+                .geo
+                .attr(Context::Object, &format!("__groom_{i}"))
+                .and_then(|a| match &a.column {
+                    Column::Float(v) => v.first().copied(),
+                    Column::Int(v) => v.first().map(|x| *x as f32),
+                    Column::Bool(v) => v.first().map(|x| *x as u8 as f32),
+                    _ => None,
+                })
+                .unwrap_or(d);
+            values.push((socks[*i].0, v));
+        }
+    }
+    // Its own Strands input is what it works on, but for an Execute (the groom).
+    let own = strands
+        .iter()
+        .position(|(n, _)| *n == "Strands")
+        .map(|i| strands.remove(i).1);
+    let on = if depth == 0 { on.cloned() } else { own.or(on.cloned()) };
+    step(op, &values, &strands, skin, on.as_ref()).map_err(|m| (node, m))
+}
+
+/// What the groom node `node`'s Strands input brings: the Strands of the
+/// groom node wired there, run on what its own brings in turn.
+fn strands_in(
+    c: &Ctx,
+    node: usize,
+    skin: &Geo,
+    memo: &mut HashMap<usize, Groom>,
+    depth: usize,
+) -> Result<Option<Groom>, (usize, String)> {
+    use xms_ice::Input;
+    let op = &c.grooms[&node];
+    let Some(i) = sockets(op).iter().position(|(n, _)| *n == "Strands") else {
+        return Ok(None);
+    };
+    let Some(Input::Wire { node: from, .. }) = c.graph.nodes[node].inputs.get(i) else {
+        return Ok(None);
+    };
+    if !c.grooms.contains_key(from) {
+        return Err((
+            node,
+            "Strands takes curves: wire another groom node's Strands into it".into(),
+        ));
+    }
+    if let Some(g) = memo.get(from) {
+        return Ok(Some(g.clone()));
+    }
+    let brought = strands_in(c, *from, skin, memo, depth + 1)?;
+    let g = node_step(c, *from, skin, brought.as_ref(), memo, depth + 1)?;
+    memo.insert(*from, g.clone());
+    Ok(Some(g))
 }
 
 fn as_f32(v: &xms_ice::Value) -> Option<f32> {
@@ -364,7 +534,8 @@ pub fn prim_beside(skin: &Prim, groom: &Groom, taken: &mut std::collections::Has
     );
     Prim {
         place: skin.place.clone(),
-        mesh: Arc::new(curves.to_mesh_lean()),
+        // Not lean: the Viewer draws curves at their widths, a primvar.
+        mesh: Arc::new(curves.to_mesh()),
         geo: Some(Arc::new(curves)),
         ..Prim::new(path, Default::default())
     }
@@ -390,10 +561,10 @@ mod tests {
         let clump = NodeType::Clump {
             settings: Default::default(),
         };
-        assert!(step(&clump, &[], &skin, None).is_err());
-        let g = step(&gen, &[("Length", 1.0)], &skin, None).unwrap();
+        assert!(step(&clump, &[], &[], &skin, None).is_err());
+        let g = step(&gen, &[("Length", 1.0)], &[], &skin, None).unwrap();
         assert!(g.curves.points().len() >= 200 * 6 * 9 / 10);
-        let c = step(&clump, &[("Tightness", 1.0), ("Blend", 1.0)], &skin, Some(&g)).unwrap();
+        let c = step(&clump, &[("Tightness", 1.0), ("Blend", 1.0)], &[], &skin, Some(&g)).unwrap();
         // As Clump on the same scene.
         let scene = EvalResult::Named(vec![prim(SKIN, &skin), prim(CURVES, &g.curves)]);
         let NodeType::Clump { settings } = &clump else {
@@ -401,7 +572,7 @@ mod tests {
         };
         let want = curves_of(&crate::core::groom_clump::apply(&scene, None, settings), SKIN).unwrap();
         assert_eq!(c.curves.points(), want.points());
-        let kept = step(&clump, &[("Tightness", 1.0), ("Blend", 0.0)], &skin, Some(&g)).unwrap();
+        let kept = step(&clump, &[("Tightness", 1.0), ("Blend", 0.0)], &[], &skin, Some(&g)).unwrap();
         assert_eq!(kept.curves.points(), g.curves.points());
     }
 }

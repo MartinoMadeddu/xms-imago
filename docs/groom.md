@@ -113,9 +113,24 @@ operator on the skin.
 - Each step's curves are kept between runs, so a change late in the graph
   runs only the steps after it.
 
-Not yet: guides and spines wired between groom nodes (Clump grows its own
-spines), Groom Brushes in ICE, and the Viewer drawing guides and spines of
-an ICE groom.
+**Guides and spines between groom nodes.** Every groom node also has a
+**Strands** output: the curves it makes, for another groom node. Generate
+Curves' **Guides** and Clump's **Spines** take one, and so does every groom
+node's own **Strands** input: wired there, its Strands output works on
+those curves (wired into the Execution Ports it works on the groom
+instead). So a second Generate Curves with a low count, through a Lift
+and a Scraggle, into the main Generate Curves' Guides gives it guides you
+shape procedurally; and **Generate Spines** (the hair wired into its
+Strands) through a Scraggle into a Clump's Spines gives it spines you
+change before it clumps:
+
+```
+Generate Curves (20) ─► Lift ─► Generate Curves (75 000).Guides
+Generate Curves.Strands ─► Generate Spines ─► Scraggle ─► Clump.Spines
+```
+
+Not yet: Groom Brushes in ICE, per-curve wired values, and the Viewer
+drawing guides and spines of an ICE groom.
 
 ## Interactive Groom (Layers)
 
