@@ -187,7 +187,9 @@ drawing guides and spines of an ICE groom.
 
 ## Interactive Groom (Layers)
 
-Interactive Groom (Layers), the first Interactive Groom, holds groom operators as a stack of layers in one node,
+Interactive Groom (Layers) is no longer in the Add menu; scenes that have
+one still load and run it. The first Interactive Groom, it holds groom
+operators as a stack of layers in one node,
 run top to bottom on what comes in. Wire a scene with the skin into its
 first input (and the skin alone into **Skin**, for Groom Brushes layers),
 then build the groom in its Parameters. They look like XGen's Interactive

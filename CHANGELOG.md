@@ -41,8 +41,8 @@ version's heading when you tag it.
   beside the Interactive Groom, which stays as it was.
 - Interactive Session windows are windows of their own, as Parameters
   windows: one per Interactive Groom, as many as wanted, nothing docked
-  changing when one opens. Interactive Groom nodes are a darker shade of
-  the groom brown.
+  changing when one opens. Interactive Groom nodes are grey green, the
+  groom brown mixed with ICE's teal.
 - Interactive Groom is locked, as an ISnippet: double-click opens its
   Parameters. Its ICE graph shows in the new **Interactive Session** pane
   (Window menu, or Open Interactive Session Graph Window in its
@@ -66,7 +66,8 @@ version's heading when you tag it.
   curves come out as a prim beside the skin. Every groom node has a
   wireable **Blend**; Length and Tightness take wires too.
 - The layer-stack Interactive Groom is now called **Interactive Groom
-  (Layers)**, kept as it is while grooming moves onto ICE.
+  (Layers)**, and is no longer in the Add menu: scenes that have one still
+  load and run it, until they are converted to Interactive Groom.
 - Clump spines are drawn by level: a deep saturated blue, then green and
   purple at half width. Preserve Length is off to start with.
 - Bend turns each segment towards the skin in its own plane, so hairs side

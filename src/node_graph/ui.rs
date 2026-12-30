@@ -1776,9 +1776,10 @@ fn node_colours(t: &NodeType) -> (egui::Color32, egui::Color32, egui::Color32) {
         let [r, g, b] = SNIPPET_COLOUR;
         return colours_on(r, g, b);
     }
-    // An Interactive Groom: a darker shade of the groom operators' brown.
+    // An Interactive Groom: the groom operators' brown mixed with ICE's
+    // teal, a grey green.
     if matches!(t, NodeType::Ice { groom: true, .. }) {
-        return colours_on(0x8E, 0x68, 0x55);
+        return colours_on(0x7F, 0x94, 0x83);
     }
     if matches!(t, NodeType::Ice { .. }) {
         let [r, g, b] = ICE_NODE_COLOUR;
@@ -1991,7 +1992,6 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::GenerateSpines { settings: crate::core::groom::spines_preset() }, "Clump spines grown from the hair coming in, each the blend of the hairs nearest its root, as Generate Curves blends guides: comb, lift or trim them, then wire them into Clump's Clump Curves"),
             (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, or shaped by the curves wired into Guide Curves; each keeps its root on the skin"),
             (NodeType::Ice { id: IceGraphId(usize::MAX), name: "InteractiveGroom".into(), references: 1, params: Default::default(), snippet: false, groom: true }, "A groom built as layers on the skin wired in: Generate Curves, Clump, Scraggle and the rest, each on or off, reordered, with guides and clump sub-layers; an ICE graph inside (double-click to open it), its layers its groom nodes"),
-            (NodeType::GroomStack { stack: Default::default() }, "The first Interactive Groom, kept as it was: groom operators as a stack of layers in one node, run top to bottom: each on or off, reordered, with its own parameters; add Generate Curves, Groom Brushes, Clump, Scraggle and the rest from Add Layer"),
             (NodeType::GroomBrushes { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
             (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),
             (NodeType::Frizz { settings: Default::default() }, "Fine fast jitter along curves, square to them: frizz, static, broken ends; on all curves or a share of them, more towards the tips"),
