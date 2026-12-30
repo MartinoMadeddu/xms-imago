@@ -295,6 +295,45 @@ pub fn values(mask: &Mask, geo: &Geo, prim: &Prim, prims: &[Prim]) -> Option<Vec
     out.map(|v| v.into_iter().map(|x| x.clamp(0.0, 1.0)).collect())
 }
 
+/// A groom operator's maps: for each of its float settings by name (its
+/// field's), the float attribute each curve reads that setting's
+/// multiplier from: on the curves, else on their skin at the curve's root
+/// (painted there). An unmapped setting is the same for every curve.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub struct Maps(pub std::collections::BTreeMap<String, String>);
+
+impl Maps {
+    pub fn is_empty(&self) -> bool {
+        self.0.values().all(|a| a.is_empty())
+    }
+
+    /// The attribute `setting` is mapped to, if it is.
+    pub fn get(&self, setting: &str) -> Option<&str> {
+        self.0.get(setting).map(String::as_str).filter(|a| !a.is_empty())
+    }
+
+    /// Each curve's multiplier for `setting` (the curves of `geo`, a prim
+    /// `prim` in `prims`): its attribute at the curve's root. None when it
+    /// isn't mapped.
+    pub fn curves(&self, setting: &str, geo: &Geo, prim: &Prim, prims: &[Prim]) -> Option<Vec<f32>> {
+        let attribute = self.get(setting)?.to_string();
+        let rs = ranges(geo);
+        let l = Layer {
+            source: Source::Attribute,
+            attribute,
+            ..Default::default()
+        };
+        let v = layer_values(&l, geo, prim, prims, &rs);
+        Some(rs.iter().map(|r| v.get(r.start).copied().unwrap_or(1.0)).collect())
+    }
+}
+
+/// The multiplier of curve `c` in `map` (1 with none).
+pub fn at(map: &Option<Vec<f32>>, c: usize) -> f32 {
+    map.as_ref().and_then(|m| m.get(c)).copied().unwrap_or(1.0)
+}
+
 /// Groom Mask's settings: a mask made once and written on the curves as a
 /// float attribute per point, for other operators' masks to read by name.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

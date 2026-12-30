@@ -84,6 +84,9 @@ pub struct Clump {
     /// joins only spines in its own clump there, and grown spines give each
     /// of those clumps at least one. Empty: none.
     pub within: String,
+    /// Settings read per curve from an attribute (Tightness, Stray Pull).
+    #[serde(skip_serializing_if = "crate::core::groom_mask::Maps::is_empty")]
+    pub maps: crate::core::groom_mask::Maps,
     /// Show Spines: the Viewer draws the clumps' spines (wired in or grown,
     /// curled) while this operator is selected. Not saved, and changes
     /// nothing it makes.
@@ -143,6 +146,7 @@ impl Default for Clump {
             density: String::new(),
             mask: Default::default(),
             id_attribute: CLUMP_ID.into(),
+            maps: Default::default(),
             stray_pull: 0.7,
             within: String::new(),
             show_spines: true,
@@ -351,6 +355,19 @@ fn about_spine(
 
 /// Clump on a curves geometry, around `spines` (in its space).
 pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
+    clump_mapped(geo, spines, c, &None, &None)
+}
+
+/// `clump`, each curve's Tightness and Stray Pull times its values in
+/// `tightness` and `stray_pull` (their maps).
+pub fn clump_mapped(
+    geo: &Geo,
+    spines: &Spines,
+    c: &Clump,
+    tightness: &Option<Vec<f32>>,
+    stray_pull: &Option<Vec<f32>>,
+) -> Geo {
+    use crate::core::groom_mask::at;
     let along_spines: Vec<Vec<f32>> = spines.curves.iter().map(|s| along(s).0).collect();
     let count = geo.count(Context::Face);
     let parents: Option<Vec<i32>> = (!c.within.is_empty())
@@ -390,8 +407,8 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
         // the Profile towards its own clump's spine: Stray Pull how far, at 1
         // its tip almost on the spine's.
         if hash01(id, c.seed ^ 0x57) < c.stray {
-            let pull = c.stray_pull.clamp(0.0, 1.0) * (0.7 + 0.3 * hash01(id, c.seed ^ 0x5A));
-            let tight = c.tightness.clamp(0.0, 1.0);
+            let pull = (c.stray_pull * at(stray_pull, curve)).clamp(0.0, 1.0) * (0.7 + 0.3 * hash01(id, c.seed ^ 0x5A));
+            let tight = (c.tightness * at(tightness, curve)).clamp(0.0, 1.0);
             let around = spines.nearest_k_in(pts[0], parent, 3, &mut near);
             let weights: Vec<f32> = around.iter().map(|&(_, d)| 1.0 / (d + 1e-4)).collect();
             let total: f32 = weights.iter().sum();
@@ -410,7 +427,8 @@ pub fn clump(geo: &Geo, spines: &Spines, c: &Clump) -> Geo {
             // the hair's offset from it closing along the Profile, so it
             // meets the spine where the profile reaches 1 and keeps its side
             // of it until then.
-            let tight = (c.tightness * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1))).clamp(0.0, 1.0);
+            let tight = (c.tightness * at(tightness, curve) * (1.0 - c.variance * hash01(s as u32, c.seed ^ 0xC1)))
+                .clamp(0.0, 1.0);
             let w = ramp_at(&c.profile, &t);
             let (spine, st) = (&spines.curves[s], &along_spines[s]);
             let sh = &c.shape;
@@ -582,8 +600,10 @@ pub fn apply(input: &EvalResult, spines: Option<&EvalResult>, c: &Clump) -> Eval
                 } else {
                     spines.within(&geo, &c.within)
                 };
+                let tightness = c.maps.curves("tightness", &geo, p, prims);
+                let stray_pull = c.maps.curves("stray_pull", &geo, p, prims);
                 let out = crate::core::groom_mask::masked(&geo, p, prims, &c.mask, c.preserve_length, |g| {
-                    clump(g, &spines, c)
+                    clump_mapped(g, &spines, c, &tightness, &stray_pull)
                 });
                 use crate::core::geo_mesh::GeoMesh;
                 Prim {

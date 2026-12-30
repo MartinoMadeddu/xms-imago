@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Groom operators read settings per curve from attributes (maps):
+  Scraggle's and Frizz's Amount, Lift's and Bend's Degrees, Length's
+  Multiplier, Clump's Tightness and Stray Pull, each times the attribute at
+  the curve's root (on the curves, else painted on the skin).
 - The ICE groom works on curves brought in through References: with
   nothing before it, a groom node works on Reference 1's curves, and a Get
   Reference wired into a groom node's Strands, Guides or Spines brings the

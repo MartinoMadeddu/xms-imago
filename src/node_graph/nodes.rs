@@ -379,8 +379,9 @@ pub fn evaluate_node_type(
         }),
         NodeType::Scraggle { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                let amount = settings.maps.curves("amount", g, p, ps);
                 crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {
-                    crate::core::groom_fx::scraggle(g, settings)
+                    crate::core::groom_fx::scraggle_mapped(g, settings, &amount)
                 })
             })
         }),
@@ -407,8 +408,9 @@ pub fn evaluate_node_type(
             .map(|r| crate::core::groom_clump::apply(r, inputs.get(1), settings)),
         NodeType::Frizz { settings } => inputs.first().map(|r| {
             crate::core::groom_fx::on_curves(r, |g, p, ps| {
+                let amount = settings.maps.curves("amount", g, p, ps);
                 crate::core::groom_mask::masked(g, p, ps, &settings.mask, settings.preserve_length, |g| {
-                    crate::core::groom_fx::frizz(g, settings)
+                    crate::core::groom_fx::frizz_mapped(g, settings, &amount)
                 })
             })
         }),
