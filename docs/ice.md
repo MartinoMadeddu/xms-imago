@@ -59,7 +59,7 @@ inputs bring in other prims to read, search or instance (see
 
 The dark bar above the graph shows where you are (Scene, the ICE
 operator, the compounds entered), the context the graph runs in (in the
-middle), and at its right the colours of the data types, as the ports and
+middle, in green), and at its right the colours of the data types, as the ports and
 wires wear them, in at most half the bar: smaller as the window narrows,
 the dots alone when narrower still. **Ctrl+L** tidies the graph: the nodes
 in columns, right to left from the Execution Ports, each level with the

@@ -715,13 +715,14 @@ pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::U
         let gap = x - left_end - 24.0;
         let size = (13.0 * gap / width(&text, 13.0)).min(13.0);
         if size >= 8.0 {
-            painter.text(
-                egui::pos2((left_end + x) * 0.5, y),
-                egui::Align2::CENTER_CENTER,
-                text,
-                egui::FontId::proportional(size),
-                BAR_TEXT,
-            );
+            // "Context:" in the bar's light grey, the context itself green.
+            let font = egui::FontId::proportional(size);
+            let mut job = egui::text::LayoutJob::default();
+            job.append("Context: ", 0.0, egui::TextFormat::simple(font.clone(), BAR_TEXT));
+            job.append(context_word(c), 0.0, egui::TextFormat::simple(font, BAR_CONTEXT));
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let at = egui::pos2((left_end + x) * 0.5 - galley.size().x * 0.5, y - galley.size().y * 0.5);
+            painter.galley(at, galley, BAR_TEXT);
         }
     }
 }
@@ -742,6 +743,8 @@ pub fn doubles_a_setting(name: &str) -> bool {
 /// the rest light grey.
 pub const BAR_TEXT: egui::Color32 = egui::Color32::from_gray(245);
 pub const BAR_DIM: egui::Color32 = egui::Color32::from_gray(200);
+/// The context the graph runs in, on the bar: green.
+pub const BAR_CONTEXT: egui::Color32 = egui::Color32::from_rgb(0x8F, 0xD1, 0x9E);
 
 /// Ask the ICE graph drawn next to frame every node, as F does.
 fn frame_next(ctx: &egui::Context) {
