@@ -90,6 +90,7 @@ See [Paint](paint.md).
 | Drag a box | Select; Shift+click adds |
 | Delete or Backspace | Delete the selection |
 | D | Bypass the selection, or turn it all back on when every one is bypassed |
+| Ctrl+L | Tidy: the nodes in rows, top to bottom |
 | F or A | Frame every operator |
 | Ctrl+C, Ctrl+V, Ctrl+D | Copy, paste, duplicate |
 | Enter or ↓ | Go into an ICE graph, MaterialX graph or compound |
@@ -99,8 +100,8 @@ See [Paint](paint.md).
 | Esc | Cancel a wire being drawn |
 | Middle button held on an operator | Show its type, inputs, outputs and cook time |
 
-ICE and MaterialX graphs use the same keys; in an ICE graph **Ctrl+L**
-(Cmd+L on macOS) tidies it. In ISL code, **Ctrl+Enter** applies the code.
+ICE and MaterialX graphs use the same keys; Ctrl+L tidies an ICE graph
+too (right to left from its Execution Ports). In ISL code, **Ctrl+Enter** applies the code.
 
 In an Interactive Groom's layer tree, drag a layer to reorder it, and
 press Delete or Backspace with the pointer over the tree to delete the

@@ -9,6 +9,10 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- The Node Graph has the ICE editor's dark bar: where you are (Scene, the
+  compounds entered), the ports' colours and ? for the keys. Tidy is
+  Ctrl+L there too; the Tidy and Frame buttons and the file message line
+  are gone. Interactive Groom's operator buttons are 40 px again.
 - Interactive Groom's layers can be dragged to reorder them, and Delete
   over the tree deletes the selected one; up, down and delete have a line
   of their own under the toolbar.

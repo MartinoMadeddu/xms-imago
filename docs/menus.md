@@ -148,9 +148,8 @@ not selected. With prims selected, it opens their menu:
 | Right-click the canvas, or Tab over it | The Add menu: a search field (type: what is found is listed, ↓ and ↑ move through it, Enter adds), then **Compounds** (the library's compounds, by category) and the operators by category. Each operator is in the [Node reference](reference/nodes.json). Over a node, it is selected first; **Make Compound**, under Organise, packs the selection into one compound |
 | Right-click an output | The Add menu: the operator added is wired under that output |
 | Right-click a wire | Removes it |
-| Header: **Tidy** | Lays the nodes out in rows, top to bottom, and brings them into view |
-| Header: **Frame** | Brings every node into view (F or A over the graph) |
-| Header: **?** | The graph's keys and mouse, in a tooltip |
+| The dark bar: **Scene** and the compounds entered | Where you are; click Scene to go back to the scene graph |
+| The dark bar: **?** | The graph's keys and mouse, in a tooltip |
 | Inside a compound: **↑ Up** | Back out to the graph the compound is in (↑ does it too) |
 | Inside a compound: **Make Editable** | A copy of the definition for this instance alone, to change here. See [Compounds](compounds.md) |
 

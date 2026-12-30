@@ -2266,30 +2266,10 @@ impl Panes<'_> {
                     }
                 }
                 None => {
-                    // Inside a compound: the way back, and whether it is
-                    // locked.
-                    if !self.graph.inside.path.is_empty() {
-                        compound_bar(ui, self.graph);
-                    }
-                    // Wraps when the pane is narrow.
-                    ui.horizontal_wrapped(|ui| {
-                        if ui.button("Tidy").on_hover_text("Lay the nodes out in rows, top to bottom, and bring them into view").clicked() {
-                            self.graph.auto_layout();
-                        }
-                        if ui.button("Frame").on_hover_text("Bring every node into view (F or A over the graph)").clicked() {
-                            self.graph.frame_request = true;
-                        }
-                        ui.small_button("?").on_hover_text(
-                            "Right-click or Tab: add a node\nCtrl+C, Ctrl+V: copy and paste nodes\nShift+drag: pan\nEsc: cancel a wire\nDouble-click an ICE node, or ↓: open its ICE graph\nRight-click an output: add a node under it, wired\nF or A: frame every node\nRing at the left of a node: bypass\nEye at the right: show in the Viewer\nSnowflake: freeze, keep the result as it is\nSquare: ghost, drawn grey in the Viewer\nMiddle button held on a node: what it puts out");
-                    });
-                    if !self.graph_file.message.is_empty() {
-                        ui.label(
-                            egui::RichText::new(&self.graph_file.message)
-                                .small()
-                                .color(theme::c(230, 230, 230)),
-                        );
-                    }
-                    ui.separator();
+                    // The dark bar: where you are (the compounds entered,
+                    // the way back, whether locked), the ports' colours, ?
+                    // for the keys.
+                    graph_bar(ui, self.graph);
 
                     // The canvas gets its own child Ui. Nodes are widgets placed
                     // at arbitrary positions; drawn straight into the pane, a
@@ -2417,44 +2397,57 @@ impl Panes<'_> {
 /// The bar over the Node Graph pane inside a compound: the instances entered
 /// (Root goes back out of all of them, ↑ Up out of one), and, when locked,
 /// Make Editable.
-fn compound_bar(ui: &mut egui::Ui, graph: &mut NodeGraphState) {
+fn graph_bar(ui: &mut egui::Ui, graph: &mut NodeGraphState) {
+    use crate::ice::ui::{BAR_DIM, BAR_TEXT};
     use node_graph::compound::Request;
-    let (text, dim) = (theme::c(235, 235, 235), theme::c(200, 200, 200));
-    ui.horizontal_wrapped(|ui| {
-        if ui
-            .link(egui::RichText::new("Root").color(text))
-            .on_hover_text("Back to the root scene graph")
-            .clicked()
-        {
-            graph.inside.request = Some(Request::LeaveAll);
-        }
-        for name in &graph.inside.path {
-            ui.label(egui::RichText::new(" › ").color(dim));
-            ui.label(egui::RichText::new(name).strong().color(text));
-        }
-        if graph.inside.locked {
-            ui.label(
-                egui::RichText::new("  locked: it follows its definition")
-                    .small()
-                    .color(dim),
-            );
-            if ui
-                .button("Make Editable")
-                .on_hover_text("A copy of the definition for this instance alone, to change here")
+    let legend = [
+        ("scene in", node_graph::ui::xsi::SOCK_IN_CONN()),
+        ("scene out", node_graph::ui::xsi::SOCK_OUT()),
+        ("material", crate::type_colours::DataType::Material.colour()),
+    ];
+    crate::ice::ui::dark_bar(
+        ui,
+        |ui| {
+            if graph.inside.path.is_empty() {
+                ui.label(egui::RichText::new("Scene").color(BAR_TEXT));
+            } else if ui
+                .link(egui::RichText::new("Scene").color(BAR_TEXT))
+                .on_hover_text("Back to the scene graph")
                 .clicked()
             {
-                graph.inside.request = Some(Request::MakeEditable);
+                graph.inside.request = Some(Request::LeaveAll);
             }
-        }
-        if ui
-            .button("↑ Up")
-            .on_hover_text("Back out to the graph the compound is in (↑)")
-            .clicked()
-        {
-            graph.inside.request = Some(Request::Leave);
-        }
-    });
-    ui.separator();
+            for name in &graph.inside.path {
+                ui.label(egui::RichText::new("›").color(BAR_DIM));
+                ui.label(egui::RichText::new(name).strong().color(BAR_TEXT));
+            }
+            if !graph.inside.path.is_empty() {
+                if graph.inside.locked {
+                    ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(BAR_DIM))
+                        .on_hover_text("It follows its definition");
+                    if ui
+                        .button("Make Editable")
+                        .on_hover_text("A copy of the definition for this instance alone, to change here")
+                        .clicked()
+                    {
+                        graph.inside.request = Some(Request::MakeEditable);
+                    }
+                }
+                if ui
+                    .button("↑ Up")
+                    .on_hover_text("Back out to the graph the compound is in (↑)")
+                    .clicked()
+                {
+                    graph.inside.request = Some(Request::Leave);
+                }
+            }
+            ui.label(egui::RichText::new("?").color(BAR_DIM)).on_hover_text(
+                "Right-click or Tab: add a node\nCtrl+C, Ctrl+V, Ctrl+D: copy, paste, duplicate\nDel: delete\nD: bypass\nF or A: frame every node\nCtrl+L: tidy\nShift+drag: pan\nEsc: cancel a wire\nDouble-click an ICE node, or ↓: open its ICE graph\nRight-click an output: add a node under it, wired\nRing at the left of a node: bypass\nEye at the right: show in the Viewer\nSnowflake: freeze, keep the result as it is\nSquare: ghost, drawn grey in the Viewer\nMiddle button held on a node: what it puts out",
+            );
+        },
+        None,
+        &legend,
+    );
 }
 
 /// Undo and redo for one frame: the shortcuts, and a step recorded when the

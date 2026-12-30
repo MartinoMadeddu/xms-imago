@@ -226,7 +226,7 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 5.0;
         let mut last = None;
-        for (op, _) in crate::core::groom_ice::kinds() {
+        for (op, _) in kinds() {
             let Some(family) = family(&op) else { continue };
             if last.is_some_and(|f| f != family) {
                 ui.separator();
@@ -236,10 +236,10 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
             let label = crate::types::node_type_label(&op);
             let b = egui::Button::new(
                 egui::RichText::new(crate::types::node_type_icon(&op))
-                    .size(17.0)
+                    .size(22.0)
                     .color(ink),
             )
-            .min_size(egui::vec2(30.0, 30.0))
+            .min_size(egui::vec2(40.0, 40.0))
             .fill(fill)
             .stroke(egui::Stroke::new(1.0, rim))
             .corner_radius(6.0);
