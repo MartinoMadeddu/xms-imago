@@ -144,7 +144,7 @@ spines.
 ## Grooming in ICE
 
 The groom operators are ICE nodes too, in the **Groom** category of an ICE
-graph's node list (orange, as the nodes that make geometry). Each is an
+graph's node list (grey green, as groom nodes in the scene graph). Each is an
 Execute: wire it into the Execution Ports, set to **Object**, in an ICE
 operator on the skin.
 

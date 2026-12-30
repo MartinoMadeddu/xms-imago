@@ -41,8 +41,9 @@ version's heading when you tag it.
   beside the Interactive Groom, which stays as it was.
 - Interactive Session windows are windows of their own, as Parameters
   windows: one per Interactive Groom, as many as wanted, nothing docked
-  changing when one opens. Interactive Groom nodes are grey green, the
-  groom brown mixed with ICE's teal.
+  changing when one opens. Groom nodes are grey green, the old groom
+  brown mixed with ICE's teal: in the scene graph, Interactive Groom too,
+  and in ICE graphs.
 - Interactive Groom is locked, as an ISnippet: double-click opens its
   Parameters. Its ICE graph shows in the new **Interactive Session** pane
   (Window menu, or Open Interactive Session Graph Window in its

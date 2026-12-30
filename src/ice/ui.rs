@@ -89,6 +89,10 @@ mod pal {
     pub fn PORTS() -> Color32 {
         Color32::from_rgb(52, 52, 52)
     } // Execution Ports: dark grey, as MaterialX's material
+    pub fn GROOM() -> Color32 {
+        let [r, g, b] = crate::node_graph::ui::GROOM_COLOUR;
+        Color32::from_rgb(r, g, b)
+    } // a groom node: as groom nodes in the scene graph
     pub fn COMPOUND() -> Color32 {
         Color32::from_rgb(162, 146, 204)
     } // a compound: lavender
@@ -581,10 +585,10 @@ fn tint(t: &IceGraphNodeType) -> egui::Color32 {
         IceGraphNodeType::Scatter { .. }
         | IceGraphNodeType::Instancer { .. }
         | IceGraphNodeType::AddPoints { .. }
-        | IceGraphNodeType::Groom { .. }
         | IceGraphNodeType::ClosestPoint
         | IceGraphNodeType::GetBounds
         | IceGraphNodeType::NearPoints => pal::ORANGE(),
+        IceGraphNodeType::Groom { .. } => pal::GROOM(),
         IceGraphNodeType::Compound { .. } => pal::COMPOUND(),
         IceGraphNodeType::CompoundInput { .. } | IceGraphNodeType::CompoundOutput { .. } => pal::PORTS(),
         IceGraphNodeType::Parameter { .. } => pal::GREEN(),

@@ -1749,12 +1749,16 @@ const CATEGORY_COLOURS: [(&str, [u8; 3]); 13] = [
     ("Lights", [0xC0, 0xB8, 0x78]),     // pale yellow   (#F0E696)
     ("Image", [0xC0, 0xA8, 0x8A]),      // apricot       (#F0D2AC)
     ("Paint", [0xC0, 0x82, 0xC0]),      // orchid        (#F0A2F0)
-    ("Groom", [0xA8, 0x80, 0x6C]),      // warm brown    (#D2A087)
+    ("Groom", GROOM_COLOUR),            // grey green    (#7F9483)
 ];
 
 /// The ICE node's own colour, whatever its category: the teal of Softimage's
 /// ICETree, at the same 80% as the palette.
 const ICE_NODE_COLOUR: [u8; 3] = [0x5A, 0x95, 0x7B]; // teal          (#70BA9A)
+
+/// Groom nodes', in the scene graph and in ICE graphs, Interactive Groom's
+/// too: the groom brown mixed with ICE's teal, a grey green.
+pub const GROOM_COLOUR: [u8; 3] = [0x7F, 0x94, 0x83]; // grey green (#7F9483)
 
 /// An ISnippet's, and a Snippet node's in an ICE graph: yellow, code apart
 /// from nodes.
@@ -1776,10 +1780,10 @@ fn node_colours(t: &NodeType) -> (egui::Color32, egui::Color32, egui::Color32) {
         let [r, g, b] = SNIPPET_COLOUR;
         return colours_on(r, g, b);
     }
-    // An Interactive Groom: the groom operators' brown mixed with ICE's
-    // teal, a grey green.
+    // An Interactive Groom: a groom node, not an ICE operator.
     if matches!(t, NodeType::Ice { groom: true, .. }) {
-        return colours_on(0x7F, 0x94, 0x83);
+        let [r, g, b] = GROOM_COLOUR;
+        return colours_on(r, g, b);
     }
     if matches!(t, NodeType::Ice { .. }) {
         let [r, g, b] = ICE_NODE_COLOUR;
