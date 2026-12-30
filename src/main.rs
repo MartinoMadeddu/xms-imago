@@ -2020,12 +2020,12 @@ impl Panes<'_> {
                     Some((name, sid)) => {
                         let tidied = self.subnets.get(sid).is_some_and(|sg| {
                             crate::ice::ui::bar(ui, sg, |ui| {
-                                let dim = |t: &str| egui::RichText::new(t).color(egui::Color32::from_gray(210));
+                                let dim = |t: &str| egui::RichText::new(t).color(crate::ice::ui::BAR_DIM);
                                 ui.label(dim("Scene"));
                                 ui.label(dim("›"));
                                 ui.label(
                                 egui::RichText::new(name.as_str())
-                                    .color(egui::Color32::from_gray(248))
+                                    .color(crate::ice::ui::BAR_TEXT)
                                     .strong(),
                             )
                             .on_hover_text(

@@ -1291,3 +1291,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: sub-layer buttons as dark buttons with a Popup::menu, clump offering Groom Brushes (Spines by hand) or Generate Spines; a Groom Brushes heading a side chain starts from nothing. (Claude)
 - 30/12/2026: groom: Brush.mirror (groom_session::Mirror, X default) for Draw; the viewer draws the stroke and its mirror in the skin's space. (Claude)
 - 30/12/2026: ice: bar on ink::FIELD with Context in the middle and Tidy (ice::ui::tidy, columns by longest path to the root, frame via ice_frame_request); strands_out colours groom Strands as arrays; groom_graph::start adds Generate Curves to a new Interactive Groom. (Claude)
+- 30/12/2026: ice: bar text BAR_TEXT/BAR_DIM (light whatever the theme); lay_out split from tidy; groom_graph tidies after Add, AddSub, Delete and on start. (Claude)

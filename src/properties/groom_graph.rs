@@ -311,7 +311,12 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
                 ask = Some(Ask::Deselect);
             }
         });
+    // A layer added or taken out: the graph laid out again, framed.
+    let reshaped = matches!(ask, Some(Ask::Add(..) | Ask::AddSub(..) | Ask::Delete(..)));
     act(g, &all, ask);
+    if reshaped {
+        crate::ice::ui::tidy(ui.ctx(), g);
+    }
     // The selected layer's parameters.
     let Some(sel) = g.selected_node.filter(|s| all.iter().any(|l| l.node == *s)) else {
         return;
@@ -385,6 +390,7 @@ pub fn start(g: &mut IceGraph) {
             "Generate Curves",
         )),
     );
+    crate::ice::ui::lay_out(g);
 }
 
 fn act(g: &mut IceGraph, all: &[Line], ask: Option<Ask>) {

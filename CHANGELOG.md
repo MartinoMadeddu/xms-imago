@@ -27,7 +27,8 @@ version's heading when you tag it.
   nodes in columns from the Execution Ports, then framed) and the data
   types' colours, arrays named strands in a groom. The Interactive Session
   pane and windows have it too.
-- A new Interactive Groom starts with a Generate Curves layer.
+- A new Interactive Groom starts with a Generate Curves layer, and its
+  graph is tidied each time a layer is added or deleted.
 - Groom nodes' Strands ports and wires are pink, an array's colour (they
   were the float's, from the engine's placeholder).
 - Generate Spines (and Clump's grown spines) keep to where the hair is:

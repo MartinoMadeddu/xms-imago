@@ -101,7 +101,8 @@ Generate Curves layer.
   Parameters window: one per Interactive Groom, as many as wanted, each
   pinned to its groom. Edit the graph there: the layers follow. Its dark
   bar names the groom, its context (Object) and the colours of the data
-  types, the strands (an array of curves) pink; Tidy lays the graph out.
+  types, the strands (an array of curves) pink; Tidy lays the graph out,
+  as adding or deleting a layer does too.
 - **The Interactive Session pane** (Window menu) shows the same, docked:
   the graph of the Interactive Groom selected, else the one displayed. Open
   as many as wanted; pin one to a groom as any pane.

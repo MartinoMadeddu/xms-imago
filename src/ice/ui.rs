@@ -662,7 +662,7 @@ pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::U
                     for (name, colour) in types {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 5.0;
-                            ui.label(egui::RichText::new(name).color(pal::TEXT_DIM()));
+                            ui.label(egui::RichText::new(name).color(BAR_DIM));
                             let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
                             ui.painter()
                                 .circle(r.center(), 4.5, colour, egui::Stroke::new(1.0, pal::PORT_RIM()));
@@ -692,6 +692,11 @@ pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::U
     tidy
 }
 
+/// The bar's text, light on its dark grey whatever the theme: names white,
+/// the rest light grey.
+pub const BAR_TEXT: egui::Color32 = egui::Color32::from_gray(245);
+pub const BAR_DIM: egui::Color32 = egui::Color32::from_gray(200);
+
 /// Ask the ICE graph drawn next to frame every node, as F does.
 fn frame_next(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::new("ice_frame_request"), true));
@@ -702,6 +707,12 @@ fn frame_next(ctx: &egui::Context) {
 /// the nodes they feed; the nodes that feed none further left still. Then
 /// framed.
 pub fn tidy(ctx: &egui::Context, graph: &mut IceGraph) {
+    lay_out(graph);
+    frame_next(ctx);
+}
+
+/// `tidy`'s layout alone, the view left as it is.
+pub fn lay_out(graph: &mut IceGraph) {
     use std::collections::HashMap;
     const GAP_X: f32 = 70.0;
     const GAP_Y: f32 = 28.0;
@@ -770,7 +781,6 @@ pub fn tidy(ctx: &egui::Context, graph: &mut IceGraph) {
             }
         }
     }
-    frame_next(ctx);
 }
 
 /// The bar over an ICE graph: Scene, the ICE operator, the compounds entered
@@ -781,11 +791,11 @@ pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<St
     let (path, locked) = graph.entered();
     let (mut root, mut out_to, mut editable) = (false, None, false);
     let tidied = bar(ui, graph, |ui| {
-        if ui.link(egui::RichText::new("Scene").color(pal::TEXT())).clicked() {
+        if ui.link(egui::RichText::new("Scene").color(BAR_TEXT)).clicked() {
             root = true;
         }
-        let strong = |t: &str| egui::RichText::new(t).color(pal::TEXT()).strong();
-        let gap = |ui: &mut egui::Ui| ui.label(egui::RichText::new("›").color(pal::TEXT_DIM()));
+        let strong = |t: &str| egui::RichText::new(t).color(BAR_TEXT).strong();
+        let gap = |ui: &mut egui::Ui| ui.label(egui::RichText::new("›").color(BAR_DIM));
         gap(ui);
         if path.is_empty() {
             ui.label(strong(graph.name.as_str()));
@@ -810,7 +820,7 @@ pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<St
             out_to = Some(path.len() - 1);
         }
         if locked {
-            ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(pal::TEXT_DIM()));
+            ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(BAR_DIM));
             if ui
                 .button("Make Editable")
                 .on_hover_text("A copy of the definition for this instance alone, to change here; it no longer follows the library")
