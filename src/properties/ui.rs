@@ -165,7 +165,7 @@ pub fn draw_properties_panel(
                 let mut editable = false;
                 super::groom_graph::rows(ui, sg, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button(format!("{} Open Session Window", crate::icons::GRAPH))
+                    if ui.button(format!("{} Open ICE Groom Graph", crate::icons::GRAPH))
                         .on_hover_text("Its groom as an ICE graph, in a window of its own: the layers as groom nodes wired into the Execution Ports. Changes there show in the layers, and the other way round")
                         .clicked()
                     {

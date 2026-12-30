@@ -96,7 +96,7 @@ layers' order the Execution Ports'. The node is locked, as an ISnippet is:
 double-click opens its Parameters, not its graph. A new one starts with a
 Generate Curves layer.
 
-- **Open Interactive Session Graph Window**, in its Parameters, opens its
+- **Open ICE Groom Graph**, in its Parameters, opens its
   graph in the ICE editor in a window of its own, as a double-click opens a
   Parameters window: one per Interactive Groom, as many as wanted, each
   pinned to its groom. Edit the graph there: the layers follow. Its dark
@@ -128,8 +128,8 @@ and editing the tree edits the graph:
   coloured by what it does: grey green for those that make curves
   (Generate Curves, Groom Brushes), blue grey for those that shape them
   (Clump, Scraggle, Frizz, Lift, Bend, Length), sand for utilities
-  (Collide, Groom Mask). Hover one for its name. Up, down and delete are
-  at its right. Open Session Window and Make Editable ICE Graph are under
+  (Collide, Groom Mask). Hover one for its name; 30 px. Up, down and delete are
+  at its right, small. Open ICE Groom Graph and Make Editable ICE Graph are under
   the tree. The Parameters carry no description or spare parameters: the
   layers are the node.
 - The **eye** turns a layer off: the groom passes by it.

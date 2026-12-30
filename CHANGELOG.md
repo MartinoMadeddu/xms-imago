@@ -110,7 +110,7 @@ version's heading when you tag it.
   a graph inside, as ICE operators do.
 - Interactive Groom is locked, as an ISnippet: double-click opens its
   Parameters. Its ICE graph shows in the new **Interactive Session** pane
-  (Window menu, or Open Interactive Session Graph Window in its
+  (Window menu, or Open ICE Groom Graph in its
   Parameters), following the Interactive Groom selected or displayed.
   **Make Editable ICE Graph** turns it into an ordinary ICE operator.
 - Generate Spines has Generate Curves' whole panel (it is Generate Curves
