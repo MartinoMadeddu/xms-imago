@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- A map's **Paint** button makes a Paint Attribute above the operator set
+  to paint the map's attribute (1 where unpainted) and selects it; once
+  there, the button is pink and selects it.
 - Groom operators read settings per curve from attributes (maps), each
   with a map button beside its slider: the attribute's name in its place,
   the slider a multiplier below:

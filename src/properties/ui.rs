@@ -98,6 +98,13 @@ pub fn draw_properties_panel(
     anim: &AnimContext,
     io: &mut PanelIo,
 ) {
+    // The attributes the Paint Attributes above the selected operator paint,
+    // for its maps' Paint buttons.
+    let target = graph.selected_node;
+    let painted: Vec<String> = target
+        .map(|t| paint_above(graph, t).into_iter().map(|(_, a)| a).collect())
+        .unwrap_or_default();
+    ui.data_mut(|d| d.insert_temp(egui::Id::new(form::PAINTED), std::sync::Arc::new(painted)));
     egui::Frame::NONE
         .fill(ink::PANEL_BG())
         .inner_margin(6.0)
@@ -219,6 +226,77 @@ pub fn draw_properties_panel(
                 }
             }
         });
+    // A map's Paint: the Paint Attribute above painting it selected, or one
+    // made there.
+    if let (Some(t), Some(attr)) = (
+        target,
+        ui.data_mut(|d| d.remove_temp::<String>(egui::Id::new(form::PAINT_REQUEST))),
+    ) {
+        paint_for(graph, t, &attr);
+    }
+}
+
+/// The Paint Attribute nodes above `node` (up its first inputs), with each
+/// attribute they paint.
+fn paint_above(graph: &NodeGraphState, node: crate::types::NodeId) -> Vec<(crate::types::NodeId, String)> {
+    let mut out = vec![];
+    let mut at = node;
+    for _ in 0..graph.nodes.len() {
+        let Some(up) = graph
+            .nodes
+            .iter()
+            .find(|n| n.id == at)
+            .and_then(|n| n.inputs.first())
+            .and_then(|i| i.connected_output)
+            .map(|(id, _)| id)
+        else {
+            break;
+        };
+        if let Some(NodeType::PaintAttribute { channels, .. }) =
+            graph.nodes.iter().find(|n| n.id == up).map(|n| &n.node_type)
+        {
+            out.extend(channels.iter().map(|c| (up, c.name.clone())));
+        }
+        at = up;
+    }
+    out
+}
+
+/// Paint `attr` for `node`'s map: the Paint Attribute above it painting it
+/// selected, else a new one made on its first input's wire (one per
+/// setting), set to paint `attr` (1 where unpainted: the setting as it is),
+/// and selected.
+fn paint_for(graph: &mut NodeGraphState, node: crate::types::NodeId, attr: &str) {
+    if let Some((id, _)) = paint_above(graph, node).into_iter().find(|(_, a)| a == attr) {
+        graph.selected_node = Some(id);
+        graph.selected_nodes = vec![id];
+        return;
+    }
+    let Some(pos) = graph.nodes.iter().find(|n| n.id == node).map(|n| n.position) else {
+        return;
+    };
+    let mut t = NodeType::paint();
+    if let NodeType::PaintAttribute { channels, active, .. } = &mut t {
+        let mut c = crate::core::paint::Channel::float(attr);
+        c.default = 1.0;
+        *channels = vec![c];
+        *active = 0;
+    }
+    let new = graph.add_node(format!("Paint_{attr}"), t, pos - egui::vec2(0.0, 90.0));
+    let wire = graph
+        .connections
+        .iter()
+        .find(|c| c.to_node == node && c.to_input == 0)
+        .map(|c| c.id);
+    match wire {
+        Some(cid) => {
+            graph.insert_on_wire(new, cid);
+        }
+        None => graph.add_connection(new, 0, node, 0),
+    }
+    graph.selected_node = Some(new);
+    graph.selected_nodes = vec![new];
+    graph.mark_dirty();
 }
 
 /// ISnippet `op` (its graph `sid`)'s snippet as an ICreationEngine beside it,

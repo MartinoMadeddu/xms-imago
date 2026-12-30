@@ -539,8 +539,10 @@ slider, now on a row below, multiplies it. Click the map button again for
 one value for every curve.
 
 **Paint**, beside the attribute's name, makes a Paint Attribute above the
-operator (on the skin coming in), set to paint that attribute, and selects
-it: paint, and the curves follow. Once there is one, the button is pink and
+operator (on the wire into its first input: the skin, for an Interactive
+Groom), named `Paint_<attribute>`, set to paint that attribute (1 where
+nothing is painted, so the setting starts as it was), and selects it:
+paint, and the curves follow. Once there is one, the button is pink and
 selects it. One Paint Attribute per setting.
 
 ## Masking

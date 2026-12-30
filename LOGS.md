@@ -1300,3 +1300,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: reference_curves (curves prims of a reference into skin space, joined); Get Reference into a Strands/Guides/Spines socket; a curve-working node with nothing before it takes Reference 1's curves; depth-0 node uses its own Strands when nothing before. (Claude)
 - 30/12/2026: groom: groom_mask::Maps (setting -> attribute) on Scraggle, Frizz, Lift, Bend, Length, Clump; per-curve multipliers read at roots (scraggle_mapped, frizz_mapped, clump_mapped). (Claude)
 - 30/12/2026: properties: Form::mapped (map toggle, attribute field camel cased from the label, Paint button, multiplier row; PAINT_REQUEST/PAINTED temp data) on the mapped groom settings. (Claude)
+- 30/12/2026: properties: paint_above/paint_for: PAINTED set before the panel, PAINT_REQUEST taken after it; a Paint_<attr> PaintAttribute inserted on the first input's wire, default 1. (Claude)
