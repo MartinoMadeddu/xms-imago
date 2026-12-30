@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Interactive Groom's layers can be dragged to reorder them, and Delete
+  over the tree deletes the selected one; up, down and delete have a line
+  of their own under the toolbar.
 - With Show > Curves off, the Viewer cooks grooms without their hair, so
   combing guides and spines is quick; Curves back on works the groom out
   with every change.

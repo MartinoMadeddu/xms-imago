@@ -33,6 +33,8 @@ enum Ask {
     Select(NodeId),
     Toggle(NodeId),
     Shift(NodeId, bool),
+    /// A layer dragged to a place among the layers.
+    MoveTo(NodeId, usize),
     Delete(NodeId),
     /// A sub-layer for the node's Guides or Spines; for Guides, grown (a
     /// Generate Curves) or by hand (a Groom Brushes).
@@ -245,6 +247,11 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
                 ask = Some(Ask::Add(op, label));
             }
         }
+    });
+    // The edit buttons on a line of their own, under a rule, at the right.
+    ui.add_space(4.0);
+    ui.separator();
+    ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let some = selected.is_some_and(|s| lines(g).iter().any(|l| l.node == s));
             let small = |t: &str| {
@@ -275,6 +282,7 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
             }
         });
     });
+    ui.add_space(2.0);
     let all = lines(g);
     let (bg, hover, plain) = ink(ui);
     let v = ui.visuals().clone();
@@ -293,9 +301,24 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
                 ui.label(egui::RichText::new("Name").color(weak));
             });
             ui.separator();
+            // Layers' rows, for a drag to drop among.
+            let mut tops: Vec<(NodeId, egui::Rect)> = vec![];
+            let mut dragged: Option<NodeId> = None;
+            let mut dropped = false;
             for l in &all {
                 let Some(n) = node(g, l.node) else { continue };
-                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ROW), egui::Sense::click());
+                let sense = if l.depth == 0 { egui::Sense::click_and_drag() } else { egui::Sense::click() };
+                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ROW), sense);
+                if l.depth == 0 {
+                    tops.push((l.node, rect));
+                    if resp.dragged() {
+                        dragged = Some(l.node);
+                    }
+                    if resp.drag_stopped() {
+                        dragged = Some(l.node);
+                        dropped = true;
+                    }
+                }
                 let sel = selected == Some(l.node);
                 if sel {
                     ui.painter().rect_filled(rect, 2.0, v.selection.bg_fill);
@@ -383,6 +406,23 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
                     }
                 }
             }
+            // Dragging a layer: where it would go marked; let go, it goes there.
+            if let (Some(id), Some(at)) = (dragged, ui.ctx().pointer_latest_pos()) {
+                let place = tops.iter().filter(|(_, r)| at.y > r.center().y).count();
+                let y = match tops.get(place) {
+                    Some((_, r)) => r.top(),
+                    None => tops.last().map_or(at.y, |(_, r)| r.bottom()),
+                };
+                let x = tops.first().map_or(at.x..=at.x, |(_, r)| r.left()..=r.right());
+                ui.painter().hline(x, y, egui::Stroke::new(2.0, v.selection.stroke.color));
+                if dropped {
+                    let from = tops.iter().position(|(n, _)| *n == id).unwrap_or(0);
+                    let to = if place > from { place - 1 } else { place };
+                    if to != from {
+                        ask = Some(Ask::MoveTo(id, to));
+                    }
+                }
+            }
             let rest = (SHOWN.saturating_sub(all.len()) as f32 * ROW).max(ROW * 0.5);
             let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), rest), egui::Sense::click());
             if all.is_empty() {
@@ -390,6 +430,15 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph, under: impl FnOnce(&mut egui::U
             }
             if resp.clicked() {
                 ask = Some(Ask::Deselect);
+            }
+            // Delete or Backspace over the tree: the selected layer deleted.
+            if ui.ui_contains_pointer()
+                && !ui.ctx().egui_wants_keyboard_input()
+                && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
+            {
+                if let Some(s) = selected.filter(|s| all.iter().any(|l| l.node == *s)) {
+                    ask = Some(Ask::Delete(s));
+                }
             }
         });
     // A layer added or taken out: the graph laid out again, framed.
@@ -505,6 +554,14 @@ fn act(g: &mut IceGraph, all: &[Line], ask: Option<Ask>) {
                         set_ports(g, &list);
                     }
                 }
+            }
+        }
+        Some(Ask::MoveTo(id, to)) => {
+            let mut list = layers(g);
+            if let Some(i) = list.iter().position(|(n, _)| *n == id) {
+                let item = list.remove(i);
+                list.insert(to.min(list.len()), item);
+                set_ports(g, &list);
             }
         }
         Some(Ask::Delete(id)) => match line(id) {

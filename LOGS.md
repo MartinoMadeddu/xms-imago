@@ -1306,3 +1306,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: groom_graph toolbar (Family make/shape/utility, family_colours) replacing Add Layer; rows(ui, g, under) draws the session buttons under the tree; no description or spare_rows on Interactive Groom. (Claude)
 - 30/12/2026: groom: groom_ice::Light (thread-local) set by the Viewer's scene cook while Show > Curves is off; IceGraph::evaluate skips the groom then (not when stopping at a node); ICE cook keys hash light(). (Claude)
 - 30/12/2026: groom: toolbar buttons 30 px, hover the operator's name; up/down/delete 18 px; Open ICE Groom Graph. (Claude)
+- 30/12/2026: groom: layer tree drag (Ask::MoveTo, drop line), Delete/Backspace over the tree, edit buttons on their own row under a separator. (Claude)

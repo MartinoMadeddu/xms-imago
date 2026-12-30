@@ -128,13 +128,15 @@ and editing the tree edits the graph:
   coloured by what it does: grey green for those that make curves
   (Generate Curves, Groom Brushes), blue grey for those that shape them
   (Clump, Scraggle, Frizz, Lift, Bend, Length), sand for utilities
-  (Collide, Groom Mask). Hover one for its name; 30 px. Up, down and delete are
-  at its right, small. Open ICE Groom Graph and Make Editable ICE Graph are under
-  the tree. The Parameters carry no description or spare parameters: the
-  layers are the node.
+  (Collide, Groom Mask). Hover one for its name. Up, down and delete are
+  on a line of their own under it, past a rule, at the right. Open ICE
+  Groom Graph and Make Editable ICE Graph are under the tree. The
+  Parameters carry no description or spare parameters: the layers are the
+  node.
 - The **eye** turns a layer off: the groom passes by it.
-- The **arrows** reorder the layers; the **bin** deletes one (with its
-  sub-layers).
+- The **arrows** reorder the layers, or **drag a layer** up or down the
+  tree (a line marks where it goes); the **bin**, or **Delete** with the
+  pointer over the tree, deletes the selected one (with its sub-layers).
 - **Click a layer** to select its node (in the graph too): its inputs
   (Blend, and Generate's Length or Clump's Tightness) and its parameters
   show below the tree.
