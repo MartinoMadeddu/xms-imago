@@ -535,6 +535,7 @@ pub(crate) fn draw_ui(
                     if let Some(pane) = viewer::menu::PANE.lock().ok().and_then(|mut p| p.take()) {
                         layout.bring(pane);
                     }
+
                     crate::menus::menu(ui, "Help", |ui| help_menu(ui, &mut graph_file.message));
                     // The menus scripts add
                     script_editor::menus(ui);
@@ -1689,6 +1690,20 @@ impl Panes<'_> {
                     );
                     v.swap_out();
                 }
+                // Strokes brushed on Interactive Groom layers: into their graphs.
+                for (sid, node, session) in viewer::take_ice_sessions() {
+                    if let Some(n) = self
+                        .subnets
+                        .get_mut(sid)
+                        .and_then(|g| g.nodes.iter_mut().find(|n| n.id == node))
+                    {
+                        if let crate::types::IceGraphNodeType::Groom { op, .. } = &mut n.node_type {
+                            if let NodeType::GroomBrushes { session: s } = &mut *op.0 {
+                                *s = session;
+                            }
+                        }
+                    }
+                }
                 // Shift+Enter over the Viewer: an Edit Primitive on what is
                 // selected, as Enter in the Scene Explorer.
                 let rect = ui.max_rect();
@@ -1983,6 +1998,61 @@ impl Panes<'_> {
 
             Pane::ScriptEditor => script_editor::draw(ui, self.graph, self.subnets, &mut self.graph_file.path),
 
+            Pane::InteractiveSession => {
+                // The Interactive Groom selected, else the one displayed.
+                let is_groom = |id: Option<crate::types::NodeId>| {
+                    id.and_then(|id| self.graph.nodes.iter().find(|n| n.id == id))
+                        .and_then(|n| match n.node_type {
+                            NodeType::Ice {
+                                id: sid, groom: true, ..
+                            } => Some((n.name.clone(), sid)),
+                            _ => None,
+                        })
+                };
+                // Pinned (its window, or a tab told so): that one alone.
+                let level = layout::level_of(&self.graph.inside.path);
+                let found = match tab.follows() {
+                    Some(f @ Follows::Pinned { .. }) => is_groom(shown_by(self.graph, f, level)),
+                    Some(Follows::Display) => is_groom(self.graph.view_flag),
+                    _ => is_groom(self.graph.selected_node).or_else(|| is_groom(self.graph.view_flag)),
+                };
+                match found {
+                    Some((name, sid)) => {
+                        if let Some(sg) = self.subnets.get(sid) {
+                            crate::ice::ui::bar(ui, sg, |ui| {
+                                let dim = |t: &str| egui::RichText::new(t).color(crate::ice::ui::BAR_DIM);
+                                ui.label(dim("Scene"));
+                                ui.label(dim("›"));
+                                ui.label(
+                                egui::RichText::new(name.as_str())
+                                    .color(crate::ice::ui::BAR_TEXT)
+                                    .strong(),
+                            )
+                            .on_hover_text(
+                                "Its groom as an ICE graph: changes here show in its layers, and the other way round",
+                            );
+                            });
+                        }
+                        let rect = ui.available_rect_before_wrap();
+                        if let Some(sg) = self.subnets.get_mut(sid) {
+                            let mut canvas = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(*ui.layout()));
+                            canvas.set_clip_rect(rect.intersect(ui.clip_rect()));
+                            let (_, told) = draw_subnet_graph(&mut canvas, sg);
+                            if let Some(m) = told {
+                                self.graph_file.message = m;
+                            }
+                        }
+                        ui.allocate_rect(rect, egui::Sense::hover());
+                    }
+                    None => {
+                        ui.add_space(12.0);
+                        ui.vertical_centered(|ui| {
+                            ui.weak("Select or display an Interactive Groom to see its groom as an ICE graph here")
+                        });
+                    }
+                }
+            }
+
             Pane::LightLinker => {
                 let selected = self.hierarchy.selected_prim_paths();
                 light_linker::draw(ui, self.graph, &selected);
@@ -2171,7 +2241,7 @@ impl Panes<'_> {
                         if root {
                             self.nav.current_subnet = None;
                         } else {
-                            ui.label("Right-click: add  |  Del: delete  |  Shift/middle-drag: pan  |  Wheel: zoom  |  F: frame  |  ↓: inside a compound  |  ↑: back out  |  Esc: cancel wire");
+                            ui.label("Right-click: add  |  Del: delete  |  Shift/middle-drag: pan  |  Wheel: zoom  |  F: frame  |  Ctrl+L: tidy  |  ↓: inside a compound  |  ↑: back out  |  Esc: cancel wire");
                             ui.separator();
                             // Canvas in its own child Ui: see the note below.
                             let rect = ui.available_rect_before_wrap();
@@ -2293,10 +2363,22 @@ impl Panes<'_> {
                     }
 
                     for node in self.graph.nodes.iter_mut() {
-                        if let NodeType::Ice { id, name, .. } = &mut node.node_type {
+                        if let NodeType::Ice { id, name, groom, .. } = &mut node.node_type {
                             if *id == IceGraphId(usize::MAX) {
                                 let new_id = self.subnets.create_subnet(name.clone());
                                 *id = new_id;
+                                // An Interactive Groom: an Object graph.
+                                if *groom {
+                                    if let Some(g) = self.subnets.get_mut(new_id) {
+                                        for n in g.nodes.iter_mut() {
+                                            if let crate::types::IceGraphNodeType::Root { context } = &mut n.node_type {
+                                                *context = crate::core::geo::Context::Object;
+                                            }
+                                        }
+                                        // Its first layer: Generate Curves.
+                                        crate::properties::groom_graph::start(g);
+                                    }
+                                }
                             } else if *id == ice::NEW_SNIPPET {
                                 *id = self.subnets.create_snippet(name.clone(), ice::SNIPPET);
                             }
@@ -3859,11 +3941,20 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
     let list_id = egui::Id::new("parameter_windows");
     let mut wins: Vec<Tab> = ctx.data(|d| d.get_temp(list_id)).unwrap_or_default();
     // An operator double-clicked: its window, unless it has one.
-    let asked =
-        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(node_graph::ui::float_request_id()));
-    if let Some(Some((node, level, at))) = asked {
+    // And an Interactive Groom's Interactive Session window (its button).
+    let asked = [
+        (Pane::Parameters, node_graph::ui::float_request_id()),
+        (Pane::InteractiveSession, node_graph::ui::session_request_id()),
+    ]
+    .into_iter()
+    .find_map(|(pane, id)| {
+        ctx.data_mut(|d| d.remove_temp::<Option<(types::NodeId, u64, egui::Pos2)>>(id))
+            .flatten()
+            .map(|a| (pane, a))
+    });
+    if let Some((pane, (node, level, at))) = asked {
         let pin = Follows::Pinned { node, level };
-        if let Some(k) = wins.iter().position(|t| t.follows == Some(pin)) {
+        if let Some(k) = wins.iter().position(|t| t.follows == Some(pin) && t.pane == pane) {
             let t = wins.remove(k);
             ctx.move_to_top(egui::LayerId::new(
                 egui::Order::Middle,
@@ -3871,7 +3962,7 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
             ));
             wins.push(t);
         } else {
-            let mut t = Tab::new(Pane::Parameters);
+            let mut t = Tab::new(pane);
             t.follows = Some(pin);
             ctx.data_mut(|d| d.insert_temp(egui::Id::new(("parameter_window_at", t.id)), at));
             wins.push(t);
@@ -3895,20 +3986,33 @@ fn parameter_windows(ctx: &egui::Context, panes: &mut Panes) {
         let name = found.unwrap_or_default();
         let mut open = true;
         let wid = egui::Id::new(("parameter_window", t.id));
-        let mut w = egui::Window::new(format!("Parameters · {name}"))
+        let session = t.pane == Pane::InteractiveSession;
+        let title = if session { "Interactive Session" } else { "Parameters" };
+        let size = if session {
+            egui::vec2(760.0, 560.0)
+        } else {
+            egui::vec2(380.0, 460.0)
+        };
+        let mut w = egui::Window::new(format!("{title} · {name}"))
             .id(wid)
             .open(&mut open)
             .collapsible(false)
             .resizable(true)
-            .default_size(egui::vec2(380.0, 460.0));
+            .default_size(size);
         if let Some(at) = ctx.data_mut(|d| d.remove_temp::<egui::Pos2>(egui::Id::new(("parameter_window_at", t.id)))) {
             // Just left of where it was double-clicked
             w = w.current_pos(egui::pos2((at.x - 392.0).max(0.0), (at.y - 40.0).max(0.0)));
         }
         w.show(ctx, |ui| {
-            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+            if session {
+                // A graph canvas: the window's whole area, no scrolling.
+                ui.set_min_size(ui.available_size());
                 egui_dock::TabViewer::ui(panes, ui, &mut t);
-            });
+            } else {
+                egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+                    egui_dock::TabViewer::ui(panes, ui, &mut t);
+                });
+            }
         });
         if open {
             keep.push(t);
@@ -4455,6 +4559,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             at(500.0),
         );

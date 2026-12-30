@@ -157,7 +157,7 @@ impl Default for ViewerDefaults {
         ViewerDefaults {
             shading: crate::viewport::display::DisplayMode::HiddenLine,
             show_all_geometry: false,
-            curve_shading: false,
+            curve_shading: true,
         }
     }
 }

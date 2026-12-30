@@ -213,6 +213,8 @@ pub fn dive_of(node: &GraphNode) -> Option<Dive> {
     match &node.node_type {
         // An ISnippet is locked: its code is in its parameters.
         NodeType::Ice { snippet: true, .. } => None,
+        // An Interactive Groom too: its graph in the Interactive Session pane.
+        NodeType::Ice { groom: true, .. } => None,
         NodeType::Ice { id, .. } => Some(Dive::Ice(*id)),
         NodeType::MaterialX { .. } => Some(Dive::MaterialX(node.id)),
         NodeType::Compound { .. } => Some(Dive::Compound(node.id)),
@@ -681,6 +683,27 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
         graph.delete_selected();
     }
 
+    // D: the selected nodes bypassed, as their bypass flags do: all of them
+    // bypassed, or all back on when every one already is. Not Ctrl+D
+    // (duplicate).
+    if ptr_in_canvas
+        && !ui.ctx().egui_wants_keyboard_input()
+        && ui.input(|i| i.key_pressed(egui::Key::D) && !i.modifiers.command && !i.modifiers.ctrl)
+    {
+        let mut ids = graph.selected_nodes.clone();
+        if ids.is_empty() {
+            ids.extend(graph.selected_node);
+        }
+        let all_off = ids
+            .iter()
+            .all(|id| graph.nodes.iter().any(|n| n.id == *id && n.bypassed));
+        for id in ids {
+            if graph.nodes.iter().any(|n| n.id == id && n.bypassed == all_off) {
+                graph.toggle_bypass(id);
+            }
+        }
+    }
+
     // Up arrow, inside a compound: back out to the graph it is in.
     if ptr_in_canvas
         && !graph.inside.path.is_empty()
@@ -967,7 +990,10 @@ fn draw_node(
     // wide as the selection's, in a light grey: it looks selected in
     // another colour. Selected, the selection goes around the band.
     let dives = dive_of(node).is_some();
-    if dives {
+    // An Interactive Groom wears it too, though it is locked: it stands out
+    // among the groom operators.
+    let banded = dives || matches!(node.node_type, NodeType::Ice { groom: true, .. });
+    if banded {
         let band = ring_width(zoom, true);
         let r = rounding * zoom;
         if is_sel {
@@ -1747,12 +1773,16 @@ const CATEGORY_COLOURS: [(&str, [u8; 3]); 13] = [
     ("Lights", [0xC0, 0xB8, 0x78]),     // pale yellow   (#F0E696)
     ("Image", [0xC0, 0xA8, 0x8A]),      // apricot       (#F0D2AC)
     ("Paint", [0xC0, 0x82, 0xC0]),      // orchid        (#F0A2F0)
-    ("Groom", [0xA8, 0x80, 0x6C]),      // warm brown    (#D2A087)
+    ("Groom", GROOM_COLOUR),            // grey green    (#7F9483)
 ];
 
 /// The ICE node's own colour, whatever its category: the teal of Softimage's
 /// ICETree, at the same 80% as the palette.
 const ICE_NODE_COLOUR: [u8; 3] = [0x5A, 0x95, 0x7B]; // teal          (#70BA9A)
+
+/// Groom nodes', in the scene graph and in ICE graphs, Interactive Groom's
+/// too: the groom brown mixed with ICE's teal, a grey green.
+pub const GROOM_COLOUR: [u8; 3] = [0x7F, 0x94, 0x83]; // grey green (#7F9483)
 
 /// An ISnippet's, and a Snippet node's in an ICE graph: yellow, code apart
 /// from nodes.
@@ -1772,6 +1802,11 @@ fn node_colours(t: &NodeType) -> (egui::Color32, egui::Color32, egui::Color32) {
     // The ICE node stands apart from its category.
     if matches!(t, NodeType::Ice { snippet: true, .. }) {
         let [r, g, b] = SNIPPET_COLOUR;
+        return colours_on(r, g, b);
+    }
+    // An Interactive Groom: a groom node, not an ICE operator.
+    if matches!(t, NodeType::Ice { groom: true, .. }) {
+        let [r, g, b] = GROOM_COLOUR;
         return colours_on(r, g, b);
     }
     if matches!(t, NodeType::Ice { .. }) {
@@ -1944,8 +1979,8 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::Normals { context: crate::core::geo::Context::Point, weighting: Default::default(), cusp: 60.0 }, "Normals made from the geometry: smooth per point, hard past an angle per corner, or flat per face; along curves, what ribbons face"),
             (NodeType::Tangents { context: crate::core::geo::Context::Point, from: Default::default(), uv: String::new(), bitangents: false }, "Tangents made from the geometry: along U of the texture coordinates (or the edges) on meshes, along curves"),
             (NodeType::merge(), "Any number of inputs as one: primitives side by side, or one mesh. Wiring the last input adds another"),
-            (NodeType::Ice { id: IceGraphId(usize::MAX), name: "ICreationEngine".into(), references: 1, params: Default::default(), snippet: false }, "ICE: a graph inside a node, run on every point, face or corner of each primitive"),
-            (NodeType::Ice { id: crate::ice::NEW_SNIPPET, name: "ISnippet".into(), references: 1, params: Default::default(), snippet: true }, "Code run on every point, face or corner of each primitive, in OSL's syntax with ICE's attributes (@P): one snippet, locked inside (Make ICE Graph gives its nodes). Its reference inputs are what its geometry parameters read"),
+            (NodeType::Ice { id: IceGraphId(usize::MAX), name: "ICreationEngine".into(), references: 1, params: Default::default(), snippet: false, groom: false }, "ICE: a graph inside a node, run on every point, face or corner of each primitive"),
+            (NodeType::Ice { id: crate::ice::NEW_SNIPPET, name: "ISnippet".into(), references: 1, params: Default::default(), snippet: true, groom: false }, "Code run on every point, face or corner of each primitive, in OSL's syntax with ICE's attributes (@P): one snippet, locked inside (Make ICE Graph gives its nodes). Its reference inputs are what its geometry parameters read"),
         ]),
         (crate::icons::PACKAGE, "Primitives", vec![
             (NodeType::PickPrims { pattern: String::new() }, "Choose primitives for the operators after this one to work on"),
@@ -1984,7 +2019,7 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Vec<(NodeType, &'static str
             (NodeType::DrawCurves { settings: Default::default() }, "Curves drawn by hand on a skin in the Viewer, root to tip, lifted off it: quick flow curves to wire into Generate Curves' Guide Curves"),
             (NodeType::GenerateSpines { settings: crate::core::groom::spines_preset() }, "Clump spines grown from the hair coming in, each the blend of the hairs nearest its root, as Generate Curves blends guides: comb, lift or trim them, then wire them into Clump's Clump Curves"),
             (NodeType::GenerateCurves { settings: Default::default() }, "Curves grown on a skin (a mesh): about Count of them, where a painted Density allows, straight along its normals, or shaped by the curves wired into Guide Curves; each keeps its root on the skin"),
-            (NodeType::GroomStack { stack: Default::default() }, "Groom operators as a stack of layers in one node, run top to bottom: each on or off, reordered, with its own parameters; add Generate Curves, Groom Brushes, Clump, Scraggle and the rest from Add Layer"),
+            (NodeType::Ice { id: IceGraphId(usize::MAX), name: "InteractiveGroom".into(), references: 1, params: Default::default(), snippet: false, groom: true }, "A groom built as layers on the skin wired in: Generate Curves, Clump, Scraggle and the rest, each on or off, reordered, with guides and clump sub-layers; an ICE graph inside (double-click to open it), its layers its groom nodes"),
             (NodeType::GroomBrushes { session: Default::default() }, "Curves styled by hand in the Viewer: comb, length, cut, smooth, lift and delete, in layers that can be turned off, weighted or frozen; kept by each curve's root, so a change upstream shows through"),
             (NodeType::Scraggle { settings: Default::default() }, "Broad smooth noise on curves: waves and kinks that break up the flow and too-perfect clumps; neighbours bending together or each its own way"),
             (NodeType::Frizz { settings: Default::default() }, "Fine fast jitter along curves, square to them: frizz, static, broken ends; on all curves or a share of them, more towards the tips"),
@@ -2326,6 +2361,12 @@ fn make_compound_item(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> bool {
 /// operator, the level of the graph it is in, where it was double-clicked).
 pub fn float_request_id() -> egui::Id {
     egui::Id::new("float_parameters_request")
+}
+
+/// An Interactive Groom whose Interactive Session window is asked for (its
+/// Parameters' button): the operator, its graph level, where.
+pub fn session_request_id() -> egui::Id {
+    egui::Id::new("float_session_request")
 }
 
 /// A node inside an ICE or MaterialX graph, double-clicked for its

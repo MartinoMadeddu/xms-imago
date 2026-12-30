@@ -57,6 +57,14 @@ inputs bring in other prims to read, search or instance (see
 | Go into a compound | Select it and press **↓** or **Enter** |
 | Come back out | **↑**, or click a step in the bar above the graph |
 
+The dark bar above the graph shows where you are (Scene, the ICE
+operator, the compounds entered), the context the graph runs in (in the
+middle, in green), and at its right the colours of the data types, as the ports and
+wires wear them, in at most half the bar: smaller as the window narrows,
+the dots alone when narrower still. **Ctrl+L** tidies the graph: the nodes
+in columns, right to left from the Execution Ports, each level with the
+nodes it feeds, then framed.
+
 Moving, panning and selecting cook nothing. The graph runs again only when
 something that reaches the Execution Ports changes.
 
@@ -88,6 +96,7 @@ category:
 | **Noise** | Perlin, Simplex and Cell Noise (the same values a shader gets) |
 | **Random** | Random Value, Random Orientation |
 | **Geometry** | Scatter on Surface, Closest Point on Surface, Near Points, Get Bounds, Instancer |
+| **Groom** | Generate Curves, Groom Brushes, Generate Spines, Clump, Scraggle, Frizz, Lift, Bend, Length, Collide, Groom Mask, grey green as groom operators: see [Grooming in ICE](groom.md#grooming-in-ice). A Get Reference wired into a groom node's Strands, Guides or Spines brings curves in |
 | **Arrays** | Array Size, Select in Array, Array Sum, Array Average, Concatenate Arrays |
 | **Convert** | To Integer, To Float, To Vector |
 | **Snippets** | Snippet, and ready-made ones: roughen, relax, stick, the binding deformers |

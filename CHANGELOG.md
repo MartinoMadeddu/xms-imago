@@ -9,6 +9,72 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Interactive Groom's layers can be dragged to reorder them, and Delete
+  over the tree deletes the selected one; up, down and delete have a line
+  of their own under the toolbar.
+- With Show > Curves off, the Viewer cooks grooms without their hair, so
+  combing guides and spines is quick; Curves back on works the groom out
+  with every change.
+- Interactive Groom's Parameters are leaner: a toolbar of operator
+  buttons (coloured: make, shape, utilities) in place of Add Layer, no
+  description or Spare Parameter, the session buttons under the tree.
+- A map's **Paint** button makes a Paint Attribute above the operator set
+  to paint the map's attribute (1 where unpainted) and selects it; once
+  there, the button is pink and selects it.
+- Groom operators read settings per curve from attributes (maps), each
+  with a map button beside its slider: the attribute's name in its place,
+  the slider a multiplier below:
+  Scraggle's and Frizz's Amount, Lift's and Bend's Degrees, Length's
+  Multiplier, Clump's Tightness and Stray Pull, each times the attribute at
+  the curve's root (on the curves, else painted on the skin).
+- The ICE groom works on curves brought in through References: with
+  nothing before it, a groom node works on Reference 1's curves, and a Get
+  Reference wired into a groom node's Strands, Guides or Spines brings the
+  curves it reads. One set of groom tools, on curves from anywhere.
+- **D** over the Node Graph bypasses the selected operators (or turns them
+  all back on when every one is bypassed).
+- Curve Shading is on in a new Viewer, and Clump's Stray Pull starts at
+  0.7.
+- Stray Pull at 1 brings strays' tips almost onto their clump's spine tip.
+- Interactive Groom: a Groom Brushes after Generate Spines (or any node
+  after the first in a Guides or Spines chain) works on what came before
+  it; the spines no longer vanish. Groom nodes' unwired Length and
+  Tightness inputs no longer show beside the node's own setting.
+- Clump keeps each hair on its side of the spine: the hair takes the
+  spine's shape with its root's offset carried along the spine's frames,
+  closing along the Profile, rather than each point pulled straight at the
+  spine (which sent hairs past it and back). Strays turn the way their
+  three nearest clumps go instead of going back to where they were.
+  Variance is 0 to start with.
+- An ICE graph made editable from an Interactive Groom brushes as the
+  groom does: select its Groom Brushes node and brush in the Viewer; its
+  guides and spines show there too.
+- Groom Brushes' Draw has **Mirror** (X by default): each curve drawn is
+  drawn again across the skin.
+- Generate Curves greys Guides and Radius while no guides come in (a
+  guides sub-layer, Guide Curves or an ICE node's Guides), with a note
+  either way, as Clump greys its spine settings.
+- Interactive Groom's guides button offers Groom Brushes (by hand) or
+  Generate Curves (grown, with the layer's Density, Length, Length Map and
+  Points); the clump button Groom Brushes or Generate Spines. Both are a
+  small dark button on every line.
+- The Viewer draws the ICE Interactive Groom's guides and spines, as it
+  did Interactive Groom (Layers)': each Generate Curves layer's guides and
+  each Clump layer's spines, wired or grown, while Show Guides or Show
+  Spines is on.
+- ICE graphs have a dark bar across the top: where you are (Scene, the
+  operator, the compounds entered), the context it runs in and the data
+  types' colours, arrays named strands in a groom, in at most half the
+  bar and smaller as it narrows. The Interactive Session pane and windows
+  have it too. **Ctrl+L** tidies the graph: the nodes in columns from the
+  Execution Ports, then framed.
+- A new Interactive Groom starts with a Generate Curves layer, and its
+  graph is tidied each time a layer is added or deleted.
+- Groom nodes' Strands ports and wires are pink, an array's colour (they
+  were the float's, from the engine's placeholder).
+- Generate Spines (and Clump's grown spines) keep to where the hair is:
+  within the spacing of its roots, Reach now adding to that and 0 by
+  default, so no ring of spines around the hair.
 - The groom's foundation (`xms_geo::roots`): roots on a skin by a painted
   density that keep their place and key (polygon and its candidate there) as
   the count or the paint changes, the skin's frame at a root, and
@@ -34,6 +100,42 @@ version's heading when you tag it.
   Lights, each Viewer its own; All shows everything; what is hidden is not
   picked. Export Movie moved to File > Export Movie and the timeline's
   right-click menu, where its Movie menu was.
+- Interactive Groom: **Groom Brushes** is a layer, brushed in the Viewer
+  as the Groom Brushes node (plant, draw, comb, snake…), its strokes kept in
+  the groom's graph; a guides sub-layer starts as one, to plant guides by
+  hand. **Make Editable ICE Graph** now makes an ICE operator of its own
+  beside the Interactive Groom, which stays as it was.
+- Interactive Session windows are windows of their own, as Parameters
+  windows: one per Interactive Groom, as many as wanted, nothing docked
+  changing when one opens. Groom nodes are grey green, the old groom
+  brown mixed with ICE's teal: in the scene graph, Interactive Groom too,
+  and in ICE graphs. Interactive Groom wears the light band of a node with
+  a graph inside, as ICE operators do.
+- Interactive Groom is locked, as an ISnippet: double-click opens its
+  Parameters. Its ICE graph shows in the new **Interactive Session** pane
+  (Window menu, or Open ICE Groom Graph in its
+  Parameters), following the Interactive Groom selected or displayed.
+  **Make Editable ICE Graph** turns it into an ordinary ICE operator.
+- Generate Spines has Generate Curves' whole panel (it is Generate Curves
+  with the spine preset), plus Within and Reach. A Clump whose spines come
+  from elsewhere has its Count and Density greyed, with a note.
+- **Interactive Groom** is built on ICE: its layers are an ICE graph's
+  groom nodes, shown as a layer tree in its Parameters (eye, reorder,
+  delete, guides and clump sub-layers, each layer's parameters). Editing
+  the tree edits the graph and the other way round.
+- Grooming in ICE: groom nodes pass curves to each other (a **Strands**
+  output; Generate Curves' **Guides**, Clump's **Spines** and each node's
+  own **Strands** input), so guides and spines can be made and changed
+  procedurally; **Generate Spines** is a groom node too. The groom made in
+  ICE is drawn at its Look's widths.
+- **Grooming in ICE**: the groom operators are ICE nodes (Groom category),
+  run as Executes of an Object graph on the skin: Generate Curves grows the
+  groom, the others work on it with the scene operators' own code, and the
+  curves come out as a prim beside the skin. Every groom node has a
+  wireable **Blend**; Length and Tightness take wires too.
+- The layer-stack Interactive Groom is now called **Interactive Groom
+  (Layers)**, and is no longer in the Add menu: scenes that have one still
+  load and run it, until they are converted to Interactive Groom.
 - Clump spines are drawn by level: a deep saturated blue, then green and
   purple at half width. Preserve Length is off to start with.
 - Bend turns each segment towards the skin in its own plane, so hairs side

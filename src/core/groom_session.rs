@@ -81,6 +81,29 @@ impl Tool {
     }
 }
 
+/// Draw's mirror: each drawn curve drawn again across the skin's own plane
+/// through its origin, square to this axis.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Mirror {
+    Off,
+    #[default]
+    X,
+    Y,
+    Z,
+}
+
+impl Mirror {
+    /// `p` across the plane, or `None` when off.
+    pub fn of(self, p: V3) -> Option<V3> {
+        match self {
+            Mirror::Off => None,
+            Mirror::X => Some([-p[0], p[1], p[2]]),
+            Mirror::Y => Some([p[0], -p[1], p[2]]),
+            Mirror::Z => Some([p[0], p[1], -p[2]]),
+        }
+    }
+}
+
 /// What shape a planted curve takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum PlantShape {
@@ -106,6 +129,9 @@ pub struct Brush {
     pub plant_shape: PlantShape,
     /// Draw: how far a drawn curve is lifted off the skin, in degrees.
     pub draw_lift: f32,
+    /// Draw: each curve drawn again, mirrored across the skin (X by
+    /// default).
+    pub mirror: Mirror,
 }
 
 impl Default for Brush {
@@ -118,6 +144,7 @@ impl Default for Brush {
             plant_points: 8,
             plant_shape: PlantShape::Normal,
             draw_lift: 5.0,
+            mirror: Mirror::X,
         }
     }
 }

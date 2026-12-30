@@ -1,8 +1,20 @@
 # Groom
 
 Hair, fur and grass as curves grown on a skin. Being built: see
-[Groom: the plan](dev/groom.md). For now the Groom category has two
-operators: Draw Curves, Generate Curves, Groom Brushes, Clump, Scraggle, Length, Lift, Frizz and Groom Mask.
+[Groom: the plan](dev/groom.md).
+
+There is one set of groom tools, used two ways that run the same code:
+
+- **Interactive Groom** (the way to start): the groom as layers in one
+  node, built from a toolbar, its graph an ICE graph you can open. See
+  [Interactive Groom](#interactive-groom).
+- **The groom operators** in the scene graph, one node each, wired as in
+  Houdini: Draw Curves, Generate Curves, Generate Spines, Groom Brushes,
+  Clump, Scraggle, Frizz, Lift, Bend, Length, Collide and Groom Mask. The
+  same operators are ICE nodes too (see [Grooming in ICE](#grooming-in-ice)).
+
+Settings such as Clump's Tightness can be painted per curve: see
+[Maps](#maps-settings-painted-per-curve).
 
 The example **Groom: Hair on the pig's head** uses both. Head loads the
 pig's head at rest and Scalp has a density painted on its crown already.
@@ -90,7 +102,166 @@ Curves, or into a Groom Brushes node to style them further.
 
 ## Interactive Groom
 
-Interactive Groom holds groom operators as a stack of layers in one node,
+Interactive Groom builds a groom as layers, on the skin wired into it, and
+keeps them as an ICE graph inside it: each layer is a groom node, the
+layers' order the Execution Ports'. The node is locked, as an ISnippet is:
+double-click opens its Parameters, not its graph. A new one starts with a
+Generate Curves layer. In the Node Graph it is grey green, as the groom
+operators are, with the light band of a node with a graph inside.
+
+Its Parameters show the layers as a tree, and editing the tree edits the
+graph:
+
+- **The toolbar** above the tree has a button per groom operator, each
+  adding it after the selected layer (or at the bottom) and wiring it in,
+  coloured by what it does: grey green for those that make curves
+  (Generate Curves, Groom Brushes), blue grey for those that shape them
+  (Clump, Scraggle, Frizz, Lift, Bend, Length), sand for utilities
+  (Collide, Groom Mask). Hover one for its name. Up, down and delete are
+  on a line of their own under it, past a rule, at the right. The
+  Parameters carry no description or spare parameters: the layers are the
+  node.
+- The **eye** turns a layer off: the groom passes by it.
+- The **arrows** reorder the layers, or **drag a layer** up or down the
+  tree (a line marks where it goes); the **bin**, or **Delete** with the
+  pointer over the tree, deletes the selected one (with its sub-layers).
+- **Click a layer** to select its node (in the graph too): its inputs
+  (Blend: how much of its change is kept) and its parameters show below
+  the tree. Some of its settings can be painted per curve: see
+  [Maps](#maps-settings-painted-per-curve).
+- **Sub-layers.** Generate Curves' line has a **guides** button, a choice
+  of two, each feeding its Guides: **Groom Brushes**, empty (select it and
+  Plant or Draw guides on the skin in the Viewer), or **Generate Curves**,
+  50 guides grown where the layer's Density lets hair grow, its Length,
+  Length Map and Points copied over. Clump's **clump** button offers the
+  same two for its Spines: **Groom Brushes**, empty, to draw spines by
+  hand, or **Generate Spines**, the spines this Clump would grow. Select a
+  sub-layer and a toolbar button adds a node after it in that chain (a
+  Lift, a Scraggle), so guides and spines are shaped before they are used.
+  A chain starts from what its first node needs: Generate Spines from the
+  groom as it is at its layer, Groom Brushes or a guides Generate Curves
+  from nothing; the nodes after work on what it made.
+- Lines that aren't groom nodes (a Set Data wired into the ports in the
+  graph) show in italics.
+
+Under the tree:
+
+- **Open ICE Groom Graph** opens its graph in the ICE editor in a window of
+  its own, as a double-click opens a Parameters window: one per
+  Interactive Groom, as many as wanted, each pinned to its groom. Edit the
+  graph there: the layers follow. Its dark bar names the groom, its
+  context (Object, in green) and the colours of the data types, the
+  strands (an array of curves) pink; Ctrl+L tidies the graph, as adding or
+  deleting a layer does too.
+- **Make Editable ICE Graph** copies its groom into an ordinary ICE
+  operator beside it, wired as it is and displayed, double-click going
+  inside. The Interactive Groom stays as it was.
+
+And around it:
+
+- **The Interactive Session pane** (Window menu) shows its graph docked:
+  the graph of the Interactive Groom selected, else the one displayed. Open
+  as many as wanted; pin one to a groom as any pane.
+- **Brushing.** Add a **Groom Brushes** layer (or select a guides or
+  spines sub-layer that is one) and, with the Interactive Groom selected,
+  the Viewer's brushes work on it as on a Groom Brushes node: Comb, Length,
+  Cut, Plant, Draw, Snake and the rest, on the curves reaching that layer.
+  Its strokes are kept in the layer, in the Interactive Groom's graph.
+- **Quick combing.** With **Show > Curves** off in the Viewer, the Viewer
+  cooks Interactive Grooms (and ICE graphs with groom nodes) with their
+  groom left out: combing or planting guides and spines runs only the
+  groom up to their layer, as the guides and spines drawn need. Turn
+  Curves back on and the whole groom is worked out once, with every
+  change. Renders and exports always cook the whole groom.
+- **Curves brought in:** wire curves you already have into its
+  **Reference 1** and start with a shaping layer (Clump, Scraggle…) in
+  place of Generate Curves: see [Grooming in ICE](#grooming-in-ice).
+
+Anything done in the graph shows in the tree, and the other way round.
+
+A Clump whose spines come from a clump sub-layer (or, as a scene operator,
+from its Clump Curves input) has its **Count** and **Density** greyed, with
+a note: they don't count then, the sub-layer's Generate Spines sets them.
+A Generate Curves the other way round: with no guides coming in (no guides
+sub-layer, nothing in Guide Curves) its **Guides** and **Radius** are
+greyed, as they work only with guides; with guides, a note says where they
+come from and that Length scales theirs.
+
+Not yet: Explode.
+
+## Grooming in ICE
+
+The groom operators are ICE nodes too, in the **Groom** category of an ICE
+graph's node list (grey green, as groom nodes in the scene graph). Each is an
+Execute: wire it into the Execution Ports, set to **Object**, in an ICE
+operator on the skin.
+
+- **Generate Curves** grows the groom's curves on the skin, with all the
+  scene operator's parameters. The groom nodes after it work on those
+  curves: Clump, Scraggle, Frizz, Lift, Bend, Length, Collide, Groom Mask,
+  each with the scene operator's parameters and Masking tab, run by the
+  same code (as fast).
+- The Execute ports run top to bottom, so their order is the groom's.
+  Ordinary ICE ports between them (a Set Data on the skin, say) run where
+  they sit.
+- At the end the curves are a prim of their own beside the skin, at
+  Generate Curves' **Primitive Location**, as Add Points' points are.
+- **Wireable inputs:** every groom node has **Blend**, how much of its
+  change is kept (0: none, 1: all). Generate Curves' **Length** and Clump's
+  **Tightness** take a wire too, multiplying the node's own: a Random Value
+  or a noise there gives a different groom per object. Unwired they are 1,
+  so the panels show only the node's own setting. A value wired in is one
+  for the whole groom for now; for values per curve, use
+  [Maps](#maps-settings-painted-per-curve).
+- **Curves brought in:** the groom can start from curves you already have
+  (imported, drawn, made by other operators) rather than Generate Curves.
+  Wire them into the Interactive Groom's **Reference 1**: a groom node with
+  nothing before it (Clump, Scraggle, Groom Brushes after something…) works
+  on Reference 1's curves. In the ICE graph, a **Get Reference** wired into
+  a groom node's Strands (or Guides, Spines) brings the curves of the
+  reference and paths it reads, as wanted: guides or spines of your own.
+  Several curves prims are joined (their points and curves; their other
+  attributes dropped), and the result goes at the first one's path,
+  numbered if that path is taken.
+- **Side chains:** a chain feeding Guides or Spines starts from what its
+  first node needs: Generate Spines from the groom as it is there, Groom
+  Brushes or a guides Generate Curves from nothing. Nodes after the first
+  (a Groom Brushes after Generate Spines, to comb or plant more) work on
+  what it made.
+- Each step's curves are kept between runs, so a change late in the graph
+  runs only the steps after it.
+
+**Guides and spines between groom nodes.** Every groom node also has a
+**Strands** output: the curves it makes, for another groom node. Generate
+Curves' **Guides** and Clump's **Spines** take one, and so does every groom
+node's own **Strands** input: wired there, its Strands output works on
+those curves (wired into the Execution Ports it works on the groom
+instead). So a second Generate Curves with a low count, through a Lift
+and a Scraggle, into the main Generate Curves' Guides gives it guides you
+shape procedurally; and **Generate Spines** (the hair wired into its
+Strands) through a Scraggle into a Clump's Spines gives it spines you
+change before it clumps:
+
+```
+Generate Curves (20) ─► Lift ─► Generate Curves (75 000).Guides
+Generate Curves.Strands ─► Generate Spines ─► Scraggle ─► Clump.Spines
+```
+
+Brushing works in an ICE graph made editable too: select a Groom Brushes
+node in it and brush in the Viewer, as on a layer. The Viewer draws an
+Interactive Groom's (or such a graph's) guides (yellow, what reaches a
+Generate Curves node's Guides) and spines (blue, green, purple by level:
+those wired into a Clump node's Spines, or those it grows), for each node
+whose Show Guides or Show Spines is on, while the groom is displayed.
+
+Not yet: values wired in per curve (maps read them per curve from
+attributes meanwhile).
+
+## Interactive Groom (Layers)
+
+Interactive Groom (Layers) is no longer in the Add menu; scenes that have
+one still load and run it. The first Interactive Groom, it holds groom
+operators as a stack of layers in one node,
 run top to bottom on what comes in. Wire a scene with the skin into its
 first input (and the skin alone into **Skin**, for Groom Brushes layers),
 then build the groom in its Parameters. They look like XGen's Interactive
@@ -193,7 +364,9 @@ carries (widths, say).
 root goes and drag to its tip, the stroke shown as you go. Let go and the
 curve is laid along the stroke, **Draw Points** points evenly along it,
 lifted off the skin by **Draw Lift** (degrees, turned rigidly about the
-root), and kept as a planted curve is: on the active layer, joining the
+root; it applies to the curves drawn next, not to those drawn before), and
+drawn again across the skin by **Mirror** (X by default, in the skin's
+space; Off for one), each kept as a planted curve is: on the active layer, joining the
 curves rooted nearest it, or a curves prim of the node's own beside the
 skin when none come in. Unlike Draw Curves, which keeps its strokes as
 places on the skin, Draw keeps the curve where it was drawn.
@@ -323,9 +496,11 @@ layer too.
 ## Generate Spines
 
 Clump spines grown from the hair: Generate Curves set for spines, the hair
-coming in taking the place of its guides. Each spine's root is planted on
+coming in taking the place of its guides. It has Generate Curves' whole panel (Generate and
+Look tabs), plus **Within** and **Reach**. Each spine's root is planted on
 the hair's skin (**Count**, **Density**, **Seed**), only where the hair is:
-within **Reach** of the hair's roots, Count counting spines there and its shape is the
+within the spacing of the hair's roots (plus **Reach**, 0 by default),
+Count counting spines there, and its shape is the
 blend of the **Hairs Blended** hairs rooted nearest it, so spines flow as
 the hair does. **Points** 0 gives them as many points as the hair.
 
@@ -352,18 +527,21 @@ so hair grown on part of the skin (by a density) gets clumps there only,
 Count counting them there. To change the spines (comb, lift, trim them), make them with
 **Generate Spines** instead and wire it into Clump Curves: with the same
 Count, Density and Seed it makes exactly the spines Clump grows itself. Each hair joins the spine whose root is nearest its
-own, and each of its points is pulled towards the spine's point as far
-along it; the root stays.
+own and takes the spine's shape: each point goes to the spine's point as
+far along it, plus the hair's root's offset from the spine's root carried
+along the spine (in frames that turn with it), so a hair that starts south
+of the spine stays south of it. That offset closes along the Profile: the
+hair meets the spine where the Profile reaches 1. The root stays.
 
 | Setting | Is |
 |---|---|
-| **Tightness** | How far each point goes towards its spine: 0 not at all, 1 onto it |
-| **Profile** | Tightness along each hair, root to tip (by default loose at the root, tight at the tip) |
+| **Tightness** | How far each hair takes its clump's shape: 0 not at all, 1 fully |
+| **Profile** | How far the hair has closed on its spine along it, root to tip: 0 at its own offset, 1 on the spine (by default open at the root, closed at the tip) |
 | **Clump Radius Only** | On: hairs whose roots are further than **Radius** from every spine's root are left alone. Off: every hair joins its nearest spine |
 | **Preserve Length** | Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length, so hairs aren't stretched onto a longer spine or shrunk onto a shorter one. Off to start with: it can twist the tips, and is being reworked |
-| **Stray** | The share of hairs left out of their clump: strays aren't shaped, and follow it only loosely |
-| **Stray Pull** | How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it). Low leaves strays loose among the clumps; 0 leaves them where they were |
-| **Variance** | Each clump's tightness varied at random, by up to this share |
+| **Stray** | The share of hairs left out of their clump: strays aren't shaped, but turn the way the three nearest clumps go, blended by how near their roots are, each keeping the stray at its own place, and are drawn back along the Profile towards their own clump's spine |
+| **Stray Pull** | How far (0.7 to start with): 0 leaves strays where they were; 1 turns them fully and brings their tips almost onto their spine's tip (each stray from 70% of it to all of it) |
+| **Variance** | Each clump's tightness varied at random, by up to this share (0 to start with) |
 
 **Show Spines** (Clump's tab, on to start with) draws the spines it clumps
 around, wired in or grown and curled as its Shape has them, blue (green, then
@@ -389,6 +567,24 @@ Clump's **Shape** tab gives the clumps their own shape:
 | **Flatness**, **Flat Profile** | Each clump flattened along the skin's normal at its spine's root, 0 round to 1 flat: a ribbon lying on the skin |
 | **Twist** | The hairs turned round their spine, this many degrees at the tip |
 | **Variance** | Each clump's curl and twist varied at random |
+
+## Maps: settings painted per curve
+
+Some settings can be read per curve from an attribute: Scraggle's and
+Frizz's **Amount**, Lift's and Bend's degrees, Length's **Multiplier**,
+Clump's **Tightness** and **Stray Pull**. Each has a map button beside its
+slider. Click it and the slider gives way to the attribute's name, filled
+with the setting's (`tightness`, `strayPull`); each curve then reads that
+attribute at its root (on the curves, else painted on the skin) and the
+slider, now on a row below, multiplies it. Click the map button again for
+one value for every curve.
+
+**Paint**, beside the attribute's name, makes a Paint Attribute above the
+operator (on the wire into its first input: the skin, for an Interactive
+Groom), named `Paint_<attribute>`, set to paint that attribute (1 where
+nothing is painted, so the setting starts as it was), and selects it:
+paint, and the curves follow. Once there is one, the button is pink and
+selects it. One Paint Attribute per setting.
 
 ## Masking
 

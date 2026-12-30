@@ -16,7 +16,7 @@ const SHOWN: usize = 5;
 
 /// The tree's colours: dark, with light text, as the fields you type in
 /// when dark fields are on (`theme::dark_fields`); else the theme's.
-fn ink(ui: &egui::Ui) -> (egui::Color32, egui::Color32, egui::Color32) {
+pub(super) fn ink(ui: &egui::Ui) -> (egui::Color32, egui::Color32, egui::Color32) {
     use super::form::ink;
     if crate::theme::dark_fields() {
         (ink::FIELD(), ink::FIELD_HOVER(), ink::FIELD_TEXT())

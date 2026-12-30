@@ -98,6 +98,13 @@ pub fn draw_properties_panel(
     anim: &AnimContext,
     io: &mut PanelIo,
 ) {
+    // The attributes the Paint Attributes above the selected operator paint,
+    // for its maps' Paint buttons.
+    let target = graph.selected_node;
+    let painted: Vec<String> = target
+        .map(|t| paint_above(graph, t).into_iter().map(|(_, a)| a).collect())
+        .unwrap_or_default();
+    ui.data_mut(|d| d.insert_temp(egui::Id::new(form::PAINTED), std::sync::Arc::new(painted)));
     egui::Frame::NONE
         .fill(ink::PANEL_BG())
         .inner_margin(6.0)
@@ -145,6 +152,50 @@ pub fn draw_properties_panel(
                 .unwrap_or_default();
             io.snippet_here = false;
             draw_properties(ui, graph, anim, io);
+            // An Interactive Groom: its graph's groom as a layer tree.
+            let groom = graph
+                .selected_node
+                .and_then(|id| graph.nodes.iter().find(|n| n.id == id))
+                .and_then(|n| match n.node_type {
+                    NodeType::Ice { id, groom: true, .. } => Some(id),
+                    _ => None,
+                });
+            if let Some(sg) = groom.and_then(|sid| subnets.get_mut(sid)) {
+                ui.separator();
+                let mut editable = false;
+                super::groom_graph::rows(ui, sg, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(format!("{} Open ICE Groom Graph", crate::icons::GRAPH))
+                        .on_hover_text("Its groom as an ICE graph, in a window of its own: the layers as groom nodes wired into the Execution Ports. Changes there show in the layers, and the other way round")
+                        .clicked()
+                    {
+                        if let Some(node) = graph.selected_node {
+                            let level = crate::layout::level_of(&graph.inside.path);
+                            let at = ui.ctx().pointer_latest_pos().unwrap_or_default();
+                            ui.ctx().data_mut(|d| {
+                                d.insert_temp(crate::node_graph::ui::session_request_id(), Some((node, level, at)))
+                            });
+                        }
+                    }
+                    editable = ui
+                        .button(format!("{} Make Editable ICE Graph", crate::icons::LOCK))
+                        .on_hover_text("Copy its groom into an ordinary ICE operator beside it, wired as it is and displayed: a graph yours to change as any (double-click goes inside). This Interactive Groom stays as it is")
+                        .clicked();
+                });
+                });
+                if editable {
+                    if let (Some(op), Some(sid)) = (graph.selected_node, groom) {
+                        let told = make_editable_groom(graph, subnets, op, sid);
+                        ui.data_mut(|d| d.insert_temp(egui::Id::new(("groom_told", op.0)), told));
+                    }
+                }
+                if let Some(told) = graph
+                    .selected_node
+                    .and_then(|op| ui.data(|d| d.get_temp::<String>(egui::Id::new(("groom_told", op.0)))))
+                {
+                    ui.label(egui::RichText::new(told).weak());
+                }
+            }
             // An ISnippet, its Parameters tab shown: its snippet's text,
             // References and parameters, as if its node were selected inside.
             let op = graph
@@ -176,12 +227,134 @@ pub fn draw_properties_panel(
                 }
             }
         });
+    // A map's Paint: the Paint Attribute above painting it selected, or one
+    // made there.
+    if let (Some(t), Some(attr)) = (
+        target,
+        ui.data_mut(|d| d.remove_temp::<String>(egui::Id::new(form::PAINT_REQUEST))),
+    ) {
+        paint_for(graph, t, &attr);
+    }
+}
+
+/// The Paint Attribute nodes above `node` (up its first inputs), with each
+/// attribute they paint.
+fn paint_above(graph: &NodeGraphState, node: crate::types::NodeId) -> Vec<(crate::types::NodeId, String)> {
+    let mut out = vec![];
+    let mut at = node;
+    for _ in 0..graph.nodes.len() {
+        let Some(up) = graph
+            .nodes
+            .iter()
+            .find(|n| n.id == at)
+            .and_then(|n| n.inputs.first())
+            .and_then(|i| i.connected_output)
+            .map(|(id, _)| id)
+        else {
+            break;
+        };
+        if let Some(NodeType::PaintAttribute { channels, .. }) =
+            graph.nodes.iter().find(|n| n.id == up).map(|n| &n.node_type)
+        {
+            out.extend(channels.iter().map(|c| (up, c.name.clone())));
+        }
+        at = up;
+    }
+    out
+}
+
+/// Paint `attr` for `node`'s map: the Paint Attribute above it painting it
+/// selected, else a new one made on its first input's wire (one per
+/// setting), set to paint `attr` (1 where unpainted: the setting as it is),
+/// and selected.
+fn paint_for(graph: &mut NodeGraphState, node: crate::types::NodeId, attr: &str) {
+    if let Some((id, _)) = paint_above(graph, node).into_iter().find(|(_, a)| a == attr) {
+        graph.selected_node = Some(id);
+        graph.selected_nodes = vec![id];
+        return;
+    }
+    let Some(pos) = graph.nodes.iter().find(|n| n.id == node).map(|n| n.position) else {
+        return;
+    };
+    let mut t = NodeType::paint();
+    if let NodeType::PaintAttribute { channels, active, .. } = &mut t {
+        let mut c = crate::core::paint::Channel::float(attr);
+        c.default = 1.0;
+        *channels = vec![c];
+        *active = 0;
+    }
+    let new = graph.add_node(format!("Paint_{attr}"), t, pos - egui::vec2(0.0, 90.0));
+    let wire = graph
+        .connections
+        .iter()
+        .find(|c| c.to_node == node && c.to_input == 0)
+        .map(|c| c.id);
+    match wire {
+        Some(cid) => {
+            graph.insert_on_wire(new, cid);
+        }
+        None => graph.add_connection(new, 0, node, 0),
+    }
+    graph.selected_node = Some(new);
+    graph.selected_nodes = vec![new];
+    graph.mark_dirty();
 }
 
 /// ISnippet `op` (its graph `sid`)'s snippet as an ICreationEngine beside it,
 /// its inputs wired as the ISnippet's are: holding the nodes it runs
 /// (`snippet_nodes`), or with `compound`, the snippet as a compound
 /// (`snippet_as_compound`). What to tell.
+/// Interactive Groom `op` (its graph `sid`)'s graph copied into an ordinary
+/// ICE operator beside it, wired as it is, and displayed; the Interactive
+/// Groom left as it was. What to tell.
+fn make_editable_groom(
+    graph: &mut NodeGraphState,
+    subnets: &mut IceGraphStore,
+    op: crate::types::NodeId,
+    sid: crate::types::IceGraphId,
+) -> String {
+    let Some(node) = graph.nodes.iter().find(|n| n.id == op) else {
+        return "That Interactive Groom is gone".into();
+    };
+    let NodeType::Ice { references, params, .. } = &node.node_type else {
+        return "Not an Interactive Groom".into();
+    };
+    let (name, references, params, at) = (format!("{}_ice", node.name), *references, params.clone(), node.position);
+    let wires: Vec<(usize, (crate::types::NodeId, usize))> = node
+        .inputs
+        .iter()
+        .enumerate()
+        .filter_map(|(k, i)| i.connected_output.map(|w| (k, w)))
+        .collect();
+    let Some(mut copy) = subnets.get(sid).cloned() else {
+        return "Its graph is gone".into();
+    };
+    let new_sid = subnets.create_subnet(name.clone());
+    copy.id = new_sid;
+    copy.name = name.clone();
+    if let Some(slot) = subnets.get_mut(new_sid) {
+        *slot = copy;
+    }
+    let made = graph.add_node(
+        name.clone(),
+        NodeType::Ice {
+            id: new_sid,
+            name: name.clone(),
+            references,
+            params,
+            snippet: false,
+            groom: false,
+        },
+        at + egui::vec2(260.0, 0.0),
+    );
+    for (k, (from, out)) in wires {
+        graph.add_connection(from, out, made, k);
+    }
+    graph.view_flag = Some(made);
+    crate::history::note(format!("Make Editable ICE Graph: {name}"));
+    format!("{name}: its groom as an ICE graph of its own, beside it, wired as it is and displayed. Double-click it to go inside; the Interactive Groom is as it was")
+}
+
 fn make_ice_graph(
     graph: &mut NodeGraphState,
     subnets: &mut IceGraphStore,
@@ -229,6 +402,7 @@ fn make_ice_graph(
             references,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         at + egui::vec2(240.0, 0.0),
     );
@@ -839,6 +1013,18 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
     let mut back_to_library = false;
     let mut explode = false;
 
+    // A Clump whose spines come in (Clump Curves wired): its own spine
+    // settings greyed (`spines_wired`).
+    if matches!(node.node_type, NodeType::Clump { .. })
+        && node.inputs.get(1).is_some_and(|i| i.connected_output.is_some())
+    {
+        spines_wired(ui, "its Clump Curves input");
+    }
+    // A Generate Curves: whether guides come in (Guide Curves wired).
+    if matches!(node.node_type, NodeType::GenerateCurves { .. }) {
+        let wired = node.inputs.get(1).is_some_and(|i| i.connected_output.is_some());
+        guides_wired(ui, wired.then_some("its Guide Curves input"));
+    }
     match &mut node.node_type {
         // Create
         NodeType::CreateCube { size, location, xform } => {
@@ -1348,9 +1534,11 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
                 MergeMode::Flatten => f.status(Status::Info, "All the inputs as one mesh"),
             }
         }),
-        NodeType::Ice { params, snippet, .. } => {
+        NodeType::Ice { params, snippet, groom, .. } => {
             io.snippet_here = *snippet;
-            if *snippet {
+            if *groom {
+                // Lean: its layers say what it is.
+            } else if *snippet {
                 group(ui, "ISnippet", None, |f| { f.status(Status::Info, "One snippet, locked inside: its code is below. Make ICE Graph gives the nodes it runs as an ICreationEngine of their own"); });
             } else {
                 group(ui, "ICE graph", None, |f| { f.status(Status::Info, "Double-click the node, or select it and press ↓, to open its ICE graph"); });
@@ -1888,7 +2076,10 @@ pub fn draw_properties(ui: &mut egui::Ui, graph: &mut NodeGraphState, anim: &Ani
             resync |= f.text("Name", Some("The output port's name on the compound"), name, "Scene").changed();
         }),
     }
-    spare_rows(ui, node);
+    // Not on an Interactive Groom: its layers are its parameters.
+    if !matches!(node.node_type, NodeType::Ice { groom: true, .. }) {
+        spare_rows(ui, node);
+    }
     if explode {
         graph.explode_session(sel_id);
     }
@@ -5664,22 +5855,24 @@ fn mask_tab(ui: &mut egui::Ui, mask: &mut crate::core::groom_mask::Mask) {
 }
 
 /// A groom operator's rows (also an Interactive Groom layer's).
-pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
+/// Mark the next Clump panel drawn as having its spines from elsewhere
+/// (`from`, named in its note): its Count and Density greyed.
+pub(crate) fn spines_wired(ui: &egui::Ui, from: &str) {
+    ui.data_mut(|d| d.insert_temp(egui::Id::new("clump_spines_wired"), from.to_string()));
+}
+
+/// Tell the next Generate Curves panel drawn whether guides feed it
+/// (`from` names where they come in): without, its Guides and Radius are
+/// greyed; with, a note that Length scales the guides'.
+pub(crate) fn guides_wired(ui: &egui::Ui, from: Option<&str>) {
+    ui.data_mut(|d| d.insert_temp(egui::Id::new("generate_guides_wired"), from.map(str::to_string)));
+}
+
+pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
+    // Generate Spines: Generate Curves with the spine preset, its panel too.
+    let spines = matches!(t, NodeType::GenerateSpines { .. });
     match t {
-        NodeType::GenerateSpines { settings: g } => {
-            group(ui, "Generate Spines", Some("Clump spines grown on the hair's skin, each the blend of the hairs rooted nearest it (Generate Curves' code, the hair as its guides). Out come the scene's meshes and the spines, not the hair: wire them into Clump's Clump Curves, the hair into its first input"), |f| {
-                f.text("Primitive Location", Some("Where each skin's spines go: a path, or a name alone, beside the skin"), &mut g.location, "spines");
-                f.slider_u32("Count", Some("About how many spines, so clumps, on each skin, spread by area (and the density)"), &mut g.count, 1..=5000, "");
-                f.text("Density", Some("A float attribute on the skin, 0 to 1: where clumps grow. Empty: evenly"), &mut g.density, "evenly");
-                f.slider_u32("Hairs Blended", Some("How many of the hairs nearest each spine's root its shape blends, smoothly by distance"), &mut g.guides, 1..=64, "");
-                f.slider_u32("Points", Some("Points along each spine. 0: as many as the hair's longest"), &mut g.points, 0..=64, "");
-                f.slider("Length", Some("A multiplier of the hairs' lengths (1: as the hair)"), &mut g.length, 0.0..=3.0, "");
-                f.slider_u32("Seed", Some("Where the spines' roots fall"), &mut g.seed, 0..=1000, "");
-                f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
-                f.slider("Reach", Some("Spines grow only where the hair is, and this far beyond its roots; Count then counts spines there, not over the whole skin. 0: over the whole skin"), &mut g.reach, 0.0..=1.0, "");
-            })
-        }
-        NodeType::GenerateCurves { settings: g } => {
+        NodeType::GenerateCurves { settings: g } | NodeType::GenerateSpines { settings: g } => {
             let tab_id = ui.id().with("generate_tab");
             let mut open = ui.data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
             form::tabs(
@@ -5707,17 +5900,34 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     f.ramp("Width Profile", Some("Width along each curve, times Width: the root at the left, the tip at the right. By default thinning to the tip"), &mut g.width_profile);
                 })
             } else {
-                group(ui, "Generate Curves", Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
+                let title = if spines { "Generate Spines" } else { "Generate Curves" };
+                group(ui, title, Some("Curves grown on each skin coming in (the meshes its Prims Location picks, or every one), straight along the skin's normals, or shaped by the curves wired into Guide Curves (Length then a multiplier of theirs); each keeps its root (rootPolygon, rootIndex, rootParamUV, id, rootNormal, rootTangent)"), |f| {
                     f.toggle("Show Guides", Some("The Viewer draws the guide curves wired in, in yellow, while this operator is in the network displayed (and Show > Guides & Spines is on). Off: hidden for this operator. Not saved"), &mut g.show_guides);
                     f.text("Primitive Location", Some("Where each skin's curves go: a path, or a name alone, beside the skin (hair on /head/scalp is /head/hair), numbered when taken"), &mut g.location, "curves");
                     f.slider_u32("Count", Some("About how many curves on each skin, spread by area (and the density). About: so that more curves, or a repainted density, keep the curves there"), &mut g.count, 1..=100000, "");
                     f.text("Density", Some("A float attribute on the skin, 0 to 1: how many grow where. Painted in Mesh Colors, read where each root lands. Empty: evenly"), &mut g.density, "evenly");
                     f.slider("Length", Some("Each curve's length, in the scene's units; with Guide Curves wired in, a multiplier of the guides' lengths (1: as the guides)"), &mut g.length, 0.0..=10.0, "");
                     f.text("Length Map", Some("A float attribute on the skin scaling each curve's length where it grows. Empty: none"), &mut g.length_map, "none");
-                    f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, 2..=64, "");
+                    let least = if spines { 0 } else { 2 };
+                    f.slider_u32("Points", Some("Points along each curve, its root first"), &mut g.points, least..=64, "");
                     f.slider_u32("Seed", Some("Which roots: the same seed, the same roots"), &mut g.seed, 0..=1000, "");
-                    f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
-                    f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
+                    // Whether guides come in, when the caller knows: Guides
+                    // and Radius count only with them.
+                    let fed = f.ui.data_mut(|d| d.remove_temp::<Option<String>>(egui::Id::new("generate_guides_wired")));
+                    match (&fed, spines) {
+                        (Some(Some(from)), false) => f.status(Status::Info, format!("Guides come in from {from}: each curve blends the nearest of them, and Length scales theirs (1: as the guides)")),
+                        (Some(None), false) => f.status(Status::Info, "No guides wired in: the curves grow straight along the normals; Guides and Radius count once guides come in"),
+                        _ => {}
+                    }
+                    f.enabled(spines || !matches!(fed, Some(None)), |f| {
+                        f.slider_u32("Guides", Some("Guide Curves wired in: how many of the nearest guides each curve blends, by distance"), &mut g.guides, 1..=16, "");
+                        f.slider("Radius", Some("Guide Curves wired in: only guides whose roots are this close (0: any). A curve with none so close grows along the normal"), &mut g.radius, 0.0..=10.0, "");
+                    });
+                    if spines {
+                        f.status(Status::Info, "Generate Spines: the hair coming in is its guides; Points 0 gives spines as many points as the hair");
+                        f.text("Within", Some("Sub-clumps: a clump id attribute on the hair (clumpId, say): every clump it names gets at least one spine. Set Clump's Within to the same"), &mut g.within, "none");
+                        f.slider("Reach", Some("Spines grow only where the hair is, within the spacing of its roots, and this much farther; Count then counts spines there, not over the whole skin. 0: just where the hair is"), &mut g.reach, 0.0..=1.0, "");
+                    }
                 })
             }
         }
@@ -5749,12 +5959,14 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                         "Broad smooth noise: each point moved by a 3D noise of where it is, the root left where it is",
                     ),
                     |f| {
-                        f.slider(
+                        f.mapped(
                             "Amount",
                             Some("How far the points move, at most"),
                             &mut s.amount,
                             0.0..=1.0,
                             "",
+                            &mut s.maps,
+                            "amount",
                         );
                         f.slider(
                             "Frequency",
@@ -5839,7 +6051,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 use crate::core::groom_fx::LengthMode;
                 group(ui, "Length", Some("Each curve's length times Multiplier, or, as Variance rises, times its own value between Min and Max (picked by its id). The root stays; so does the number of points"), |f| {
                     f.choice("Mode", Some("Scale: the whole curve scaled about its root, its curls growing with it. Trim/Extend: the tip cut back or carried on along its last direction, the shape kept"), &mut s.mode, &[(LengthMode::Scale, "Scale"), (LengthMode::TrimExtend, "Trim/Extend")]);
-                    f.slider("Multiplier", Some("Every curve's length times this (Variance 0)"), &mut s.multiplier, 0.0..=3.0, "");
+                    f.mapped("Multiplier", Some("Every curve's length times this (Variance 0)"), &mut s.multiplier, 0.0..=3.0, "", &mut s.maps, "multiplier");
                     f.slider("Min", Some("The least a curve's own multiplier can be"), &mut s.min, 0.0..=3.0, "");
                     f.slider("Max", Some("The most a curve's own multiplier can be"), &mut s.max, 0.0..=3.0, "");
                     f.slider("Variance", Some("0: every curve times Multiplier; 1: each times its own between Min and Max; between, part way"), &mut s.variance, 0.0..=1.0, "");
@@ -5867,7 +6079,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 mask_tab(ui, &mut s.mask);
             } else {
                 group(ui, "Lift", Some("Each curve turned rigidly about its root, its length and shape kept, by its root's normal (rootNormal; up when it has none)"), |f| {
-                    f.slider("Lift", Some("Degrees: positive towards the skin's normal (stopping upright), negative towards the skin (stopping flat). The Masking tab scales it per curve"), &mut s.degrees, -90.0..=90.0, "°");
+                    f.mapped("Lift", Some("Degrees: positive towards the skin's normal (stopping upright), negative towards the skin (stopping flat). The Masking tab scales it per curve"), &mut s.degrees, -90.0..=90.0, "°", &mut s.maps, "degrees");
                 });
             }
         }
@@ -5885,7 +6097,7 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 mask_tab(ui, &mut s.mask);
             } else {
                 group(ui, "Bend", Some("Each curve curled smoothly towards the skin (or away), each segment turned a little more than the one before, as a hair bends under its weight; lengths kept. Unlike Lift, which turns the whole curve rigidly, Bend curves it"), |f| {
-                    f.slider("Bend", Some("Degrees the tip turns in all: positive towards the skin, negative away from it. The Masking tab scales it per curve"), &mut s.degrees, -180.0..=180.0, "°");
+                    f.mapped("Bend", Some("Degrees the tip turns in all: positive towards the skin, negative away from it. The Masking tab scales it per curve"), &mut s.degrees, -180.0..=180.0, "°", &mut s.maps, "degrees");
                     f.ramp("Profile", Some("How much of the bend is done by each place along the curve: the root at the left, the tip at the right. A straight ramp bends evenly; low at first and rising late bends only the ends"), &mut s.profile);
                     f.slider("Variance", Some("Each curve's bend varied at random by up to this share"), &mut s.variance, 0.0..=1.0, "");
                     f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
@@ -5898,7 +6110,10 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
             form::tabs(
                 ui,
                 "collide_tabs",
-                &[("Collide", None), ("Masking", Some("Where hair is kept out of the skin, and how much"))],
+                &[
+                    ("Collide", None),
+                    ("Masking", Some("Where hair is kept out of the skin, and how much")),
+                ],
                 &mut open,
             );
             ui.data_mut(|d| d.insert_temp(tab_id, open));
@@ -6001,16 +6216,23 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
             } else {
                 group(ui, "Clump", Some("Each hair joins the spine (a curve wired into Clump Curves) whose root is nearest its own, and its points are pulled towards the spine's as far along it; the root stays. Each hair is given its clump's number, clumpId"), |f| {
                     f.toggle("Show Spines", Some("The Viewer draws the clumps' spines (wired in or grown, curled as Shape has them), in cyan, while this operator is in the network displayed (and Show > Guides & Spines is on). Off: hidden for this operator. Not saved"), &mut s.show_spines);
-                    f.slider("Tightness", Some("How far each point goes towards its spine: 0 not at all, 1 onto it"), &mut s.tightness, 0.0..=1.0, "");
-                    f.ramp("Profile", Some("Tightness along each hair, times Tightness: the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
+                    f.mapped("Tightness", Some("How far each hair takes its clump's shape, keeping its side of the spine: 0 not at all, 1 fully"), &mut s.tightness, 0.0..=1.0, "", &mut s.maps, "tightness");
+                    f.ramp("Profile", Some("How far each hair has closed on its spine along it: 0 at its own offset, 1 on the spine; the root at the left, the tip at the right. Click for a key, drag one to move it, right-click it to take it away"), &mut s.profile);
                     f.toggle("Clump Radius Only", Some("On: hairs whose roots are further than Radius from every spine's root are left alone. Off: every hair joins its nearest spine"), &mut s.radius_only);
                     f.slider("Radius", Some("With Clump Radius Only: how far from a spine's root a hair's root may be to join it"), &mut s.radius, 0.0..=2.0, "");
                     f.toggle("Preserve Length", Some("Each hair keeps its length: the clumped curve is trimmed or extended along itself to the hair's own length"), &mut s.preserve_length);
                     f.slider("Stray", Some("The share of hairs left out of their clump"), &mut s.stray, 0.0..=1.0, "");
-                    f.slider("Stray Pull", Some("How much a stray still follows its clump, as a share of the others' pull (each stray from half of it to all of it): low leaves strays loose among the clumps, 0 leaves them where they were"), &mut s.stray_pull, 0.0..=1.0, "");
+                    f.mapped("Stray Pull", Some("How far a stray turns the way the three nearest clumps go, blended by how near they are, keeping its place (each stray from 70% of it to all of it): 0 leaves strays where they were"), &mut s.stray_pull, 0.0..=1.0, "", &mut s.maps, "stray_pull");
                     f.slider("Variance", Some("Each clump's tightness varied at random, by up to this share"), &mut s.variance, 0.0..=1.0, "");
-                    f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the mean of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
-                    f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");
+                    // Its spines from elsewhere: these don't count; greyed.
+                    let from = f.ui.data_mut(|d| d.remove_temp::<String>(egui::Id::new("clump_spines_wired")));
+                    if let Some(from) = &from {
+                        f.status(Status::Info, format!("Count and Density: the spines come from {from}, so set them there"));
+                    }
+                    f.enabled(from.is_none(), |f| {
+                        f.slider_u32("Count", Some("With nothing wired into Clump Curves: how many clumps grow on the hair's skin, each spine the blend of the hairs rooted nearest it"), &mut s.count, 1..=5000, "");
+                        f.text("Density", Some("With nothing wired in: a float attribute on the skin, 0 to 1, where clumps grow. Empty: evenly"), &mut s.density, "evenly");
+                    });
                     f.slider_u32("Seed", None, &mut s.seed, 0..=1000, "");
                     f.text("ID Attribute", Some("The int attribute each hair's clump number is written to: clumpId, or clumpId2, clumpId3… for sub-clump levels. Display Attribute colours any clumpId… at random per clump"), &mut s.id_attribute, "clumpId");
                     f.text("Within", Some("Sub-clumps: the ID Attribute of the Clump above (clumpId, say). Each hair joins only spines in its own clump there, so sub-clumps never straddle two clumps; grown spines give each of those clumps at least one. Empty: none"), &mut s.within, "none");
@@ -6043,12 +6265,14 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                     "Frizz",
                     Some("Fine fast jitter along each curve, square to it, the root left where it is"),
                     |f| {
-                        f.slider(
+                        f.mapped(
                             "Amount",
                             Some("How far the points move, at most"),
                             &mut s.amount,
                             0.0..=0.2,
                             "",
+                            &mut s.maps,
+                            "amount",
                         );
                         f.slider(
                             "Frequency",
@@ -6085,6 +6309,10 @@ pub(super) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 if s.brush.tool == Tool::Draw {
                     f.slider("Draw Lift", Some("How far a drawn curve is lifted off the skin, turned rigidly about its root, in degrees"), &mut s.brush.draw_lift, 0.0..=90.0, "°");
                     f.slider_u32("Draw Points", Some("Points along a drawn curve, its root first"), &mut s.brush.plant_points, 2..=64, "");
+                    {
+                        use crate::core::groom_session::Mirror;
+                        f.choice("Mirror", Some("Each curve drawn again on the other side of the skin, across its own plane square to this axis (in the skin's space). Off: just the one"), &mut s.brush.mirror, &[(Mirror::Off, "Off"), (Mirror::X, "X"), (Mirror::Y, "Y"), (Mirror::Z, "Z")]);
+                    }
                 }
                 if s.brush.tool == Tool::Plant {
                     use crate::core::groom_session::PlantShape;

@@ -2801,6 +2801,7 @@ fn spherify(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String {
             references: 1,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         p(180.0, 240.0),
     );
@@ -2894,6 +2895,7 @@ fn ice_shrink_wrap(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String 
             references: 1,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         p(160.0, 250.0),
     );
@@ -2921,6 +2923,7 @@ fn snippet_op(g: &mut NodeGraphState, store: &mut IceGraphStore, name: &str, lab
             references: 1,
             params: Default::default(),
             snippet: true,
+            groom: false,
         },
         at,
     )
@@ -3397,6 +3400,7 @@ fn ice_cage_deform(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String 
         references: 1,
         params: Default::default(),
         snippet: false,
+        groom: false,
     };
     let c = g.add_node("CageCapture".into(), ice(capture, "CageCapture"), p(440.0, 300.0));
     g.add_connection(sphere, 0, c, 0);
@@ -3664,6 +3668,7 @@ fn ice_guide_deform(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String
         references: 1,
         params: Default::default(),
         snippet: false,
+        groom: false,
     };
     let bound = g.add_node("GuideBind".into(), ice(bind, "GuideBind"), p(440.0, 120.0));
     let carried = g.add_node("GuideDeform".into(), ice(deform, "GuideDeform"), p(300.0, 220.0));
@@ -3911,6 +3916,7 @@ fn ice_rigid_hair(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String {
         references: 1,
         params: Default::default(),
         snippet: false,
+        groom: false,
     };
     let bound = g.add_node("RootBind".into(), ice(root_bind, "RootBind"), p(440.0, 120.0));
     let moved = g.add_node("Carry".into(), ice(carry, "Carry"), p(440.0, 220.0));
@@ -4052,6 +4058,7 @@ fn capture_and_deform(
         references: 1,
         params: Default::default(),
         snippet: false,
+        groom: false,
     };
     let capture = capture_subnet(store, rest.1);
     let deform = deform_subnet(store, moving.1);
@@ -4212,6 +4219,7 @@ fn ice_instancing(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String {
             references: 2,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         p(240.0, 340.0),
     );
@@ -4272,6 +4280,7 @@ snippet mountain (
             references: 1,
             params: Default::default(),
             snippet: true,
+            groom: false,
         },
         p(40.0, 110.0),
     );
@@ -4383,6 +4392,7 @@ snippet mountain (
             references: 1,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         p(180.0, 200.0),
     );
@@ -4602,6 +4612,7 @@ fn paint_stone_path(g: &mut NodeGraphState, store: &mut IceGraphStore) -> String
             references: 1,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         p(220.0, 200.0),
     );
@@ -4811,6 +4822,7 @@ snippet hills (
             references: 1,
             params: Default::default(),
             snippet: true,
+            groom: false,
         },
         p(40.0, 110.0),
     );
@@ -5019,6 +5031,7 @@ snippet hills (
             references: 1,
             params: Default::default(),
             snippet: false,
+            groom: false,
         },
         p(240.0, 290.0),
     );

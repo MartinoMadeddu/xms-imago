@@ -89,6 +89,10 @@ mod pal {
     pub fn PORTS() -> Color32 {
         Color32::from_rgb(52, 52, 52)
     } // Execution Ports: dark grey, as MaterialX's material
+    pub fn GROOM() -> Color32 {
+        let [r, g, b] = crate::node_graph::ui::GROOM_COLOUR;
+        Color32::from_rgb(r, g, b)
+    } // a groom node: as groom nodes in the scene graph
     pub fn COMPOUND() -> Color32 {
         Color32::from_rgb(162, 146, 204)
     } // a compound: lavender
@@ -228,6 +232,11 @@ fn value_text(node: &IceGraphNode) -> Option<String> {
                 m => format!("{name}, seed {seed}, {}", m.label().to_lowercase()),
             })
         }
+        // Generate Curves: where its curves go.
+        IceGraphNodeType::Groom { op, .. } => match &*op.0 {
+            crate::types::NodeType::GenerateCurves { settings } => Some(settings.location.clone()),
+            _ => None,
+        },
         IceGraphNodeType::AddPoints { path } => Some(
             path.trim()
                 .trim_end_matches('/')
@@ -579,6 +588,7 @@ fn tint(t: &IceGraphNodeType) -> egui::Color32 {
         | IceGraphNodeType::ClosestPoint
         | IceGraphNodeType::GetBounds
         | IceGraphNodeType::NearPoints => pal::ORANGE(),
+        IceGraphNodeType::Groom { .. } => pal::GROOM(),
         IceGraphNodeType::Compound { .. } => pal::COMPOUND(),
         IceGraphNodeType::CompoundInput { .. } | IceGraphNodeType::CompoundOutput { .. } => pal::PORTS(),
         IceGraphNodeType::Parameter { .. } => pal::GREEN(),
@@ -614,52 +624,258 @@ pub fn draw_breadcrumb(ui: &mut egui::Ui, subnet_name: &str) -> bool {
     exit
 }
 
-/// The bar over an ICE graph: Root, the ICE operator, the compounds entered
+/// The dark bar across the top of an ICE graph (the dark fields' grey):
+/// `crumbs` (where it is) at the left, the context the graph runs in in the
+/// middle, and the data types' colours at the right, as the wires and ports
+/// wear them, in at most half the bar: smaller as the bar narrows. In a
+/// groom graph arrays are named strands.
+pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::Ui)) {
+    use crate::properties::form::ink;
+    use crate::type_colours::DataType as T;
+    let groom = graph
+        .nodes
+        .iter()
+        .any(|n| matches!(n.node_type, IceGraphNodeType::Groom { .. }));
+    let context = graph.nodes.iter().find_map(|n| match n.node_type {
+        IceGraphNodeType::Root { context } => Some(context),
+        _ => None,
+    });
+    let types = [
+        (if groom { "strands (array)" } else { "array" }, pal::ARRAY()),
+        ("float", T::Float.colour()),
+        ("integer", T::Integer.colour()),
+        ("string", T::String.colour()),
+        ("vector", T::Vector.colour()),
+        ("execute", T::Other.colour()),
+    ];
+    let mut left_end = 0.0;
+    let shown = egui::Frame::NONE
+        .fill(ink::FIELD())
+        .inner_margin(egui::vec2(12.0, 6.0))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                crumbs(ui);
+                left_end = ui.cursor().min.x;
+            });
+        });
+    let r = shown.response.rect;
+    let painter = ui.painter_at(r);
+    let width = |text: &str, size: f32| {
+        ui.fonts_mut(|f| {
+            f.layout_no_wrap(text.to_string(), egui::FontId::proportional(size), BAR_DIM)
+                .size()
+                .x
+        })
+    };
+    // The legend, right to left from the bar's end, at most half its width.
+    const SIZE: f32 = 13.0;
+    let natural: f32 = types.iter().map(|(n, _)| width(n, SIZE) + 10.0 + 5.0 + 14.0).sum();
+    let room = r.width() * 0.5 - 12.0;
+    let k = (room / natural).min(1.0);
+    let mut x = r.max.x - 12.0;
+    let y = r.center().y;
+    if k >= 0.45 {
+        let size = SIZE * k;
+        for (name, colour) in types.iter().rev() {
+            let w = width(name, size);
+            painter.text(
+                egui::pos2(x, y),
+                egui::Align2::RIGHT_CENTER,
+                *name,
+                egui::FontId::proportional(size),
+                BAR_DIM,
+            );
+            x -= w + 5.0 * k;
+            painter.circle(
+                egui::pos2(x - 5.0 * k, y),
+                4.5 * k,
+                *colour,
+                egui::Stroke::new(1.0, pal::PORT_RIM()),
+            );
+            x -= 10.0 * k + 14.0 * k;
+        }
+    } else {
+        // Too narrow for names: the dots alone.
+        for (_, colour) in types.iter().rev() {
+            painter.circle(
+                egui::pos2(x - 4.0, y),
+                3.5,
+                *colour,
+                egui::Stroke::new(1.0, pal::PORT_RIM()),
+            );
+            x -= 11.0;
+        }
+    }
+    // The context, centred between the crumbs and the legend, smaller if it
+    // must be, left out if there is no room.
+    if let Some(c) = context {
+        let text = format!("Context: {}", context_word(c));
+        let gap = x - left_end - 24.0;
+        let size = (13.0 * gap / width(&text, 13.0)).min(13.0);
+        if size >= 8.0 {
+            // "Context:" in the bar's light grey, the context itself green.
+            let font = egui::FontId::proportional(size);
+            let mut job = egui::text::LayoutJob::default();
+            job.append("Context: ", 0.0, egui::TextFormat::simple(font.clone(), BAR_TEXT));
+            job.append(context_word(c), 0.0, egui::TextFormat::simple(font, BAR_CONTEXT));
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let at = egui::pos2((left_end + x) * 0.5 - galley.size().x * 0.5, y - galley.size().y * 0.5);
+            painter.galley(at, galley, BAR_TEXT);
+        }
+    }
+}
+
+/// Lay the graph out and frame it, on Ctrl+L.
+fn tidy_key(ui: &egui::Ui, keys_free: bool) -> bool {
+    keys_free && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L))
+}
+
+/// A groom node's value input that multiplies a setting of its own of the
+/// same name (Length, Tightness): unwired it is 1 and changes nothing, so
+/// its panel shows only the setting; wire it to drive the setting.
+pub fn doubles_a_setting(name: &str) -> bool {
+    matches!(name, "Length" | "Tightness")
+}
+
+/// The bar's text, light on its dark grey whatever the theme: names white,
+/// the rest light grey.
+pub const BAR_TEXT: egui::Color32 = egui::Color32::from_gray(245);
+pub const BAR_DIM: egui::Color32 = egui::Color32::from_gray(200);
+/// The context the graph runs in, on the bar: green.
+pub const BAR_CONTEXT: egui::Color32 = egui::Color32::from_rgb(0x8F, 0xD1, 0x9E);
+
+/// Ask the ICE graph drawn next to frame every node, as F does.
+fn frame_next(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("ice_frame_request"), true));
+}
+
+/// Lay `graph` out: the Execution Ports at the right, each node a column
+/// left of the furthest node it feeds, a column's nodes in the order of
+/// the nodes they feed; the nodes that feed none further left still. Then
+/// framed.
+pub fn tidy(ctx: &egui::Context, graph: &mut IceGraph) {
+    lay_out(graph);
+    frame_next(ctx);
+}
+
+/// `tidy`'s layout alone, the view left as it is.
+pub fn lay_out(graph: &mut IceGraph) {
+    use std::collections::HashMap;
+    const GAP_X: f32 = 70.0;
+    const GAP_Y: f32 = 28.0;
+    let Some(root) = graph.root() else { return };
+    // Each node's column: the longest way from it to the root.
+    let mut col: HashMap<NodeId, usize> = HashMap::from([(root, 0)]);
+    for _ in 0..graph.nodes.len() {
+        let mut moved = false;
+        for c in &graph.connections {
+            if let Some(&d) = col.get(&c.to_node) {
+                let e = col.entry(c.from_node).or_insert(0);
+                if *e < d + 1 && c.from_node != root {
+                    *e = d + 1;
+                    moved = true;
+                }
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
+    let far = col.values().copied().max().unwrap_or(0) + 1;
+    for n in &graph.nodes {
+        col.entry(n.id).or_insert(far);
+    }
+    let size: HashMap<NodeId, egui::Vec2> = graph.nodes.iter().map(|n| (n.id, node_size(n))).collect();
+    let columns = col.values().copied().max().unwrap_or(0) + 1;
+    let anchor = graph
+        .nodes
+        .iter()
+        .find(|n| n.id == root)
+        .map_or(egui::Pos2::ZERO, |n| n.position);
+    let mut y_of: HashMap<NodeId, f32> = HashMap::from([(root, anchor.y)]);
+    let mut x = anchor.x;
+    for k in 1..columns {
+        let mut ids: Vec<NodeId> = col.iter().filter(|(_, d)| **d == k).map(|(id, _)| *id).collect();
+        if ids.is_empty() {
+            continue;
+        }
+        let width = ids.iter().map(|id| size[id].x).fold(0.0, f32::max);
+        x -= width + GAP_X;
+        // Where each wants to be: level with the nodes it feeds.
+        let want = |id: &NodeId| {
+            let ys: Vec<f32> = graph
+                .connections
+                .iter()
+                .filter(|c| c.from_node == *id)
+                .filter_map(|c| y_of.get(&c.to_node).copied())
+                .collect();
+            if ys.is_empty() {
+                f32::MAX
+            } else {
+                ys.iter().sum::<f32>() / ys.len() as f32
+            }
+        };
+        let mut wanted: Vec<(NodeId, f32)> = ids.drain(..).map(|id| (id, want(&id))).collect();
+        wanted.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0 .0.cmp(&b.0 .0)));
+        let mut bottom = f32::MIN;
+        for (id, w) in wanted {
+            let w = if w == f32::MAX { bottom.max(anchor.y) } else { w };
+            let y = if bottom == f32::MIN { w } else { w.max(bottom + GAP_Y) };
+            bottom = y + size[&id].y;
+            y_of.insert(id, y);
+            if let Some(n) = graph.nodes.iter_mut().find(|n| n.id == id) {
+                n.position = egui::pos2(x + width - size[&id].x, y);
+            }
+        }
+    }
+}
+
+/// The bar over an ICE graph: Scene, the ICE operator, the compounds entered
 /// (a click goes back out to one), ↑ Up while inside one, and Make Editable
 /// while the one looked at is locked. Returns whether Root was clicked, and
 /// what to tell.
 pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<String>) {
     let (path, locked) = graph.entered();
     let (mut root, mut out_to, mut editable) = (false, None, false);
-    ui.horizontal(|ui| {
-        egui::Frame::NONE
-            .fill(pal::BREADCRUMB_BG())
-            .inner_margin(egui::vec2(8.0, 4.0))
-            .show(ui, |ui| {
-                if ui.link(egui::RichText::new("Root").color(pal::TEXT())).clicked() {
-                    root = true;
-                }
-                let strong = |t: &str| egui::RichText::new(t).color(egui::Color32::from_rgb(180, 200, 230)).strong();
-                ui.label(egui::RichText::new(" › ").color(pal::TEXT_DIM()));
-                if path.is_empty() {
-                    ui.label(strong(graph.name.as_str()));
-                    return;
-                }
-                if ui.link(strong(graph.name.as_str())).clicked() {
-                    out_to = Some(0);
-                }
-                for (k, name) in path.iter().enumerate() {
-                    ui.label(egui::RichText::new(" › ").color(pal::TEXT_DIM()));
-                    if k + 1 == path.len() {
-                        ui.label(strong(name.as_str()));
-                    } else if ui.link(strong(name.as_str())).clicked() {
-                        out_to = Some(k + 1);
-                    }
-                }
-            });
-        if !path.is_empty() {
-            if ui.button("↑ Up").on_hover_text("Back out of this compound (↑)").clicked() {
-                out_to = Some(path.len() - 1);
+    bar(ui, graph, |ui| {
+        if ui.link(egui::RichText::new("Scene").color(BAR_TEXT)).clicked() {
+            root = true;
+        }
+        let strong = |t: &str| egui::RichText::new(t).color(BAR_TEXT).strong();
+        let gap = |ui: &mut egui::Ui| ui.label(egui::RichText::new("›").color(BAR_DIM));
+        gap(ui);
+        if path.is_empty() {
+            ui.label(strong(graph.name.as_str()));
+            return;
+        }
+        if ui.link(strong(graph.name.as_str())).clicked() {
+            out_to = Some(0);
+        }
+        for (k, name) in path.iter().enumerate() {
+            gap(ui);
+            if k + 1 == path.len() {
+                ui.label(strong(name.as_str()));
+            } else if ui.link(strong(name.as_str())).clicked() {
+                out_to = Some(k + 1);
             }
-            if locked {
-                ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(pal::TEXT_DIM()));
-                if ui
-                    .button("Make Editable")
-                    .on_hover_text("A copy of the definition for this instance alone, to change here; it no longer follows the library")
-                    .clicked()
-                {
-                    editable = true;
-                }
+        }
+        if ui
+            .button("↑ Up")
+            .on_hover_text("Back out of this compound (↑)")
+            .clicked()
+        {
+            out_to = Some(path.len() - 1);
+        }
+        if locked {
+            ui.label(egui::RichText::new(format!("{} Locked", crate::icons::LOCK)).color(BAR_DIM));
+            if ui
+                .button("Make Editable")
+                .on_hover_text("A copy of the definition for this instance alone, to change here; it no longer follows the library")
+                .clicked()
+            {
+                editable = true;
             }
         }
     });
@@ -806,6 +1022,24 @@ pub fn draw_subnet_node_properties(
     let before = node.clone();
     crate::properties::form::probing(true, whose, promoted);
     let ramp_id = egui::Id::new(("ice_ramp", node.id.0));
+    // A Clump with its Spines wired: its own spine settings greyed.
+    if matches!(&node.node_type, IceGraphNodeType::Groom { op, .. } if matches!(*op.0, crate::types::NodeType::Clump { .. }))
+        && node
+            .inputs
+            .iter()
+            .any(|i| i.name == "Spines" && i.connected_output.is_some())
+    {
+        crate::properties::ui::spines_wired(ui, "the node wired into its Spines");
+    }
+    // A Generate Curves: whether a node feeds its Guides.
+    if matches!(&node.node_type, IceGraphNodeType::Groom { op, .. } if matches!(*op.0, crate::types::NodeType::GenerateCurves { .. }))
+    {
+        let wired = node
+            .inputs
+            .iter()
+            .any(|i| i.name == "Guides" && i.connected_output.is_some());
+        crate::properties::ui::guides_wired(ui, wired.then_some("the node wired into its Guides"));
+    }
     match &mut node.node_type {
         IceGraphNodeType::Root { context } => group(ui, "Runs over", None, |f| {
             f.choice(
@@ -960,6 +1194,7 @@ pub fn draw_subnet_node_properties(
             f.text("Primitive Location", Some("Where the point instancer is made: a path (/root/instancer), or a name alone, beside the primitive the graph runs on (scatter on /set/ground is /set/scatter). Its prototypes go under it, in Prototypes"), path, "/root/instancer");
             f.row("Seed", Some("Which prototype each instance takes when Proto Indices is -1: another seed, other picks; the same seed, the same every time"), |ui| crate::properties::form::number(ui, None, seed, |d| d.speed(1)));
         }),
+        IceGraphNodeType::Groom { op, .. } => crate::properties::ui::groom_rows(ui, &mut op.0),
         IceGraphNodeType::AddPoints { path } => group(ui, "Add Points", None, |f| {
             f.text("Primitive Location", Some("Where the points are added: a path (/root/points), or a name alone, beside the primitive the graph runs on (scattered on /set/ground is /set/scattered). Written to USD as a Points prim"), path, "/root/points");
         }),
@@ -1169,11 +1404,13 @@ pub fn draw_subnet_node_properties(
         return;
     }
     // What each input holds while nothing is wired to it.
+    let groom = matches!(node.node_type, IceGraphNodeType::Groom { .. });
     let free: Vec<usize> = node
         .inputs
         .iter()
         .enumerate()
         .filter(|(_, i)| i.connected_output.is_none() && i.value.is_some())
+        .filter(|(_, i)| !(groom && doubles_a_setting(&i.name)))
         .map(|(k, _)| k)
         .collect();
     if !free.is_empty() {
@@ -1677,9 +1914,17 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
         }
     }
 
-    // Frame every node (F or A)
-    if keys_free
-        && ui.input(|i| i.key_pressed(egui::Key::F) || i.key_pressed(egui::Key::A))
+    // Tidy (Ctrl+L): laid out, then framed below.
+    if tidy_key(ui, keys_free) {
+        tidy(ui.ctx(), graph);
+    }
+
+    // Frame every node (F or A, or after Tidy)
+    let asked = ui.ctx().data_mut(|d| {
+        d.remove_temp::<bool>(egui::Id::new("ice_frame_request"))
+            .unwrap_or(false)
+    });
+    if (asked || keys_free && ui.input(|i| i.key_pressed(egui::Key::F) || i.key_pressed(egui::Key::A)))
         && canvas_rect.width() > 40.0
         && !graph.nodes.is_empty()
     {
@@ -2037,6 +2282,16 @@ pub(crate) fn catalog() -> Vec<(&'static str, IceGraphNodeType, &'static str)> {
         ("Geometry", IceGraphNodeType::AddPoints { path: "/root/points".into() }, "Points added to the stage: a Points primitive at the Primitive Location you choose, a point at each of the Positions (Scatter on Surface's), with Widths (one for all or an array; 0: the Viewer's own size); an Execute"),
         ("Geometry", IceGraphNodeType::Instancer { path: "/root/instancer".into(), seed: 0, draw_mode: crate::types::DrawMode::Default }, "A point instancer, as USD's: prototypes (paths) at positions, with proto indices, orientations and scales, at the Primitive Location you choose; an Execute"),
     ];
+    for (op, what) in crate::core::groom_ice::kinds() {
+        out.push((
+            "Groom",
+            IceGraphNodeType::Groom {
+                op: crate::core::groom_ice::GroomOp(Box::new(op)),
+                on: true,
+            },
+            what,
+        ));
+    }
     out.push(("Math", IceGraphNodeType::Ramp { ramp: xms_ice::ramp::RampOp::float() }, "A float through a ramp: In, 0 to 1 along it, mapped by its keys (a width along a curve, a falloff, a remap). Edit the keys in its parameters"));
     out.push(("Math", IceGraphNodeType::Ramp { ramp: xms_ice::ramp::RampOp::colour() }, "A colour from a ramp: In, 0 to 1 along it, mapped by its keys to a colour (colour by age, by height). Edit the keys in its parameters"));
     out.push(("Math", IceGraphNodeType::Compose { op: xms_ice::Compose::Vec3 }, "A vector from its parts: numbers into a 2D, 3D or 4D vector, a vector and a number into a bigger one, numbers into a rotation. Choose in its parameters"));
@@ -2319,15 +2574,27 @@ fn ty_colour(t: Option<xms_ice::Ty>) -> egui::Color32 {
 /// An output's colour: the type it gives, as the graph's last run found it; an
 /// array's own colour whatever it holds (its port says what).
 fn out_colour(graph: &IceGraph, node: NodeId, output: usize) -> egui::Color32 {
-    if graph.output_is_array(node, output) {
+    if graph.output_is_array(node, output) || strands_out(graph, node, output) {
         return pal::ARRAY();
     }
     ty_colour(graph.output_type(node, output))
 }
 
+/// A groom node's Strands output: curves, an array of strands, though the
+/// engine (which never runs groom nodes) knows it only as a placeholder.
+fn strands_out(graph: &IceGraph, node: NodeId, output: usize) -> bool {
+    graph.nodes.iter().find(|n| n.id == node).is_some_and(|n| {
+        matches!(n.node_type, IceGraphNodeType::Groom { .. })
+            && n.outputs.get(output).is_some_and(|o| o.name == "Strands")
+    })
+}
+
 /// What an output gives, for its port's tooltip: "3D vector", "array of surface
 /// samples"…
 fn out_text(graph: &IceGraph, node: NodeId, output: usize) -> String {
+    if strands_out(graph, node, output) {
+        return "strands: curves, an array of points each".into();
+    }
     let Some(ty) = graph.output_type(node, output) else {
         let execute = graph
             .nodes

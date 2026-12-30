@@ -33,6 +33,9 @@ pub struct Scraggle {
     pub seed: u32,
     /// The Masking tab.
     pub mask: crate::core::groom_mask::Mask,
+    /// Settings read per curve from an attribute (Amount, say).
+    #[serde(skip_serializing_if = "crate::core::groom_mask::Maps::is_empty")]
+    pub maps: crate::core::groom_mask::Maps,
 }
 
 impl Default for Scraggle {
@@ -45,6 +48,7 @@ impl Default for Scraggle {
             preserve_length: true,
             seed: 1,
             mask: Default::default(),
+            maps: Default::default(),
         }
     }
 }
@@ -65,6 +69,9 @@ pub struct Frizz {
     pub seed: u32,
     /// The Masking tab.
     pub mask: crate::core::groom_mask::Mask,
+    /// Settings read per curve from an attribute (Amount, say).
+    #[serde(skip_serializing_if = "crate::core::groom_mask::Maps::is_empty")]
+    pub maps: crate::core::groom_mask::Maps,
 }
 
 impl Default for Frizz {
@@ -77,6 +84,7 @@ impl Default for Frizz {
             preserve_length: false,
             seed: 1,
             mask: Default::default(),
+            maps: Default::default(),
         }
     }
 }
@@ -192,6 +200,9 @@ pub struct Lift {
     pub degrees: f32,
     /// The Masking tab: each curve's lift times the mask at its root.
     pub mask: crate::core::groom_mask::Mask,
+    /// Settings read per curve from an attribute (Amount, say).
+    #[serde(skip_serializing_if = "crate::core::groom_mask::Maps::is_empty")]
+    pub maps: crate::core::groom_mask::Maps,
 }
 
 impl Default for Lift {
@@ -199,6 +210,7 @@ impl Default for Lift {
         Lift {
             degrees: 20.0,
             mask: Default::default(),
+            maps: Default::default(),
         }
     }
 }
@@ -229,6 +241,9 @@ pub struct Length {
     pub seed: u32,
     /// The Masking tab: each curve's change times the mask at its root.
     pub mask: crate::core::groom_mask::Mask,
+    /// Settings read per curve from an attribute (Amount, say).
+    #[serde(skip_serializing_if = "crate::core::groom_mask::Maps::is_empty")]
+    pub maps: crate::core::groom_mask::Maps,
 }
 
 impl Default for Length {
@@ -241,6 +256,7 @@ impl Default for Length {
             variance: 0.0,
             seed: 1,
             mask: Default::default(),
+            maps: Default::default(),
         }
     }
 }
@@ -316,6 +332,7 @@ pub fn lengthen(pts: &mut [V3], factor: f32, mode: LengthMode) {
 /// Length on the curves of `geo` (prim `prim` among `prims`), masked.
 pub fn length_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Length) -> Geo {
     let mask = crate::core::groom_mask::values(&l.mask, geo, prim, prims);
+    let map = l.maps.curves("multiplier", geo, prim, prims);
     let mut first = 0usize;
     let starts: Vec<usize> = match &geo.topology {
         Topology::Curves { counts, .. } => counts
@@ -330,7 +347,8 @@ pub fn length_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Length) -> Geo 
     };
     each_curve(geo, |pts, _, c, id| {
         let r = l.min + (l.max - l.min) * hash01(id, l.seed ^ 0x1E9);
-        let f = l.multiplier + (r - l.multiplier) * l.variance.clamp(0.0, 1.0);
+        let mult = l.multiplier * crate::core::groom_mask::at(&map, c);
+        let f = mult + (r - mult) * l.variance.clamp(0.0, 1.0);
         let m = mask.as_ref().map_or(1.0, |m| m.get(starts[c]).copied().unwrap_or(1.0));
         lengthen(pts, 1.0 + (f - 1.0) * m, l.mode);
     })
@@ -400,6 +418,9 @@ pub struct Bend {
     pub seed: u32,
     /// The Masking tab: each curve's bend times the mask at its root.
     pub mask: crate::core::groom_mask::Mask,
+    /// Settings read per curve from an attribute (Amount, say).
+    #[serde(skip_serializing_if = "crate::core::groom_mask::Maps::is_empty")]
+    pub maps: crate::core::groom_mask::Maps,
 }
 
 impl Default for Bend {
@@ -410,6 +431,7 @@ impl Default for Bend {
             variance: 0.0,
             seed: 1,
             mask: Default::default(),
+            maps: Default::default(),
         }
     }
 }
@@ -458,6 +480,7 @@ pub fn bend(pts: &mut [V3], normal: V3, tangent: V3, degrees: f32, done: &[f32])
 /// Bend on the curves of `geo` (prim `prim` among `prims`), masked.
 pub fn bend_curves(geo: &Geo, prim: &Prim, prims: &[Prim], b: &Bend) -> Geo {
     let mask = crate::core::groom_mask::values(&b.mask, geo, prim, prims);
+    let map = b.maps.curves("degrees", geo, prim, prims);
     let normals = root_normals(geo);
     let tangents: Vec<V3> = geo
         .attr(Context::Face, xms_geo::roots::ROOT_TANGENT)
@@ -476,7 +499,7 @@ pub fn bend_curves(geo: &Geo, prim: &Prim, prims: &[Prim], b: &Bend) -> Geo {
             pts,
             normals.get(c).copied().unwrap_or([0.0, 1.0, 0.0]),
             tangents.get(c).copied().unwrap_or([1.0, 0.0, 0.0]),
-            b.degrees * m * vary,
+            b.degrees * crate::core::groom_mask::at(&map, c) * m * vary,
             &done,
         );
     })
@@ -485,8 +508,9 @@ pub fn bend_curves(geo: &Geo, prim: &Prim, prims: &[Prim], b: &Bend) -> Geo {
 /// Lift on the curves of `geo` (prim `prim` among `prims`), masked.
 pub fn lift_curves(geo: &Geo, prim: &Prim, prims: &[Prim], l: &Lift) -> Geo {
     let mask = crate::core::groom_mask::values(&l.mask, geo, prim, prims);
-    lifted(geo, l.degrees, |_, root| {
-        mask.as_ref().map_or(1.0, |m| m.get(root).copied().unwrap_or(1.0))
+    let map = l.maps.curves("degrees", geo, prim, prims);
+    lifted(geo, l.degrees, |c, root| {
+        mask.as_ref().map_or(1.0, |m| m.get(root).copied().unwrap_or(1.0)) * crate::core::groom_mask::at(&map, c)
     })
 }
 
@@ -591,7 +615,13 @@ fn noise3(p: V3) -> V3 {
 /// where it is (each curve's own part of it as Correlation falls), more
 /// towards the tip.
 pub fn scraggle(geo: &Geo, s: &Scraggle) -> Geo {
-    each_curve(geo, |pts, _, _, id| {
+    scraggle_mapped(geo, s, &None)
+}
+
+/// `scraggle`, each curve's Amount times its value in `amount` (its map).
+pub fn scraggle_mapped(geo: &Geo, s: &Scraggle, amount: &Option<Vec<f32>>) -> Geo {
+    each_curve(geo, |pts, _, c, id| {
+        let a = s.amount * crate::core::groom_mask::at(amount, c);
         let lens: Vec<f32> = pts.windows(2).map(|w| len(sub(w[1], w[0]))).collect();
         let (t, _) = along(pts);
         let w = ramp_at(&s.profile, &t);
@@ -603,7 +633,7 @@ pub fn scraggle(geo: &Geo, s: &Scraggle) -> Geo {
         ];
         let seed = s.seed as f32 * 7.31;
         for (k, p) in pts.iter_mut().enumerate() {
-            let w = s.amount * w[k];
+            let w = a * w[k];
             let q = [
                 p[0] * s.frequency + o[0] + seed,
                 p[1] * s.frequency + o[1],
@@ -624,7 +654,13 @@ pub fn scraggle(geo: &Geo, s: &Scraggle) -> Geo {
 /// jittered square to itself, by a noise along its length, more towards the
 /// tip.
 pub fn frizz(geo: &Geo, f: &Frizz) -> Geo {
-    each_curve(geo, |pts, frames, _, id| {
+    frizz_mapped(geo, f, &None)
+}
+
+/// `frizz`, each curve's Amount times its value in `amount` (its map).
+pub fn frizz_mapped(geo: &Geo, f: &Frizz, amount: &Option<Vec<f32>>) -> Geo {
+    each_curve(geo, |pts, frames, c, id| {
+        let a = f.amount * crate::core::groom_mask::at(amount, c);
         if hash01(id, f.seed ^ 0xF5) >= f.fraction {
             return;
         }
@@ -634,7 +670,7 @@ pub fn frizz(geo: &Geo, f: &Frizz) -> Geo {
         let (h1, h2) = (hash01(id, f.seed) * 1000.0, hash01(id, f.seed ^ 0x3C) * 1000.0);
         for (k, p) in pts.iter_mut().enumerate() {
             let Some(fr) = frames.get(k) else { continue };
-            let w = f.amount * w[k];
+            let w = a * w[k];
             let s = t[k] * total * f.frequency;
             let a = xms_ice::noise::perlin([s, h1, 0.5]);
             let b = xms_ice::noise::perlin([s, h2, 7.5]);

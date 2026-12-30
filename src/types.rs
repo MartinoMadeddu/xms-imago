@@ -712,6 +712,11 @@ pub enum NodeType {
         /// ICreationEngine of their own.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         snippet: bool,
+        /// An Interactive Groom: its graph an Object graph of groom nodes on
+        /// the skin, its Parameters the groom's layer tree
+        /// (`properties::groom_graph`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        groom: bool,
     },
     // The Output node is gone: the view flag says what the scene is. Graphs
     // saved with one have it taken out when read (`graph_io`).
@@ -1602,6 +1607,7 @@ pub fn node_type_icon(t: &NodeType) -> &'static str {
         NodeType::LocalAnimation { .. } => crate::icons::PATH,
         NodeType::MergeAnimation { .. } => crate::icons::GIT_MERGE,
         NodeType::Ice { snippet: true, .. } => crate::icons::CODE,
+        NodeType::Ice { groom: true, .. } => crate::icons::STACK,
         NodeType::Ice { .. } => crate::icons::GRAPH,
         NodeType::Placeholder { .. } => crate::icons::PLACEHOLDER,
         NodeType::PassThrough => crate::icons::ARROW_DOWN,
@@ -1700,7 +1706,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::GenerateCurves { .. } => "Generate Curves",
         NodeType::GenerateSpines { .. } => "Generate Spines",
         NodeType::GroomBrushes { .. } => "Groom Brushes",
-        NodeType::GroomStack { .. } => "Interactive Groom",
+        NodeType::GroomStack { .. } => "Interactive Groom (Layers)",
         NodeType::Scraggle { .. } => "Scraggle",
         NodeType::Frizz { .. } => "Frizz",
         NodeType::Lift { .. } => "Lift",
@@ -1730,6 +1736,7 @@ pub fn node_type_label(t: &NodeType) -> &'static str {
         NodeType::LocalAnimation { .. } => "Local Animation",
         NodeType::MergeAnimation { .. } => "Merge Animation",
         NodeType::Ice { snippet: true, .. } => "ISnippet",
+        NodeType::Ice { groom: true, .. } => "Interactive Groom",
         NodeType::Ice { .. } => "ICreationEngine",
         NodeType::Placeholder { .. } => "Placeholder",
         NodeType::PassThrough => "Pass Through",
@@ -1969,6 +1976,16 @@ pub enum IceGraphNodeType {
     AddPoints {
         path: String,
     },
+    /// A groom operator, an Execute of an Object graph on the skin: Generate
+    /// Curves grows the groom's curves, the others work on them (see
+    /// `core::groom_ice`).
+    Groom {
+        op: crate::core::groom_ice::GroomOp,
+        /// Run (an Interactive Groom layer's eye): off, the groom passes by
+        /// it unchanged.
+        #[serde(default = "crate::core::groom_ice::yes", skip_serializing_if = "Clone::clone")]
+        on: bool,
+    },
     /// An ICE snippet: code in ISL, the ICE Scripting Language
     /// (`xms_ice::lang`, `docs/isl.md`), lowered into the engine's own nodes when the
     /// graph compiles. Its ports come from its signature: an input per
@@ -2105,6 +2122,7 @@ pub fn subnet_node_label(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::GetReference { .. } => "Get Reference",
         IceGraphNodeType::Instancer { .. } => "Instancer",
         IceGraphNodeType::AddPoints { .. } => "Add Points",
+        IceGraphNodeType::Groom { op, .. } => node_type_label(&op.0),
         IceGraphNodeType::Compose {
             op: xms_ice::Compose::Matrix,
         } => "Compose Matrix",
@@ -2149,6 +2167,7 @@ pub fn subnet_node_icon(t: &IceGraphNodeType) -> &'static str {
         IceGraphNodeType::GetReference { .. } => crate::icons::LINK_SIMPLE,
         IceGraphNodeType::Instancer { .. } => crate::icons::COPY,
         IceGraphNodeType::AddPoints { .. } => crate::icons::DOTS_NINE,
+        IceGraphNodeType::Groom { op, .. } => node_type_icon(&op.0),
         IceGraphNodeType::Array { .. } => crate::icons::LIST_NUMBERS,
         IceGraphNodeType::Compose { .. } => crate::icons::ARROWS_IN_LINE_HORIZONTAL,
         IceGraphNodeType::Ramp { .. } => crate::icons::GRADIENT,

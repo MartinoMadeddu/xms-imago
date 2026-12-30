@@ -82,6 +82,91 @@ Order: Draw in Groom Brushes; the container running one chain with the
 skin wired in; sub-layers; the selected layer's Viewer tools; weights;
 Explode.
 
+### Grooming as an ICE graph
+
+Agreed on 29/12/2026. Grooming moves onto ICE, so users can build their
+own groom tools and nodes with it.
+
+- **One implementation, two faces.** Each groom operator's maths stays
+  once in Rust (`core::groom_*`, on all cores) and is shown both as a scene
+  operator and as a grey green ICE node (Generate Curves, Generate Spines,
+  Groom Brushes, Clump, Scraggle, Frizz, Lift, Bend, Length, Collide,
+  Groom Mask). Neither is a copy of the other.
+- **Step 1, groom nodes in ICE (Object context):** each is an Execute,
+  run in order by the Execution Ports on the curves the graph runs on, as
+  Set Data is. Skin from a Get Reference; Guides and Spines as strands
+  inputs; each numeric parameter a port that takes a wire (unwired: the
+  panel's value). Ramps, Shape and the **Masking tab stay** on the node.
+  Every groom node gets a **Blend** (0 to 1, wireable): how much of its
+  change is kept (the old step 7's weights). Each step's result is kept
+  between runs, as Interactive Groom (Layers) keeps its layers', so a
+  late change runs only that step and those after.
+- **Step 2, Interactive Groom on ICE (done; brushing done in step 3 of 30/12/2026: Groom Brushes a groom node; the Viewer finds what reaches the selected layer by a run stopped there, `ice::groom_input`, `groom_ice::stop_at`; strokes queued, `viewer::take_ice_sessions`, and written into the graph after the Viewer):** `NodeType::Ice { groom: true }`, an Object graph; `properties::groom_graph` the tree (lines from the root's ports and the chains into Guides and Spines; `on` on `IceGraphNodeType::Groom`, off passing the groom by; a side chain whose Strands is unwired starts from the groom as it is at its layer). the node holds an ICE graph
+  (Object context). Its layer tree is a view: a line per Execute port in
+  order, the eye on or off, up and down reorder the ports, sub-layers the
+  nodes wired into second inputs (Spines (grown) included). Viewer tools
+  follow the selected node. Old scenes convert on load.
+- **Step 3, the Groom Session panel:** the same graph, in ICE's look
+  (mockup: Imago groom session graph, second artboard).
+- **Step 4, Explode, with a choice:** as one ICE operator (the same
+  graph), or as scene operators (one node per step, sub-layers as their
+  own chains into second inputs; wired values become an ICE operator
+  before the node that reads them, writing an attribute). A test checks
+  all three give the same curves.
+- **Step 5, curve points in Face context:** ICE on curves in Face context
+  reads and writes the curve's points as an ordered array, with intrinsics
+  (root, root normal, position along, length), for per-curve tools written
+  in ICE. Slower than the built-in operators (ICE interprets per curve);
+  the built-in ones keep their speed.
+- **Speed:** a groom node calls the same Rust as its scene operator; ICE's
+  own cost in Object context is a few calls per prim.
+- **The first Interactive Groom is kept** as **Interactive Groom
+  (Layers)** (`NodeType::GroomStack`), out of the Add menu since
+  30/12/2026; scenes with one still load. To convert on load, then remove.
+
+Where it stands on 30/12/2026 (all done unless said):
+
+- **One set of tools, two ways.** The scene groom operators stay in the
+  Add menu, for Houdini users; Interactive Groom and ICE are the way the
+  docs steer to. Both run the same Rust (`core::groom_*`).
+- **Colours.** Groom operators, in the scene graph and in ICE, are grey
+  green (`node_graph::ui::GROOM_COLOUR`, #7F9483); Interactive Groom too,
+  with the light band of a node with a graph inside.
+- **Interactive Groom's Parameters:** a toolbar of operator buttons by
+  family (make, shape, utilities; `groom_graph::Family`), up, down and
+  delete on a line of their own, the tree (drag to reorder, Delete to
+  delete), Open ICE Groom Graph and Make Editable ICE Graph under it. No
+  description or spare parameters. A new one starts with Generate Curves.
+- **Sub-layers:** guides by Groom Brushes or Generate Curves (copying the
+  layer's Density, Length, Length Map, Points); spines by Groom Brushes or
+  Generate Spines. A side chain starts from what its first node needs
+  (`groom_ice::chain_head`).
+- **Curves brought in** through References: a shaping node with nothing
+  before it takes Reference 1's curves; a Get Reference wired into a
+  Strands, Guides or Spines socket brings the curves it reads
+  (`groom_ice::reference_curves`). Left: replacing the original prim in
+  place, and keeping attributes when several prims are joined.
+- **Maps:** settings read per curve from an attribute at the root
+  (`groom_mask::Maps`): Scraggle and Frizz Amount, Lift and Bend degrees,
+  Length Multiplier, Clump Tightness and Stray Pull. A map button beside
+  the slider (`Form::mapped`), the slider a multiplier when mapped, and
+  Paint making a `Paint_<attribute>` Paint Attribute above (one per
+  setting).
+- **Viewer:** guides and spines of an ICE groom drawn; brushing in any ICE
+  graph with groom nodes; Show > Curves off cooks grooms without their
+  hair (`groom_ice::Light`), so combing guides and spines is quick.
+- **ICE editor:** the dark bar (where, context in green, data type
+  legend scaled to half the bar), Ctrl+L tidies (`ice::ui::tidy`), groom
+  Strands wires pink.
+- **Clump:** each hair keeps its side of the spine (its root offset
+  carried along the spine's frames, closing by the Profile); strays turn
+  with the three nearest clumps and, at Stray Pull 1, come almost onto
+  their spine's tip. Variance 0 and Stray Pull 0.7 to start with. Spines
+  only where the hair is (the roots' spacing plus Reach).
+- **Left:** Explode (step 4), curve points in Face context (step 5),
+  values wired in per curve, converting Interactive Groom (Layers) on
+  load, Blend where a layer changes the point count.
+
 ### Clump spines and sub-clumps
 
 Agreed on 29/12/2026.

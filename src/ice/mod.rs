@@ -37,6 +37,11 @@ thread_local! {
     /// What the Add Points nodes of the last graph run on this thread added,
     /// taken by the ICE operator as the instances are (`take_points`).
     static POINTS: std::cell::RefCell<Vec<xms_ice::AddedPoints>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The groom the groom nodes of the last graph run on this thread made,
+    /// taken by the ICE operator as the points are (`take_groom`).
+    static GROOM: std::cell::RefCell<Option<crate::core::groom_ice::Groom>> = const { std::cell::RefCell::new(None) };
+    /// A groom node the next run stops at (`groom_input`).
+    static STOP_NODE: std::cell::Cell<Option<NodeId>> = const { std::cell::Cell::new(None) };
     /// The values the ICE operator sets on its graph's Parameter nodes, by
     /// name (`set_params`), taken by `evaluate` as `SPACE` is.
     static PARAMS: std::cell::RefCell<std::collections::BTreeMap<String, serde_json::Value>> = std::cell::RefCell::new(std::collections::BTreeMap::new());
@@ -67,6 +72,34 @@ pub fn take_instances() -> Vec<(xms_ice::Instances, crate::types::DrawMode)> {
 
 /// The points the last graph run on this thread added, taken: empty until
 /// another runs.
+/// What reaches groom node `node` of graph `sg` run on `skin`: the curves it
+/// works on (`None` before any curves are grown, or if it isn't reached).
+/// For the Viewer's brushes on an Interactive Groom's layer.
+pub fn groom_input(sg: &IceGraph, node: NodeId, skin: &Geo) -> Option<crate::core::groom_ice::Groom> {
+    groom_at(sg, node, skin).0
+}
+
+/// `groom_input`, and what reaches the node's Guides and Spines (by name):
+/// for the Viewer's guides and spines of an Interactive Groom.
+pub fn groom_at(
+    sg: &IceGraph,
+    node: NodeId,
+    skin: &Geo,
+) -> (
+    Option<crate::core::groom_ice::Groom>,
+    Vec<(String, crate::core::groom_ice::Groom)>,
+) {
+    STOP_NODE.with(|s| s.set(Some(node)));
+    let _ = sg.evaluate(skin, &[]);
+    STOP_NODE.with(|s| s.set(None));
+    let on = crate::core::groom_ice::take_caught().flatten();
+    (on, crate::core::groom_ice::take_caught_strands())
+}
+
+pub fn take_groom() -> Option<crate::core::groom_ice::Groom> {
+    GROOM.with(|g| g.borrow_mut().take())
+}
+
 pub fn take_points() -> Vec<xms_ice::AddedPoints> {
     POINTS.with(|p| std::mem::take(&mut *p.borrow_mut()))
 }
@@ -965,6 +998,21 @@ impl IceGraph {
                 ],
                 vec![output("Execute", "Execute")],
             ),
+            // Its values, then the curves it takes; an Execute, and its
+            // curves for another groom node (Strands).
+            IceGraphNodeType::Groom { op, .. } => (
+                crate::core::groom_ice::sockets(&op.0)
+                    .into_iter()
+                    .map(|(name, takes)| match takes {
+                        crate::core::groom_ice::Takes::Value(v) => input(name, v),
+                        crate::core::groom_ice::Takes::Strands => IceGraphInputSocket {
+                            value: None,
+                            ..input(name, 0.0)
+                        },
+                    })
+                    .collect(),
+                vec![output("Execute", "Execute"), output("Strands", "Any")],
+            ),
             IceGraphNodeType::AddPoints { .. } => (
                 vec![
                     IceGraphInputSocket {
@@ -1350,6 +1398,8 @@ impl IceGraph {
                         seed: *seed,
                     },
                     IceGraphNodeType::AddPoints { path } => Op::AddPoints { path: path.clone() },
+                    // Run around the engine (`core::groom_ice::run`).
+                    IceGraphNodeType::Groom { .. } => Op::Constant(Value::Float(0.0)),
                     IceGraphNodeType::Parameter { name, default } => Op::Parameter {
                         name: name.clone(),
                         default: *default,
@@ -1936,11 +1986,49 @@ impl IceGraph {
                 *rows = named;
             }
         }
-        let result = xms_ice::compile_with(&graph, input, references).map(|plan| {
-            let ran = xms_ice::run_in(&plan, input, space, &params, references);
+        // Groom nodes: run in stretches around the engine.
+        let found: Vec<(usize, crate::types::NodeType, bool)> = ids
+            .iter()
+            .enumerate()
+            .filter_map(|(k, id)| {
+                flat.graph
+                    .nodes
+                    .iter()
+                    .find(|n| n.id == *id)
+                    .and_then(|n| match &n.node_type {
+                        IceGraphNodeType::Groom { op, on } => Some((k, (*op.0).clone(), *on)),
+                        _ => None,
+                    })
+            })
+            .collect();
+        let grooms: HashMap<usize, crate::types::NodeType> = found.iter().map(|(k, t, _)| (*k, t.clone())).collect();
+        let off: std::collections::HashSet<usize> = found.iter().filter(|f| !f.2).map(|f| f.0).collect();
+        // Stop at a node asked for (`groom_input`), by its place in the engine.
+        if let Some(stop) = STOP_NODE.with(|s| s.get()) {
+            crate::core::groom_ice::stop_at(ids.iter().position(|id| *id == stop));
+        }
+        // A Viewer hiding curves: the groom left out (not when stopping at a
+        // node, for the guides, spines or brushes it shows).
+        let stopping = STOP_NODE.with(|s| s.get()).is_some();
+        let result = if !grooms.is_empty() && crate::core::groom_ice::light() && !stopping {
+            Ok((input.clone(), Default::default(), Default::default()))
+        } else if grooms.is_empty() {
+            xms_ice::compile_with(&graph, input, references).map(|plan| {
+                let ran = xms_ice::run_in(&plan, input, space, &params, references);
+                (ran.geo, ran.instances, ran.points)
+            })
+        } else {
+            crate::core::groom_ice::run(&graph, &grooms, &off, input, space, &params, references)
+                .map(|ran| {
+                    GROOM.with(|g| *g.borrow_mut() = ran.groom);
+                    (ran.geo, ran.instances, ran.points)
+                })
+                .map_err(|(node, message)| xms_ice::CompileError { node, message })
+        };
+        let result = result.map(|ran| {
             // Each with its Instancer's draw mode, found by its path.
             let made = ran
-                .instances
+                .1
                 .into_iter()
                 .map(|i| {
                     let mode = flat
@@ -1958,14 +2046,16 @@ impl IceGraph {
                 })
                 .collect();
             INSTANCES.with(|i| *i.borrow_mut() = made);
-            POINTS.with(|p| *p.borrow_mut() = ran.points);
-            ran.geo
+            POINTS.with(|p| *p.borrow_mut() = ran.2);
+            ran.0
         });
         match result {
             Ok(out) => {
                 broke(vec![], String::new());
                 out
             }
+            // Stopped where asked (`groom_ice::stop_at`): not an error.
+            Err(e) if e.message == crate::core::groom_ice::STOPPED => input.clone(),
             Err(e) => {
                 // In a snippet: where in its text.
                 let message = match at.iter().find(|(n, _)| *n == e.node) {
@@ -2792,6 +2882,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             egui::pos2(0.0, 0.0),
         );
@@ -2883,6 +2974,7 @@ mod tests {
                 references: 1,
                 params: Default::default(),
                 snippet: false,
+                groom: false,
             },
             egui::pos2(0.0, 0.0),
         );
