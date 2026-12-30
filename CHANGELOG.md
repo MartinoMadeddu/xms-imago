@@ -9,6 +9,8 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- Groom Brushes' Draw has **Mirror** (X by default): each curve drawn is
+  drawn again across the skin.
 - Generate Curves greys Guides and Radius while no guides come in (a
   guides sub-layer, Guide Curves or an ICE node's Guides), with a note
   either way, as Clump greys its spine settings.

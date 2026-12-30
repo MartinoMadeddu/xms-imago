@@ -6223,6 +6223,10 @@ pub(crate) fn groom_rows(ui: &mut egui::Ui, t: &mut NodeType) {
                 if s.brush.tool == Tool::Draw {
                     f.slider("Draw Lift", Some("How far a drawn curve is lifted off the skin, turned rigidly about its root, in degrees"), &mut s.brush.draw_lift, 0.0..=90.0, "°");
                     f.slider_u32("Draw Points", Some("Points along a drawn curve, its root first"), &mut s.brush.plant_points, 2..=64, "");
+                    {
+                        use crate::core::groom_session::Mirror;
+                        f.choice("Mirror", Some("Each curve drawn again on the other side of the skin, across its own plane square to this axis (in the skin's space). Off: just the one"), &mut s.brush.mirror, &[(Mirror::Off, "Off"), (Mirror::X, "X"), (Mirror::Y, "Y"), (Mirror::Z, "Z")]);
+                    }
                 }
                 if s.brush.tool == Tool::Plant {
                     use crate::core::groom_session::PlantShape;

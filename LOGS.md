@@ -1289,3 +1289,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: guides_wired (temp generate_guides_wired) set by the scene node panel, groom_graph and the ICE node panel; Generate Curves greys Guides and Radius without guides, notes either way. (Claude)
 - 30/12/2026: groom: guides button a menu (Ask::AddSub(id, grown)): Groom Brushes, or Generate Curves guides copying density, length, length map, points. (Claude)
 - 30/12/2026: groom: sub-layer buttons as dark buttons with a Popup::menu, clump offering Groom Brushes (Spines by hand) or Generate Spines; a Groom Brushes heading a side chain starts from nothing. (Claude)
+- 30/12/2026: groom: Brush.mirror (groom_session::Mirror, X default) for Draw; the viewer draws the stroke and its mirror in the skin's space. (Claude)

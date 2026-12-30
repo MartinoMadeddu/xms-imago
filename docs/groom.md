@@ -303,7 +303,9 @@ carries (widths, say).
 root goes and drag to its tip, the stroke shown as you go. Let go and the
 curve is laid along the stroke, **Draw Points** points evenly along it,
 lifted off the skin by **Draw Lift** (degrees, turned rigidly about the
-root), and kept as a planted curve is: on the active layer, joining the
+root; it applies to the curves drawn next, not to those drawn before), and
+drawn again across the skin by **Mirror** (X by default, in the skin's
+space; Off for one), each kept as a planted curve is: on the active layer, joining the
 curves rooted nearest it, or a curves prim of the node's own beside the
 skin when none come in. Unlike Draw Curves, which keeps its strokes as
 places on the skin, Draw keeps the curve where it was drawn.

@@ -770,30 +770,35 @@ impl Viewer {
         };
         let to = skin.world.inverse();
         let local: Vec<V3> = points.iter().map(|w| to.transform_point3(*w).to_array()).collect();
-        let places: Vec<(u32, [f32; 2])> = xms_ice::closest_places(&skin.geo, &local)
-            .into_iter()
-            .flatten()
-            .collect();
-        if places.len() < 2 {
-            return;
-        }
         let b = session.brush;
-        let Some((pts, face, uv, frame)) =
-            crate::core::draw_curves::drawn(&skin.geo, places, b.plant_points.max(2) as usize, b.draw_lift)
-        else {
-            return;
-        };
-        let (path, world, _, made) = self.home(session, &skin, points[0]);
-        Self::keep_curve(
-            input,
-            id,
-            (path, world, made),
-            skin.world,
-            (face, uv),
-            &pts,
-            frame,
-            "Draw",
-        );
+        // The stroke, and its mirror across the skin when Mirror is on.
+        let mirrored: Option<Vec<V3>> = local.iter().map(|p| b.mirror.of(*p)).collect();
+        for stroke in std::iter::once(local).chain(mirrored) {
+            let places: Vec<(u32, [f32; 2])> = xms_ice::closest_places(&skin.geo, &stroke)
+                .into_iter()
+                .flatten()
+                .collect();
+            if places.len() < 2 {
+                continue;
+            }
+            let Some((pts, face, uv, frame)) =
+                crate::core::draw_curves::drawn(&skin.geo, places, b.plant_points.max(2) as usize, b.draw_lift)
+            else {
+                continue;
+            };
+            let root = skin.world.transform_point3(Vec3::from(stroke[0]));
+            let (path, world, _, made) = self.home(session, &skin, root);
+            Self::keep_curve(
+                input,
+                id,
+                (path, world, made),
+                skin.world,
+                (face, uv),
+                &pts,
+                frame,
+                "Draw",
+            );
+        }
     }
 
     /// A stroke ended: named in the history (it is one step there).
