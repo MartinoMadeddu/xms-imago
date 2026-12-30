@@ -649,6 +649,34 @@ fn reference_curves(c: &Ctx, input: usize, paths: Option<&[String]>) -> Option<G
     })
 }
 
+thread_local! {
+    /// Set while a Viewer that hides curves cooks what it shows: groom
+    /// graphs leave their groom out (`light`).
+    static LIGHT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether this thread cooks with grooms left out: for a Viewer whose Show
+/// menu hides curves, so combing guides or spines doesn't run the whole
+/// groom. Never for a render or an export (they cook on their own).
+pub fn light() -> bool {
+    LIGHT.with(|l| l.get())
+}
+
+/// While it lives, this thread cooks with grooms left out when `on`.
+pub struct Light(bool);
+
+impl Light {
+    pub fn new(on: bool) -> Light {
+        Light(LIGHT.with(|l| l.replace(on)))
+    }
+}
+
+impl Drop for Light {
+    fn drop(&mut self) {
+        LIGHT.with(|l| l.set(self.0));
+    }
+}
+
 /// The first node of the chain ending at `node`: back along the Strands
 /// wires to the one whose own Strands is unwired.
 fn chain_head(c: &Ctx, mut node: usize) -> usize {

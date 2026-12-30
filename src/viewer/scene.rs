@@ -730,6 +730,9 @@ pub fn build(input: &Inputs, cache: &mut GeometryCache, generation: u64) -> Scen
         Some(super::landmarks::scene(m))
     } else if stage.is_none() {
         let _t = crate::timings::span("viewer: cook the graph");
+        // Curves hidden: grooms left out, so combing guides or spines is
+        // quick; shown again, the groom is worked out with them.
+        let _light = crate::core::groom_ice::Light::new(!input.show.curves);
         graph.evaluate_for_viewport_packed(&eval_subnet)
     } else {
         None

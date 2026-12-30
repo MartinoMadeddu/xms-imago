@@ -2007,7 +2007,12 @@ impl IceGraph {
         if let Some(stop) = STOP_NODE.with(|s| s.get()) {
             crate::core::groom_ice::stop_at(ids.iter().position(|id| *id == stop));
         }
-        let result = if grooms.is_empty() {
+        // A Viewer hiding curves: the groom left out (not when stopping at a
+        // node, for the guides, spines or brushes it shows).
+        let stopping = STOP_NODE.with(|s| s.get()).is_some();
+        let result = if !grooms.is_empty() && crate::core::groom_ice::light() && !stopping {
+            Ok((input.clone(), Default::default(), Default::default()))
+        } else if grooms.is_empty() {
             xms_ice::compile_with(&graph, input, references).map(|plan| {
                 let ran = xms_ice::run_in(&plan, input, space, &params, references);
                 (ran.geo, ran.instances, ran.points)

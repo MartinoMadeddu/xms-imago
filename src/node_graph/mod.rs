@@ -2088,6 +2088,9 @@ impl NodeGraphState {
         }
         if let NodeType::Ice { id: graph, .. } = &node.node_type {
             ("ice", self.ice_keys.get(*graph)?).hash(&mut h);
+            // Cooked with its groom left out, for a Viewer hiding curves:
+            // kept apart from the whole groom.
+            crate::core::groom_ice::light().hash(&mut h);
         }
         // `$OPNAME` in its paths is its name; `{name}` what comes down to it
         // (keyed through the inputs' keys).

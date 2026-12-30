@@ -117,6 +117,12 @@ Generate Curves layer.
 Parameters show the layers as a tree, as Interactive Groom (Layers) did,
 and editing the tree edits the graph:
 
+- **Quick combing.** With **Show > Curves** off in the Viewer, the
+  Viewer cooks Interactive Grooms (and ICE graphs with groom nodes) with
+  their groom left out: combing or planting guides and spines runs only
+  the groom up to their layer, as the guides and spines drawn need. Turn
+  Curves back on and the whole groom is worked out once, with every
+  change. Renders and exports always cook the whole groom.
 - **The toolbar** above the tree has a button per groom operator, each
   adding it after the selected layer (or at the bottom) and wiring it in,
   coloured by what it does: grey green for those that make curves

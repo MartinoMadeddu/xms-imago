@@ -9,6 +9,9 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- With Show > Curves off, the Viewer cooks grooms without their hair, so
+  combing guides and spines is quick; Curves back on works the groom out
+  with every change.
 - Interactive Groom's Parameters are leaner: a toolbar of operator
   buttons (coloured: make, shape, utilities) in place of Add Layer, no
   description or Spare Parameter, the session buttons under the tree.
