@@ -624,12 +624,24 @@ pub fn draw_breadcrumb(ui: &mut egui::Ui, subnet_name: &str) -> bool {
     exit
 }
 
-/// The dark bar across the top of an ICE graph: `crumbs` (where it is) at
-/// the left, the data types' colours at the right, as the wires and ports
-/// wear them. In a groom graph arrays are named strands.
-pub fn bar(ui: &mut egui::Ui, groom: bool, crumbs: impl FnOnce(&mut egui::Ui)) {
-    egui::Frame::NONE
-        .fill(pal::BREADCRUMB_BG())
+/// The dark bar across the top of an ICE graph (the dark fields' grey):
+/// `crumbs` (where it is) at the left, the context the graph runs in in the
+/// middle, Tidy and the data types' colours at the right, as the wires and
+/// ports wear them. In a groom graph arrays are named strands. Returns
+/// whether Tidy was clicked.
+pub fn bar(ui: &mut egui::Ui, graph: &IceGraph, crumbs: impl FnOnce(&mut egui::Ui)) -> bool {
+    use crate::properties::form::ink;
+    let groom = graph
+        .nodes
+        .iter()
+        .any(|n| matches!(n.node_type, IceGraphNodeType::Groom { .. }));
+    let context = graph.nodes.iter().find_map(|n| match n.node_type {
+        IceGraphNodeType::Root { context } => Some(context),
+        _ => None,
+    });
+    let mut tidy = false;
+    let shown = egui::Frame::NONE
+        .fill(ink::FIELD())
         .inner_margin(egui::vec2(12.0, 6.0))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
@@ -656,9 +668,109 @@ pub fn bar(ui: &mut egui::Ui, groom: bool, crumbs: impl FnOnce(&mut egui::Ui)) {
                                 .circle(r.center(), 4.5, colour, egui::Stroke::new(1.0, pal::PORT_RIM()));
                         });
                     }
+                    if ui
+                        .add(egui::Button::new(egui::RichText::new("Tidy").color(ink::FIELD_TEXT())).fill(ink::FIELD_HOVER()))
+                        .on_hover_text("Lay the nodes out in columns, right to left from the Execution Ports, and bring them into view")
+                        .clicked()
+                    {
+                        tidy = true;
+                    }
                 });
             });
         });
+    // The context, in the middle of the bar.
+    if let Some(c) = context {
+        let r = shown.response.rect;
+        ui.painter().text(
+            r.center(),
+            egui::Align2::CENTER_CENTER,
+            format!("Context: {}", context_word(c)),
+            egui::FontId::proportional(13.0),
+            ink::FIELD_TEXT(),
+        );
+    }
+    tidy
+}
+
+/// Ask the ICE graph drawn next to frame every node, as F does.
+fn frame_next(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("ice_frame_request"), true));
+}
+
+/// Lay `graph` out: the Execution Ports at the right, each node a column
+/// left of the furthest node it feeds, a column's nodes in the order of
+/// the nodes they feed; the nodes that feed none further left still. Then
+/// framed.
+pub fn tidy(ctx: &egui::Context, graph: &mut IceGraph) {
+    use std::collections::HashMap;
+    const GAP_X: f32 = 70.0;
+    const GAP_Y: f32 = 28.0;
+    let Some(root) = graph.root() else { return };
+    // Each node's column: the longest way from it to the root.
+    let mut col: HashMap<NodeId, usize> = HashMap::from([(root, 0)]);
+    for _ in 0..graph.nodes.len() {
+        let mut moved = false;
+        for c in &graph.connections {
+            if let Some(&d) = col.get(&c.to_node) {
+                let e = col.entry(c.from_node).or_insert(0);
+                if *e < d + 1 && c.from_node != root {
+                    *e = d + 1;
+                    moved = true;
+                }
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
+    let far = col.values().copied().max().unwrap_or(0) + 1;
+    for n in &graph.nodes {
+        col.entry(n.id).or_insert(far);
+    }
+    let size: HashMap<NodeId, egui::Vec2> = graph.nodes.iter().map(|n| (n.id, node_size(n))).collect();
+    let columns = col.values().copied().max().unwrap_or(0) + 1;
+    let anchor = graph
+        .nodes
+        .iter()
+        .find(|n| n.id == root)
+        .map_or(egui::Pos2::ZERO, |n| n.position);
+    let mut y_of: HashMap<NodeId, f32> = HashMap::from([(root, anchor.y)]);
+    let mut x = anchor.x;
+    for k in 1..columns {
+        let mut ids: Vec<NodeId> = col.iter().filter(|(_, d)| **d == k).map(|(id, _)| *id).collect();
+        if ids.is_empty() {
+            continue;
+        }
+        let width = ids.iter().map(|id| size[id].x).fold(0.0, f32::max);
+        x -= width + GAP_X;
+        // Where each wants to be: level with the nodes it feeds.
+        let want = |id: &NodeId| {
+            let ys: Vec<f32> = graph
+                .connections
+                .iter()
+                .filter(|c| c.from_node == *id)
+                .filter_map(|c| y_of.get(&c.to_node).copied())
+                .collect();
+            if ys.is_empty() {
+                f32::MAX
+            } else {
+                ys.iter().sum::<f32>() / ys.len() as f32
+            }
+        };
+        let mut wanted: Vec<(NodeId, f32)> = ids.drain(..).map(|id| (id, want(&id))).collect();
+        wanted.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0 .0.cmp(&b.0 .0)));
+        let mut bottom = f32::MIN;
+        for (id, w) in wanted {
+            let w = if w == f32::MAX { bottom.max(anchor.y) } else { w };
+            let y = if bottom == f32::MIN { w } else { w.max(bottom + GAP_Y) };
+            bottom = y + size[&id].y;
+            y_of.insert(id, y);
+            if let Some(n) = graph.nodes.iter_mut().find(|n| n.id == id) {
+                n.position = egui::pos2(x + width - size[&id].x, y);
+            }
+        }
+    }
+    frame_next(ctx);
 }
 
 /// The bar over an ICE graph: Scene, the ICE operator, the compounds entered
@@ -668,11 +780,7 @@ pub fn bar(ui: &mut egui::Ui, groom: bool, crumbs: impl FnOnce(&mut egui::Ui)) {
 pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<String>) {
     let (path, locked) = graph.entered();
     let (mut root, mut out_to, mut editable) = (false, None, false);
-    let groom = graph
-        .nodes
-        .iter()
-        .any(|n| matches!(n.node_type, IceGraphNodeType::Groom { .. }));
-    bar(ui, groom, |ui| {
+    let tidied = bar(ui, graph, |ui| {
         if ui.link(egui::RichText::new("Scene").color(pal::TEXT())).clicked() {
             root = true;
         }
@@ -712,6 +820,9 @@ pub fn draw_ice_bar(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Option<St
             }
         }
     });
+    if tidied {
+        tidy(ui.ctx(), graph);
+    }
     let mut told = None;
     if editable {
         told = super::compound::make_editable(graph);
@@ -1745,9 +1856,12 @@ pub fn draw_subnet_graph(ui: &mut egui::Ui, graph: &mut IceGraph) -> (bool, Opti
         }
     }
 
-    // Frame every node (F or A)
-    if keys_free
-        && ui.input(|i| i.key_pressed(egui::Key::F) || i.key_pressed(egui::Key::A))
+    // Frame every node (F or A, or after Tidy)
+    let asked = ui.ctx().data_mut(|d| {
+        d.remove_temp::<bool>(egui::Id::new("ice_frame_request"))
+            .unwrap_or(false)
+    });
+    if (asked || keys_free && ui.input(|i| i.key_pressed(egui::Key::F) || i.key_pressed(egui::Key::A)))
         && canvas_rect.width() > 40.0
         && !graph.nodes.is_empty()
     {
@@ -2397,15 +2511,27 @@ fn ty_colour(t: Option<xms_ice::Ty>) -> egui::Color32 {
 /// An output's colour: the type it gives, as the graph's last run found it; an
 /// array's own colour whatever it holds (its port says what).
 fn out_colour(graph: &IceGraph, node: NodeId, output: usize) -> egui::Color32 {
-    if graph.output_is_array(node, output) {
+    if graph.output_is_array(node, output) || strands_out(graph, node, output) {
         return pal::ARRAY();
     }
     ty_colour(graph.output_type(node, output))
 }
 
+/// A groom node's Strands output: curves, an array of strands, though the
+/// engine (which never runs groom nodes) knows it only as a placeholder.
+fn strands_out(graph: &IceGraph, node: NodeId, output: usize) -> bool {
+    graph.nodes.iter().find(|n| n.id == node).is_some_and(|n| {
+        matches!(n.node_type, IceGraphNodeType::Groom { .. })
+            && n.outputs.get(output).is_some_and(|o| o.name == "Strands")
+    })
+}
+
 /// What an output gives, for its port's tooltip: "3D vector", "array of surface
 /// samples"…
 fn out_text(graph: &IceGraph, node: NodeId, output: usize) -> String {
+    if strands_out(graph, node, output) {
+        return "strands: curves, an array of points each".into();
+    }
     let Some(ty) = graph.output_type(node, output) else {
         let execute = graph
             .nodes

@@ -373,6 +373,20 @@ pub fn rows(ui: &mut egui::Ui, g: &mut IceGraph) {
     }
 }
 
+/// A new Interactive Groom's first layer: Generate Curves, selected.
+pub fn start(g: &mut IceGraph) {
+    act(
+        g,
+        &[],
+        Some(Ask::Add(
+            NodeType::GenerateCurves {
+                settings: Default::default(),
+            },
+            "Generate Curves",
+        )),
+    );
+}
+
 fn act(g: &mut IceGraph, all: &[Line], ask: Option<Ask>) {
     let line = |id: NodeId| all.iter().find(|l| l.node == id);
     match ask {

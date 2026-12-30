@@ -58,8 +58,11 @@ inputs bring in other prims to read, search or instance (see
 | Come back out | **↑**, or click a step in the bar above the graph |
 
 The dark bar above the graph shows where you are (Scene, the ICE
-operator, the compounds entered) and, at its right, the colours of the data
-types, as the ports and wires wear them.
+operator, the compounds entered), the context the graph runs in (in the
+middle), **Tidy**, and at its right the colours of the data types, as the
+ports and wires wear them. Tidy lays the nodes out in columns, right to
+left from the Execution Ports, each level with the nodes it feeds, then
+frames them.
 
 Moving, panning and selecting cook nothing. The graph runs again only when
 something that reaches the Execution Ports changes.

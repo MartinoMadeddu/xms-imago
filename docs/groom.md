@@ -93,14 +93,15 @@ Curves, or into a Groom Brushes node to style them further.
 Interactive Groom builds a groom as layers, on the skin wired into it, and
 keeps them as an ICE graph inside it: each layer is a groom node, the
 layers' order the Execution Ports'. The node is locked, as an ISnippet is:
-double-click opens its Parameters, not its graph.
+double-click opens its Parameters, not its graph. A new one starts with a
+Generate Curves layer.
 
 - **Open Interactive Session Graph Window**, in its Parameters, opens its
   graph in the ICE editor in a window of its own, as a double-click opens a
   Parameters window: one per Interactive Groom, as many as wanted, each
   pinned to its groom. Edit the graph there: the layers follow. Its dark
-  bar names the groom and the colours of the data types, arrays (the
-  strands) pink.
+  bar names the groom, its context (Object) and the colours of the data
+  types, the strands (an array of curves) pink; Tidy lays the graph out.
 - **The Interactive Session pane** (Window menu) shows the same, docked:
   the graph of the Interactive Groom selected, else the one displayed. Open
   as many as wanted; pin one to a groom as any pane.

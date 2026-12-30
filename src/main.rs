@@ -2018,11 +2018,12 @@ impl Panes<'_> {
                 };
                 match found {
                     Some((name, sid)) => {
-                        crate::ice::ui::bar(ui, true, |ui| {
-                            let dim = |t: &str| egui::RichText::new(t).color(egui::Color32::from_gray(210));
-                            ui.label(dim("Scene"));
-                            ui.label(dim("›"));
-                            ui.label(
+                        let tidied = self.subnets.get(sid).is_some_and(|sg| {
+                            crate::ice::ui::bar(ui, sg, |ui| {
+                                let dim = |t: &str| egui::RichText::new(t).color(egui::Color32::from_gray(210));
+                                ui.label(dim("Scene"));
+                                ui.label(dim("›"));
+                                ui.label(
                                 egui::RichText::new(name.as_str())
                                     .color(egui::Color32::from_gray(248))
                                     .strong(),
@@ -2030,7 +2031,13 @@ impl Panes<'_> {
                             .on_hover_text(
                                 "Its groom as an ICE graph: changes here show in its layers, and the other way round",
                             );
+                            })
                         });
+                        if tidied {
+                            if let Some(sg) = self.subnets.get_mut(sid) {
+                                crate::ice::ui::tidy(ui.ctx(), sg);
+                            }
+                        }
                         let rect = ui.available_rect_before_wrap();
                         if let Some(sg) = self.subnets.get_mut(sid) {
                             let mut canvas = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(*ui.layout()));
@@ -2373,6 +2380,8 @@ impl Panes<'_> {
                                                 *context = crate::core::geo::Context::Object;
                                             }
                                         }
+                                        // Its first layer: Generate Curves.
+                                        crate::properties::groom_graph::start(g);
                                     }
                                 }
                             } else if *id == ice::NEW_SNIPPET {
