@@ -683,6 +683,27 @@ pub fn draw_node_graph(ui: &mut egui::Ui, graph: &mut NodeGraphState) -> Option<
         graph.delete_selected();
     }
 
+    // D: the selected nodes bypassed, as their bypass flags do: all of them
+    // bypassed, or all back on when every one already is. Not Ctrl+D
+    // (duplicate).
+    if ptr_in_canvas
+        && !ui.ctx().egui_wants_keyboard_input()
+        && ui.input(|i| i.key_pressed(egui::Key::D) && !i.modifiers.command && !i.modifiers.ctrl)
+    {
+        let mut ids = graph.selected_nodes.clone();
+        if ids.is_empty() {
+            ids.extend(graph.selected_node);
+        }
+        let all_off = ids
+            .iter()
+            .all(|id| graph.nodes.iter().any(|n| n.id == *id && n.bypassed));
+        for id in ids {
+            if graph.nodes.iter().any(|n| n.id == id && n.bypassed == all_off) {
+                graph.toggle_bypass(id);
+            }
+        }
+    }
+
     // Up arrow, inside a compound: back out to the graph it is in.
     if ptr_in_canvas
         && !graph.inside.path.is_empty()

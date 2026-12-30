@@ -63,6 +63,7 @@ Ports and wires are coloured by the kind of data they carry: see
 | Tidy the layout | **Tidy** in the Node Graph's header |
 | Copy, paste, duplicate | **Ctrl+C**, **Ctrl+V**, **Ctrl+D**. Paste also works between two Imago windows |
 | Delete | **Delete** or **Backspace**. The operators above and below stay wired to each other |
+| Bypass | **D** with the pointer over the graph: the selected operators bypassed, or all back on when every one already is |
 | Rename | Select it and edit **Name** at the top of its Parameters |
 
 Hold the middle button on an operator to see its type, inputs, outputs and

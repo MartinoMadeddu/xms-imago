@@ -9,6 +9,8 @@ version's heading when you tag it.
 ## [Unreleased]
 
 ### Added
+- **D** over the Node Graph bypasses the selected operators (or turns them
+  all back on when every one is bypassed).
 - Curve Shading is on in a new Viewer, and Clump's Stray Pull starts at
   0.7.
 - Stray Pull at 1 brings strays' tips almost onto their clump's spine tip.

@@ -1296,3 +1296,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: groom: clump() by about_spine (root offset transported in curve_frames, closing by profile, lerped by tightness); strays blend the 3 nearest spines (nearest_k_in) without closing; Clump variance default 0. (Claude)
 - 30/12/2026: groom: chain_head decides a side chain's start (GroomBrushes head from nothing); strays lerp the 3-spine blend toward their own spine closing 0.9 by profile, pull 0.7-1; doubles_a_setting hides unwired Length/Tightness inputs on groom nodes. (Claude)
 - 30/12/2026: settings curve_shading default true; Clump stray_pull default 0.7. (Claude)
+- 30/12/2026: node graph: D toggles bypass on the selection (all on, or all off when all are bypassed). (Claude)
