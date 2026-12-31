@@ -8,6 +8,12 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
+### Fixed
+- An ICE groom node's **Blend** does what it says: at 0.5 the layer gives
+  half its change, at 0 none (it changed nothing before).
+- Curves brought into the ICE groom from a Reference are put into the
+  skin's space (they were left where they were).
+
 ## [0.7.0] - 2026-12-30
 
 Grooming moves onto ICE: **Interactive Groom** builds a groom as layers in

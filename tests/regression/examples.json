@@ -407,6 +407,19 @@
     "cameras": 0,
     "cook_ms": 4
   },
+  "Hair on the pig's head": {
+    "nodes": 10,
+    "viewed": "Touch_Up",
+    "output": 0,
+    "kind": "prims",
+    "prims": 2,
+    "copies": 2,
+    "points": 2886,
+    "triangles": 5768,
+    "materials": 0,
+    "cameras": 0,
+    "cook_ms": 1158
+  },
   "Human Limits": {
     "nodes": 3,
     "viewed": "HumanLimits1",

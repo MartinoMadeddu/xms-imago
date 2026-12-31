@@ -1310,3 +1310,4 @@ should work goes in `DESIGN_PHILOSOPHY.md`, not here.
 - 30/12/2026: docs: groom.md intro (one set of tools, two ways), Interactive Groom section reorganised (toolbar, tree, under the tree, around it), stale lines fixed; shortcuts (D, Ctrl+L, layer tree), viewer Show > Curves, node-graph colours, ice Groom row. (Claude)
 - 30/12/2026: node graph: the dark bar taken back out (Tidy, Frame, ? and the message line back); groom toolbar buttons 30 px again. (Claude)
 - 30/12/2026: release: Imago 0.7.0 (CHANGELOG section, Cargo.toml and Cargo.lock). (Claude)
+- 31/12/2026: groom: Blend and reference_curves wrote positions to "P", not the points attribute, so neither changed anything: fixed (points_mut). Layout tests count the Interactive Session pane (not laid out by default). Regression baseline: Hair on the pig's head added. (Claude)

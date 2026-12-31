@@ -323,7 +323,7 @@ pub fn step(
                     .zip(curves.points())
                     .map(|(a, b)| std::array::from_fn(|i| a[i] + (b[i] - a[i]) * blend))
                     .collect();
-                curves.set(Context::Point, "P", Attr::new(Column::Vec3(Arc::new(pts)), Role::Point));
+                *curves.points_mut() = pts;
             }
             Groom {
                 curves,
@@ -613,7 +613,7 @@ fn reference_curves(c: &Ctx, input: usize, paths: Option<&[String]>) -> Option<G
                     .iter()
                     .map(|p| into.transform_point3(glam::Vec3::from(*p)).to_array())
                     .collect();
-                g.set(Context::Point, "P", Attr::new(Column::Vec3(Arc::new(pts)), Role::Point));
+                *g.points_mut() = pts;
                 (m.path.as_str(), g)
             })
         })
