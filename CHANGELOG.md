@@ -8,13 +8,10 @@ version's heading when you tag it.
 
 ## [Unreleased]
 
-### Fixed
-- An ICE groom node's **Blend** does what it says: at 0.5 the layer gives
-  half its change, at 0 none (it changed nothing before).
-- Curves brought into the ICE groom from a Reference are put into the
-  skin's space (they were left where they were).
+## [0.7.1] - 2026-12-31
 
-## [0.7.0] - 2026-12-30
+0.7.0 was tagged but not released (its tests failed); 0.7.1 is that
+release, with those failures fixed.
 
 Grooming moves onto ICE: **Interactive Groom** builds a groom as layers in
 one node, from a toolbar, its graph an ICE graph you can open; the groom
@@ -275,6 +272,12 @@ The scene groom operators stay, running the same code.
   hair up.
 - `intrinsic:frameNormal` and `intrinsic:frameBitangent` on curves: each
   point's frame along its curve, from its root's normal, without spinning.
+
+### Fixed
+- An ICE groom node's **Blend** does what it says: at 0.5 the layer gives
+  half its change, at 0 none (it changed nothing before).
+- Curves brought into the ICE groom from a Reference are put into the
+  skin's space (they were left where they were).
 
 ## [0.6.12] - 2026-12-23
 
